@@ -44,6 +44,27 @@ def test_named_edges_use_usable_rows_once_and_weights_only_for_mass(rule):
     assert mp.Plot.from_json(before).spec == mp.apply(plot.action_log) == plot.spec
 
 
+@pytest.mark.parametrize("stat,scale", [("count", 1), ("probability", 63)])
+def test_explicit_edges_compare_large_integers_before_rounding(stat, scale):
+    b = 10**18
+    # Neither the internal edge nor the last edge is exactly representable.
+    data = {
+        "x": [b - 1, b, float(b), b + 1, 2 * b, 2 * b + 1, 2 * b + 2, -1],
+        "w": [1, 2, 4, 8, 16, 32, 64, 128],
+    }
+    plot = mp.plot(data).hist("x", bins=[0, b + 1, 2 * b + 1], weights="w", stat=stat)
+    figure = plot.render()
+    assert [bar.get_height() for bar in figure.axes[0].patches] == pytest.approx(
+        [7 / scale, 56 / scale]
+    )
+
+
+def test_large_integer_neighbours_of_representable_edge_land_in_distinct_bins():
+    b = 10**18
+    plot = mp.plot({"x": [b - 1, b + 1]}).hist("x", bins=[0, b, 2 * b], stat="count")
+    assert [bar.get_height() for bar in plot.render().axes[0].patches] == [1, 1]
+
+
 def test_discrete_alias_is_canonical_and_does_not_change_legacy_defaults():
     source = {"x": [-2, 0, 2], "w": [1, 2, 3]}
     plot = mp.plot(source).hist("x", discrete=True, weights="w")

@@ -454,6 +454,8 @@ def _build_action(action_type: str, fields: dict, spec: FigureSpec) -> A.Action:
             frame=cur.frame,
             panel=panel,
             bbox_to_anchor=bbox,
+            ncols=cur.ncols,
+            handler=cur.handler,
         )
     if action_type in ("set_title_position", "reset_title_position"):
         panel = _int_field(fields, "panel", 0)
@@ -704,8 +706,8 @@ class _Handler(BaseHTTPRequestHandler):
                         raise ValueError(
                             "preview changed; use the current loaded handle"
                         )
-                    # Panel-scoped actions default to the selected panel, so
-                    # every control doesn't have to carry it explicitly.
+                    # Unbound clients can still omit the panel. Rendered
+                    # controls submit their own panel and view generation.
                     fields.setdefault("panel", str(session.active_panel))
                     action = _build_action(action_type, fields, session.store.state)
                     session.dispatch_safe(action)

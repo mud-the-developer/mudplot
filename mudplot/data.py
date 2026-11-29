@@ -22,6 +22,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from datetime import date, time
+from inspect import getattr_static
 from typing import Any
 
 __all__ = ["to_columns"]
@@ -133,17 +134,11 @@ def _mapping_to_columns(data: Mapping, source: str) -> dict[str, list]:
     }
 
 
-def _looks_like_dataframe(data: Any) -> bool:
-    # pandas / polars: have a ``columns`` attribute and support df[col]
-    return (
-        hasattr(data, "columns")
-        and hasattr(data, "__getitem__")
-        and not isinstance(data, Mapping)
-        and not hasattr(data, "dtype")  # exclude structured ndarrays
-    )
-
-
 def _is_structured_ndarray(data: Any) -> bool:
+    # A DataFrame may expose a column (and even a Series index label) through
+    # dynamic attribute lookup; an ndarray's dtype is an actual attribute.
+    if getattr_static(data, "dtype", None) is None:
+        return False
     dtype = getattr(data, "dtype", None)
     return dtype is not None and getattr(dtype, "names", None) is not None
 
@@ -241,11 +236,17 @@ def to_columns(
     if data is None:
         return {}
 
-    if _is_dbapi_cursor(data):
-        return _cursor_to_columns(data)
-
     if isinstance(data, Mapping):
         return _mapping_to_columns(data, "mapping")
+
+    to_pydict = getattr(data, "to_pydict", None)
+    if callable(to_pydict):  # Arrow tables expose arrays, not names, in .columns
+        if hasattr(data, "column_names"):
+            _column_names(data.column_names, "PyArrow table")
+        columns = to_pydict()
+        if not isinstance(columns, Mapping):
+            raise TypeError("to_pydict() must return a mapping")
+        return _mapping_to_columns(columns, "PyArrow table")
 
     if _is_structured_ndarray(data):
         raw_names = list(data.dtype.names)
@@ -255,18 +256,18 @@ def to_columns(
             for name, raw_name in zip(names, raw_names, strict=True)
         }
 
-    if hasattr(data, "to_pydict"):  # pyarrow Table (also has .columns)
-        if hasattr(data, "column_names"):
-            _column_names(data.column_names, "PyArrow table")
-        return _mapping_to_columns(data.to_pydict(), "PyArrow table")
-
-    if _looks_like_dataframe(data):
+    # DataFrame attribute lookup can return a user column named description;
+    # the named-column protocol takes precedence over cursor/row fallbacks.
+    if hasattr(data, "columns") and hasattr(data, "__getitem__"):
         raw_names = list(data.columns)
         names = _column_names(raw_names, "DataFrame")
         return {
             name: _to_list(data[raw_name])
             for name, raw_name in zip(names, raw_names, strict=True)
         }
+
+    if _is_dbapi_cursor(data):
+        return _cursor_to_columns(data)
 
     if isinstance(data, (list, tuple)):
         if len(data) == 0:

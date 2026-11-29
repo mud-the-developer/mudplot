@@ -272,7 +272,7 @@ def _palette_panel(spec: FigureSpec) -> str:
     return f'<div class="panel"><h2>Palette</h2>{form}</div>'
 
 
-def _panels_panel(spec: FigureSpec, active: int) -> str:
+def _panels_panel(spec: FigureSpec, active: int, panel_fields: dict[str, int]) -> str:
     """Grid size, plus which panel every other control edits."""
     # layout=None means "1 x n_panels" (the renderer's own default), so show
     # what will actually be drawn rather than a blank field.
@@ -287,7 +287,7 @@ def _panels_panel(spec: FigureSpec, active: int) -> str:
     layout_form = _hx_form("/action", {"type": "set_layout"}, size_body, "Set grid")
     projection_form = _hx_form(
         "/action",
-        {"type": "set_projection"},
+        {"type": "set_projection", **panel_fields},
         _field(
             "Active panel projection",
             _select(
@@ -447,7 +447,7 @@ def _layout_panel(spec: FigureSpec, active: int) -> str:
     )
 
 
-def _layer_panel(spec: FigureSpec) -> str:
+def _layer_panel(spec: FigureSpec, panel_fields: dict[str, int]) -> str:
     type_select = _select("layer_type", _SERIES_LAYER_TYPES, "line")
     dl = _column_datalist(spec, "cols")
     available = _esc(", ".join(spec.data.columns)) or "(none — load sample data first)"
@@ -464,7 +464,7 @@ def _layer_panel(spec: FigureSpec) -> str:
         + f"{dl}"
         f'<div class="hint">Available columns: {available}</div>'
     )
-    form = _hx_form("/action", {"type": "add_layer"}, body, "Add layer")
+    form = _hx_form("/action", {"type": "add_layer", **panel_fields}, body, "Add layer")
     return f'<div class="panel"><h2>Add layer</h2>{form}</div>'
 
 
@@ -483,7 +483,7 @@ def _reference_fields() -> str:
     )
 
 
-def _annotation_panel() -> str:
+def _annotation_panel(panel_fields: dict[str, int]) -> str:
     body = (
         _field("Kind", _select("layer_type", ("text", "annotate"), "text"))
         + _field("Text", '<input name="text" placeholder="label">')
@@ -496,11 +496,13 @@ def _annotation_panel() -> str:
         + '<div class="hint">Data coordinates -- drag it into place afterwards on '
         + "the preview.</div>"
     )
-    form = _hx_form("/action", {"type": "add_layer"}, body, "Add annotation")
+    form = _hx_form(
+        "/action", {"type": "add_layer", **panel_fields}, body, "Add annotation"
+    )
     return f'<div class="panel"><h2>Add text / annotation</h2>{form}</div>'
 
 
-def _all_layers_panel() -> str:
+def _all_layers_panel(panel_fields: dict[str, int]) -> str:
     options = "".join(
         f'<option value="{_esc(name)}">{_esc(name)} — required: '
         f"{_esc(', '.join(meta['required']) or 'none')}</option>"
@@ -545,19 +547,20 @@ def _all_layers_panel() -> str:
         + field_reference
         + "</details>"
     )
-    form = _hx_form("/action", {"type": "add_layer_json"}, body, "Add layer")
+    form = _hx_form(
+        "/action", {"type": "add_layer_json", **panel_fields}, body, "Add layer"
+    )
     return f'<div class="panel"><h2>Any layer · advanced</h2>{form}</div>'
 
 
-def _cluster_cut_panel(layout, active, view_generation):
+def _cluster_cut_panel(layout, panel_fields: dict[str, int]):
     controls = []
     for axis, item in layout.get("matrix_cuts", {}).items():
         name = "Row" if axis == "row" else "Column"
         hidden = {
             "type": "set_cluster_cut",
-            "panel": active,
             "axis": axis,
-            "view_generation": view_generation,
+            **panel_fields,
         }
         height = "" if item["height"] is None else item["height"]
         options = ['<option value="">No selected group</option>']
@@ -595,7 +598,7 @@ def _cluster_cut_panel(layout, active, view_generation):
     return '<div class="panel"><h2>Cluster cuts</h2>' + "".join(controls) + "</div>"
 
 
-def _layers_panel(spec: FigureSpec, active: int) -> str:
+def _layers_panel(spec: FigureSpec, active: int, panel_fields: dict[str, int]) -> str:
     layers = spec.panels[active].layers if spec.panels else []
     if not layers:
         rows = '<div class="hint">(no layers yet)</div>'
@@ -614,7 +617,10 @@ def _layers_panel(spec: FigureSpec, active: int) -> str:
                 '<div class="layer-row">'
                 f"<span>{i}: <code>{desc}</code></span>"
                 + _hx_form(
-                    "/action", {"type": "remove_layer", "layer_index": i}, "", "Remove"
+                    "/action",
+                    {"type": "remove_layer", "layer_index": i, **panel_fields},
+                    "",
+                    "Remove",
                 ).replace("<button", '<button class="danger"')
                 + "</div>"
             )
@@ -734,7 +740,7 @@ def _figure_panel(spec: FigureSpec) -> str:
     )
 
 
-def _labels_panel(spec: FigureSpec, active: int) -> str:
+def _labels_panel(spec: FigureSpec, active: int, panel_fields: dict[str, int]) -> str:
     if not spec.panels:
         return ""
     panel = spec.panels[active]
@@ -744,7 +750,7 @@ def _labels_panel(spec: FigureSpec, active: int) -> str:
         ("x", "X-axis label", panel.x.label),
         ("y", "Y-axis label", panel.y.label),
     ):
-        fields = {"type": "set_title", "panel": active}
+        fields = {"type": "set_title", **panel_fields}
         if key != "title":
             fields.update(type="set_axis_label", axis=key)
         body = _field(label, f'<input name="text" value="{_esc(value)}">')
@@ -759,7 +765,9 @@ def _labels_panel(spec: FigureSpec, active: int) -> str:
     )
 
 
-def _axis_controls_panel(spec: FigureSpec, active: int) -> str:
+def _axis_controls_panel(
+    spec: FigureSpec, active: int, panel_fields: dict[str, int]
+) -> str:
     if not spec.panels:
         return ""
     panel = spec.panels[active]
@@ -792,7 +800,7 @@ def _axis_controls_panel(spec: FigureSpec, active: int) -> str:
             forms.append(
                 _hx_form(
                     "/action",
-                    {"type": "set_axis_label", "axis": name},
+                    {"type": "set_axis_label", "axis": name, **panel_fields},
                     _field("Label", f'<input name="text" value="{_esc(axis.label)}">'),
                     "Apply label",
                 )
@@ -800,7 +808,7 @@ def _axis_controls_panel(spec: FigureSpec, active: int) -> str:
         forms.append(
             _hx_form(
                 "/action",
-                {"type": "set_scale", "axis": name},
+                {"type": "set_scale", "axis": name, **panel_fields},
                 _field(
                     "Scale",
                     _select(
@@ -817,7 +825,7 @@ def _axis_controls_panel(spec: FigureSpec, active: int) -> str:
         forms.append(
             _hx_form(
                 "/action",
-                {"type": "set_limits", "axis": name},
+                {"type": "set_limits", "axis": name, **panel_fields},
                 limits_inputs(axis),
                 "Apply limits",
             )
@@ -828,7 +836,7 @@ def _axis_controls_panel(spec: FigureSpec, active: int) -> str:
             forms.append(
                 _hx_form(
                     "/action",
-                    {"type": "set_secondary_axis"},
+                    {"type": "set_secondary_axis", **panel_fields},
                     "",
                     "Enable secondary axis",
                 )
@@ -837,13 +845,17 @@ def _axis_controls_panel(spec: FigureSpec, active: int) -> str:
             forms.append(
                 _hx_form(
                     "/action",
-                    {"type": "clear_secondary_axis"},
+                    {"type": "clear_secondary_axis", **panel_fields},
                     "",
                     "Remove secondary axis",
                 )
             )
     if panel.projection == "3d" and panel.z is None:
-        forms.append(_hx_form("/action", {"type": "set_z_axis"}, "", "Set up z axis"))
+        forms.append(
+            _hx_form(
+                "/action", {"type": "set_z_axis", **panel_fields}, "", "Set up z axis"
+            )
+        )
 
     return (
         '<div class="panel"><h2>Axis scales &amp; limits</h2>'
@@ -863,7 +875,7 @@ def _reference_fields_prefilled(panel) -> str:
     )
 
 
-def _position_panel(spec: FigureSpec, active: int) -> str:
+def _position_panel(spec: FigureSpec, active: int, panel_fields: dict[str, int]) -> str:
     """Drag-to-position toggles for the legend and the panel title."""
     panel = spec.panels[active] if spec.panels else None
     leg_active = panel is not None and panel.legend.bbox_to_anchor is not None
@@ -876,7 +888,7 @@ def _position_panel(spec: FigureSpec, active: int) -> str:
                 "type": f"set_{kind}_position",
                 "x": f"{default_xy[0]:g}",
                 "y": f"{default_xy[1]:g}",
-                "panel": active,
+                **panel_fields,
             },
             "",
             "Enable" if not is_set else "Re-centre",
@@ -884,7 +896,7 @@ def _position_panel(spec: FigureSpec, active: int) -> str:
         reset = (
             _hx_form(
                 "/action",
-                {"type": f"reset_{kind}_position", "panel": active},
+                {"type": f"reset_{kind}_position", **panel_fields},
                 "",
                 "Reset",
             )
@@ -1090,6 +1102,7 @@ def render_app_body(
     """
     layout = layout or {}
     active = min(active_panel, max(len(spec.panels) - 1, 0))
+    panel_fields = {"panel": active, "view_generation": view_generation}
     error_html = f'<div class="error" role="alert">{_esc(error)}</div>' if error else ""
     open_attr = " open" if draft_json else ""
     left = (
@@ -1097,20 +1110,20 @@ def render_app_body(
         + _samples_panel()
         + "</details>"
         + _figure_panel(spec)
-        + _panels_panel(spec, active)
+        + _panels_panel(spec, active, panel_fields)
         + _layout_panel(spec, active)
-        + _labels_panel(spec, active)
-        + _axis_controls_panel(spec, active)
+        + _labels_panel(spec, active, panel_fields)
+        + _axis_controls_panel(spec, active, panel_fields)
         + _theme_panel(spec)
         + _palette_panel(spec)
-        + _layer_panel(spec)
-        + _annotation_panel()
+        + _layer_panel(spec, panel_fields)
+        + _annotation_panel(panel_fields)
         + '<details data-key="all-layers"><summary>Add any layer</summary>'
-        + _all_layers_panel()
+        + _all_layers_panel(panel_fields)
         + "</details>"
-        + _layers_panel(spec, active)
-        + _cluster_cut_panel(layout, active, view_generation)
-        + _position_panel(spec, active)
+        + _layers_panel(spec, active, panel_fields)
+        + _cluster_cut_panel(layout, panel_fields)
+        + _position_panel(spec, active, panel_fields)
         + _history_panel()
         + '<details data-key="advanced"><summary>Advanced · JSON actions</summary>'
         + _advanced_panel()

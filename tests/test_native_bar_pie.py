@@ -98,6 +98,133 @@ def test_vertical_bar_native_edge_alignment_and_nonstatistical_labels():
         plt.close(fig)
 
 
+@pytest.mark.parametrize("kind", ["barh", "bar"])
+def test_partial_bar_layers_share_ticks_and_center_edge_groups(kind):
+    data = {"cat": ["A", "B"], "left": [4, 7], "right": [None, 9]}
+    p = mp.plot(data)
+    add = getattr(p, kind)
+    add("cat", "left", geometry={"align": "center"})
+    add("cat", "right", geometry={"align": "edge"}, bar_width=0.5)
+    fig = p.render()
+    try:
+        ax = fig.axes[0]
+        horizontal = kind == "barh"
+        axis = ax.yaxis if horizontal else ax.xaxis
+        assert list(axis.get_ticklocs()) == [0, 1]
+        assert [t.get_text() for t in axis.get_ticklabels()] == ["A", "B"]
+        assert [
+            r.get_y() + r.get_height() / 2
+            if horizontal
+            else r.get_x() + r.get_width() / 2
+            for r in ax.patches
+        ] == pytest.approx([0, 1, 1])
+    finally:
+        plt.close(fig)
+
+
+def test_shared_barh_domain_preserves_typed_order_native_positions_and_y2():
+    data = {
+        "cat": [True, 1, "1"],
+        "n": [7, 11, 19],
+        "first": [None, 5, None],
+        "all": [3, 4, 5],
+        "other": ["east", "west", "east"],
+    }
+    p = mp.plot(data).size(8, 5).layout(1, 2).share(y="all")
+    p.barh("cat", "first", geometry={"align": "edge"}, bar_width=0.5)
+    p.barh("cat", "all", panel=1).barh("n", "all", panel=1)
+    p.secondary_yaxis("Other categories").barh("other", "all", axis="y2")
+    fig = p.render()
+    try:
+        first, second = [ax for ax in fig.axes if hasattr(ax, "_mudplot_panel")]
+        twin = first._mudplot_secondary_axis
+        assert [t.get_text() for t in first.get_yticklabels()] == ["1", "True", "1"]
+        assert list(second.get_yticks()) == [0.25, 1.25, 2.25]
+        assert [
+            r.get_y() + r.get_height() / 2 for r in second.patches
+        ] == pytest.approx([1.25, 0.25, 2.25, 7, 11, 19])
+        assert [t.get_text() for t in twin.get_yticklabels()] == ["east", "west"]
+        assert list(twin.get_yticks()) == [0, 1]
+    finally:
+        plt.close(fig)
+
+
+@pytest.mark.parametrize("share,expected", [("all", [1, 2]), ("none", [0, 1])])
+def test_faceted_vertical_bar_positions_follow_actual_x_sharing(share, expected):
+    data = {"c": ["A", "B", "B", "C"], "v": [2, 3, 4, 5], "f": ["p", "p", "q", "q"]}
+    p = mp.plot(data).bar("c", "v", geometry={}).facet(col="f", share_x=share)
+    fig = p.render()
+    try:
+        second = fig.axes[1]
+        assert [r.get_x() + r.get_width() / 2 for r in second.patches] == pytest.approx(
+            expected
+        )
+        labels = ["A", "B", "C"] if share == "all" else ["B", "C"]
+        assert [t.get_text() for t in second.get_xticklabels()] == labels
+    finally:
+        plt.close(fig)
+
+
+def test_shared_peer_without_bars_keeps_category_ticks_and_explicit_limits():
+    p = mp.plot({"cat": ["A", "B", "C"], "v": [2, 5, 3]}).layout(1, 2).share(x="all")
+    p.secondary_yaxis("Height").bar("cat", "v", geometry={}, axis="y2")
+    p.xlim(0.25, 1.5)
+    fig = p.render()
+    try:
+        panels = [ax for ax in fig.axes if hasattr(ax, "_mudplot_panel")]
+        assert not panels[1].patches
+        for ax in panels:
+            assert ax.get_xlim() == pytest.approx([0.25, 1.5])
+            assert [t.get_text() for t in ax.get_xticklabels()] == ["A", "B", "C"]
+    finally:
+        plt.close(fig)
+
+
+def test_dodged_edge_bars_and_centered_overlay_respect_custom_ticks():
+    data = {
+        "c": ["A", "B", "A", "B"],
+        "g": ["u", "u", "v", "v"],
+        "height": [1, 2, 3, 4],
+        "overlay": [None, 5, None, None],
+    }
+    p = mp.plot(data).bar("c", "height", group="g", geometry={"align": "edge"})
+    p.bar("c", "overlay", geometry={}).ticks(
+        "x",
+        {
+            "locator": {"kind": "fixed", "values": [0.4, 1.4]},
+            "formatter": {"kind": "fixed", "labels": ["Left", "Right"]},
+        },
+    )
+    fig = p.render()
+    try:
+        ax = fig.axes[0]
+        assert [r.get_x() + r.get_width() / 2 for r in ax.patches] == pytest.approx(
+            [0.2, 1.2, 0.6, 1.6, 1.4]
+        )
+        assert [text.get_text() for text in ax.get_xticklabels()] == ["Left", "Right"]
+    finally:
+        plt.close(fig)
+
+
+def test_category_limit_is_per_layer_not_per_axis():
+    p = (
+        mp.plot(
+            {
+                "a": [f"a{i}" for i in range(33)],
+                "b": [f"b{i}" for i in range(33)],
+                "v": [1] * 33,
+            }
+        )
+        .barh("a", "v")
+        .barh("b", "v")
+    )
+    fig = p.render()
+    try:
+        assert list(fig.axes[0].get_yticks()) == list(range(66))
+    finally:
+        plt.close(fig)
+
+
 def test_pie_uses_native_wedges_and_original_raw_annotations():
     raw = {"names": ["A", "B", "C"], "v": [2, 3, 5]}
     style = mp.ComponentStyleSpec(color="#5494ad", edge_color="white", line_width=2.0)
