@@ -11,7 +11,7 @@ import mudplot as mp
 from dashboard import editor_server as editor
 from mudplot import actions as A
 
-from test_editor_browser import _settle, _wait_until
+from test_editor_browser import _settle, _spec, _wait_until
 
 pytest_plugins = ["test_editor_browser"]
 
@@ -165,6 +165,64 @@ def test_two_tabs_and_raw_action_have_serial_commits_without_lost_fields(
     finally:
         release.set()
         for page in pages:
+            page.close()
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def test_stale_axis_form_cannot_edit_either_panel_after_other_tab_selects(browser):
+    session = editor.EditorSession()
+    session.load_spec(
+        json.dumps(
+            {
+                "size": [5, 3],
+                "dpi": 100,
+                "layout": [1, 2],
+                "panels": [{"x": {"limits": [1, 4]}}, {"x": {"limits": [10, 40]}}],
+            }
+        )
+    )
+    server = editor.make_server(port=0, session=session)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+    first, second = [browser.new_page() for _ in range(2)]
+
+    def x_limits(page):
+        return page.locator(
+            'form:has(input[name="type"][value="set_limits"])'
+            ':has(input[name="axis"][value="x"])'
+        )
+
+    try:
+        for page in (first, second):
+            page.goto(url)
+            _settle(page)
+        initial = _spec(url)
+        stale = x_limits(first)
+        assert float(stale.get_by_label("Lower limit").input_value()) == 1
+        stale.get_by_label("Upper limit").fill("8")
+        second.get_by_role("group", name="Active panel").get_by_role("button").nth(
+            1
+        ).click()
+        _settle(second)
+        assert float(x_limits(second).get_by_label("Lower limit").input_value()) == 10
+        stale.get_by_role("button", name="Apply limits").click()
+        _settle(first)
+        assert first.get_by_role("alert").is_visible()
+        assert _spec(url) == initial
+
+        current = x_limits(first)
+        assert float(current.get_by_label("Lower limit").input_value()) == 10
+        current.get_by_label("Upper limit").fill("80")
+        current.get_by_label("Upper limit").press("Enter")
+        _settle(first)
+        assert first.get_by_role("alert").count() == 0
+        initial["panels"][1]["x"]["limits"] = [10, 80]
+        assert _spec(url) == initial
+    finally:
+        for page in (first, second):
             page.close()
         server.shutdown()
         server.server_close()

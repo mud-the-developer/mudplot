@@ -167,7 +167,33 @@ def test_polar_projection_switches_through_htmx_and_hides_secondary_axis(editor)
 
 def test_dragging_the_legend_moves_it_and_persists(editor):
     page, url = editor
+    _post = urllib.request.Request(
+        url + "/action/raw",
+        data=urlencode(
+            {
+                "json": json.dumps(
+                    {
+                        "type": "SetLegend",
+                        "title": "Series",
+                        "location": "upper left",
+                        "frame": True,
+                        "ncols": 2,
+                        "handler": "line-pair",
+                    }
+                )
+            }
+        ).encode(),
+    )
+    with urllib.request.urlopen(_post) as response:
+        response.read()
+    original = _spec(url)["panels"][0]["legend"]
+    page.reload()
+    _settle(page)
     _enable(page, "Legend", url, _legend_set(0))
+    assert _spec(url)["panels"][0]["legend"] == {
+        **original,
+        "bbox_to_anchor": [0.8, 0.5],
+    }
     handle = page.get_by_role(
         "button", name="Move legend; drag or use arrow keys", exact=True
     )
@@ -183,14 +209,22 @@ def test_dragging_the_legend_moves_it_and_persists(editor):
     page.wait_for_function(
         "() => document.querySelectorAll('.drag-handle.legend').length === 1"
     )
-    anchor = _spec(url)["panels"][0]["legend"]["bbox_to_anchor"]
+    legend = _spec(url)["panels"][0]["legend"]
+    anchor = legend["bbox_to_anchor"]
     assert anchor is not None
     # right and down on screen -> +x, -y in figure fractions
     assert anchor[0] > 0.8
     assert anchor[1] < 0.5
+    assert legend == {**original, "bbox_to_anchor": anchor}
     after = page.locator(".drag-handle.legend").bounding_box()
     assert abs(after["x"] - (before["x"] + 150)) < 12
     assert abs(after["y"] - (before["y"] + 80)) < 12
+
+    page.get_by_role("group", name="Legend position").get_by_role(
+        "button", name="Reset"
+    ).click()
+    _settle(page)
+    assert _spec(url)["panels"][0]["legend"] == original
 
 
 def test_arrow_keys_nudge_the_title(editor):

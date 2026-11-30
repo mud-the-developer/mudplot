@@ -12,7 +12,7 @@ import typing
 from dataclasses import MISSING, fields, is_dataclass
 from typing import Union, get_args, get_origin
 
-from .spec import DataSpec, FigureSpec
+from .spec import FigureSpec
 
 __all__ = ["json_schema"]
 
@@ -49,8 +49,12 @@ def _schema_for(tp, defs: dict) -> dict[str, object]:
         item = _schema_for(args[0], defs) if args else {}
         return {"type": "array", "items": item}
 
-    if origin is dict:
-        return {"type": "object"}
+    if origin is dict or tp is dict:
+        args = get_args(tp)
+        return {
+            "type": "object",
+            "additionalProperties": _schema_for(args[1], defs) if args else {},
+        }
 
     if isinstance(tp, type) and is_dataclass(tp):
         name = tp.__name__
@@ -72,9 +76,6 @@ def _dataclass_schema(cls, defs: dict) -> dict:
             prop = {**prop, "default": f.default}
         elif f.default_factory is MISSING:  # no default at all -> required
             required.append(f.name)
-        if cls is DataSpec and f.name == "matrices":
-            item = get_args(hints[f.name])[1]
-            prop["additionalProperties"] = _schema_for(item, defs)
         bounds = {
             key: f.metadata[key]
             for key in ("minItems", "maxItems")

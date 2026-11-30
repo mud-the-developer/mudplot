@@ -4536,6 +4536,11 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                 )
                 _apply_panel_label(ax, spec, panel, i)
             link_twin_values(panel_axes, spec)
+            # Shared scale setup and late y2 links can replace major tickers.
+            # Install bar categories once on the final axes, before user ticks.
+            if matrix_plan is not None:
+                for domain in matrix_plan.bar_axes.values():
+                    domain.install_ticks(panel_axes)
             if axis_controls:
                 from ._axis_render import install_axes
 

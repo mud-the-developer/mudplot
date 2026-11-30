@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from bisect import bisect_right
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import chain
@@ -91,17 +92,29 @@ def histogram_summary(
     if not rows:
         return HistogramResult((), tuple(HistogramCurve(g, ()) for g in groups))
     raw_values = [columns[layer.x][i] for i in rows]
-    values = np.asarray(raw_values, dtype=float)
+    bins = layer.bins
     try:
         with np.errstate(over="ignore", invalid="ignore"):
-            if isinstance(layer.bins, str) and layer.bins == "discrete":
-                edges = discrete_bin_edges(raw_values)
-            elif isinstance(layer.bins, str):
-                edges = named_bin_edges(values, layer.bins)
-            elif type(layer.bins) is int:
-                edges = np.histogram_bin_edges(values, bins=layer.bins)
+            if isinstance(bins, (list, tuple)):
+                edges = np.asarray(bins, dtype=float)
+                # Compare original numbers: float64 can round an adjacent integer
+                # onto an internal edge, or an outlier onto the closed last edge.
+                indexes = (
+                    len(bins) - 2 if v == bins[-1] else bisect_right(bins, v) - 1
+                    for v in raw_values
+                )
             else:
-                edges = np.asarray(layer.bins, dtype=float)
+                values = np.asarray(raw_values, dtype=float)
+                if bins == "discrete":
+                    edges = discrete_bin_edges(raw_values)
+                elif isinstance(bins, str):
+                    edges = named_bin_edges(values, bins)
+                elif type(bins) is int:
+                    edges = np.histogram_bin_edges(values, bins=bins)
+                else:
+                    raise ValueError("expected one-dimensional histogram bins")
+                indexes = np.searchsorted(edges, values, side="right") - 1
+                indexes[values == edges[-1]] = len(edges) - 2
             widths = np.diff(edges)
     except (ValueError, OverflowError) as exc:
         if isinstance(layer.bins, str):
@@ -115,8 +128,6 @@ def histogram_summary(
         or np.any(widths <= 0)
     ):
         raise ValueError("derived histogram edges/widths must be finite increasing")
-    indexes = np.searchsorted(edges, values, side="right") - 1
-    indexes[values == edges[-1]] = len(widths) - 1
     grouped = {group: [] for group in groups}
     for row, index in zip(rows, indexes, strict=True):
         if not 0 <= index < len(widths):

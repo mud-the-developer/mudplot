@@ -40,6 +40,7 @@ class MatrixAdmission:
     spatial: set = field(default_factory=set)
     scalars: dict = field(default_factory=dict)
     native_geometry: dict = field(default_factory=dict)
+    bar_axes: dict = field(default_factory=dict)
     grid_vertices: int = 0
     grid_labels: int = 0
 
@@ -215,12 +216,14 @@ def _layer_admission(plan, panel, layer, matrix):
 def matrix_admission(spec):
     """Prospective aggregate admission from borrowed, already validated inputs."""
     plan = MatrixAdmission()
+    from ._native_bars import BarRows, bar_domains, position_bars
     from ._native_geometry import extended_geometry, prepare, reserve
     from ._scalar_display import scalar_plans
 
     plan.scalars = scalar_plans(spec, plan)
-    for panel in spec.panels:
-        for layer in panel.layers:
+    pending_bars = {}
+    for pi, panel in enumerate(spec.panels):
+        for li, layer in enumerate(panel.layers):
             if layer.path_effects is not None or extended_geometry(layer):
                 reserve(plan, spec.data.columns, layer)
             if extended_geometry(layer):
@@ -232,9 +235,11 @@ def matrix_admission(spec):
                     if panel.filters or panel.dropna
                     else None
                 )
-                plan.native_geometry[id(layer)] = prepare(
-                    columns, layer, panel, selected
-                )
+                prepared = prepare(columns, layer, panel, selected)
+                if isinstance(prepared, BarRows):
+                    pending_bars[pi, li] = prepared
+                else:
+                    plan.native_geometry[id(layer)] = prepared
             elif uses_grid(layer):
                 grid = prepare_grid(spec.data.matrices, layer, panel)
                 plan.admit_grid(grid)
@@ -264,6 +269,11 @@ def matrix_admission(spec):
             ):
                 plan.layers.add(id(layer))
                 _layer_admission(plan, panel, layer, spec.data.matrices[layer.matrix])
+    for (pi, li), rows, domain in bar_domains(spec, pending_bars):
+        layer = spec.panels[pi].layers[li]
+        plan.native_geometry[id(layer)] = position_bars(rows, domain)
+        if domain is not None:
+            plan.bar_axes[domain.owner] = domain
     return (
         plan
         if (
