@@ -2203,12 +2203,14 @@ def validate(spec: FigureSpec) -> list[str]:
             f"invalid share_y {spec.share_y!r}; valid: {sorted(_SHARE_MODES)}"
         )
 
+    from ._native_bars import BarRows, bar_domains, position_bars
     from ._native_geometry import extended_geometry
     from ._native_geometry import prepare as prepare_geometry
     from ._native_geometry import reserve as reserve_geometry
     from ._native_geometry import value_axes as geometry_value_axes
 
     geometry_budget = MatrixAdmission()
+    pending_bars = {}
 
     bad_spine_chars = set(spec.theme.axes.spines) - _VALID_SPINE_CHARS
     if bad_spine_chars:
@@ -2385,9 +2387,18 @@ def validate(spec: FigureSpec) -> list[str]:
                 continue
             scoped_native = extended_geometry(layer)
             try:
+                native_columns, selected = cols, None
+                if scoped_native and layer.type in {"bar", "barh"}:
+                    # Styles and labels are indexed by original source rows;
+                    # use the same facet selection as render admission.
+                    native_columns = source_columns
+                    if not filter_problems and (panel.filters or panel.dropna):
+                        selected = panel_rows(source_columns, panel)
                 if scoped_native or layer.path_effects is not None:
-                    reserve_geometry(geometry_budget, cols, layer)
-                prepare_geometry(cols, layer, panel)
+                    reserve_geometry(geometry_budget, native_columns, layer)
+                prepared = prepare_geometry(native_columns, layer, panel, selected)
+                if isinstance(prepared, BarRows):
+                    pending_bars[pi, li] = prepared
             except (ValueError, TypeError, KeyError, OverflowError) as error:
                 issues.append(f"{where}: {error}")
                 continue
@@ -3270,6 +3281,13 @@ def validate(spec: FigureSpec) -> list[str]:
 
             if not _finite(layer.alpha) or not (0.0 <= layer.alpha <= 1.0):
                 issues.append(f"{where}: alpha {layer.alpha!r} must be in [0, 1]")
+
+    for (pi, li), bar_rows, domain in bar_domains(spec, pending_bars):
+        try:
+            position_bars(bar_rows, domain)
+        except (ValueError, TypeError, KeyError, OverflowError) as error:
+            kind = spec.panels[pi].layers[li].type
+            issues.append(f"panel {pi} layer {li} ({kind}): {error}")
 
     try:
         scalar_plans(spec, grid_budget)

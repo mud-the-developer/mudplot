@@ -365,7 +365,11 @@
       "type": "object",
       "properties": {
         "columns": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {}
+          }
         },
         "matrices": {
           "type": "object",
@@ -484,7 +488,8 @@
           "$ref": "#/$defs/LegendSpec"
         },
         "filters": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": {}
         },
         "dropna": {
           "type": "array",
@@ -635,7 +640,10 @@
         "references": {
           "anyOf": [
             {
-              "type": "object"
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/ReferenceSpec"
+              }
             },
             {
               "type": "null"
@@ -2030,6 +2038,33 @@
       },
       "additionalProperties": false
     },
+    "ReferenceSpec": {
+      "type": "object",
+      "properties": {
+        "citation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "href": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      }
+    },
     "StatSpec": {
       "type": "object",
       "properties": {
@@ -2626,7 +2661,10 @@
           }
         },
         "reference": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
         },
         "method": {
           "type": "string",
@@ -2643,10 +2681,12 @@
       "type": "object",
       "properties": {
         "train": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": {}
         },
         "query": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": {}
         }
       },
       "additionalProperties": false,
@@ -6816,7 +6856,8 @@
         "selectors": {
           "type": "array",
           "items": {
-            "type": "object"
+            "type": "object",
+            "additionalProperties": {}
           }
         },
         "row": {

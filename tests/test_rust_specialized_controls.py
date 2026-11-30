@@ -58,6 +58,8 @@ def document():
                     "show": True,
                     "location": "upper left",
                     "bbox_to_anchor": [0.8, 0.5],
+                    "ncols": 2,
+                    "handler": "line-pair",
                 },
                 "layers": [
                     {"type": "line", "x": "x", "y": "y", "label": "series"},
@@ -365,6 +367,10 @@ def test_rust_specialized_lifecycle_and_native_drag(rust_browser, dpr, zoom, wid
         actual = point(changed, kind, index)
         assert actual == pytest.approx(expected, rel=0.003, abs=0.003)
         if kind == "legend":
+            assert changed["panels"][1]["legend"] == {
+                **before["panels"][1]["legend"],
+                "bbox_to_anchor": actual,
+            }
             pointer_box_center = rendered_legend_center(changed)
             assert pointer_box_center == pytest.approx(expected_pixels, abs=1)
         handle.focus()
@@ -378,11 +384,10 @@ def test_rust_specialized_lifecycle_and_native_drag(rust_browser, dpr, zoom, wid
         for field in ("title_citation", "title_href"):
             assert keyboard["panels"][1][field] == before["panels"][1][field]
         if kind == "legend":
-            for field in ("show", "title", "location", "frame"):
-                assert (
-                    keyboard["panels"][1]["legend"][field]
-                    == before["panels"][1]["legend"][field]
-                )
+            assert keyboard["panels"][1]["legend"] == {
+                **before["panels"][1]["legend"],
+                "bbox_to_anchor": keyboard_at,
+            }
             keyboard_box_center = rendered_legend_center(keyboard)
             assert keyboard_box_center == pytest.approx(expected_key_pixels, abs=1)
             traces.append(
@@ -1106,3 +1111,56 @@ def test_sparse_legacy_can_nest_with_populated_layout_form_and_undo(
         assert page.request.get(url + "/spec.json").body() == edited
     finally:
         context.close()
+
+
+def test_failed_open_keeps_exact_editable_draft_and_preserves_history(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        initial = document()
+        opened(page, initial)
+        previous = spec(page, url)
+        next_spec = copy.deepcopy(previous)
+        next_spec["panels"][0]["title"] = "Redo candidate"
+        opened(page, next_spec)
+        next_spec = spec(page, url)
+        history(page, "Undo")
+        saved = page.request.get(url + "/spec.json").body()
+        preview = page.request.get(url + "/fig.png").body()
+
+        form = page.locator('form[hx-post="/open"]')
+        textarea = form.get_by_role("textbox", name="FigureSpec JSON")
+        invalid_render = copy.deepcopy(previous)
+        invalid_render["panels"][0]["layers"][0]["color"] = "not-a-colour"
+        for draft in ("", json.dumps(invalid_render), '\n  </textarea><b>&" ≤  \n'):
+            textarea.fill(draft)
+            form.get_by_role("button", name="Open spec").press("Enter")
+            settle(page)
+            expect(page.get_by_role("alert")).to_be_visible()
+            expect(textarea).to_be_visible()
+            assert textarea.input_value() == draft
+            assert page.request.get(url + "/spec.json").body() == saved
+            assert page.request.get(url + "/fig.png").body() == preview
+
+        history(page, "Redo")
+        assert spec(page, url) == next_spec
+        history(page, "Undo")
+        assert spec(page, url) == previous
+
+        textarea.fill("{")
+        form.get_by_role("button", name="Open spec").press("Enter")
+        settle(page)
+        expect(page.get_by_role("alert")).to_be_visible()
+        corrected = json.dumps(next_spec, separators=(",", ":"))
+        textarea.fill(corrected)
+        form.get_by_role("button", name="Open spec").press("Enter")
+        settle(page)
+        expect(page.get_by_role("alert")).to_have_count(0)
+        assert spec(page, url) == next_spec
+        assert textarea.input_value() != corrected
+        assert json.loads(textarea.input_value()) == next_spec
+    finally:
+        page.close()

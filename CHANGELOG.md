@@ -7,6 +7,24 @@ All notable changes to this project are documented here.
 - Added a bilingual Fumadocs site built from the repository guides and deployed separately from Python releases. Moved the long README guides into the documentation.
 - 저장소 가이드를 바탕으로 이중 언어 Fumadocs 사이트를 추가했습니다. Python 릴리스와 별도로 배포하며, README의 상세 안내를 문서로 옮겼습니다.
 
+### Fixed / 수정
+
+- DataFrame columns named `dtype`, `description` or `to_pydict` keep their values.
+  DataFrame에서 `dtype`, `description`, `to_pydict`라는 열 이름을 써도 값이 보존됩니다.
+- Supplied bars now align matching categories across layers and shared axes,
+  even when a layer has missing values.
+  일부 계층에 결측값이 있어도 막대의 같은 범주가 계층과 공유 축에서 같은 위치에 표시됩니다.
+- Histograms with explicit bin edges count large integers on the correct side
+  of a boundary. 히스토그램 구간 경계를 직접 지정하면 큰 정수도 올바른 구간에 집계됩니다.
+- The JSON Schema now validates dictionary values, including data columns and
+  per-group references. JSON 스키마가 데이터 열과 그룹별 참조를 비롯한 사전의 값 형식을 검사합니다.
+- Stale dashboard forms no longer apply edits to another panel.
+  대시보드의 오래된 양식에서 제출한 변경이 다른 패널에 적용되지 않습니다.
+- Moving a legend in either editor preserves its column count and entry style.
+  두 편집기 모두 범례를 옮겨도 열 수와 항목 스타일을 유지합니다.
+- The Rust editor keeps the submitted JSON for correction if opening a spec fails.
+  Rust 편집기에서 사양을 열지 못해도 입력한 JSON이 남아 바로 수정할 수 있습니다.
+
 ## [2.0.0]
 
 Package and editor metadata align at 2.0.0. The JSON wire schema remains 0.1.

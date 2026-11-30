@@ -120,6 +120,24 @@ def test_wrong_type_is_actually_rejected():
         _validator().validate(d)
 
 
+def test_typed_map_values_validate_columns_references_and_free_form_values():
+    doc = FigureSpec().to_dict()
+    doc["data"]["columns"] = {"x": [1, "label", None, {"extra": True}]}
+    panel = doc["panels"][0]
+    panel["filters"] = {"anything": [1, {"nested": False}]}
+    layer = {"type": "line", "references": {"group": {"citation": "paper"}}}
+    panel["layers"] = [layer]
+    validator = _validator()
+    validator.validate(doc)
+
+    doc["data"]["columns"]["x"] = "not an array"
+    assert not validator.is_valid(doc)
+    doc["data"]["columns"]["x"] = []
+    for invalid in (123, {"citation": ["not a string"]}):
+        layer["references"]["group"] = invalid
+        assert not validator.is_valid(doc)
+
+
 def test_unknown_top_level_field_type_mismatch_is_rejected():
     d = FigureSpec().to_dict()
     d["dpi"] = "not-a-number"

@@ -2,6 +2,7 @@
 
 import math
 from collections import defaultdict
+from dataclasses import dataclass, field
 from decimal import Decimal
 from struct import pack, unpack
 
@@ -9,7 +10,7 @@ from ._components import BODY_FIELDS, _color, apply_component_style, style_issue
 from ._ecdf import finite_number
 from ._semantics import category_key
 from ._stat import is_missing
-from .spec import BarGeometrySpec, PieGeometrySpec
+from .spec import AxisSpec, BarGeometrySpec, PieGeometrySpec
 
 VALUE_FORMATS = {"g", ".0f", ".1f", ".2f"}
 
@@ -49,14 +50,80 @@ def _texts(values, n, name):
     return values
 
 
+@dataclass
+class BarRows:
+    cfg: BarGeometrySpec
+    width: float
+    pos_axis: AxisSpec
+    val_axis: AxisSpec
+    positions: dict
+    values: list
+    bottoms: list | None
+    labels: list | tuple | None
+    styles: list | tuple | None
+    groups: list
+
+
+@dataclass
+class _CategoryAxis:
+    owner: tuple[int, str]
+    slots: dict = field(default_factory=dict)
+    tick_offset: float = 0.0
+
+    def install_ticks(self, panel_axes):
+        from matplotlib.ticker import FixedLocator
+
+        index, role = self.owner
+        ax = panel_axes[index]
+        if role == "y2":
+            ax = ax._mudplot_secondary_axis
+        axis = ax.xaxis if role == "x" else ax.yaxis
+        positions = [index + self.tick_offset for index in self.slots.values()]
+        # Axis.set_ticks would expand explicitly configured view limits.
+        axis.set_major_locator(FixedLocator(positions))
+        axis.set_ticklabels([str(raw) for _, raw in self.slots])
+
+
+def bar_domains(spec, pending):
+    """Pool eligible categories in panel/layer/source order on each actual axis."""
+    from ._layout import shared_groups, twin_value_groups
+
+    if not pending:
+        return
+    axes = {}
+    for role in ("x", "y"):
+        for indices in shared_groups(spec, role):
+            for i in indices:
+                axes[i, role] = (indices[0], role)
+    for members in twin_value_groups(spec):
+        for member in members:
+            axes[member] = members[0]
+    by_axis = defaultdict(list)
+    for (pi, li), rows in pending.items():
+        layer = spec.panels[pi].layers[li]
+        axis = (pi, layer.axis if layer.type == "barh" else "x")
+        by_axis[axes.get(axis, axis)].append(((pi, li), layer.x, rows))
+    for owner, members in by_axis.items():
+        # A numeric-only subset of a mixed category column is still ordinal.
+        # A different, genuinely numeric column on this axis stays numeric.
+        ordinal = {
+            column
+            for _, column, rows in members
+            if rows.pos_axis.temporal is None
+            and any(not finite_number(value) for value in rows.positions.values())
+        }
+        domain = _CategoryAxis(owner)
+        for key, column, rows in members:
+            use_domain = column in ordinal and rows.pos_axis.temporal is None
+            yield key, rows, domain if use_domain else None
+
+
 def bars(columns, layer, panel, ids):
     from ._native_geometry import (
         _defined_column,
         _durations,
         _value_axes,
-        check_coordinate,
         cohorts,
-        coordinates,
     )
 
     cfg = layer.bar_geometry if layer.bar_geometry is not None else BarGeometrySpec()
@@ -129,35 +196,53 @@ def bars(columns, layer, panel, ids):
         and not is_missing(values[i])
         and (bottoms is None or not is_missing(bottoms[i]))
     }
-    slots = {}
-    categorical = pos_axis.temporal is None and any(
-        not finite_number(category[i]) for i in eligible
+    return BarRows(
+        cfg,
+        widths,
+        pos_axis,
+        val_axis,
+        {i: category[i] for i in ids if i in eligible},
+        values,
+        bottoms,
+        labels,
+        styles,
+        groups,
     )
-    if categorical:
+
+
+def position_bars(rows, domain):
+    from ._native_geometry import check_coordinate, coordinates
+
+    cfg, widths = rows.cfg, rows.width
+    groups, pos_axis, val_axis = rows.groups, rows.pos_axis, rows.val_axis
+    coord = {}
+    if domain is not None:
         if pos_axis.scale != "linear":
             raise ValueError(
                 "literal native category bars require a linear position axis"
             )
-        for i in ids:
-            if i in eligible:
-                key = category_key(category[i])
-                slots.setdefault(key, (len(slots), str(category[i])))
-    coord = {}
-    for i in ids:
-        if i in eligible:
-            raw = category[i]
-            if categorical:
-                coord[i] = slots[category_key(raw)][0]
-            else:
-                coord[i] = coordinates([raw], pos_axis)[0]
-    if categorical and len(slots) > 64:
-        raise ValueError("native bars support at most 64 raw categories")
+        shift = widths / 2 if cfg.align == "edge" else 0.0
+        if rows.positions and not domain.slots:
+            domain.tick_offset = shift
+        local = set()
+        for i, raw in rows.positions.items():
+            key = category_key(raw)
+            local.add(key)
+            if len(local) > 64:
+                raise ValueError("native bars support at most 64 raw categories")
+            ordinal = domain.slots.setdefault(key, len(domain.slots))
+            coord[i] = ordinal + (domain.tick_offset - shift)
+    else:
+        values = coordinates(rows.positions.values(), pos_axis)
+        coord = dict(zip(rows.positions, values, strict=True))
+    values, bottoms = rows.values, rows.bottoms
+    labels, styles = rows.labels, rows.styles
     stacked = cfg.multiple == "stack"
     widths /= max(1, len(groups)) if cfg.multiple == "dodge" else 1
     result = []
     anchors = {}
     running = defaultdict(list)
-    for group_no, (key, rows) in enumerate(groups):
+    for group_no, (key, members) in enumerate(groups):
         seen = set()
         marks = []
         offset = (
@@ -166,10 +251,11 @@ def bars(columns, layer, panel, ids):
             else widths
             * (group_no - ((len(groups) - 1) / 2 if cfg.align == "center" else 0))
         )
-        for i in rows:
-            if i not in eligible:
+        for i in members:
+            coordinate = coord.get(i)
+            if coordinate is None:
                 continue
-            position = coord[i] + offset
+            position = coordinate + offset
             a = position - widths / 2 if cfg.align == "center" else position
             b = a + widths
             check_coordinate(a, pos_axis.scale)
@@ -183,7 +269,7 @@ def bars(columns, layer, panel, ids):
             base = check_coordinate(
                 cfg.bottom if bottoms is None else bottoms[i], val_axis.scale
             )
-            ident = coord[i] if not categorical else category_key(category[i])
+            ident = coordinate if domain is None else category_key(rows.positions[i])
             if stacked:
                 if ident in seen:
                     raise ValueError(
@@ -214,7 +300,7 @@ def bars(columns, layer, panel, ids):
                 (i, position, base, val, text, None if styles is None else styles[i])
             )
         result.append((key, marks))
-    return cfg, widths, list(slots.values()), result
+    return cfg, widths, result
 
 
 def pie(columns, layer, panel, ids):
@@ -322,7 +408,7 @@ def pie(columns, layer, panel, ids):
 def draw_bars(ax, layer, prepared, colors):
     from ._render import _decorate
 
-    cfg, width, slots, groups = prepared
+    cfg, width, groups = prepared
     horizontal = layer.type == "barh"
     for key, marks in groups:
         ink = layer.color or next(colors)
@@ -353,12 +439,6 @@ def draw_bars(ax, layer, prepared, colors):
                 labels=["" if v is None else v for v in text],
                 padding=cfg.label_padding,
             )
-    if slots:
-        positions, labels = zip(*slots, strict=True)
-        if cfg.align == "edge":
-            span = width * (len(groups) if cfg.multiple == "dodge" else 1)
-            positions = [p + span / 2 for p in positions]
-        (ax.set_yticks if horizontal else ax.set_xticks)(positions, labels=labels)
 
 
 def draw_pie(ax, layer, prepared, colors):

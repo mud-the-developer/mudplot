@@ -374,7 +374,7 @@ def test_axis_controls_render_for_2d_and_z_controls_render_only_for_3d():
 def test_build_action_set_legend_position_preserves_other_legend_fields():
     spec = FigureSpec()
     spec.panels[0].legend = LegendSpec(
-        title="series", location="upper left", frame=True
+        title="series", location="upper left", frame=True, ncols=2, handler="line-pair"
     )
     action = _build_action(
         "set_legend_position", {"x": "0.3", "y": "0.4", "panel": "0"}, spec
@@ -386,19 +386,27 @@ def test_build_action_set_legend_position_preserves_other_legend_fields():
         frame=True,
         panel=0,
         bbox_to_anchor=[0.3, 0.4],
+        ncols=2,
+        handler="line-pair",
     )
 
 
 def test_build_action_reset_legend_position_clears_bbox_only():
     spec = FigureSpec()
     spec.panels[0].legend = LegendSpec(
-        title="series", bbox_to_anchor=[0.3, 0.4], location="upper left"
+        title="series",
+        bbox_to_anchor=[0.3, 0.4],
+        location="upper left",
+        ncols=2,
+        handler="line-pair",
     )
     action = _build_action("reset_legend_position", {"panel": "0"}, spec)
     assert isinstance(action, A.SetLegend)
     assert action.bbox_to_anchor is None
     assert action.title == "series"
     assert action.location == "upper left"
+    assert action.ncols == 2
+    assert action.handler == "line-pair"
 
 
 # --------------------------------------------------------------------------

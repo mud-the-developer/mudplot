@@ -244,11 +244,12 @@
       <button type="button" hx-post="/reset" hx-target="#app" hx-swap="outerHTML">Reset</button>
     </div>
 
-    <details>
+    <details data-key="open-spec"{% if open_draft.is_some() %} open{% endif %}>
       <summary>Open or replace a FigureSpec</summary>
       <form hx-post="/open" hx-target="#app" hx-swap="outerHTML">
         <label>FigureSpec JSON
-          <textarea name="json" rows="10" spellcheck="false">{{ spec_json }}</textarea>
+          <textarea name="json" rows="10" spellcheck="false">
+{% if let Some(draft) = open_draft %}{{ draft }}{% else %}{{ spec_json }}{% endif %}</textarea>
         </label>
         <button type="submit">Open spec</button>
       </form>

@@ -477,6 +477,7 @@ fn layout_actions(spec: &FigureSpec, active: usize, layouts: &Value) -> Vec<(Str
 struct PageTemplate<'a> {
     version: &'static str,
     spec_json: &'a str,
+    open_draft: Option<&'a str>,
     error: &'a str,
     has_error: bool,
     revision: u64,
@@ -488,6 +489,7 @@ struct PageTemplate<'a> {
 #[template(path = "fragment.html", escape = "html")]
 struct FragmentTemplate<'a> {
     spec_json: &'a str,
+    open_draft: Option<&'a str>,
     error: &'a str,
     has_error: bool,
     revision: u64,
@@ -732,6 +734,7 @@ async fn index(State(state): State<AppState>) -> Result<Html<String>, WebError> 
     PageTemplate {
         version: env!("CARGO_PKG_VERSION"),
         spec_json: &spec_json,
+        open_draft: None,
         error: session.error.as_deref().unwrap_or(""),
         has_error: session.error.is_some(),
         revision: session.revision,
@@ -1060,10 +1063,14 @@ async fn open_spec(
     let result = model::from_json_strict::<FigureSpec>(&form.json)
         .map_err(|e| format!("invalid FigureSpec JSON: {e}"));
     let mut session = lock(&state);
-    if let Err(message) = result.and_then(|spec| session.open(&state.bridge, spec)) {
-        session.error = Some(message);
-    }
-    fragment(&session, &state.controls)
+    let open_draft = match result.and_then(|spec| session.open(&state.bridge, spec)) {
+        Ok(()) => None,
+        Err(message) => {
+            session.error = Some(message);
+            Some(form.json.as_str())
+        }
+    };
+    fragment_with_draft(&session, &state.controls, open_draft)
 }
 
 async fn undo(State(state): State<AppState>) -> Result<Response, WebError> {
@@ -1125,10 +1132,19 @@ fn mutate(
 }
 
 fn fragment(session: &Session, controls: &Controls) -> Result<Response, WebError> {
+    fragment_with_draft(session, controls, None)
+}
+
+fn fragment_with_draft(
+    session: &Session,
+    controls: &Controls,
+    open_draft: Option<&str>,
+) -> Result<Response, WebError> {
     let spec_json = pretty_spec(session)?;
     let current = CurrentControls::from_spec(&session.spec, session.active_panel, &session.layouts);
     let html = FragmentTemplate {
         spec_json: &spec_json,
+        open_draft,
         error: session.error.as_deref().unwrap_or(""),
         has_error: session.error.is_some(),
         revision: session.revision,

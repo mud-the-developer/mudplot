@@ -77,6 +77,22 @@ def test_pandas_dataframe():
     assert to_columns(df) == {"x": [1, 2], "y": [3, 4]}
 
 
+@pytest.mark.parametrize("name", ["dtype", "description", "to_pydict", "tolist"])
+def test_dataframe_protocol_named_columns_keep_values(name):
+    pd = pytest.importorskip("pandas")
+    data = {name: ["a", "b"], "x": [10, 20], "y": [9, 3]}
+    frame = pd.DataFrame(data, index=["names", "other"])
+    plot = mp.plot(frame).line("x", "y")
+    assert plot.spec.data.columns == data
+    assert mp.Plot.from_json(plot.to_json()).spec.data.columns == data
+
+
+def test_structured_array_with_columns_field_is_not_a_dataframe():
+    np = pytest.importorskip("numpy")
+    array = np.rec.fromrecords([(7, 9), (11, 13)], names="columns,y")
+    assert to_columns(array) == {"columns": [7, 11], "y": [9, 13]}
+
+
 def test_arrow_protocol_takes_precedence_over_dataframe_duck_typing():
     class ArrowLike:
         columns = (object(),)

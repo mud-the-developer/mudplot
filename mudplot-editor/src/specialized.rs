@@ -302,39 +302,21 @@ pub(super) async fn move_handle(
                     .get("panels")
                     .and_then(|v| v.get(form.panel))
                     .and_then(|p| p.get("legend"));
+                let field = |name| legend.and_then(|legend| legend.get(name)).cloned();
                 action(
                     "SetLegend",
                     [
                         ("panel", Value::from(form.panel)),
                         ("bbox_to_anchor", point),
-                        (
-                            "show",
-                            legend
-                                .and_then(|l| l.get("show"))
-                                .cloned()
-                                .unwrap_or(Value::Bool(true)),
-                        ),
-                        (
-                            "title",
-                            legend
-                                .and_then(|l| l.get("title"))
-                                .cloned()
-                                .unwrap_or(Value::Null),
-                        ),
+                        ("show", field("show").unwrap_or(Value::Bool(true))),
+                        ("title", field("title").unwrap_or(Value::Null)),
                         (
                             "location",
-                            legend
-                                .and_then(|l| l.get("location"))
-                                .cloned()
-                                .unwrap_or_else(|| Value::from("best")),
+                            field("location").unwrap_or_else(|| "best".into()),
                         ),
-                        (
-                            "frame",
-                            legend
-                                .and_then(|l| l.get("frame"))
-                                .cloned()
-                                .unwrap_or(Value::Bool(false)),
-                        ),
+                        ("frame", field("frame").unwrap_or(Value::Bool(false))),
+                        ("ncols", field("ncols").unwrap_or(Value::Null)),
+                        ("handler", field("handler").unwrap_or(Value::Null)),
                     ],
                 )
             }
