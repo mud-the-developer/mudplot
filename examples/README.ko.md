@@ -2,7 +2,7 @@
 
 [English](README.md) · [플롯 갤러리](../docs/PLOT_GALLERY.md) · [기능 지원 범위](../docs/FEATURE_COVERAGE.ko.md)
 
-현재 소스는 FigureSpec 스키마 **0.1**을 유지하는 미발행 로컬 **2.0.0** 후보입니다. 범위가 정해진 v2 워크플로를 제공하며 Seaborn·Matplotlib 전체와 동등하지 않습니다. 같은 산출물의 TeX 컴파일을 포함한 최종 검증은 끝나지 않았습니다.
+이 예제는 FigureSpec 스키마 **0.1**을 사용하며 v2에서 지원하는 워크플로를 소개합니다. Seaborn이나 Matplotlib의 모든 기능을 다루지는 않습니다.
 
 ## 예제 실행 및 편집
 
