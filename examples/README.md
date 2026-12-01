@@ -2,7 +2,7 @@
 
 [한국어](README.ko.md) · [Plot gallery](../docs/PLOT_GALLERY.md) · [Feature coverage](../docs/FEATURE_COVERAGE.md)
 
-This unpublished local **2.0.0** candidate includes bounded v2 workflows and keeps FigureSpec schema **0.1**. It is not full Seaborn or Matplotlib parity. Final qualification, including same-artifact TeX compilation, is not complete.
+These examples cover selected v2 workflows and use FigureSpec schema **0.1**. They do not cover every Seaborn or Matplotlib feature.
 
 ## Run and edit an example
 

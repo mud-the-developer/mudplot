@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mudplot"
-version = "2.0.0"
+version = "2.0.1"
 description = "Declarative, reproducible scientific plotting with exact sizing and CVD-aware palettes"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## [2.0.1]
 
 - Added a bilingual Fumadocs site built from the repository guides and deployed separately from Python releases. Moved the long README guides into the documentation.
 - 저장소 가이드를 바탕으로 이중 언어 Fumadocs 사이트를 추가했습니다. Python 릴리스와 별도로 배포하며, README의 상세 안내를 문서로 옮겼습니다.

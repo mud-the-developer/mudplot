@@ -114,7 +114,7 @@ from .validate import assert_valid, validate
 
 Reference = ReferenceSpec  # short alias for fluent-API/agent ergonomics
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 
 # -- effect layer: needs numpy / matplotlib (lazy via PEP 562) -------------
 #
