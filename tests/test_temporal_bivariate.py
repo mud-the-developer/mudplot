@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import mudplot as mp
 import numpy as np
 import pytest
+from matplotlib.collections import QuadMesh
 
 from test_temporal_distributions import _assert_geometry, _geometry
 
@@ -44,6 +45,39 @@ def test_date_bivariate_coordinates_match_day_reference(kind):
     finally:
         plt.close(f)
         plt.close(r)
+
+
+@pytest.mark.parametrize("bins", [2, "sqrt"], ids=["counted", "named"])
+def test_automatic_histogram_includes_exact_temporal_extrema(bins):
+    source = {
+        "x": ["2026-01-01T00:00:00", "2026-01-01T01:30:00", "2026-01-01T02:00:00"],
+        "y": ["2026-01-01T01:00:00", "2026-01-01T01:15:00", "2026-01-01T02:00:00"],
+        "w": [1, 2, 4],
+    }
+    plot = (
+        mp.plot(source)
+        .date_axis("x", timezone="UTC")
+        .date_axis("y", timezone="UTC")
+        .hist2d(
+            "x",
+            "y",
+            bins=mp.BivariateBinsSpec(x=bins, y=bins),
+            stat="probability",
+            weights="w",
+            colorbar=False,
+        )
+    )
+    figure = plot.render()
+    try:
+        (mesh,) = figure.axes[0].collections
+        assert isinstance(mesh, QuadMesh)
+        # The date grid rounds 01:00 up and 02:00 down in binary64 UTC days.
+        np.testing.assert_array_equal(
+            np.asarray(mesh.get_array()).reshape(2, 2),
+            np.array([[1, 2], [0, 4]]) / 7,
+        )
+    finally:
+        plt.close(figure)
 
 
 def test_strip_date_positions_remain_elapsed_time_without_jitter_inference():

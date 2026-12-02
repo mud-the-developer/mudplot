@@ -10,6 +10,7 @@ import math
 from bisect import bisect_right
 from dataclasses import dataclass, field
 from fractions import Fraction
+from itertools import chain, islice
 from typing import Any
 
 from ._density import histogram2d_config
@@ -96,7 +97,14 @@ def resolve_edges(values, choice, budget=None):
             result = choice
         if not 2 <= len(result) <= MAX_BIVARIATE_BINS + 1:
             raise ValueError("bivariate histograms require1..512 bins per coordinate")
-        edges = tuple(Fraction(value) for value in result)
+        if type(choice) is int or (isinstance(choice, str) and choice != "discrete"):
+            # The float estimator can round either endpoint into the exact data range.
+            low = min(Fraction(result[0]), Fraction(min(values)))
+            high = max(Fraction(result[-1]), Fraction(max(values)))
+            interior = islice(result, 1, len(result) - 1)
+            edges = tuple(chain((low,), map(Fraction, interior), (high,)))
+        else:
+            edges = tuple(Fraction(value) for value in result)
         native = np.asarray(edges, dtype=float)
         with np.errstate(over="ignore", invalid="ignore"):
             widths = np.diff(native)
