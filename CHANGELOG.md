@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here.
 
+## [2.0.2]
+
+### Fixed / 수정
+
+- Masked NumPy values become missing values in plots and saved specs without
+  losing genuine zeros. NumPy에서 마스킹된 값은 플롯과 저장 사양에서 결측값으로
+  처리하며, 실제 0은 그대로 유지합니다.
+- Raw lines, points and bars use the same category positions as supplied bars
+  on shared and twin axes. 공유 축과 보조 축에서 원자료 선·점·막대가
+  미리 계산된 막대와 같은 범주 위치를 사용합니다.
+- Automatic 2D histogram bins include exact temporal endpoints.
+  2차원 히스토그램의 자동 구간에 정확한 시간 최솟값과 최댓값이 포함됩니다.
+
+Release tags no longer require a maintainer signing key. GitHub build
+provenance still covers the wheel, source archive and checksums.
+릴리스 태그에 관리자 서명 키가 필요하지 않습니다. 휠, 소스 아카이브,
+체크섬에는 GitHub 빌드 출처 증명이 계속 제공됩니다.
+
 ## [2.0.1]
 
 - Added a bilingual Fumadocs site built from the repository guides and deployed separately from Python releases. Moved the long README guides into the documentation.

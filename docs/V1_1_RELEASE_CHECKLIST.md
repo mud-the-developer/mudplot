@@ -6,6 +6,9 @@
 This is not a published release or permission to publish. The work remains local
 and uncommitted. No push, PR, merge, tag or publication was performed.
 
+For current releases, follow the [release instructions](../CONTRIBUTING.md#releases)
+rather than this historical checklist.
+
 ## Frozen scope
 
 - Ship the implemented, documented subsets plus agent-facing scientific quality.

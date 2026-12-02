@@ -56,6 +56,7 @@ from ._stairs import advanced_stairs, stair_groups
 from ._stat import (
     STAT_LAYER_TYPES,
     category_levels,
+    is_missing,
     new_stat_request,
     stat_config,
     stat_key,
@@ -380,28 +381,38 @@ def _col(data_cols, name):
 def _x_values(ax, data_cols, name, *, horizontal=False):
     """x-column values as plot-ready numeric positions.
 
-    Numeric columns pass through unchanged. Categorical columns are mapped
-    to evenly-spaced positions in first-seen order with automatic tick labels.
-
-    Use Matplotlib's category registry so layers, twins and shared axes
-    agree on the position of each category.
+    Numeric columns pass through unless a supplied bar marked the same column
+    ordinal on this axis. Categories use its prepared slots when available,
+    otherwise Matplotlib's shared category registry.
     """
     raw = data_cols[name]
-    try:
-        return np.asarray(raw, dtype=float)
-    except OverflowError as error:
-        raise ValueError(
-            f"column {name!r} contains a number outside the floating-point range"
-        ) from error
-    except (ValueError, TypeError):
-        present = np.asarray([value is not None for value in raw], dtype=bool)
-        str_values = [str(value) for value in raw if value is not None]
-        axis = ax.yaxis if horizontal else ax.xaxis
-        convert = ax.convert_yunits if horizontal else ax.convert_xunits
-        axis.update_units(str_values)
-        positions = np.full(len(raw), np.nan)
-        positions[present] = np.asarray(convert(str_values), dtype=float)
-        return positions
+    axis = ax.yaxis if horizontal else ax.xaxis
+    domain = getattr(axis, "_mudplot_bar_domain", None)
+    if domain is None or name not in domain.ordinal_columns:
+        try:
+            return np.asarray(raw, dtype=float)
+        except OverflowError as error:
+            raise ValueError(
+                f"column {name!r} contains a number outside the floating-point range"
+            ) from error
+        except (ValueError, TypeError):
+            pass
+    if domain is not None:
+        return np.fromiter(
+            (
+                np.nan if is_missing(value) else domain.raw_position(value)
+                for value in raw
+            ),
+            dtype=float,
+            count=len(raw),
+        )
+    present = np.asarray([value is not None for value in raw], dtype=bool)
+    str_values = [str(value) for value in raw if value is not None]
+    convert = ax.convert_yunits if horizontal else ax.convert_xunits
+    axis.update_units(str_values)
+    positions = np.full(len(raw), np.nan)
+    positions[present] = np.asarray(convert(str_values), dtype=float)
+    return positions
 
 
 def _series_masks(data_cols, layer: LayerSpec):
@@ -3374,6 +3385,16 @@ def _draw_panel(
         if ax2 is not None:
             guide_collector.attach(ax2)
     ax._mudplot_secondary_axis = ax2
+    admission = getattr(ax.figure, "_mudplot_matrix_admission", None)
+    if admission is not None and admission.bar_axes:
+        index = ax._mudplot_panel
+        position_axes = [("x", ax.xaxis), ("y", ax.yaxis)]
+        if ax2 is not None:
+            position_axes.extend((("x", ax2.xaxis), ("y2", ax2.yaxis)))
+        for role, axis in position_axes:
+            domain = admission.bar_axes.get((index, role))
+            if domain is not None and axis._mudplot_temporal is None:
+                axis._mudplot_bar_domain = domain
 
     from ._temporal_data import prepare_temporal_layer
     from ._transforms import projects, stages_for
@@ -4539,8 +4560,9 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
             # Shared scale setup and late y2 links can replace major tickers.
             # Install bar categories once on the final axes, before user ticks.
             if matrix_plan is not None:
-                for domain in matrix_plan.bar_axes.values():
-                    domain.install_ticks(panel_axes)
+                for member, domain in matrix_plan.bar_axes.items():
+                    if member == domain.owner:
+                        domain.install_ticks(panel_axes)
             if axis_controls:
                 from ._axis_render import install_axes
 

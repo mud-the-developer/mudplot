@@ -40,9 +40,9 @@ Linux 검증을 필수로 하고 Windows/macOS·원격 CI·발행은 현재 로�
   [1.x 호환성 및 deprecation 정책](docs/COMPATIBILITY.ko.md) 문서화
 - **Release gate:** 발행 전 locked Python/Rust/browser/full-TeX, clean-wheel,
   packaging, reproducibility 검증을 통과해야 함
-- **Release metadata:** Python/editor `1.0.0`, serialized spec `0.1`, signed
-  annotated tag 및 검증된 artifact·provenance. PyPI는 trusted publisher 설정이
-  필요한 별도 결정으로 유지
+- **Release metadata:** 1.x 기준 Python/editor `1.0.0`, 저장 형식 `0.1`.
+  현재 릴리스에는 [주석 태그와 산출물 정책](CONTRIBUTING.ko.md#release)을
+  따릅니다. PyPI는 신뢰할 수 있는 게시자 설정이 필요한 별도 결정입니다.
 
 ## 1. Matplotlib / Seaborn 기능 동등성
 

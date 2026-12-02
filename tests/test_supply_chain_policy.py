@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from scripts import audit_dependencies as audit
+from scripts import check_release_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,10 +37,8 @@ def test_release_writes_are_scoped_and_failed_build_cannot_publish():
     assert "--verify-tag" in publisher and "immutable" in publisher
 
 
-def test_release_source_and_artifact_guards_are_explicit():
+def test_release_artifact_guards_are_explicit():
     text = workflow("release.yml")
-    assert ".verification.verified" in text and "release tag must be annotated" in text
-    assert "target_sha" in text and "checkout_sha" in text and "!= commit" in text
     assert "--require-hashes" in (ROOT / "scripts/audit_dependencies.py").read_text(
         encoding="utf-8"
     )
@@ -48,6 +47,103 @@ def test_release_source_and_artifact_guards_are_explicit():
         "dist/*.whl" in text and "dist/*.tar.gz" in text and "dist/SHA256SUMS" in text
     )
     assert "subject-path:" in text and "gh release view" in text and "exit 1" in text
+
+
+@pytest.fixture
+def release_git(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+
+    def git(*args):
+        return subprocess.check_output(
+            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", *args],
+            text=True,
+        ).strip()
+
+    git("init", "--quiet", "--initial-branch=main")
+    git("commit", "--allow-empty", "--no-gpg-sign", "--message=release source")
+    base = git("rev-parse", "HEAD")
+    git("commit", "--allow-empty", "--no-gpg-sign", "--message=main advances")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    git("checkout", "--quiet", "--detach", base)
+    return git
+
+
+@pytest.mark.parametrize(
+    ("case", "error"),
+    [
+        ("unsigned", None),
+        ("verified", None),
+        ("lightweight", "must be annotated"),
+        ("nested", "must directly target the checked-out commit"),
+        ("wrong_target", "must directly target the checked-out commit"),
+        ("wrong_checkout", "checkout must match"),
+        ("non_main", "must be reachable from origin/main"),
+        ("remote_moved", "tag object changed"),
+        ("replaced_after_build", "tag object changed"),
+        ("unverified", "signature is not GitHub-verified"),
+    ],
+)
+def test_release_source_guard_admits_only_the_expected_annotated_tag(
+    release_git, monkeypatch, case, error
+):
+    git = release_git
+    name = "v2.0.2"
+    ref = f"refs/tags/{name}"
+    base = git("rev-parse", "HEAD")
+    target = base
+    if case == "nested":
+        git("tag", "--no-sign", "--annotate", "-m", "inner", "inner")
+        target = "refs/tags/inner"
+    elif case == "wrong_target":
+        target = "refs/remotes/origin/main"
+    elif case == "non_main":
+        git("commit", "--allow-empty", "--no-gpg-sign", "--message=not on main")
+        base = target = git("rev-parse", "HEAD")
+    if case == "lightweight":
+        git("tag", "--no-sign", name, target)
+    else:
+        git("tag", "--no-sign", "--annotate", "-m", "release notes", name, target)
+    local = git("rev-parse", ref)
+    target_type = git("cat-file", "-t", target)
+    target_sha = git("rev-parse", target)
+    later = git("rev-parse", "refs/remotes/origin/main")
+    replacement = None
+    if case in ("remote_moved", "replaced_after_build"):
+        git("tag", "--no-sign", "--annotate", "-m", "other notes", "replacement", base)
+        replacement = git("rev-parse", "refs/tags/replacement")
+    api = "repos/example/mudplot/git"
+    verification = {
+        "verified": case == "verified",
+        "reason": {"verified": "valid", "unverified": "bad_signature"}.get(
+            case, "unsigned"
+        ),
+        "signature": "test signature" if case in ("verified", "unverified") else None,
+    }
+    responses = {
+        f"{api}/ref/tags/{name}": {
+            "object": {
+                "type": git("cat-file", "-t", ref),
+                "sha": replacement if case == "remote_moved" else local,
+            }
+        },
+        f"{api}/tags/{local}": {
+            "object": {"type": target_type, "sha": target_sha},
+            "verification": verification,
+        },
+    }
+    monkeypatch.setattr(check_release_source, "_github", responses.__getitem__)
+    args = (
+        "example/mudplot",
+        ref,
+        later if case == "wrong_checkout" else base,
+        replacement if case == "replaced_after_build" else None,
+    )
+    if error:
+        with pytest.raises(ValueError, match=error):
+            check_release_source.check_source(*args)
+    else:
+        assert check_release_source.check_source(*args) == local
+        assert check_release_source.check_source(*args[:3], local) == local
 
 
 def test_audit_exports_all_locks_with_hashes_and_no_ignored_advisories(monkeypatch):
