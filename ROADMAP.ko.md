@@ -239,11 +239,10 @@ CND01 실제 Python/Rust 비교에서 특수 축 제어와 이동 핸들의 누�
 
 ## 5. 패키징/릴리스
 
-- GitHub 릴리스: 완료 -- `.github/workflows/release.yml`이 tag/Python/
-  pyproject/Rust manifest+lock/changelog/README version 일치를 확인하고 locked
-  dependency로 Python+Rust+전체 TeX-engine preflight 후 sdist/wheel,
-  SHA-256 checksum, OIDC build-provenance attestation을 태그(`v*`)마다
-  GitHub Release에 첨부함.
+- **GitHub 릴리스**: 태그 커밋이 `main`에서 Python·Rust 전체 검사를 통과해야 합니다.
+  Release는 버전과 브라우저·TeX 경로를 확인한 뒤, 재현 가능한 sdist·wheel에
+  SHA-256 체크섬과 GitHub 빌드 출처 증명을 첨부합니다.
+  [릴리스 절차](CONTRIBUTING.ko.md#release)를 참고하세요.
 - 실제 PyPI 배포: 의도적으로 보류. PyPI 프로젝트(`mudplot`)에 이 저장소를
   trusted publisher로 등록(workflow `release.yml`, environment `pypi`)하고
   GitHub에도 `pypi` environment를 만든 뒤 `release.yml`에 `publish` job을

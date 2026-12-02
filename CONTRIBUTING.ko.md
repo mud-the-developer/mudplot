@@ -46,6 +46,15 @@ PR 검사는 Pages 설정을 조회하지 않고 저장소 접두사가 있는 �
 
 ## 필수 CI 경로와 skip 증거
 
+PR을 열거나 갱신하면 전체 검사를 한 번 실행합니다. 같은 작업 브랜치의 push는
+검사를 중복 실행하지 않습니다. PR이 없는 브랜치는 Actions의 **CI → Run workflow**
+또는 `gh workflow run ci.yml --ref BRANCH`로 검사할 수 있습니다. `main`은 push된
+각 SHA를 다시 검증합니다. 지난 PR 실행만 취소하며, 수동 실행은 릴리스 근거가 아닙니다.
+PR은 `gh pr checks NUMBER --watch` 한 번으로, 병합 뒤에는 Actions에서 확인한
+`main` push의 SHA와 실행 번호로 `gh run watch RUN_ID --exit-status`를 사용하세요.
+새 실행은 검색 결과보다 Actions 목록에 먼저 나타날 수 있습니다. Pages 배포는
+별도 작업이며 릴리스 조건이 아닙니다.
+
 Localoptionaltest는도구가없으면skip할수있지만실행성공은아닙니다. Workflow는skip사유포함
 JUnit을보관하고 `scripts/check_required_test_paths.py`로필수case의missing/skip/xfail/failure/
 중복을거절합니다. 무관한test통과로필수경로를대체하지않습니다. Report는64MiB/UTF-8(BOM허용)/
@@ -242,9 +251,14 @@ Rust source asset까지 설치한다는 뜻은 아닙니다.
 
 PR 병합 후 **릴리스 커밋과 SHA가 같은 공식 `main` push의 `ci.yml`**에서
 Python 두 버전, 최소 렌더 환경, Linux·Windows Rust 작업이 모두 성공해야 합니다.
-PR이나 태그, 다른 커밋의 CI 성공으로 대체할 수 없습니다. 버전 태그는 중복 CI
-대신 Release만 시작하며 패키지·브라우저·TeX·빌드 출처 검사는 그대로 실행합니다.
-검증된 커밋을 체크아웃하고 릴리스 노트를 체크아웃 밖에 저장한 뒤 실행하세요.
+PR·태그·수동 실행이나 다른 커밋의 성공으로 대체할 수 없습니다. 태그에서는 전체
+Python 테스트, 최소 의존성 검사, Rust 행렬을 반복하지 않습니다. 새 러너에서 태그·버전과
+최신 의존성 권고를 확인하고, 브라우저·PGF·TeX 필수 사례 6개를 실행합니다.
+`test-results-release-<sha>`는 이 6개의 보고서이며, 전체 JUnit 보고서는 해당 `main`
+실행에서 받습니다. 태그 커밋을 `git archive`로 두 번 독립 추출해 배포 파일이 동일한지
+비교하고, 설치한 wheel로 실제 렌더링을 확인합니다. PR 산출물과 작업 폴더의 테스트
+보고서는 배포 파일에 넣지 않습니다. 검증된 커밋을 체크아웃하고 릴리스 노트를
+체크아웃 밖에 저장한 뒤 실행하세요.
 
 ```bash
 uv run --locked python -m scripts.check_release_version vX.Y.Z
