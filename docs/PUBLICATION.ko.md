@@ -162,6 +162,30 @@ report.ok   # error 레벨 항목이 있을 때만 False (예: 페이지에 안 
 부수효과 없는 에이전트용 동일 함수입니다 — 실제로 렌더링하지 않으므로 matplotlib 없이 `color`
 extra(numpy)만 있으면 됩니다.
 
+논문을 컴파일하기 전에 인용 키를 점검하려면 논문에서 사용하는 참고문헌을
+지정하세요. `bib=`에는 UTF-8 `.bib` 파일 경로나 이미 읽어 둔 카탈로그를 넣습니다.
+
+```python
+report = p.lint(bib="references.bib")
+report = mp.lint_figure(p.spec, bib=refs)  # 위의 ReferenceCatalog 재사용
+```
+
+```sh
+mudplot lint spec.mplot.json --bib references.bib --json
+```
+
+키는 대소문자를 구분합니다. `citation="smith2020, lee2021"`처럼 여러 키를 쓰면
+각각 검사합니다. 키가 없거나(`bib-missing`) 같은 키가 여러 번
+정의되면(`bib-duplicate`) 오류입니다. 보고서에는 해당 키를 쓴 패널 제목,
+레이어, 그룹 위치가 각각 표시되며, 사용하지 않은 중복 키도 이름으로 표시됩니다.
+`catalog[key]`와 `catalog.raw(key)`는 중복된 정의를 임의로 고르지 않고
+`KeyError`를 냅니다. 다른 키는 그대로 조회할 수 있으며, 인용 없이 링크만
+지정한 항목에는 대응하는 키가 필요하지 않습니다.
+
+`--json`을 생략하면 텍스트 보고서가 출력됩니다. 어느 형식이든 린트 오류가
+있으면 종료 코드는 1입니다. `bib=`나 `--bib`를 생략하면 참고문헌을 읽지 않고
+인용·링크 문법만 검사합니다. `.bib` 경로는 그림 사양에 저장되지 않습니다.
+
 ## Journal 프로필 (스타일 시트가 아닌 출판 제약 모음)
 
 지원하는 각 저널은 하나의 `JournalProfile`로, **스타일**(폰트, 선 굵기, 관례적

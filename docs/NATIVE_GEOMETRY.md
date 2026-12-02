@@ -53,6 +53,11 @@ span (a duration in the declared input unit for a numerical clock). With
 one row per group/category and one bottom per category. Positive and negative
 heights accumulate separately from that same base. No missing segment is
 fabricated and category identities distinguish Boolean `True` from numeric `1`.
+On that axis, a raw line, scatter or bar column containing a supplied text label
+uses category positions even when the labels look numeric. For bars labelled
+`"01", "02"`, a line with `"02", "01"` lands on ticks `1, 0`. A different
+column with only `"05", "06"` stays at coordinates `5, 6`; adding another raw
+layer does not change that choice. Numeric values keep their native positions.
 
 `styles` optionally supplies one body style/null per original row, not a style
 per visible sorted position. `labels` names a text column instead of formatting

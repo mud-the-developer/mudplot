@@ -269,6 +269,91 @@ def test_raw_numeric_subset_uses_typed_slots_only_on_its_domain(share, expected)
         plt.close(fig)
 
 
+@pytest.mark.parametrize("raw_first", [False, True])
+def test_numeric_looking_text_uses_supplied_bar_slots_across_columns(raw_first):
+    data = {
+        "c": ["01", "02", None, None],
+        "k": ["02", "01", "03", None],
+        "n": [7, 11, 13, 17],
+        "height": [2, 7, 4, 5],
+        "v": [2, 7, 3, 4],
+    }
+    p = mp.plot(data)
+
+    def supplied():
+        p.bar(
+            "c",
+            "height",
+            geometry={"align": "edge"},
+            bar_width=0.5,
+            label="supplied",
+        )
+
+    if not raw_first:
+        supplied()
+    p.line("k", "v").scatter("k", "v").bar("k", "v", label="raw").line("n", "v")
+    if raw_first:
+        supplied()
+    fig = p.render()
+    try:
+        FigureCanvasAgg(fig).draw()
+        ax = fig.axes[0]
+        # "03" is a new category after the supplied ones, never the number 3.
+        assert list(ax.get_xticks()) == [0.25, 1.25, 2.25]
+        assert [t.get_text() for t in ax.get_xticklabels()] == ["01", "02", "03"]
+        centers = {
+            b.get_label(): [r.get_x() + r.get_width() / 2 for r in b.patches]
+            for b in ax.containers
+        }
+        assert centers["supplied"] == pytest.approx([0.25, 1.25])
+        assert centers["raw"][:3] == pytest.approx([1.25, 0.25, 2.25])
+        assert math.isnan(centers["raw"][3])
+        text_line, number_line = ax.lines
+        assert list(text_line.get_xdata()[:3]) == [1.25, 0.25, 2.25]
+        assert math.isnan(text_line.get_xdata()[3])
+        offsets = ax.collections[0].get_offsets()
+        assert offsets[:3, 0].tolist() == [1.25, 0.25, 2.25]
+        assert offsets.mask[3, 0]
+        assert list(number_line.get_xdata()) == [7, 11, 13, 17]
+    finally:
+        plt.close(fig)
+
+
+def test_numeric_looking_text_reaches_shared_and_twin_bar_slots():
+    data = {"c": ["01", "02", None], "k": ["02", "03", "01"], "v": [2, 7, 3]}
+    p = mp.plot(data).size(8, 5).layout(1, 2).share(x="all")
+    p.secondary_yaxis("Second")
+    p.line("k", "v", axis="y2").bar("c", "v", geometry={}, panel=1)
+    fig = p.render()
+    try:
+        first, second = [ax for ax in fig.axes if hasattr(ax, "_mudplot_panel")]
+        line = first._mudplot_secondary_axis.lines[0]
+        assert list(line.get_xdata()) == [1, 2, 0]
+        assert [r.get_x() + r.get_width() / 2 for r in second.patches] == [0, 1]
+        for ax in (first, second):
+            assert [t.get_text() for t in ax.get_xticklabels()] == ["01", "02", "03"]
+    finally:
+        plt.close(fig)
+
+
+@pytest.mark.parametrize("bridge_first", [True, False])
+def test_other_numeric_text_stays_numeric_in_either_layer_order(bridge_first):
+    data = {"c": ["01", "02"], "bridge": ["02", "05"], "d": ["05", "06"], "v": [2, 7]}
+    p = mp.plot(data).bar("c", "v", geometry={})
+    columns = ("bridge", "d") if bridge_first else ("d", "bridge")
+    for column in columns:
+        p.line(column, "v", label=column)
+    fig = p.render()
+    try:
+        ax = fig.axes[0]
+        lines = {line.get_label(): list(line.get_xdata()) for line in ax.lines}
+        assert lines == {"bridge": [1, 2], "d": [5, 6]}
+        assert [r.get_x() + r.get_width() / 2 for r in ax.patches] == [0, 1]
+        assert [t.get_text() for t in ax.get_xticklabels()] == ["01", "02", "05"]
+    finally:
+        plt.close(fig)
+
+
 def test_shared_peer_without_bars_keeps_category_ticks_and_explicit_limits():
     p = mp.plot({"cat": ["A", "B", "C"], "v": [2, 5, 3]}).layout(1, 2).share(x="all")
     p.secondary_yaxis("Height").bar("cat", "v", geometry={}, axis="y2")

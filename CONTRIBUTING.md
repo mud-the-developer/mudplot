@@ -261,8 +261,12 @@ The tag must be annotated and point directly to that commit. No SSH or GPG
 signing key is needed. If you choose to sign, the release workflow still
 requires GitHub to verify the signature.
 
-After the PR is merged and CI passes on `main`, check out the release commit.
-Save the release notes to a file outside the checkout and run:
+After merging the PR, wait for the official `ci.yml` **push to `main`** at the
+exact release commit. Both Python jobs, minimum-render and both Rust jobs must
+pass. A PR run, tag run, or green `main` run on another SHA does not qualify.
+Version tags start Release, not a duplicate CI matrix; Release still runs its
+own package, browser, TeX and provenance checks. Check out the qualified commit,
+save the release notes outside the checkout, and run:
 
 ```bash
 uv run --locked python -m scripts.check_release_version vX.Y.Z

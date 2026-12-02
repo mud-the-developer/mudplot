@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     permissions:
+      actions: read
       contents: read
       id-token: write
       attestations: write
@@ -155,6 +156,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: read
     steps:
       # --notes-from-tag reads the local annotation, not only the GitHub ref.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
