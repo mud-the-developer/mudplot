@@ -236,26 +236,22 @@ Rust source asset까지 설치한다는 뜻은 아닙니다.
 
 ## Release
 
-`v*` release tag는 annotated tag이며 암호학적으로 서명되고 GitHub에서
-verified로 표시되어야 합니다. release workflow는 build 전에 lightweight·
-unsigned·unverified tag를 거부합니다. tag를 push하기 전에
-`scripts/check_release_version.py vX.Y.Z`를 실행하세요. workflow는 publish할
-정확한 artifact를 다시 build·검증합니다.
+검토를 거쳐 공식 `main` 브랜치에 반영된 커밋에서 새 `v*` 릴리스를 만드세요.
+해당 커밋을 직접 가리키는 주석 태그(annotated tag)가 필요합니다. SSH나 GPG
+서명 키는 필요하지 않습니다. 서명할 경우에는 GitHub가 서명을 검증해야 합니다.
 
-SSH 서명을 쓸 때는 **public** key만 GitHub signing key로 등록하고(private
-key는 절대 upload하지 않음), 이 checkout을 설정한 뒤 push 전에 로컬에서
-검증하세요.
+PR을 병합하고 `main`의 CI가 통과하면 릴리스 커밋을 체크아웃하세요.
+릴리스 노트를 체크아웃 밖의 파일에 저장하고 다음을 실행하세요.
 
 ```bash
-git config gpg.format ssh
-git config user.signingkey ~/.ssh/id_ed25519.pub
-git tag -s vX.Y.Z -F /tmp/mudplot-tag-message.txt
-git verify-tag vX.Y.Z
-git push origin vX.Y.Z
+uv run --locked python -m scripts.check_release_version vX.Y.Z
+git -c tag.gpgSign=false tag --no-sign -a vX.Y.Z -F /tmp/mudplot-tag-message.txt
+git push origin refs/tags/vX.Y.Z
 ```
 
-GPG 서명도 동일하게 허용됩니다. 로컬 signature가 유효한 것만으로는
-release gate를 통과하지 않으므로 GitHub tag가 **Verified**인지도 확인하세요.
+기존 태그를 옮기거나 재사용하지 말고, 산출물을 교체하거나 직접 릴리스를 만들지
+마세요. 워크플로는 산출물 검증과 빌드 출처 증명을 마친 뒤 태그의 주석을 릴리스
+노트로 게시합니다. [릴리스 검증](SECURITY.ko.md#release-검증)을 참고하세요.
 
 아키텍처는 [`DESIGN.md`](DESIGN.md), 우선순위 작업은
 [`ROADMAP.md`](ROADMAP.md)를 참고하세요. 패치되지 않은 취약점은 public

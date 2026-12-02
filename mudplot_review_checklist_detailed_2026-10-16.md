@@ -1375,7 +1375,7 @@ Rust 문서는 Python CLI 위임, 16 MiB 요청 한도, 120초 subprocess timeou
 
 - [ ] **CI-07 | P0 · 회귀 | 릴리스 버전·태그·산출물 동일성**
 
-  **검증 절차:** 문서화된 version 검사, signed annotated tag, GitHub verification, build된 exact artifact publish 경로를 확인한다.
+  **검증 절차:** 버전 검사, 공식 `main` 이력의 빌드 커밋을 직접 가리키는 주석 태그, 선택적 태그 서명에 대한 GitHub 검증, 빌드한 산출물의 게시 경로를 확인한다.
 
   **통과 기준:** 검사한 artifact와 공개한 artifact가 같고, 이미 공개한 tag/asset을 덮어써 수정하지 않는다. main과 tag의 차이를 기록한다.
 
@@ -1714,7 +1714,7 @@ Invoke-ReviewCheck -Name "35-rust-browser-smoke" -Exe "uv" -ArgList @("run", "--
 
 TeX 관련 실제 테스트 이름·지원 조합은 checkout의 테스트와 workflow에서 확인한다. 존재를 확인하지 않은 `-m tex` 같은 marker를 만들어 실행하지 않는다. 예를 들어 `uv run --locked pytest --collect-only -q`로 수집 결과를 먼저 볼 수 있지만, 수집 성공은 실행 성공이 아니다.
 
-릴리스 검증은 선택한 artifact와 tag를 대상으로 한다. 서명·checksum·attestation의 기존 명령은 SECURITY/CONTRIBUTING을 따른다. 이 문서는 tag push, asset 교체, publish workflow 실행, 저장소 보안 설정 변경을 지시하지 않는다.
+릴리스 검증은 선택한 산출물과 태그를 대상으로 한다. 태그·체크섬·빌드 출처 증명의 검증 절차는 SECURITY/CONTRIBUTING을 따른다. 이 문서는 태그 푸시, 산출물 교체, 게시 워크플로 실행, 저장소 보안 설정 변경을 지시하지 않는다.
 
 ### 6.5 문서화된 API로 시작하는 작은 회귀 테스트 예시
 
@@ -1898,7 +1898,7 @@ OS·runtime·dependency·font:
 | G4 편집기 일관성 | 지원 UI와 agent 경로의 상태·history·preview가 일치하며 실패 후 복구됨 | EDIT, RUST, HIST-03 | 미실행 |
 | G5 로컬 보안 | loopback/Host/Origin/body-size 경계와 입력 오류 처리에 재현된 우회가 남지 않음 | SEC-01~08 | 미실행 |
 | G6 배포 환경 | clean wheel, 최소 버전, 지원 OS, source-tree 경계가 검증됨 | PKG-01~09 | 미실행 |
-| G7 검사/출처 | 실제 필수 검사와 release artifact 동일성·서명/출처 검증이 확인됨 | CI-01~09 | 미실행 |
+| G7 검사/출처 | 실제 필수 검사와 릴리스 산출물 동일성·빌드 출처 검증이 확인됨 | CI-01~09 | 미실행 |
 | G8 문서/잔여 위험 | public 계약·한국어/영문 문서·변경 이력·미검증 범위가 정리됨 | DOC-01~06 | 미실행 |
 
 **통과를 막는 예:** 지원 입력의 데이터 의미 손상, JSON 정수 손실, 기존 파일 유실, 편집 실패 후 상태·preview 불일치, loopback 보호 우회, 검증한 artifact와 배포 artifact 불일치.

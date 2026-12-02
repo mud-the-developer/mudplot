@@ -41,9 +41,10 @@ adapters without changing the reducer or JSON contract.
   [1.x compatibility and deprecation policy](docs/COMPATIBILITY.md).
 - **Release gate:** locked Python/Rust/browser/full-TeX, clean-wheel, packaging,
   and reproducibility checks must pass before publishing.
-- **Release metadata:** Python/editor `1.0.0`, serialized spec `0.1`, signed
-  annotated tags, verified artifacts and provenance. PyPI remains a separate
-  decision requiring trusted-publisher configuration.
+- **Release metadata:** Python/editor `1.0.0` and serialized spec `0.1` for the
+  1.x baseline. For current releases, see the [annotated-tag and artifact
+  policy](CONTRIBUTING.md#releases). PyPI is a separate decision requiring
+  trusted-publisher configuration.
 
 ## 1. Matplotlib / Seaborn feature parity
 

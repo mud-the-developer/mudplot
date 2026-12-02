@@ -256,26 +256,24 @@ checkout; installing the engine wheel does not install dashboard/Rust source ass
 
 ## Releases
 
-A `v*` release tag must be annotated, cryptographically signed, and reported as
-verified by GitHub. The release workflow rejects lightweight, unsigned, or
-unverified tags before building. Run `scripts/check_release_version.py vX.Y.Z`
-before pushing a tag; the workflow then rebuilds and verifies the exact
-artifacts it publishes.
+Create new `v*` releases from a reviewed commit on the official `main` branch.
+The tag must be annotated and point directly to that commit. No SSH or GPG
+signing key is needed. If you choose to sign, the release workflow still
+requires GitHub to verify the signature.
 
-For SSH signing, add the **public** key to GitHub as a signing key (never upload
-the private key), then configure this checkout and verify locally before push:
+After the PR is merged and CI passes on `main`, check out the release commit.
+Save the release notes to a file outside the checkout and run:
 
 ```bash
-git config gpg.format ssh
-git config user.signingkey ~/.ssh/id_ed25519.pub
-git tag -s vX.Y.Z -F /tmp/mudplot-tag-message.txt
-git verify-tag vX.Y.Z
-git push origin vX.Y.Z
+uv run --locked python -m scripts.check_release_version vX.Y.Z
+git -c tag.gpgSign=false tag --no-sign -a vX.Y.Z -F /tmp/mudplot-tag-message.txt
+git push origin refs/tags/vX.Y.Z
 ```
 
-GPG signing is equally valid. In either case, confirm GitHub displays the tag
-as **Verified**; a locally valid signature alone does not satisfy the release
-gate.
+Do not move or reuse a tag, replace assets, or create the release by hand.
+The workflow publishes from the tag annotation only after verifying the
+artifacts and attesting build provenance. See
+[release verification](SECURITY.md#release-verification).
 
 See [`DESIGN.md`](DESIGN.md) for architecture and
 [`ROADMAP.md`](ROADMAP.md) for prioritized work. Report unpatched

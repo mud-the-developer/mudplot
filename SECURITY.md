@@ -18,16 +18,23 @@ an initial response within seven days.
 
 ## Release verification
 
-Starting with v0.6.0, releases require a GitHub-verified signed annotated tag
-and include `SHA256SUMS` plus GitHub OIDC build-provenance attestations for the
-wheel, sdist, and checksum file. After
-downloading the assets, verify them with:
+Starting with v2.0.2, a release tag may be an unsigned annotated tag. The
+workflow requires it to point directly to the exact build commit, which must
+be reachable from the official `main` branch. If a tag is signed, GitHub must
+verify its signature. Earlier releases and tags are unchanged.
+
+Since v0.6.0, releases include `SHA256SUMS` and GitHub-hosted build provenance for
+the wheel, sdist and checksum file. After downloading the assets, verify
+their checksums and provenance:
 
 ```bash
 sha256sum --check SHA256SUMS  # macOS: shasum -a 256 -c SHA256SUMS
-gh attestation verify ./mudplot-*.whl --repo mud-the-developer/mudplot
-gh attestation verify ./mudplot-*.tar.gz --repo mud-the-developer/mudplot
-gh attestation verify ./SHA256SUMS --repo mud-the-developer/mudplot
+for asset in mudplot-*.whl mudplot-*.tar.gz SHA256SUMS; do
+  gh attestation verify "$asset" \
+    --repo mud-the-developer/mudplot \
+    --signer-workflow mud-the-developer/mudplot/.github/workflows/release.yml \
+    --deny-self-hosted-runners
+done
 ```
 
 ## Local editor boundary

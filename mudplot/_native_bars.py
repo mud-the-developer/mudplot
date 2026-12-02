@@ -66,9 +66,25 @@ class BarRows:
 
 @dataclass
 class _CategoryAxis:
-    owner: tuple[int, str]
+    members: tuple[tuple[int, str], ...]
+    ordinal_columns: set[str]
     slots: dict = field(default_factory=dict)
     tick_offset: float = 0.0
+
+    @property
+    def owner(self):
+        return self.members[0]
+
+    def slot(self, key):
+        return self.slots.setdefault(key, len(self.slots))
+
+    def raw_position(self, value):
+        try:
+            key = category_key(value)
+        except ValueError:
+            # Raw layers historically accept labels such as the empty string.
+            key = ("str", str(value))
+        return self.slot(key) + self.tick_offset
 
     def install_ticks(self, panel_axes):
         from matplotlib.ticker import FixedLocator
@@ -93,16 +109,20 @@ def bar_domains(spec, pending):
     axes = {}
     for role in ("x", "y"):
         for indices in shared_groups(spec, role):
-            for i in indices:
-                axes[i, role] = (indices[0], role)
-    for members in twin_value_groups(spec):
+            members = tuple((i, role) for i in indices)
+            for member in members:
+                axes[member] = members
+    for group in twin_value_groups(spec):
+        members = tuple(group)
         for member in members:
-            axes[member] = members[0]
+            axes[member] = members
     by_axis = defaultdict(list)
     for (pi, li), rows in pending.items():
         layer = spec.panels[pi].layers[li]
         axis = (pi, layer.axis if layer.type == "barh" else "x")
-        by_axis[axes.get(axis, axis)].append(((pi, li), layer.x, rows))
+        linked = axes.get(axis)
+        owner = linked[0] if linked is not None else axis
+        by_axis[owner].append(((pi, li), layer.x, rows))
     for owner, members in by_axis.items():
         # A numeric-only subset of a mixed category column is still ordinal.
         # A different, genuinely numeric column on this axis stays numeric.
@@ -112,7 +132,7 @@ def bar_domains(spec, pending):
             if rows.pos_axis.temporal is None
             and any(not finite_number(value) for value in rows.positions.values())
         }
-        domain = _CategoryAxis(owner)
+        domain = _CategoryAxis(axes.get(owner, (owner,)), ordinal) if ordinal else None
         for key, column, rows in members:
             use_domain = column in ordinal and rows.pos_axis.temporal is None
             yield key, rows, domain if use_domain else None
@@ -230,8 +250,7 @@ def position_bars(rows, domain):
             local.add(key)
             if len(local) > 64:
                 raise ValueError("native bars support at most 64 raw categories")
-            ordinal = domain.slots.setdefault(key, len(domain.slots))
-            coord[i] = ordinal + (domain.tick_offset - shift)
+            coord[i] = domain.slot(key) + (domain.tick_offset - shift)
     else:
         values = coordinates(rows.positions.values(), pos_axis)
         coord = dict(zip(rows.positions, values, strict=True))

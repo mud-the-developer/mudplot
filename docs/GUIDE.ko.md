@@ -28,4 +28,4 @@ Fluent 빌더는 `Store`에 action을 전달합니다. Reducer는 입력을 변�
 
 ## 버전과 호환성
 
-현재 소스 버전은 **v2.0.1**입니다. 저장 포맷은 FigureSpec **0.1**을 유지하며 표준 렌더러는 Matplotlib입니다. 릴리스 워크플로는 산출물과 TeX 검증을 거친 뒤 게시합니다. 소스의 버전 표기만으로 산출물의 게시를 확인할 수는 없습니다. [변경 기록](../CHANGELOG.md), [호환성 정책](COMPATIBILITY.ko.md), [로드맵](../ROADMAP.ko.md), [보안 정책](../SECURITY.ko.md)을 참고하세요.
+현재 소스 버전은 **v2.0.2**입니다. 저장 포맷은 FigureSpec **0.1**을 유지하며 표준 렌더러는 Matplotlib입니다. 릴리스 워크플로는 산출물과 TeX 검증을 거친 뒤 게시합니다. 소스의 버전 표기만으로 산출물의 게시를 확인할 수는 없습니다. [변경 기록](../CHANGELOG.md), [호환성 정책](COMPATIBILITY.ko.md), [로드맵](../ROADMAP.ko.md), [보안 정책](../SECURITY.ko.md)을 참고하세요.

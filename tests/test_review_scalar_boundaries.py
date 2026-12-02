@@ -45,6 +45,51 @@ def test_supported_numpy_scalars_cross_json_with_correct_builtin_values(
     assert type(restored) is type(expected) and restored == expected
 
 
+def test_numpy_masked_rows_preserve_zero_and_exclude_missing_from_recommendation(
+    tmp_path,
+):
+    rows = [
+        np.ma.array([10, 0]),
+        np.ma.array([20, 99], mask=[False, True]),
+        np.ma.array([30, 40]),
+    ]
+    expected = {"c0": [10, 20, 30], "c1": [0, None, 40]}
+    assert to_columns(rows) == expected
+    plot = mp.plot(rows).line("c0", "c1")
+    assert plot.spec.data.columns == expected
+    path = tmp_path / "masked-rows.mplot.json"
+    mp.save_spec(plot.spec, path)
+    saved = mp.load_spec(path)
+    assert saved.data.columns == expected
+    assert type(saved.data.columns["c1"][0]) is int
+
+    profile = mp.recommend(rows, y="c1")["profiles"]["c1"]
+    assert (profile["missing"], profile["zeros"], profile["median"]) == (1, 1, 20)
+
+
+def test_numpy_masked_datetime_matrix_saves_nulls_and_exact_nanoseconds(tmp_path):
+    timestamp = "2026-01-01T00:00:00.123456789"
+    source = np.ma.array(
+        [[timestamp], ["2026-01-02T00:00:00.987654321"], ["NaT"]],
+        dtype="datetime64[ns]",
+        mask=[[False], [True], [False]],
+    )
+    expected = {"c0": [timestamp, None, None]}
+    assert to_columns(source) == expected
+    plot = mp.plot(source)
+    assert plot.spec.data.columns == expected
+    path = tmp_path / "masked-datetimes.mplot.json"
+    mp.save_spec(plot.spec, path)
+    assert mp.load_spec(path).data.columns == expected
+
+
+def test_numpy_zero_dimensional_cells_respect_mask():
+    source = {"value": [np.ma.array(29, mask=True), np.ma.array(7, mask=False)]}
+    expected = {"value": [None, 7]}
+    assert to_columns(source) == expected
+    assert mp.Plot.from_json(mp.plot(source).to_json()).spec.data.columns == expected
+
+
 @pytest.mark.parametrize(
     "value",
     [
@@ -125,6 +170,8 @@ def test_item_conversion_cycle_is_not_followed_through_unsupported_classes():
 
 def test_item_protocol_returning_a_plain_supported_value_stays_supported():
     class Value:
+        mask = True
+
         def item(self):
             return 2**80 + 1
 

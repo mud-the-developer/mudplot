@@ -20,6 +20,7 @@ pandas, polars, etc. Supported inputs:
 from __future__ import annotations
 
 import math
+import sys
 from collections.abc import Mapping
 from datetime import date, time
 from inspect import getattr_static
@@ -40,6 +41,16 @@ def _plain_value(value):
         "NaTType",
     ) and value_type.__module__.startswith("pandas"):
         return None
+    if value_type.__name__ in ("MaskedArray", "MaskedConstant"):
+        # ndarray.item() returns the stored value even when the scalar is masked.
+        ma = sys.modules.get("numpy.ma")
+        if (
+            ma is not None
+            and isinstance(value, ma.MaskedArray)
+            and value.ndim == 0
+            and ma.is_masked(value)
+        ):
+            return None
     if (
         value_type.__module__.startswith("numpy")
         and getattr(value, "ndim", None) == 0

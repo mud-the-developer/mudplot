@@ -3,6 +3,7 @@ import math
 import matplotlib.pyplot as plt
 import mudplot as mp
 import pytest
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.colors import to_rgba
 from matplotlib.patches import Wedge
 
@@ -165,6 +166,109 @@ def test_faceted_vertical_bar_positions_follow_actual_x_sharing(share, expected)
         plt.close(fig)
 
 
+@pytest.mark.parametrize("raw_first", [False, True])
+def test_raw_series_share_supplied_bar_positions_and_add_categories(raw_first):
+    data = {
+        "c": ["A", "B", "unused", None],
+        "a": ["B", "A", "C", None],
+        "height": [2, 7, None, 4],
+        "v": [2, 7, 3, 4],
+    }
+    p = mp.plot(data)
+    if not raw_first:
+        p.bar("c", "height", geometry={}, label="supplied")
+    p.line("a", "v").scatter("a", "v").bar("a", "v", label="raw")
+    if raw_first:
+        p.bar("c", "height", geometry={}, label="supplied")
+    fig = p.render()
+    try:
+        FigureCanvasAgg(fig).draw()
+        ax = fig.axes[0]
+        assert list(ax.get_xticks()) == [0, 1, 2]
+        assert [t.get_text() for t in ax.get_xticklabels()] == ["A", "B", "C"]
+        centers = {
+            b.get_label(): [r.get_x() + r.get_width() / 2 for r in b.patches]
+            for b in ax.containers
+        }
+        assert centers["supplied"] == pytest.approx([0, 1])
+        assert centers["raw"][:3] == pytest.approx([1, 0, 2])
+        assert math.isnan(centers["raw"][3])
+        coordinates = ax.lines[0].get_xdata()
+        assert list(coordinates[:3]) == [1, 0, 2]
+        assert math.isnan(coordinates[3])
+        offsets = ax.collections[0].get_offsets()
+        assert offsets[:3, 0].tolist() == [1, 0, 2]
+        assert offsets.mask[3, 0]
+    finally:
+        plt.close(fig)
+
+
+def test_barless_shared_panel_and_twin_use_supplied_x_domain():
+    data = {
+        "c": ["A", "B", None],
+        "a": ["B", "C", "A"],
+        "v": [2, 7, 3],
+        "t": ["2026-01-01", "2026-01-02", "2026-01-11"],
+    }
+    p = mp.plot(data).size(8, 5).layout(1, 2).share(x="all")
+    p.secondary_yaxis("Time").date_axis("y2", timezone="UTC")
+    p.line("a", "t", axis="y2").bar("c", "v", geometry={}, panel=1)
+    fig = p.render()
+    try:
+        first, second = [ax for ax in fig.axes if hasattr(ax, "_mudplot_panel")]
+        line = first._mudplot_secondary_axis.lines[0]
+        assert list(line.get_xdata()) == [1, 2, 0]
+        assert list(line.get_ydata()) == [20454, 20455, 20464]
+        assert not first.patches
+        for ax in (first, second):
+            assert [t.get_text() for t in ax.get_xticklabels()] == ["A", "B", "C"]
+    finally:
+        plt.close(fig)
+
+
+def test_horizontal_raw_line_uses_only_its_supplied_y2_domain():
+    data = {"c": ["A", "B", None], "a": ["B", "", "A"], "v": [2, 7, 3]}
+    p = mp.plot(data).secondary_yaxis("Categories")
+    p.line("a", "v", orient="h").line("a", "v", orient="h", axis="y2")
+    p.barh("c", "v", geometry={"align": "edge"}, bar_width=0.5, axis="y2")
+    fig = p.render()
+    try:
+        ax = fig.axes[0]
+        twin = ax._mudplot_secondary_axis
+        assert list(ax.lines[0].get_ydata()) == [0, 1, 2]
+        assert [t.get_text() for t in ax.get_yticklabels()] == ["B", "", "A"]
+        assert list(twin.lines[0].get_ydata()) == [1.25, 2.25, 0.25]
+        assert list(twin.get_yticks()) == [0.25, 1.25, 2.25]
+        assert [t.get_text() for t in twin.get_yticklabels()] == ["A", "B", ""]
+    finally:
+        plt.close(fig)
+
+
+@pytest.mark.parametrize("share,expected", [("all", [1.25, 3.25]), ("none", [1, 5])])
+def test_raw_numeric_subset_uses_typed_slots_only_on_its_domain(share, expected):
+    data = {
+        "c": [True, 1, "1", 1, 5],
+        "v": [2, 3, 4, 5, 6],
+        "n": [7, 11, 19, 11, 19],
+        "f": ["a", "a", "a", "b", "b"],
+    }
+    p = (
+        mp.plot(data)
+        .bar("c", "v", geometry={"align": "edge"}, bar_width=0.5)
+        .facet(col="f", share_x=share)
+    )
+    p.line("c", "v").line("c", "v", panel=1).line("n", "v", panel=1)
+    fig = p.render()
+    try:
+        first, second = fig.axes
+        assert list(first.lines[0].get_xdata()) == [0.25, 1.25, 2.25]
+        assert [t.get_text() for t in first.get_xticklabels()][:3] == ["True", "1", "1"]
+        assert list(second.lines[0].get_xdata()) == expected
+        assert list(second.lines[1].get_xdata()) == [11, 19]
+    finally:
+        plt.close(fig)
+
+
 def test_shared_peer_without_bars_keeps_category_ticks_and_explicit_limits():
     p = mp.plot({"cat": ["A", "B", "C"], "v": [2, 5, 3]}).layout(1, 2).share(x="all")
     p.secondary_yaxis("Height").bar("cat", "v", geometry={}, axis="y2")
@@ -195,6 +299,7 @@ def test_dodged_edge_bars_and_centered_overlay_respect_custom_ticks():
             "formatter": {"kind": "fixed", "labels": ["Left", "Right"]},
         },
     )
+    p.line("c", "height").xlim(1.6, -0.2)
     fig = p.render()
     try:
         ax = fig.axes[0]
@@ -202,6 +307,8 @@ def test_dodged_edge_bars_and_centered_overlay_respect_custom_ticks():
             [0.2, 1.2, 0.6, 1.6, 1.4]
         )
         assert [text.get_text() for text in ax.get_xticklabels()] == ["Left", "Right"]
+        assert list(ax.lines[0].get_xdata()) == [0.4, 1.4, 0.4, 1.4]
+        assert ax.get_xlim() == pytest.approx([1.6, -0.2])
     finally:
         plt.close(fig)
 

@@ -40,7 +40,7 @@ class MatrixAdmission:
     spatial: set = field(default_factory=set)
     scalars: dict = field(default_factory=dict)
     native_geometry: dict = field(default_factory=dict)
-    bar_axes: dict = field(default_factory=dict)
+    bar_axes: dict = field(default_factory=dict)  # All linked (panel, role) keys.
     grid_vertices: int = 0
     grid_labels: int = 0
 
@@ -272,8 +272,9 @@ def matrix_admission(spec):
     for (pi, li), rows, domain in bar_domains(spec, pending_bars):
         layer = spec.panels[pi].layers[li]
         plan.native_geometry[id(layer)] = position_bars(rows, domain)
-        if domain is not None:
-            plan.bar_axes[domain.owner] = domain
+        if domain is not None and domain.owner not in plan.bar_axes:
+            for member in domain.members:
+                plan.bar_axes[member] = domain
     return (
         plan
         if (

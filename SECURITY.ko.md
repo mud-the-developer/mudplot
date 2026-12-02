@@ -17,15 +17,22 @@
 
 ## Release 검증
 
-v0.6.0부터 Release에는 GitHub-verified signed annotated tag가 필요하며
-wheel, sdist, checksum 파일의 `SHA256SUMS`와 GitHub OIDC build-provenance
-attestation을 제공합니다. asset을 내려받은 뒤 다음처럼 검증하세요.
+v2.0.2부터 릴리스에 서명 없는 주석 태그를 사용할 수 있습니다. 태그는 빌드한
+커밋을 직접 가리켜야 하며, 공식 `main` 브랜치에서 해당 커밋에 도달할 수 있어야
+합니다. 서명한 태그는 GitHub에서 서명을 검증해야 합니다. 이전 릴리스와 태그는
+변경하지 않습니다.
+
+v0.6.0부터 릴리스에 `SHA256SUMS`와 휠, 소스 배포본, 체크섬 파일의 GitHub
+호스팅 빌드 출처 증명이 포함됩니다. 산출물을 내려받은 뒤 체크섬과 빌드 출처를 검증하세요.
 
 ```bash
 sha256sum --check SHA256SUMS  # macOS: shasum -a 256 -c SHA256SUMS
-gh attestation verify ./mudplot-*.whl --repo mud-the-developer/mudplot
-gh attestation verify ./mudplot-*.tar.gz --repo mud-the-developer/mudplot
-gh attestation verify ./SHA256SUMS --repo mud-the-developer/mudplot
+for asset in mudplot-*.whl mudplot-*.tar.gz SHA256SUMS; do
+  gh attestation verify "$asset" \
+    --repo mud-the-developer/mudplot \
+    --signer-workflow mud-the-developer/mudplot/.github/workflows/release.yml \
+    --deny-self-hosted-runners
+done
 ```
 
 ## 로컬 editor 경계
