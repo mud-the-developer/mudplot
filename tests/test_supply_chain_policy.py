@@ -116,10 +116,7 @@ def _ci_api(monkeypatch, sha, *, truncated=None):
         if cmd[0] != "gh":
             return original(cmd, **kwargs)
         path = cmd[-1]
-        if path == (
-            f"{api}/workflows/ci.yml/runs?branch=main&event=push"
-            f"&head_sha={sha}&per_page=100"
-        ):
+        if path == f"{api}/workflows/ci.yml/runs?per_page=100":
             return pages("workflow_runs", runs, 1)
         if path == f"{api}/runs/16/jobs?filter=all&per_page=100":
             return pages("jobs", jobs, 2)

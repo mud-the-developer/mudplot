@@ -38,11 +38,9 @@ def _github_items(path: str, field: str):
 
 def _check_main_ci(repository: str, sha: str) -> None:
     api = f"repos/{repository}/actions"
-    runs = _github_items(
-        f"{api}/workflows/ci.yml/runs?branch=main&event=push"
-        f"&head_sha={sha}&per_page=100",
-        "workflow_runs",
-    )
+    # GitHub's search filters can omit a fresh run even after it succeeds.
+    # Read the workflow's live listing, then match the exact source locally.
+    runs = _github_items(f"{api}/workflows/ci.yml/runs?per_page=100", "workflow_runs")
     # REST's head_branch omits the ref namespace even for tag pushes.
     eligible = (
         run
