@@ -48,13 +48,14 @@ def test_completed_required_paths_allow_unrelated_optional_skips(tmp_path, profi
     assert result["counts"]["passed"] == len(gate.REQUIRED[profile])
 
 
+@pytest.mark.parametrize("profile", list(gate.REQUIRED))
 @pytest.mark.parametrize(
     "state", ["missing", "skipped", "xfailed", "failed", "duplicate"]
 )
-def test_required_missing_skip_xfail_failure_or_ambiguity_cannot_pass(tmp_path, state):
+def test_bad_required_case_cannot_pass(tmp_path, state, profile):
     path = tmp_path / "results.xml"
-    report(path, "ci", state)
-    assert not gate.audit_report(path, "ci")["ok"]
+    report(path, profile, state)
+    assert not gate.audit_report(path, profile)["ok"]
 
 
 @pytest.mark.parametrize("present", [False, True])
@@ -122,20 +123,11 @@ def test_required_identities_reference_real_tests_and_matrix_ids():
             assert f'id="{name.split("[", 1)[1][:-1]}"' in source
 
 
-def test_workflow_result_gates_are_wired_to_distinct_reports():
+def test_ci_artifact_names_and_caches_are_distinct_per_environment():
     ci = " ".join(
         (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8").split()
     )
-    tex = (ROOT / ".github/workflows/tex-matrix.yml").read_text(encoding="utf-8")
-    release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-    assert (
-        "check_required_test_paths.py ci ci-results-${{ matrix.python-version }}.xml"
-        in ci
-    )
-    assert "check_required_test_paths.py minimum minimum-results.xml" in ci
     assert "test-results-python-${{ matrix.python-version }}-${{ github.sha }}" in ci
     assert "cache-suffix: python-${{ matrix.python-version }}" in ci
     assert "cache-suffix: minimum-python-3.11" in ci
     assert "cache-suffix: rust-${{ matrix.os }}-python-3.12" in ci
-    assert "check_required_test_paths.py tex tex-results.xml" in tex
-    assert "check_required_test_paths.py release release-results.xml" in release

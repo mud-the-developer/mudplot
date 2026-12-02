@@ -66,7 +66,7 @@ cross-origin browser mutation을 거부하며 이 거부를 포함한 applicatio
 - 제목·범례·text/annotate 핸들을 마우스나 방향키로 이동하며 Shift는 이동 폭을 늘립니다. 제목은 Cartesian/polar axes fraction, 범례는 figure fraction을 사용합니다. text/annotate는 선택 패널의 기본/y2 데이터 좌표와 반전·log·날짜 축을 따릅니다. 지원하지 않는 3-D 제목/data 및 polar data-anchor 이동은 지원 기능처럼 표시하지 않습니다.
 - 설치한 `mudplot`의 한 native render에서 PNG와 metadata를 함께 얻으며 bridge는 `dashboard`를 import하지 않습니다. 좌표는 소수 크기×DPI의 절삭까지 포함한 실제 PNG canvas를 기준으로 합니다. revision이 다른 이미지·이동은 거부하고 HTMX 교체 뒤 키보드 focus를 복원합니다.
 - CLI protocol은 `mudplot render spec.json preview.png --preview --editor-metadata layout.json`입니다. 세 경로는 달라야 하며 layout policy와 함께 사용할 수 없습니다. 두 산출물과 command가 모두 성공한 뒤에만 소비자가 commit하며 두 파일의 동시 공개를 보장하지는 않습니다.
-- CI/release는 실제 특수 제어 소비자를 source bridge profile로 실행하고 설치 wheel 검사는 별도로 구분합니다. `MUDPLOT_REQUIRE_BROWSER=1`에서는 필수 준비가 없으면 skip 대신 실패합니다. 결정적 queued-key 검사는 Playwright 1.45에서 도입한 Clock 테스트 도구 기능을 요구하지만 기존 browser extra 하한 1.40은 바꾸지 않습니다. 제품 UI/render는 Playwright에 의존하지 않습니다.
+- Linux Rust CI는 실제 브라우저와 소스 브리지로 특수 제어를 검사합니다. 릴리스는 같은 `main` 커밋에서 이 작업이 통과했는지 확인하며 다시 실행하지 않습니다. 설치된 wheel 검증은 별도입니다. `MUDPLOT_REQUIRE_BROWSER=1`에서는 필수 준비가 없으면 skip 대신 실패합니다. 결정적 queued-key 검사는 Playwright 1.45에서 도입한 Clock 테스트 도구 기능을 요구하지만 기존 browser extra 하한 1.40은 바꾸지 않습니다. 제품 UI/render는 Playwright에 의존하지 않습니다.
 - 저장 spec 열기와 정확한 크기의 PDF/SVG/JSON export를 지원한다. cached
   PNG preview는 어느 축이든 2000 pixel을 넘을 때만 DPI를 낮추며
   spec/final export는 바꾸지 않는다.

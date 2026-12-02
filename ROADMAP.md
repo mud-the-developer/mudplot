@@ -287,11 +287,10 @@ Cookie-keyed sessions/authentication remain conditional on real remote-use requi
 
 ## 5. Packaging / release
 
-- **GitHub releases**: done — `.github/workflows/release.yml` checks tag/
-  Python/pyproject/Rust manifest+lock/changelog/README version agreement,
-  reruns Python + Rust + full TeX-engine preflight with locked dependencies,
-  and attaches the sdist/wheel, SHA-256 checksums, and OIDC build-provenance attestations to
-  every `v*` release.
+- **GitHub releases**: the tagged commit must have passed the full Python and
+  Rust matrix on `main`. Release checks versions, browser and TeX paths, then
+  publishes the reproducible sdist/wheel, SHA-256 checksums and GitHub build
+  attestations. See the [release procedure](CONTRIBUTING.md#releases).
 - **Actual PyPI publish**: deliberately deferred. Register this repo as a
   trusted publisher on the PyPI project (project name `mudplot`, workflow
   `release.yml`, environment `pypi`; see

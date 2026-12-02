@@ -21,7 +21,7 @@ jobs:
   build:
     if: github.event.created && !github.event.deleted
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 90
     permissions:
       actions: read
       contents: read
@@ -55,85 +55,39 @@ jobs:
       - name: Install Chromium for browser tests
         run: uv run playwright install --with-deps chromium
       - name: Install TeX engines and bibliography tools
-        env:
-          TECTONIC_VERSION: "0.15.0"
-          TECTONIC_SHA256: >-
-            875fbbc9ab48560d7776088c608e0beee49197b57ab4a2f6c5385b2c661c842f
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            texlive-latex-base texlive-latex-recommended texlive-pictures \
-            texlive-xetex texlive-luatex texlive-bibtex-extra biber ghostscript
-          curl --retry 3 --retry-all-errors -fsSL -o tectonic.tar.gz \
-            "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40${TECTONIC_VERSION}/tectonic-${TECTONIC_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
-          echo "${TECTONIC_SHA256}  tectonic.tar.gz" \
-            | sha256sum --check --strict
-          tar xzf tectonic.tar.gz
-          sudo mv tectonic /usr/local/bin/
-          rm tectonic.tar.gz
-          tectonic --version
-      - name: Python lint, format, and type checks
-        run: |
-          uv run ruff check .
-          uv run ruff format --check .
-          uv run pyright
-      - name: Python test suite (browser included)
-        run: uv run pytest -q --junitxml=release-results.xml
+        run: bash scripts/install_ci_tex.sh
+      - name: Exercise required browser, PGF and bibliography paths on the release runner
+        run: >-
+          uv run --no-sync pytest -q
+          tests/test_editor_browser.py::test_dragging_the_legend_moves_it_and_persists
+          tests/test_references.py::test_pgf_export_emits_figcite_and_href_macros
+          tests/test_references.py::test_exported_pgf_compiles_into_a_real_paper
+          --junitxml="$RUNNER_TEMP/release-results.xml"
       - name: Required release browser and TeX paths executed
         if: always()
         run: >-
           uv run --no-sync python
-          scripts/check_required_test_paths.py release release-results.xml
-      - name: Retain release test outcomes including skips
+          scripts/check_required_test_paths.py release "$RUNNER_TEMP/release-results.xml"
+      - name: Retain the tag's required-path report including skips
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: test-results-release-${{ github.sha }}
-          path: release-results.xml
+          path: ${{ runner.temp }}/release-results.xml
           if-no-files-found: error
-      - name: Minimum render dependency contract
-        run: |
-          uv python install 3.11
-          uv run --python 3.11 --locked --script \
-            scripts/check_minimum_versions.py
-      - name: Schema/docs export is in sync
-        run: uv run python scripts/check_schema_sync.py
-      - name: Dashboard build and editor smoke test
-        run: |
-          uv run python -m dashboard --out /tmp/dashboard_build
-          uv run python scripts/editor_smoke_test.py
       - name: Build and reproduce verified sdist/wheel from the source archive
+        shell: bash
         run: |
-          rm -rf dist dist-rebuild
-          uv run python scripts/check_wheel.py --render --out-dir dist
-          uv run python scripts/check_wheel.py --render --out-dir dist-rebuild
-          diff -u \
-            <(cd dist && sha256sum mudplot-*) \
-            <(cd dist-rebuild && sha256sum mudplot-*)
-          rm -rf dist-rebuild
-      - name: Rust editor MSRV, format, lint, and tests
-        run: |
-          rustup toolchain install 1.88.0 --profile minimal
-          cargo +1.88.0 check --locked --all-targets \
-            --manifest-path mudplot-editor/Cargo.toml
-          cargo fmt --check --manifest-path mudplot-editor/Cargo.toml
-          cargo clippy --locked --all-targets \
-            --manifest-path mudplot-editor/Cargo.toml -- -D warnings
-          cargo test --locked --manifest-path mudplot-editor/Cargo.toml
-          uv run python scripts/rust_editor_smoke_test.py --browser
-      - name: Required specialized Rust browser consumers (source bridge)
-        env:
-          CARGO_TARGET_DIR: ${{ runner.temp }}/mudplot-specialized-target
-          MUDPLOT_BRIDGE_SOURCE_ROOT: ${{ github.workspace }}
-          MUDPLOT_REQUIRE_BROWSER: "1"
-          MPLBACKEND: Agg
-        run: |
-          sudo apt-get install -y poppler-utils
-          cargo build --locked --manifest-path mudplot-editor/Cargo.toml
-          MUDPLOT_EDITOR_BIN="$CARGO_TARGET_DIR/debug/mudplot-editor" \
-          MUDPLOT_BRIDGE_PYTHON="$PWD/.venv/bin/python" \
-            uv run --no-sync pytest -q tests/test_rust_specialized_controls.py \
-              --junitxml=release-specialized-browser.xml
+          build_from_tag() {
+            local source
+            source=$(mktemp -d "$RUNNER_TEMP/mudplot-src.XXXXXXXX")
+            git archive "$GITHUB_SHA" | tar -x -C "$source"
+            (cd "$source" && "$GITHUB_WORKSPACE/.venv/bin/python" -m scripts.check_wheel --render --out-dir "$1")
+          }
+          rebuild=$(mktemp -d "$RUNNER_TEMP/mudplot-dist.XXXXXXXX")
+          build_from_tag "$GITHUB_WORKSPACE/dist"
+          build_from_tag "$rebuild"
+          diff -u <(cd dist && sha256sum mudplot-*) <(cd "$rebuild" && sha256sum mudplot-*)
       - name: Build release checksums
         run: (cd dist && sha256sum mudplot-* > SHA256SUMS)
       - name: Attest release artifacts

@@ -47,6 +47,16 @@ The app and its build outputs are not included in the Python source archive.
 
 ## Required CI paths and skip evidence
 
+Opening or updating a PR runs the complete matrix once. Pushing its feature
+branch does not start a second copy. For a branch without a PR, choose **CI →
+Run workflow** in Actions (`gh workflow run ci.yml --ref BRANCH`). Every push to
+`main` runs the same matrix for its own SHA. Only outdated PR runs are cancelled;
+manual runs never qualify a release.
+Use `gh pr checks NUMBER --watch` for the PR, then `gh run watch RUN_ID
+--exit-status` for the `main` push. Get the run ID from Actions and check its SHA;
+a new run can be visible there before it appears in filtered search. Pages is a
+separate deployment, not a release gate.
+
 Local optional tests may skip when a tool is absent; skip is not tool execution.
 The workflows retain JUnit reports (including skip reasons) and use
 `scripts/check_required_test_paths.py` to reject missing, skipped, xfailed, failed
@@ -264,9 +274,14 @@ requires GitHub to verify the signature.
 After merging the PR, wait for the official `ci.yml` **push to `main`** at the
 exact release commit. Both Python jobs, minimum-render and both Rust jobs must
 pass. A PR run, tag run, or green `main` run on another SHA does not qualify.
-Version tags start Release, not a duplicate CI matrix; Release still runs its
-own package, browser, TeX and provenance checks. Check out the qualified commit,
-save the release notes outside the checkout, and run:
+The tag does not repeat the full Python suites, minimum dependencies, or Rust
+matrix. On a fresh runner, Release rechecks tag identity, package versions and
+dependency advisories. It runs the six required browser/PGF/TeX cases and
+retains `test-results-release-<sha>`; the **full** JUnit reports belong to the
+matching `main` run. Two clean `git archive` extractions of the tagged commit
+must produce identical distributions, with an installed-wheel render check.
+No PR artifacts or workspace test reports enter the published packages.
+Check out the qualified commit, save the release notes outside the checkout, and run:
 
 ```bash
 uv run --locked python -m scripts.check_release_version vX.Y.Z

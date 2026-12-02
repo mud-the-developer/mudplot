@@ -134,6 +134,7 @@ def test_main_ci_rejects_green_runs_from_other_sources(monkeypatch):
         run | override
         for override in (
             {"event": "pull_request"},
+            {"event": "workflow_dispatch"},
             {"head_sha": "b" * 40},
             {"head_branch": "release/candidate"},
             {"display_title": f"CI refs/tags/main @ {sha}"},
