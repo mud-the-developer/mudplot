@@ -8,6 +8,14 @@ import subprocess
 import sys
 from urllib.parse import quote
 
+MAIN_CI_JOBS = {
+    "lint-and-test (3.11)",
+    "lint-and-test (3.12)",
+    "minimum-render",
+    "rust-editor (ubuntu-latest)",
+    "rust-editor (windows-latest)",
+}
+
 
 def _git(*args: str) -> str:
     return subprocess.check_output(["git", *args], text=True).strip()
@@ -15,6 +23,69 @@ def _git(*args: str) -> str:
 
 def _github(path: str) -> dict:
     return json.loads(subprocess.check_output(["gh", "api", path], text=True))
+
+
+def _github_items(path: str, field: str):
+    pages = json.loads(
+        subprocess.check_output(["gh", "api", "--paginate", "--slurp", path], text=True)
+    )
+    for page in pages:
+        yield from page[field]
+
+
+def _check_main_ci(repository: str, sha: str) -> None:
+    api = f"repos/{repository}/actions"
+    runs = _github_items(
+        f"{api}/workflows/ci.yml/runs?branch=main&event=push"
+        f"&head_sha={sha}&per_page=100",
+        "workflow_runs",
+    )
+    # REST's head_branch omits the ref namespace even for tag pushes.
+    eligible = (
+        run
+        for run in runs
+        if run["head_sha"] == sha
+        and run["event"] == "push"
+        and run["head_branch"] == "main"
+        and run["path"] == ".github/workflows/ci.yml"
+        and run["display_title"] == f"CI refs/heads/main @ {sha}"
+        and run["repository"]["full_name"] == repository
+        and (run["head_repository"] or {}).get("full_name") == repository
+    )
+    run = max(eligible, key=lambda r: r["run_number"], default=None)
+    if run is None or (run["status"], run["conclusion"]) != ("completed", "success"):
+        raise ValueError(f"no successful current main push CI run for {sha}")
+
+    run_id, attempt = run["id"], run["run_attempt"]
+    latest: dict[str, tuple[int, bool]] = {}
+    # Re-running failed jobs reuses successes in this run. Never borrow a job
+    # from another run or prefer an older success over a newer failure or skip.
+    jobs = _github_items(f"{api}/runs/{run_id}/jobs?filter=all&per_page=100", "jobs")
+    for job in jobs:
+        name = job["name"]
+        if name not in MAIN_CI_JOBS:
+            continue
+        n = job["run_attempt"]
+        if job["run_id"] != run_id or job["head_sha"] != sha or not 1 <= n <= attempt:
+            raise ValueError(f"unexpected main CI job identity for {name}")
+        previous = latest.get(name)
+        if previous is not None and n == previous[0]:
+            raise ValueError(f"ambiguous main CI job: {name}")
+        if previous is None or n > previous[0]:
+            passed = job["status"] == "completed" and job["conclusion"] == "success"
+            latest[name] = n, passed
+    failed = MAIN_CI_JOBS - {name for name, (_, ok) in latest.items() if ok}
+    if failed:
+        raise ValueError(
+            "missing or unsuccessful main CI jobs: " + ", ".join(sorted(failed))
+        )
+    current = _github(f"{api}/runs/{run_id}")
+    if (current["run_attempt"], current["status"], current["conclusion"]) != (
+        attempt,
+        "completed",
+        "success",
+    ):
+        raise ValueError("main CI run changed during release admission")
 
 
 def check_source(
@@ -63,6 +134,7 @@ def check_source(
     )
     if ancestor.returncode != 0:
         raise ValueError("release commit must be reachable from origin/main")
+    _check_main_ci(repository, checkout_sha)
     return local_tag_sha
 
 

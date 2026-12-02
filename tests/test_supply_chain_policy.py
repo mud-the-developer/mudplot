@@ -1,5 +1,6 @@
 """Source/guard checks are not a substitute for exact artifact verification."""
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -68,11 +69,120 @@ def release_git(monkeypatch, tmp_path):
     return git
 
 
+def _ci_api(monkeypatch, sha):
+    repo = "example/mudplot"
+    api = f"repos/{repo}/actions"
+    run = {
+        "id": 16,
+        "run_number": 4,
+        "run_attempt": 1,
+        "event": "push",
+        "head_branch": "main",
+        "head_sha": sha,
+        "display_title": f"CI refs/heads/main @ {sha}",
+        "path": ".github/workflows/ci.yml",
+        "repository": {"full_name": repo},
+        "head_repository": {"full_name": repo},
+        "status": "completed",
+        "conclusion": "success",
+    }
+    runs = [run]
+    jobs = [
+        {
+            "name": name,
+            "head_sha": sha,
+            "run_id": 16,
+            "run_attempt": 1,
+            "status": "completed",
+            "conclusion": "success",
+        }
+        for name in (
+            "lint-and-test (3.11)",
+            "lint-and-test (3.12)",
+            "minimum-render",
+            "rust-editor (ubuntu-latest)",
+            "rust-editor (windows-latest)",
+        )
+    ]
+    responses = {f"{api}/runs/16": run}
+    original = subprocess.check_output
+
+    def output(cmd, **kwargs):
+        if cmd[0] != "gh":
+            return original(cmd, **kwargs)
+        path = cmd[-1]
+        if path == (
+            f"{api}/workflows/ci.yml/runs?branch=main&event=push"
+            f"&head_sha={sha}&per_page=100"
+        ):
+            return json.dumps(
+                [{"workflow_runs": runs[:1]}, {"workflow_runs": runs[1:]}]
+            )
+        if path == f"{api}/runs/16/jobs?filter=all&per_page=100":
+            return json.dumps([{"jobs": jobs[:2]}, {"jobs": jobs[2:]}])
+        return json.dumps(responses[path])
+
+    monkeypatch.setattr(subprocess, "check_output", output)
+    return runs, jobs, responses
+
+
+def test_main_ci_rejects_green_runs_from_other_sources(monkeypatch):
+    sha = "a" * 40
+    runs, _, _ = _ci_api(monkeypatch, sha)
+    (run,) = runs
+    runs[:] = [
+        run | override
+        for override in (
+            {"event": "pull_request"},
+            {"head_sha": "b" * 40},
+            {"head_branch": "release/candidate"},
+            {"display_title": f"CI refs/tags/main @ {sha}"},
+            {"path": ".github/workflows/another.yml"},
+            {"head_repository": {"full_name": "fork/mudplot"}},
+            {"repository": {"full_name": "fork/mudplot"}},
+        )
+    ]
+    with pytest.raises(ValueError, match="main push CI"):
+        check_release_source._check_main_ci("example/mudplot", sha)
+
+
+def test_main_ci_does_not_fall_back_to_an_older_green_run(monkeypatch):
+    sha = "a" * 40
+    runs, _, _ = _ci_api(monkeypatch, sha)
+    runs.append(runs[0] | {"id": 19, "run_number": 5, "conclusion": "failure"})
+    with pytest.raises(ValueError, match="main push CI"):
+        check_release_source._check_main_ci("example/mudplot", sha)
+
+
+@pytest.mark.parametrize("conclusion", ["failure", "skipped", "cancelled"])
+def test_new_unsuccessful_job_supersedes_old_success(monkeypatch, conclusion):
+    sha = "a" * 40
+    runs, jobs, _ = _ci_api(monkeypatch, sha)
+    runs[0]["run_attempt"] = 2
+    jobs.insert(0, jobs[-1] | {"run_attempt": 2, "conclusion": conclusion})
+    with pytest.raises(ValueError, match="rust-editor \\(windows-latest\\)"):
+        check_release_source._check_main_ci("example/mudplot", sha)
+
+
+def test_main_ci_rejects_a_rerun_started_during_verification(monkeypatch):
+    sha = "a" * 40
+    runs, _, responses = _ci_api(monkeypatch, sha)
+    responses["repos/example/mudplot/actions/runs/16"] = runs[0] | {
+        "run_attempt": 2,
+        "status": "in_progress",
+        "conclusion": None,
+    }
+    with pytest.raises(ValueError, match="changed during"):
+        check_release_source._check_main_ci("example/mudplot", sha)
+
+
 @pytest.mark.parametrize(
     ("case", "error"),
     [
         ("unsigned", None),
         ("verified", None),
+        ("partial_rerun", None),
+        ("missing_windows", "missing or unsuccessful main CI jobs"),
         ("lightweight", "must be annotated"),
         ("nested", "must directly target the checked-out commit"),
         ("wrong_target", "must directly target the checked-out commit"),
@@ -119,19 +229,24 @@ def test_release_source_guard_admits_only_the_expected_annotated_tag(
         ),
         "signature": "test signature" if case in ("verified", "unverified") else None,
     }
-    responses = {
-        f"{api}/ref/tags/{name}": {
-            "object": {
-                "type": git("cat-file", "-t", ref),
-                "sha": replacement if case == "remote_moved" else local,
-            }
-        },
-        f"{api}/tags/{local}": {
-            "object": {"type": target_type, "sha": target_sha},
-            "verification": verification,
-        },
+    runs, jobs, responses = _ci_api(monkeypatch, base)
+    if case == "partial_rerun":
+        runs[0]["run_attempt"] = 2
+        retried = jobs[-1] | {"run_attempt": 2}
+        jobs[-1]["conclusion"] = "failure"
+        jobs.insert(0, retried)
+    elif case == "missing_windows":
+        jobs.pop()
+    responses[f"{api}/ref/tags/{name}"] = {
+        "object": {
+            "type": git("cat-file", "-t", ref),
+            "sha": replacement if case == "remote_moved" else local,
+        }
     }
-    monkeypatch.setattr(check_release_source, "_github", responses.__getitem__)
+    responses[f"{api}/tags/{local}"] = {
+        "object": {"type": target_type, "sha": target_sha},
+        "verification": verification,
+    }
     args = (
         "example/mudplot",
         ref,

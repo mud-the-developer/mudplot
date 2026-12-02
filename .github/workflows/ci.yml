@@ -1,7 +1,11 @@
 name: CI
+# The Release guard uses the full ref to distinguish the main branch from a tag.
+run-name: CI ${{ github.ref }} @ ${{ github.sha }}
 
 on:
   push:
+    branches: ["**"]
+    tags-ignore: ["v*"]
   pull_request:
 
 permissions:
