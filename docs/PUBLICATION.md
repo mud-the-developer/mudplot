@@ -168,6 +168,29 @@ journal's own profile (see below) and can be overridden per call
 side-effect-free/agent-facing equivalent, needing only the `color` extra (numpy) — no
 matplotlib required, since nothing is actually rendered.
 
+To check citation keys before compiling the paper, supply the same bibliography
+the paper uses. `bib=` accepts a UTF-8 `.bib` path or an existing catalog:
+
+```python
+report = p.lint(bib="references.bib")
+report = mp.lint_figure(p.spec, bib=refs)  # reuse the ReferenceCatalog above
+```
+
+```sh
+mudplot lint spec.mplot.json --bib references.bib --json
+```
+
+Keys are case-sensitive. In `citation="smith2020, lee2021"`, lint checks each
+key separately. A missing key (`bib-missing`) or a duplicate definition
+(`bib-duplicate`) is an error. The report names each affected panel title, layer,
+or group. It also names unused duplicate keys. `catalog[key]` and `catalog.raw(key)`
+raise `KeyError` for duplicates rather than selecting a definition; other keys
+remain usable. Links without citations need no matching entry.
+
+`--json` is optional; either output format exits with status 1 on lint errors.
+Without `bib=` or `--bib`, lint checks reference syntax but does not read a
+bibliography. The `.bib` path is not saved in the figure spec.
+
 ## Journal profiles (publication constraints, not just a style sheet)
 
 Each supported journal is one `JournalProfile` bundling its *style* (fonts,

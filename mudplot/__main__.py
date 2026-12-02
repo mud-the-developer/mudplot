@@ -121,6 +121,7 @@ def _cmd_lint(args: argparse.Namespace) -> int:
     report = lint_figure(
         load_spec(args.spec),
         journal=args.journal,
+        bib=args.bib,
         visual=args.visual or args.layout_policy is not None,
         layout_policy=args.layout_policy,
     )
@@ -201,6 +202,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("lint", help="publication and optional rendered visual QA")
     sp.add_argument("spec", help="path to a .mplot.json spec")
     sp.add_argument("--journal")
+    sp.add_argument(
+        "--bib", metavar="FILE", help="check citation keys against a .bib file"
+    )
     sp.add_argument("--visual", action="store_true")
     sp.add_argument("--layout-policy", choices=("smart", "smart-print"))
     sp.add_argument("--json", action="store_true")

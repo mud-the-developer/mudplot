@@ -94,8 +94,11 @@ def _parse_fields(body: str) -> dict[str, str]:
             value = body[i + 1 : end - 1]
             i = end
         elif body[i] == '"':
-            end = body.find('"', i + 1)
-            end = n if end == -1 else end
+            # Only an outer quote terminates the value. Quotes inside
+            # balanced groups (including TeX accents) are literal text.
+            end = i + 1
+            while end < n and body[end] != '"':
+                end = _skip_braced_block(body, end) if body[end] == "{" else end + 1
             value = body[i + 1 : end]
             i = end + 1
         else:
@@ -108,8 +111,9 @@ def _parse_fields(body: str) -> dict[str, str]:
     return fields
 
 
-def _parse_bib(text: str) -> dict[str, dict[str, str]]:
+def _parse_bib(text: str) -> tuple[dict[str, dict[str, str]], frozenset[str]]:
     entries: dict[str, dict[str, str]] = {}
+    duplicates: set[str] = set()
     i, n = 0, len(text)
     while True:
         at = text.find("@", i)
@@ -138,9 +142,14 @@ def _parse_bib(text: str) -> dict[str, dict[str, str]]:
         if comma == -1:
             continue  # entry with no key/fields at all -- nothing to index
         key = body[:comma].strip()
-        if key:
+        if not key or key in duplicates:
+            continue
+        if key in entries:
+            del entries[key]
+            duplicates.add(key)
+        else:
             entries[key] = _parse_fields(body[comma + 1 :])
-    return entries
+    return entries, frozenset(duplicates)
 
 
 @dataclass
@@ -149,14 +158,19 @@ class ReferenceCatalog:
     ``ReferenceSpec`` (``citation=key``, ``href`` resolved via
     ``resolve_reference_href`` -- DOI, then arXiv id, then a plain ``url``
     field, or ``None`` if none of those are present).
+
+    ``entries`` contains only uniquely defined keys. Duplicate keys are
+    listed in ``duplicate_keys``; looking one up raises ``KeyError``.
     """
 
     entries: dict[str, dict[str, str]] = field(default_factory=dict)
+    duplicate_keys: frozenset[str] = field(default_factory=frozenset)
 
     @classmethod
     def from_bib_text(cls, text: str) -> ReferenceCatalog:
         """Parse already-loaded ``.bib`` source text."""
-        return cls(entries=_parse_bib(text))
+        entries, duplicates = _parse_bib(text)
+        return cls(entries=entries, duplicate_keys=duplicates)
 
     @classmethod
     def from_bib(cls, path: str | Path) -> ReferenceCatalog:
@@ -164,20 +178,23 @@ class ReferenceCatalog:
         return cls.from_bib_text(Path(path).read_text(encoding="utf-8"))
 
     def __len__(self) -> int:
-        return len(self.entries)
+        return len(self.entries) + len(self.duplicate_keys)
 
     def __contains__(self, key: str) -> bool:
-        return key in self.entries
+        return key in self.entries or key in self.duplicate_keys
 
     # pi-lens-ignore: iter-return-iterator
     def __iter__(self):
-        return iter(self.entries)
+        yield from self.entries
+        yield from sorted(self.duplicate_keys)
 
     def raw(self, key: str) -> dict[str, str]:
         """The entry's raw BibTeX fields (title/author/year/doi/url/...),
         for anything beyond citation/href -- e.g. a paper-metadata preview
         in an editor.
         """
+        if key in self.duplicate_keys:
+            raise KeyError(f"duplicate BibTeX entry {key!r}")
         if key not in self.entries:
             raise KeyError(f"no BibTeX entry {key!r} (have: {sorted(self.entries)})")
         return dict(self.entries[key])

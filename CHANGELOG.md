@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here.
 
+## [2.1.0]
+
+- Check figure citations against a `.bib` file with `mudplot lint SPEC --bib FILE`.
+  Missing and duplicate keys are reported with their figure locations.
+  그림 사양의 인용을 `.bib`와 대조해 누락·중복 키와 해당 사용 위치를 확인할 수 있습니다.
+- SVG legend entries keep their own links even when their visible labels match.
+  SVG 범례에서 표시 이름이 같아도 각 항목은 자신의 논문 링크를 유지합니다.
+- Numeric-looking string categories such as `"01"` align across supplied bars
+  and raw overlays without moving actual numeric coordinates.
+  `"01"` 같은 문자열 범주도 막대·선·산점도에서 같은 눈금에 놓이며 실제 숫자 좌표는 유지됩니다.
+- Quoted BibTeX fields preserve protected quotes and following fields such as DOI.
+  BibTeX의 따옴표 필드 안에 중괄호로 보호한 따옴표가 있어도 그 뒤의 DOI를 읽습니다.
+- Unmasked scalar NumPy datetime cells keep ISO timestamps and nanosecond
+  precision when saved; masked values remain null.
+  0차원 NumPy 마스크 배열에 든 유효한 시각도 ISO 나노초 정밀도로 저장되고 결측값은 null로 남습니다.
+- Version tags reuse the exact commit's successful `main` CI instead of launching
+  that matrix twice. Release still verifies, builds and attests the artifacts.
+  버전 태그는 같은 커밋에서 성공한 `main` CI를 확인하며, 배포 파일의 빌드·검증·출처 증명은 별도로 수행합니다.
+
 ## [2.0.2]
 
 ### Fixed / 수정

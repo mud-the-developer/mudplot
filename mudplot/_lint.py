@@ -14,9 +14,12 @@ inside that one check only.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any, cast
 
+from .bib import ReferenceCatalog
 from .spec import FigureSpec
 from .theme import JOURNAL_PROFILES, JournalProfile
 
@@ -311,6 +314,51 @@ def _check_references(spec: FigureSpec, issues: list) -> None:
         issues.append(LintIssue("ok", "citation/href metadata is well-formed"))
 
 
+def _citation_sites(spec: FigureSpec) -> Iterator[tuple[int, str, str | None]]:
+    for pi, panel in enumerate(spec.panels):
+        yield pi, f"panel {pi} title", panel.title_citation
+        for li, layer in enumerate(panel.layers):
+            where = f"panel {pi} layer {li}"
+            yield pi, where, layer.citation
+            if layer.references:
+                for group, ref in sorted(layer.references.items()):
+                    yield pi, f"{where} reference[{group!r}]", ref.citation
+
+
+def _check_bib(spec: FigureSpec, catalog: ReferenceCatalog, issues: list) -> None:
+    unused_duplicates = set(catalog.duplicate_keys)
+    for panel, where, citation in _citation_sites(spec):
+        if not isinstance(citation, str):
+            continue  # absent, or already diagnosed by structural validation
+        for part in citation.split(","):
+            key = part.strip()
+            if not key:
+                continue
+            if key in catalog.duplicate_keys:
+                unused_duplicates.discard(key)
+                code = "bib-duplicate"
+                message = f"duplicate BibTeX key {key!r}"
+                suggestion = "Give each bibliography entry a unique key."
+            elif key not in catalog:
+                code = "bib-missing"
+                message = f"missing BibTeX key {key!r}"
+                suggestion = "Correct the citation or add the key to the bibliography."
+            else:
+                continue
+            issues.append(
+                LintIssue("error", f"{where}: {message}", code, suggestion, panel)
+            )
+    for key in sorted(unused_duplicates):
+        issues.append(
+            LintIssue(
+                "error",
+                f"bibliography: duplicate BibTeX key {key!r} (unused)",
+                "bib-duplicate",
+                "Give each bibliography entry a unique key.",
+            )
+        )
+
+
 def lint_figure(
     spec: FigureSpec,
     *,
@@ -319,6 +367,7 @@ def lint_figure(
     max_legend_entries: int | None = None,
     visual: bool = False,
     layout_policy: str | None = None,
+    bib: ReferenceCatalog | str | Path | None = None,
 ) -> LintReport:
     """Run a publication-preflight pass over ``spec``.
 
@@ -335,6 +384,9 @@ def lint_figure(
     to check the figure's configured physical size, DPI, and font limits
     against; omit it to auto-detect from ``spec.journal`` (if set) or skip
     journal-specific checks.
+
+    ``bib`` checks citation keys against a ``ReferenceCatalog`` or a UTF-8
+    ``.bib`` path. Missing citations and duplicate definitions are errors.
     """
     if layout_policy is not None and not visual:
         raise ValueError("layout_policy requires visual=True")
@@ -373,6 +425,10 @@ def lint_figure(
     _check_marker_style_repetition(spec, issues)
     _check_legend_size(spec, effective_max_legend, issues)
     _check_references(spec, issues)
+    if bib is not None:
+        if not isinstance(bib, ReferenceCatalog):
+            bib = ReferenceCatalog.from_bib(bib)
+        _check_bib(spec, bib, issues)
     measurements = {}
     if visual:
         import matplotlib.pyplot as plt

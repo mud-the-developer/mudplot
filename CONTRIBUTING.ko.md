@@ -240,8 +240,11 @@ Rust source asset까지 설치한다는 뜻은 아닙니다.
 해당 커밋을 직접 가리키는 주석 태그(annotated tag)가 필요합니다. SSH나 GPG
 서명 키는 필요하지 않습니다. 서명할 경우에는 GitHub가 서명을 검증해야 합니다.
 
-PR을 병합하고 `main`의 CI가 통과하면 릴리스 커밋을 체크아웃하세요.
-릴리스 노트를 체크아웃 밖의 파일에 저장하고 다음을 실행하세요.
+PR 병합 후 **릴리스 커밋과 SHA가 같은 공식 `main` push의 `ci.yml`**에서
+Python 두 버전, 최소 렌더 환경, Linux·Windows Rust 작업이 모두 성공해야 합니다.
+PR이나 태그, 다른 커밋의 CI 성공으로 대체할 수 없습니다. 버전 태그는 중복 CI
+대신 Release만 시작하며 패키지·브라우저·TeX·빌드 출처 검사는 그대로 실행합니다.
+검증된 커밋을 체크아웃하고 릴리스 노트를 체크아웃 밖에 저장한 뒤 실행하세요.
 
 ```bash
 uv run --locked python -m scripts.check_release_version vX.Y.Z

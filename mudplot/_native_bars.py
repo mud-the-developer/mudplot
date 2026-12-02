@@ -69,6 +69,7 @@ class _CategoryAxis:
     members: tuple[tuple[int, str], ...]
     ordinal_columns: set[str]
     slots: dict = field(default_factory=dict)
+    supplied_count: int = 0
     tick_offset: float = 0.0
 
     @property
@@ -85,6 +86,19 @@ class _CategoryAxis:
             # Raw layers historically accept labels such as the empty string.
             key = ("str", str(value))
         return self.slot(key) + self.tick_offset
+
+    def claims(self, values):
+        """Whether a raw column of another name holds one of these text categories.
+
+        Such a column is categorical here even when its text looks numeric
+        (``"02"`` is the category, not the number 2). Text that matches no
+        category leaves the column to its caller's native reading.
+        """
+        limit = self.supplied_count
+        return any(
+            isinstance(value, str) and self.slots.get(("str", value), limit) < limit
+            for value in values
+        )
 
     def install_ticks(self, panel_axes):
         from matplotlib.ticker import FixedLocator
@@ -251,6 +265,8 @@ def position_bars(rows, domain):
             if len(local) > 64:
                 raise ValueError("native bars support at most 64 raw categories")
             coord[i] = domain.slot(key) + (domain.tick_offset - shift)
+        # Raw overlays may append ticks later, but cannot claim other columns.
+        domain.supplied_count = len(domain.slots)
     else:
         values = coordinates(rows.positions.values(), pos_axis)
         coord = dict(zip(rows.positions, values, strict=True))

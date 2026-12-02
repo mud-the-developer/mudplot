@@ -105,6 +105,35 @@ def test_from_bib_reads_a_real_file(tmp_path):
     assert len(mp.ReferenceCatalog.from_bib(str(path))) == 3
 
 
+@pytest.mark.parametrize("title", [r"G{\"o}del", 'A {{"quoted"}, {nested}} title'])
+def test_quotes_in_brace_groups_preserve_title_and_following_fields(tmp_path, title):
+    path = tmp_path / "refs.bib"
+    path.write_text(
+        f'@book{{Book, title = "{title}", year = 1931, doi = "10.1/book"}}\n'
+        '@article{Next, title = "Next article"}',
+        encoding="utf-8",
+    )
+    cat = mp.ReferenceCatalog.from_bib(path)
+    assert cat.raw("Book") == {"title": title, "year": "1931", "doi": "10.1/book"}
+    assert cat["Book"].href == "https://doi.org/10.1/book"
+    assert cat.raw("Next")["title"] == "Next article"
+
+
+def test_duplicate_key_is_present_but_not_resolvable():
+    cat = mp.ReferenceCatalog.from_bib_text(
+        "@misc{x, doi={10.1/a}} @misc{x, doi={10.1/b}} @misc{x, doi={10.1/c}} "
+        "@misc{X, doi={10.1/unique}}"
+    )
+    assert "x" in cat and set(cat) == {"x", "X"}
+    assert cat.duplicate_keys == {"x"}
+    assert "x" not in cat.entries
+    with pytest.raises(KeyError, match=r"duplicate.*'x'"):
+        cat["x"]
+    with pytest.raises(KeyError, match=r"duplicate.*'x'"):
+        cat.raw("x")
+    assert cat["X"].href == "https://doi.org/10.1/unique"
+
+
 def test_reference_from_catalog_composes_with_the_fluent_api():
     """The actual end-to-end promise: a catalog entry's citation/href
     plug directly into the existing .line(citation=..., href=...) kwargs.
