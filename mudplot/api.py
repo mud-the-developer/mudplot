@@ -73,6 +73,9 @@ from .spec import (
 from .store import Store
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .bib import ReferenceCatalog
     from .color.palette import Palette
     from .theme import JournalProfile
 
@@ -3518,16 +3521,23 @@ class Plot:
 
         return tex_preview(self.spec, tex, **kw)
 
-    def lint(self, *, journal: str | JournalProfile | None = None, **kw):
+    def lint(
+        self,
+        *,
+        journal: str | JournalProfile | None = None,
+        bib: ReferenceCatalog | str | Path | None = None,
+        **kw,
+    ):
         """Publication-preflight checks (see ``mudplot.lint_figure``):
         page-width fit for a named ``journal``, minimum text size, palette
         CVD/greyscale safety, redundant encoding, legend size, and
-        reference-metadata validity. Returns a ``LintReport`` of
+        reference-metadata validity. Pass a catalog or .bib path with
+        ``bib=`` to check citation keys. Returns a ``LintReport`` of
         ok/warning/error findings -- print it, or check ``report.ok``.
         """
         from ._lint import lint_figure
 
-        return lint_figure(self.spec, journal=journal, **kw)
+        return lint_figure(self.spec, journal=journal, bib=bib, **kw)
 
     def to_json(self, **kw) -> str:
         from .io import to_json

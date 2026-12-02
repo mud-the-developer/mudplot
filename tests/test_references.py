@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import warnings
+import xml.etree.ElementTree as ET
 
 import matplotlib.pyplot as plt
 import mudplot as mp
@@ -22,6 +23,9 @@ from mudplot.__main__ import main
 from mudplot._render import _substitute_pgf_references
 
 DOI = "https://doi.org/10.1145/358669.358692"
+PAPER_A = "https://example.org/paper-a"
+PAPER_B = "https://example.org/paper-b"
+SVG = "{http://www.w3.org/2000/svg}"
 
 # matplotlib's pgf backend measures text by running a real TeX engine, so
 # .pgf export (unlike every other format) needs one installed.
@@ -376,6 +380,127 @@ def test_duplicate_visible_labels_with_distinct_citations_both_survive(
     pgf = _save(lambda: p, tmp_path, "fig.pgf")
     assert "\\figcite{citeA}" in pgf
     assert "\\figcite{citeB}" in pgf
+
+
+def _svg_legend_entries(svg):
+    """Exported legend entries in DOM order: (visible text, link target or None)."""
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
+    root = ET.fromstring(svg, parser=parser)
+    (legend,) = (
+        node
+        for node in root.iter(f"{SVG}g")
+        if node.get("id", "").startswith("legend_")
+    )
+    entries = []
+    for group in legend.iter(f"{SVG}g"):
+        if not group.get("id", "").startswith("text_"):
+            continue
+        link = group.find(f"{SVG}a")
+        # Matplotlib writes a path-rendered string as a comment beside its
+        # glyphs; a linked entry must hold both inside the anchor.
+        (label,) = (
+            node.text.strip()
+            for node in (group if link is None else link).iter()
+            if node.tag is ET.Comment
+        )
+        href = None if link is None else link.get("{http://www.w3.org/1999/xlink}href")
+        entries.append((label, href))
+    return entries
+
+
+def _same_label_plot(first, second):
+    return (
+        mp.plot({"x": [1, 2], "y": [3, 4], "z": [4, 3]})
+        .line("x", "y", label="Model", href=first)
+        .scatter("x", "z", label="Model", href=second)
+    )
+
+
+@pytest.mark.parametrize(
+    "hrefs",
+    [(PAPER_A, PAPER_B), (PAPER_B, PAPER_A), (PAPER_A, None), (None, PAPER_B)],
+)
+def test_svg_legend_entries_sharing_a_label_keep_their_own_links(tmp_path, hrefs):
+    svg = _save(lambda: _same_label_plot(*hrefs), tmp_path, "fig.svg")
+    assert _svg_legend_entries(svg) == [("Model", hrefs[0]), ("Model", hrefs[1])]
+
+
+def test_svg_legend_links_follow_handles_across_twin_axes_and_deduplication(
+    tmp_path,
+):
+    def plot():
+        p = mp.plot({"x": [1, 2], "y": [3, 4], "z": [40, 30]})
+        p.secondary_yaxis("Second")
+        # Drawn first on y2, listed last: the primary axis leads the legend.
+        p.line("x", "z", label="Model", href=PAPER_B, axis="y2")
+        p.line("x", "y", label="Model", href=PAPER_A)
+        # The same source and link again collapses into the entry above.
+        p.scatter("x", "y", label="Model", href=PAPER_A)
+        return p.line("x", "y", label="Model")
+
+    assert _svg_legend_entries(_save(plot, tmp_path, "fig.svg")) == [
+        ("Model", PAPER_A),
+        ("Model", None),
+        ("Model", PAPER_B),
+    ]
+
+
+def test_svg_group_references_link_only_their_own_layer_entries(tmp_path):
+    def plot():
+        p = mp.plot(
+            {
+                "x": [1, 2, 1, 2],
+                "y": [1, 2, 3, 4],
+                "method": ["Model", "Model", "Baseline", "Baseline"],
+            }
+        )
+        p.line(
+            "x",
+            "y",
+            group="method",
+            references={"Model": mp.Reference(href=PAPER_A)},
+        )
+        p.scatter("x", "y", label="Model")
+        return p.scatter("x", "y", label="Baseline", href=PAPER_B)
+
+    assert _svg_legend_entries(_save(plot, tmp_path, "fig.svg")) == [
+        ("Model", PAPER_A),
+        ("Baseline", None),
+        ("Model", None),
+        ("Baseline", PAPER_B),
+    ]
+
+
+def test_svg_legend_links_follow_handles_in_3d_panels(tmp_path):
+    def plot():
+        p = mp.plot({"x": [1, 2], "y": [3, 4], "z": [5, 6]}).projection3d()
+        p.scatter3d("x", "y", "z", label="Model", href=PAPER_B)
+        p.line3d("x", "y", "z", label="Model", href=PAPER_A)
+        return p.line3d("x", "y", "z", label="Model")
+
+    assert _svg_legend_entries(_save(plot, tmp_path, "fig.svg")) == [
+        ("Model", PAPER_B),
+        ("Model", PAPER_A),
+        ("Model", None),
+    ]
+
+
+@pytest.mark.parametrize("fmt", ["pgf", "png"])
+def test_same_label_links_stay_out_of_non_svg_legend_texts(fmt):
+    fig = mp.render(_same_label_plot(PAPER_A, PAPER_B).spec, fmt=fmt)
+    try:
+        legend = fig.axes[0].get_legend()
+        assert legend is not None
+        labels = [text.get_text() for text in legend.get_texts()]
+        assert [text.get_url() for text in legend.get_texts()] == [None, None]
+    finally:
+        plt.close(fig)
+    if fmt == "pgf":
+        # Each entry carries its own href sentinel for the LaTeX pass.
+        assert len(set(labels)) == 2
+        assert all("Model" in label and label != "Model" for label in labels)
+    else:
+        assert labels == ["Model", "Model"]
 
 
 @pytest.mark.parametrize("bad_char", ["\x00", "\x07", "\x1b", "\x1f", "\x7f"])

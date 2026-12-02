@@ -224,27 +224,38 @@ def _set_url(artist, href: str | None) -> None:
         artist.set_url(href)
 
 
-def _link_legend_texts(legend_artist, panel: PanelSpec) -> None:
-    """Point each legend entry's text at its href (SVG only).
+def _legend_href(layer: LayerSpec, label) -> str | None:
+    """The href of the legend entry ``layer`` drew under ``label``.
 
-    Ungrouped layers key by their (single) label; grouped layers key by
-    each series' group value via ``layer.references`` (see
-    ``ReferenceSpec``), since the group value *is* the legend text for
-    each of that layer's series.
+    An ungrouped layer links its own label. A grouped layer links each
+    series through ``layer.references`` (see ``ReferenceSpec``), since the
+    group value *is* the legend text for each of that layer's series.
     """
-    if legend_artist is None or _FMT.get() != "svg":
+    if layer.group is None:
+        return layer.href if layer.label and label == layer.label else None
+    ref = (layer.references or {}).get(label)
+    return ref.href if ref else None
+
+
+def _link_legend_texts(legend_artist, handles) -> None:
+    """Point each legend entry's text at its own handle's href (SVG only).
+
+    ``handles`` are the ones the legend was built from, in that order. The
+    href travels with the handle (see ``_mark_legend_source``), so entries
+    that read the same keep their own link, and an entry whose layer has no
+    href stays plain. Matplotlib lays out one text per handle it has a
+    handler for.
+    """
+    if _FMT.get() != "svg":
         return
-    by_label: dict[str, str] = {}
-    for layer in panel.layers:
-        if layer.group is None:
-            if layer.label and layer.href:
-                by_label[layer.label] = layer.href
-        elif layer.references:
-            for key, ref in layer.references.items():
-                if ref.href:
-                    by_label[key] = ref.href
-    for text in legend_artist.get_texts():
-        _set_url(text, by_label.get(text.get_text()))
+    handler_map = legend_artist.get_legend_handler_map()
+    entries = [
+        handle
+        for handle in handles
+        if legend_artist.get_legend_handler(handler_map, handle) is not None
+    ]
+    for text, handle in zip(legend_artist.get_texts(), entries, strict=True):
+        _set_url(text, getattr(handle, "_mudplot_legend_href", None))
 
 
 def _substitute_pgf_references(
@@ -382,13 +393,17 @@ def _x_values(ax, data_cols, name, *, horizontal=False):
     """x-column values as plot-ready numeric positions.
 
     Numeric columns pass through unless a supplied bar marked the same column
-    ordinal on this axis. Categories use its prepared slots when available,
-    otherwise Matplotlib's shared category registry.
+    ordinal on this axis, or the column's text names one of that bar axis's
+    categories: numeric-looking text such as ``"02"`` then takes the
+    category's slot instead of the number 2, and its other values join the
+    same axis as categories. Numeric-looking text that shares no category
+    with the bar axis still reads as numbers. Categories use the prepared
+    slots when available, otherwise Matplotlib's shared category registry.
     """
     raw = data_cols[name]
     axis = ax.yaxis if horizontal else ax.xaxis
     domain = getattr(axis, "_mudplot_bar_domain", None)
-    if domain is None or name not in domain.ordinal_columns:
+    if domain is None or not (name in domain.ordinal_columns or domain.claims(raw)):
         try:
             return np.asarray(raw, dtype=float)
         except OverflowError as error:
@@ -3251,6 +3266,18 @@ def _raw_legend_handles(ax, ax2=None):
 
 
 def _mark_legend_source(layer: LayerSpec, handles, previous) -> None:
+    """Tag the legend handles ``layer`` just drew with what they stand for.
+
+    The SVG href is recorded on the handle rather than looked up by visible
+    label, so it survives deduplication, twin-axis merging and any legend
+    order. The source key lets repeated raw series collapse to one entry.
+    """
+    drawn = [handle for handle in handles if id(handle) not in previous]
+    if _FMT.get() == "svg":
+        for handle in drawn:
+            href = _legend_href(layer, handle.get_label())
+            if href:
+                handle._mudplot_legend_href = href
     if (
         layer.type not in ("line", "scatter", "line3d", "scatter3d")
         or not layer.label
@@ -3267,9 +3294,8 @@ def _mark_legend_source(layer: LayerSpec, handles, previous) -> None:
         layer.citation,
         layer.href,
     )
-    for handle in handles:
-        if id(handle) not in previous:
-            handle._mudplot_legend_source = key
+    for handle in drawn:
+        handle._mudplot_legend_source = key
 
 
 def _unique_legend_handles(handles, labels):
@@ -3318,7 +3344,7 @@ def _draw_panel_3d(ax, spec: FigureSpec, panel: PanelSpec):
             handles, labels, title=leg.title, frameon=leg.frame, **kw
         )
         legend_artist._mudplot_auto_margin = auto_margin
-        _link_legend_texts(legend_artist, panel)
+        _link_legend_texts(legend_artist, handles)
 
 
 def _draw_panel(
@@ -3446,6 +3472,7 @@ def _draw_panel(
         if extended_geometry(layer):
             from ._native_geometry_render import draw_geometry
 
+            previous = {id(handle) for handle in _raw_legend_handles(ax, ax2)[0]}
             draw_geometry(
                 _target_axes(ax, ax2, layer),
                 layer,
@@ -3453,6 +3480,7 @@ def _draw_panel(
                 color_iter,
                 layer_index,
             )
+            _mark_legend_source(layer, _raw_legend_handles(ax, ax2)[0], previous)
             continue
         layer_columns = None
         prepared_regression = (
@@ -3735,6 +3763,9 @@ def _draw_panel(
                         if line_plans is None
                         else line_plans.get(layer_index),
                     )
+                    _mark_legend_source(
+                        layer, _raw_legend_handles(ax, ax2)[0], previous
+                    )
                     continue
                 draw = (
                     _draw_stat_layer
@@ -3964,7 +3995,7 @@ def _draw_panel(
         legend_artist._mudplot_auto_margin = auto_margin
         if ax2 is not None and auto_margin and leg.location == "outside right":
             legend_artist._mudplot_secondary_axis = ax2
-        _link_legend_texts(legend_artist, panel)
+        _link_legend_texts(legend_artist, handles)
 
 
 def _panel_label(index: int) -> str:

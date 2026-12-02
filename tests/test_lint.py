@@ -3,6 +3,10 @@ a mix of ok/warning/error findings for a paper author to review, distinct
 from ``validate()``'s all-or-nothing structural checks.
 """
 
+import json
+import subprocess
+import sys
+
 import mudplot as mp
 
 
@@ -21,9 +25,6 @@ def test_lint_needs_no_numpy_or_matplotlib_to_import():
     isn't polluted by other tests in the same process already having
     imported numpy/matplotlib for unrelated reasons.
     """
-    import subprocess
-    import sys
-
     script = (
         "import sys\n"
         "import mudplot._lint\n"
@@ -189,6 +190,86 @@ def test_well_formed_reference_metadata_is_ok():
     p = mp.plot({"x": [1], "y": [1]}).line("x", "y", label="L", citation="fischler1981")
     report = p.lint()
     assert any(i.level == "ok" and "well-formed" in i.message for i in report)
+
+
+def test_bib_lint_reports_every_site_and_unused_duplicate():
+    p = (
+        mp.plot({"x": [1, 2], "y": [3, 4], "g": ["a", "z"]})
+        .layout(1, 2)
+        .title_reference(citation="missing, Missing")
+        .line("x", "y", citation="dup")
+        .line(
+            "x",
+            "y",
+            group="g",
+            references={
+                "z": mp.Reference(citation="dup, missing"),
+                "a": mp.Reference(citation="Missing"),
+            },
+        )
+        .title_reference(citation="dup", panel=1)
+        .line("x", "y", citation="Missing", panel=1)
+    )
+    cat = mp.ReferenceCatalog.from_bib_text(
+        "@misc{dup,} @misc{dup,} @misc{unused,} @misc{unused,} @misc{missing,}"
+    )
+    report = mp.lint_figure(p.spec, bib=cat)
+    assert not report.ok
+    errors = [i for i in report if i.level == "error"]
+    assert [(i.code, i.panel, i.message.split(": ", 1)[0]) for i in errors] == [
+        ("bib-missing", 0, "panel 0 title"),
+        ("bib-duplicate", 0, "panel 0 layer 0"),
+        ("bib-missing", 0, "panel 0 layer 1 reference['a']"),
+        ("bib-duplicate", 0, "panel 0 layer 1 reference['z']"),
+        ("bib-duplicate", 1, "panel 1 title"),
+        ("bib-missing", 1, "panel 1 layer 0"),
+        ("bib-duplicate", None, "bibliography"),
+    ]
+    keys = ["Missing", "dup", "Missing", "dup", "dup", "Missing", "unused"]
+    assert all(repr(key) in i.message for i, key in zip(errors, keys, strict=True))
+
+
+def test_bib_lint_skips_absent_citations_and_resolves_path(tmp_path):
+    p = (
+        mp.plot({"x": [1], "y": [2], "g": ["a"]})
+        .line("x", "y", group="g", references={"a": mp.Reference(href="https://x.org")})
+        .title_reference(href="https://x.org")
+        .line("x", "y", citation="Book, Article")
+    )
+    before = p.to_json()
+    path = tmp_path / "refs.bib"
+    path.write_text(
+        '@book{Book, title="Title", year=1931}\n@article{Article,}', encoding="utf-8"
+    )
+    assert p.lint(bib=path).ok
+    assert p.to_json() == before
+    assert not p.lint(bib=mp.ReferenceCatalog()).ok
+
+
+def test_cli_bib_lint_is_opt_in_and_sets_exit_status(tmp_path):
+    p = mp.plot({"x": [1], "y": [2]}).line("x", "y", citation="Book")
+    spec = tmp_path / "figure.mplot.json"
+    mp.save_spec(p.spec, spec)
+    cmd = [sys.executable, "-m", "mudplot", "lint", str(spec)]
+    default = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    assert "well-formed" in default.stdout
+    bib = tmp_path / "refs.bib"
+    bib.write_text("@misc{other,} @misc{other,}", encoding="utf-8")
+    bad = subprocess.run(
+        [*cmd, "--bib", str(bib), "--json"], capture_output=True, text=True
+    )
+    assert bad.returncode == 1
+    result = json.loads(bad.stdout)
+    assert not result["ok"]
+    assert {i["code"] for i in result["issues"] if i["level"] == "error"} == {
+        "bib-missing",
+        "bib-duplicate",
+    }
+    bib.write_text("@book{Book, year=1931}", encoding="utf-8")
+    good = subprocess.run(
+        [*cmd, "--bib", str(bib), "--json"], capture_output=True, text=True, check=True
+    )
+    assert json.loads(good.stdout)["ok"]
 
 
 def test_report_str_matches_symbol_per_level():

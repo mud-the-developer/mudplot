@@ -29,6 +29,9 @@ def _github_items(path: str, field: str):
     pages = json.loads(
         subprocess.check_output(["gh", "api", "--paginate", "--slurp", path], text=True)
     )
+    count = sum(len(page[field]) for page in pages)
+    if not pages or any(page["total_count"] != count for page in pages):
+        raise ValueError(f"incomplete GitHub {field} listing")
     for page in pages:
         yield from page[field]
 

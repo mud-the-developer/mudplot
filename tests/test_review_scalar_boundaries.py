@@ -90,6 +90,37 @@ def test_numpy_zero_dimensional_cells_respect_mask():
     assert mp.Plot.from_json(mp.plot(source).to_json()).spec.data.columns == expected
 
 
+def test_numpy_zero_dimensional_datetime_cells_keep_exact_nanoseconds(tmp_path):
+    text = "2026-01-01T00:00:00.123456789"
+    stamp = np.datetime64(text, "ns")
+    missing = np.datetime64("NaT", "ns")
+    cells = [
+        stamp,
+        np.ma.array(stamp, mask=False),
+        np.array(stamp),
+        np.ma.array(stamp, mask=True),
+        np.ma.array(missing, mask=False),
+        np.array(missing),
+        np.ma.array(np.datetime64(0, "ns"), mask=False),
+    ]
+    expected = {
+        "at": [text, text, text, None, None, None, "1970-01-01T00:00:00.000000000"]
+    }
+    records = [{"at": cell} for cell in cells]
+    assert to_columns({"at": cells}) == expected
+    assert to_columns(records) == expected
+    for number, source in enumerate(({"at": cells}, records)):
+        plot = mp.plot(source)
+        assert plot.spec.data.columns == expected
+        path = tmp_path / f"datetime-cells-{number}.mplot.json"
+        mp.save_spec(plot.spec, path)
+        assert mp.load_spec(path).data.columns == expected
+
+    zeros = to_columns({"value": [np.ma.array(0, mask=False), np.array(0)]})
+    assert zeros == {"value": [0, 0]}
+    assert [type(value) for value in zeros["value"]] == [int, int]
+
+
 @pytest.mark.parametrize(
     "value",
     [

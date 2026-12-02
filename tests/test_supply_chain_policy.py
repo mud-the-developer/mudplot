@@ -69,7 +69,7 @@ def release_git(monkeypatch, tmp_path):
     return git
 
 
-def _ci_api(monkeypatch, sha):
+def _ci_api(monkeypatch, sha, *, truncated=None):
     repo = "example/mudplot"
     api = f"repos/{repo}/actions"
     run = {
@@ -107,6 +107,11 @@ def _ci_api(monkeypatch, sha):
     responses = {f"{api}/runs/16": run}
     original = subprocess.check_output
 
+    def pages(field, items, split):
+        count = len(items) + (truncated == field)
+        parts = items[:split], items[split:]
+        return json.dumps([{"total_count": count, field: part} for part in parts])
+
     def output(cmd, **kwargs):
         if cmd[0] != "gh":
             return original(cmd, **kwargs)
@@ -115,11 +120,9 @@ def _ci_api(monkeypatch, sha):
             f"{api}/workflows/ci.yml/runs?branch=main&event=push"
             f"&head_sha={sha}&per_page=100"
         ):
-            return json.dumps(
-                [{"workflow_runs": runs[:1]}, {"workflow_runs": runs[1:]}]
-            )
+            return pages("workflow_runs", runs, 1)
         if path == f"{api}/runs/16/jobs?filter=all&per_page=100":
-            return json.dumps([{"jobs": jobs[:2]}, {"jobs": jobs[2:]}])
+            return pages("jobs", jobs, 2)
         return json.dumps(responses[path])
 
     monkeypatch.setattr(subprocess, "check_output", output)
@@ -143,6 +146,14 @@ def test_main_ci_rejects_green_runs_from_other_sources(monkeypatch):
         )
     ]
     with pytest.raises(ValueError, match="main push CI"):
+        check_release_source._check_main_ci("example/mudplot", sha)
+
+
+@pytest.mark.parametrize("field", ["workflow_runs", "jobs"])
+def test_main_ci_rejects_truncated_pages(monkeypatch, field):
+    sha = "a" * 40
+    _ci_api(monkeypatch, sha, truncated=field)
+    with pytest.raises(ValueError, match=f"incomplete GitHub {field} listing"):
         check_release_source._check_main_ci("example/mudplot", sha)
 
 

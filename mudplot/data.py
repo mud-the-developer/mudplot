@@ -51,13 +51,15 @@ def _plain_value(value):
             and ma.is_masked(value)
         ):
             return None
-    if (
-        value_type.__module__.startswith("numpy")
-        and getattr(value, "ndim", None) == 0
-        and getattr(getattr(value, "dtype", None), "kind", None) in ("f", "M", "m")
-        and bool(value != value)
-    ):
-        return None
+    if value_type.__module__.startswith("numpy") and getattr(value, "ndim", None) == 0:
+        kind = getattr(getattr(value, "dtype", None), "kind", None)
+        if kind == "M" and value_type.__name__ != "datetime64":
+            # item() on a zero-dimensional datetime array is an epoch integer
+            # below microsecond units; its scalar keeps the exact ISO text.
+            value = value[()]
+            value_type = type(value)
+        if kind in ("f", "M", "m") and bool(value != value):
+            return None
     if isinstance(value, (date, time)):
         return value.isoformat()
     item = getattr(value, "item", None)
