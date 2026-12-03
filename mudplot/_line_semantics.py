@@ -25,6 +25,7 @@ from ._semantics import (
     semantic_partition,
     semantic_rows,
 )
+from .theme import _lightstep_cues
 
 if TYPE_CHECKING:
     from matplotlib.typing import ColorType
@@ -184,6 +185,14 @@ def draw_semantic_curves(
     style_positions = {
         category_key(v): i for i, v in enumerate(levels.get("style", []))
     }
+    hue_slots = (
+        {category_key(value): i for i, value in enumerate(levels["hue"])}
+        if "hue" in levels
+        and cfg.style is None
+        and (raw or point or bar or layer.type == "lineplot")
+        and _lightstep_cues(theme)
+        else {}
+    )
     if density_mark:
         from ._field_render import field_stroke_width
 
@@ -227,9 +236,15 @@ def draw_semantic_curves(
             else:
                 width = size
         marker, dash = (
-            layer.marker or ("o" if point else "None"),
-            layer.line_style or "-",
+            layer.marker if layer.marker is not None else ("o" if point else "None"),
+            layer.line_style if layer.line_style is not None else "-",
         )
+        slot = hue_slots.get(category_key(curve["hue"])) if hue_slots else None
+        if slot is not None and not bar:
+            if layer.marker is None:
+                marker = theme.markers[slot % len(theme.markers)]
+            if layer.line_style is None:
+                dash = theme.line_styles[slot % len(theme.line_styles)]
         if cfg.style is not None:
             index = style_positions[category_key(curve["style"])]
             if not bar and not density_mark and not histogram:
@@ -250,6 +265,10 @@ def draw_semantic_curves(
                 else None
             ),
         }
+        if slot is not None and bar:
+            mapped[curve.get("_index", i)]["hatch"] = theme.hatches[
+                slot % len(theme.hatches)
+            ]
     if density_mark:
         from ._field_render import draw_density_fields
 
@@ -364,6 +383,7 @@ def draw_semantic_curves(
         marker=None,
         dash=None,
         header=False,
+        hatch=None,
         marker_size=None,
         role=None,
         value=None,
@@ -420,7 +440,11 @@ def draw_semantic_curves(
                 edgecolor="none" if header else body.get_edgecolor(),
                 linewidth=0 if header else width,
                 linestyle="solid" if width == 0 or header else dash,
-                hatch=None if header else body.get_hatch(),
+                hatch=None
+                if header or alpha == 0
+                else hatch
+                if hatch is not None
+                else body.get_hatch(),
                 alpha=alpha,
                 label=label,
             )
@@ -520,10 +544,23 @@ def draw_semantic_curves(
         for i, (value, t) in enumerate(zip(selected, ts, strict=True)):
             if kind == "categorical" and category_key(value) not in observed:
                 continue
-            color = width = marker = dash = marker_size = None
+            color = width = marker = dash = hatch = marker_size = None
             if role == "hue":
                 if kind == "categorical":
                     color = hue_colors[category_key(value)]
+                    if hue_slots and bar:
+                        hatch = theme.hatches[i % len(theme.hatches)]
+                    elif hue_slots:
+                        marker = (
+                            layer.marker
+                            if layer.marker is not None
+                            else theme.markers[i % len(theme.markers)]
+                        )
+                        dash = (
+                            layer.line_style
+                            if layer.line_style is not None
+                            else theme.line_styles[i % len(theme.line_styles)]
+                        )
                 else:
                     assert cmap is not None
                     color = cmap(t)
@@ -545,6 +582,7 @@ def draw_semantic_curves(
                 width=width,
                 marker=marker,
                 dash=dash,
+                hatch=hatch,
                 marker_size=marker_size,
                 role=role,
                 value=value,

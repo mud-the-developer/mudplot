@@ -15,7 +15,7 @@ from ._native_geometry import extended_geometry
 from .color import convert as cv
 from .color.cvd import simulate
 from .color.distance import delta_e2000
-from .theme import _palette_colors
+from .theme import _layer_cue_slots, _palette_colors
 
 CODES = {
     "color-separation": "Change a series colour or choose a different palette.",
@@ -170,7 +170,9 @@ def _geometry(columns, layer):
             yield level, present, stroke, area
 
 
-def _configured(mark, layer, theme, index, count, color, cycle, rc, stroke, area):
+def _configured(
+    mark, layer, theme, index, count, color, cycle, rc, stroke, area, layer_slot
+):
     style = layer.native_style
     alpha = layer.alpha if style is None or style.alpha is None else style.alpha
     if style is not None and style.color is not None:
@@ -178,7 +180,11 @@ def _configured(mark, layer, theme, index, count, color, cycle, rc, stroke, area
     rgba = _literal(color, alpha, cycle)
     if alpha <= 0 or (rgba is not None and rgba[3] == 0) or layer.path_effects:
         return
-    grouped = theme.redundant_encoding and layer.group is not None
+    grouped = theme.redundant_encoding and (
+        layer.group is not None or layer_slot is not None
+    )
+    if layer_slot is not None:
+        index = layer_slot
 
     def trait(name, fallback):
         v = getattr(style, name, None)
@@ -196,7 +202,7 @@ def _configured(mark, layer, theme, index, count, color, cycle, rc, stroke, area
             return
         hatch = (
             theme.hatches[index % len(theme.hatches)]
-            if grouped and count > 1 and theme.hatches
+            if grouped and (count > 1 or layer_slot is not None) and theme.hatches
             else ""
         )
         if hatch:
@@ -316,6 +322,7 @@ def configured_marks(spec):
         cursor = 0
         local = cycle[shared:] or cycle
         columns = panel_columns(spec.data.columns, panel)
+        layer_slots = _layer_cue_slots(spec.theme, panel)
         panel_bg = (
             bg
             if all(l.type in RAW | {"text", "annotate"} for l in panel.layers)
@@ -367,6 +374,7 @@ def configured_marks(spec):
                         rc,
                         stroke,
                         area,
+                        layer_slots.get(li),
                     )
                     marks.append(mark)
         yield marks

@@ -15,6 +15,7 @@ from ._semantics import (
     semantic_levels,
     semantic_rows,
 )
+from .theme import _lightstep_cues
 
 
 def draw_semantic_colourbar(ax, layer, bounds, cmap):
@@ -71,7 +72,9 @@ def marker_areas(diameters):
     return areas
 
 
-def draw_semantic_scatter(ax, columns, layer, color_iter, *, domain=None, guides=True):
+def draw_semantic_scatter(
+    ax, columns, layer, color_iter, theme, *, domain=None, guides=True
+):
     from ._render import _continuous_cmap, _decorate, _scatter_outline
 
     config = layer.semantics
@@ -142,25 +145,42 @@ def draw_semantic_scatter(ax, columns, layer, color_iter, *, domain=None, guides
         low, high = config.sizes
         diameters = [low * (1 - t) + high * t for t in fractions]
     areas = marker_areas(diameters)
-    styles = role_levels.get("style", [None])
-    for index, value in enumerate(styles):
-        selection = np.asarray(
-            [
-                config.style is None or category_key(item) == category_key(value)
-                for item in role_values["style"]
-            ],
-            dtype=bool,
+    # Use the declared hue domain (including missing levels) for both native
+    # markers and guide samples. An independent style role always owns shape.
+    auto_hue = (
+        "hue" in role_levels
+        and config.style is None
+        and layer.marker is None
+        and _lightstep_cues(theme)
+    )
+    shape_role = "hue" if auto_hue else "style" if config.style is not None else None
+    partitions = {}
+    if shape_role is not None:
+        for i, value in enumerate(role_values[shape_role]):
+            partitions.setdefault(category_key(value), []).append(i)
+    shapes = role_levels[shape_role] if shape_role is not None else [None]
+    colors = np.asarray(colors)
+    for index, value in enumerate(shapes):
+        indices = (
+            range(len(rows))
+            if shape_role is None
+            else partitions.get(category_key(value), ())
         )
-        if not selection.any():
-            continue  # Reserve marker slot; never invent observations/legend data.
+        if not indices:
+            continue
+        selection = slice(None) if shape_role is None else indices
         marker = (
-            (layer.marker or "o") if config.style is None else config.markers[index]
+            theme.markers[index % len(theme.markers)]
+            if auto_hue
+            else config.markers[index]
+            if config.style is not None
+            else layer.marker or "o"
         )
         outline = _scatter_outline(layer)
         native = ax.scatter(
             x[selection],
             y[selection],
-            c=np.asarray(colors)[selection],
+            c=colors[selection],
             s=areas[selection],
             marker=marker,
             alpha=layer.alpha,
@@ -170,7 +190,7 @@ def draw_semantic_scatter(ax, columns, layer, color_iter, *, domain=None, guides
         if native_contexts is not None:
             faces, edges = native.get_facecolors(), native.get_edgecolors()
             sizes, widths = native.get_sizes(), native.get_linewidths()
-            for local, row_index in enumerate(np.flatnonzero(selection)):
+            for local, row_index in enumerate(indices):
                 native_contexts[row_index] = {
                     "color": faces[min(local, len(faces) - 1)]
                     if len(faces)
@@ -243,6 +263,12 @@ def draw_semantic_scatter(ax, columns, layer, color_iter, *, domain=None, guides
                     continue
                 color = color_lookup[category_key(value)] if role == "hue" else base
                 marker = config.markers[i] if role == "style" else "o"
+                if role == "hue" and auto_hue:
+                    marker = theme.markers[i % len(theme.markers)]
+                elif (
+                    role == "hue" and config.style is None and layer.marker is not None
+                ):
+                    marker = layer.marker
                 diameter = 6
                 if role == "size":
                     t = 0.5 if len(selected) == 1 else i / (len(selected) - 1)

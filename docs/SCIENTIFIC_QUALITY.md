@@ -35,11 +35,10 @@ options**: select one again when reopening a saved figure.
 - Prefer direct labels for two individually labelled vertical bars, if labels fit
   and match the actual bar entries. Error bars, references and more complex
   comparisons retain a legend. No interval or measurement is changed.
-- `smart` removes hatches only from those directly labelled bars: text still
-  distinguishes methods without depending on colour. `smart-print` preserves
-  their original hatches. Other fills keep existing accessibility encoding.
-  Selecting a print palette does not select a layout policy. Use `smart-print`
-  rather than `smart` if directly labelled bars must also keep their hatches.
+- `smart` normally removes hatches from those directly labelled bars because
+  text distinguishes the methods. It retains patterns for `lightstep` and
+  `mono-lightstep`. `smart-print` preserves original hatches for every palette.
+  Other fills are untouched. Selecting a palette does not select a layout policy.
 - Deduplicate identical legends across panels, comparing labels **and styles**.
   Shared or colliding legends move outside; choose columns and top/bottom
   placement using measured bounds. Preserve distinct encodings and reference URLs.

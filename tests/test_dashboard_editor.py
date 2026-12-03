@@ -724,7 +724,7 @@ def test_set_theme_and_palette(running_server):
         theme = json.load(r)["theme"]
     assert theme["palette"]["kind"] == "qualitative"
     assert theme["palette"]["colors"][0] == "#505050"
-    assert theme["redundant_encoding"] is False
+    assert theme["redundant_encoding"] is True
     _post(running_server + "/undo", {})
     with urllib.request.urlopen(running_server + "/spec.json") as r:
         assert json.load(r) == spec

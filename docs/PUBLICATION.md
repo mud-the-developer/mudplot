@@ -214,21 +214,24 @@ New categorical figures use six hues with **equal lightness** so no series looks
 | --- | --- | --- |
 | Colour, equal lightness | Default, or `p.palette(profile="equal-lightness")` | [PNG](images/categorical-palettes/equal-lightness.png) / [spec](images/categorical-palettes/equal-lightness.mplot.json) |
 | B&W, distinguish by pattern | `p.palette(profile="mono-pattern")` | [PNG](images/categorical-palettes/mono-pattern.png) / [spec](images/categorical-palettes/mono-pattern.mplot.json) |
-| B&W, distinguish by lightness | `p.palette(profile="mono-lightstep")` | [PNG](images/categorical-palettes/mono-lightstep.png) / [spec](images/categorical-palettes/mono-lightstep.mplot.json) |
-| Colour, original Lightstep 6 | `p.palette(profile="lightstep")` | [PNG](images/lightstep-6.png) / [spec](images/lightstep-6.mplot.json) |
+| Colour, Lightstep 6 with markers and patterns | `p.palette(profile="lightstep")` | [PNG](images/categorical-palettes/lightstep.png) / [spec](images/categorical-palettes/lightstep.mplot.json) |
+| B&W, six greys with the same markers and patterns | `p.palette(profile="mono-lightstep")` | [PNG](images/categorical-palettes/mono-lightstep.png) / [spec](images/categorical-palettes/mono-lightstep.mplot.json) |
+| B&W, the same six greys without automatic cues | `p.palette(profile="mono-tones")` | [PNG](images/categorical-palettes/mono-tones.png) / [spec](images/categorical-palettes/mono-tones.mplot.json) |
 
-![The same six grey lines identified by markers and dashes, and bars by hatches](images/categorical-palettes/mono-pattern.png)
+![Six Lightstep grey series with matching legend samples: distinct markers on lines and distinct fills on bars](images/categorical-palettes/mono-lightstep.png)
 
-The six opaque default inks on white target CIE L\*=55. Their **total** lightness range after 8-bit sRGB rounding is **0.18 L\***; all six convert to `#848484`. Their minimum ΔE00 across normal, protan and deutan simulations is **10.02**. Equal lightness is deliberate, not a claim of greyscale separation. `mono-pattern` uses this one grey with the theme’s markers, dashes and hatches. `mono-lightstep` uses the luminance of each original Lightstep swatch, in the same order: its closest two printed tones are **4.83 L\*** apart in the neutral sRGB sample. It disables automatic patterns; explicit styles still apply. These are output measurements, not printer or reader guarantees.
+The six opaque default inks on white target CIE L\*=55. Their **total** lightness range after 8-bit sRGB rounding is **0.18 L\***; all six convert to `#848484`. Their minimum ΔE00 across normal, protan and deutan simulations is **10.02**. Equal lightness is deliberate, not a claim of greyscale separation. `mono-pattern` uses this one grey. Both grey Lightstep profiles preserve the luminance order of the original six swatches; their closest pair is **4.83 L\*** apart in the neutral sRGB sample. These measurements are not printer or reader guarantees.
 
 ```python
 p = mp.plot(data).line("x", "y", group="method")
 p.save("colour.svg")
 p.palette(profile="mono-pattern").save("patterns.pdf", layout_policy="smart-print")
-p.palette(profile="mono-lightstep").save("tones.pdf")
+p.palette(profile="mono-lightstep").save("lightstep-print.pdf")
 ```
 
-`mono-pattern` cycles markers on raw grouped `line`/`scatter` series, dashes on lines, and hatches on grouped `bar` fills. On semantic scatter use `hue="method", style="method"`; hue alone does not change shape. On a swarmplot use `semantics={"hue": "method", "style": "method"}` instead of `group=` alone. Pie wedges do not acquire hatches: **use `mono-lightstep` for a pie**. Separately added lines need explicit `marker=` or `line_style=`. Profiles leave explicit colours and continuous colourmaps alone; label any series that reuse a tone or pattern.
+The colour and grey Lightstep samples use the same six markers: circle, square, up-triangle, diamond, down-triangle and filled plus. Their bar fills are solid, diagonal, crossed, dotted, reverse diagonal and rings. Grouped lines and scatter, including swarmplots, use the series marker; grouped `bar`, `barh`, `barplot` and `countplot` repeat their fill in the legend. A categorical hue can supply these cues too. An explicit marker, independent style mapping or per-bar hatch takes precedence. Multiple separately labelled 2-D line, scatter or bar series also get cues; an individual series stays plain. Use direct labels when a cycle repeats.
+
+With `mono-pattern`, use `hue="method", style="method"` on semantic scatter or `semantics={"hue": "method", "style": "method"}` on swarms. Pie wedges do not acquire hatches; use distinct tones or direct labels. Continuous colourmaps are unchanged. Older saved Lightstep greys with `redundant_encoding: false` reopen as `mono-tones`; nothing is rewritten.
 
 Both editors offer **Categorical palette**. To make a separate edition from a saved file, save `{"type":"SetPalette","profile":"mono-pattern"}` in `palette.json`, then run `mudplot apply figure.mplot.json palette.json -o print.mplot.json`. Profiles use ordinary FigureSpec `0.1` fields. `profile="legacy"` restores the original generator **and its default settings**; use `.palette(colors=None)` to keep your tuned generator parameters instead. The `publication` theme still selects `soft`; apply the theme before selecting a palette.
 

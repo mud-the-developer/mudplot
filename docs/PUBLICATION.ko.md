@@ -208,21 +208,24 @@ p.journal(prof).tex_size(prof, columns=1).lint(journal=prof)
 | --- | --- | --- |
 | 컬러 · 동일 명도 | 기본값 또는 `p.palette(profile="equal-lightness")` | [PNG](images/categorical-palettes/equal-lightness.png) / [사양](images/categorical-palettes/equal-lightness.mplot.json) |
 | 흑백 · 무늬로 구분 | `p.palette(profile="mono-pattern")` | [PNG](images/categorical-palettes/mono-pattern.png) / [사양](images/categorical-palettes/mono-pattern.mplot.json) |
-| 흑백 · 명도로 구분 | `p.palette(profile="mono-lightstep")` | [PNG](images/categorical-palettes/mono-lightstep.png) / [사양](images/categorical-palettes/mono-lightstep.mplot.json) |
-| 컬러 · 기존 Lightstep 6 | `p.palette(profile="lightstep")` | [PNG](images/lightstep-6.png) / [사양](images/lightstep-6.mplot.json) |
+| 컬러 · Lightstep 6 + 마커·무늬 | `p.palette(profile="lightstep")` | [PNG](images/categorical-palettes/lightstep.png) / [사양](images/categorical-palettes/lightstep.mplot.json) |
+| 흑백 · 회색 여섯 단계 + 같은 마커·무늬 | `p.palette(profile="mono-lightstep")` | [PNG](images/categorical-palettes/mono-lightstep.png) / [사양](images/categorical-palettes/mono-lightstep.mplot.json) |
+| 흑백 · 같은 여섯 단계, 자동 무늬 없음 | `p.palette(profile="mono-tones")` | [PNG](images/categorical-palettes/mono-tones.png) / [사양](images/categorical-palettes/mono-tones.mplot.json) |
 
-![같은 회색을 쓴 여섯 계열을 선에서는 마커와 선 모양으로, 막대에서는 빗금과 점무늬로 구분한 예](images/categorical-palettes/mono-pattern.png)
+![회색 Lightstep 여섯 계열. 선의 마커와 막대의 빗금·점무늬를 범례에서도 그대로 볼 수 있다.](images/categorical-palettes/mono-lightstep.png)
 
-흰 바탕에 불투명하게 그린 기본 여섯 색은 CIE L\*=55를 목표로 합니다. 실제 8비트 sRGB 색에서 가장 밝은 색과 가장 어두운 색의 차이는 **0.18 L\***이고, 휘도 기준으로 흑백 변환하면 모두 `#848484`입니다. 일반 시야·적색맹·녹색맹 시뮬레이션에서 측정한 최소 색차는 **10.02 ΔE00**입니다. 동일 명도는 의도된 특성이지 흑백에서도 색만으로 구분된다는 뜻이 아닙니다. `mono-pattern`은 이 회색 하나에 마커·선 모양·빗금을 적용합니다. `mono-lightstep`은 기존 Lightstep의 순서와 휘도를 살린 회색 여섯 단계로 구분합니다. 중성 sRGB 샘플에서 가장 가까운 두 회색도 **4.83 L\*** 차이가 납니다. 이 방식은 자동 무늬를 끄지만 직접 지정한 스타일은 유지합니다. 측정값이 모든 프린터나 독자의 판독을 보장하지는 않습니다.
+흰 바탕에 불투명하게 그린 기본 여섯 색은 CIE L\*=55를 목표로 합니다. 8비트 sRGB에서 가장 밝은 색과 가장 어두운 색의 차이는 **0.18 L\***이고, 휘도로 흑백 변환하면 모두 `#848484`입니다. 일반 시야·적색맹·녹색맹 시뮬레이션의 최소 색차는 **10.02 ΔE00**입니다. 동일 명도는 의도된 특성이지 흑백에서도 색만으로 구분된다는 뜻은 아닙니다. `mono-pattern`은 이 회색 한 가지를 씁니다. 두 회색 Lightstep 모드는 원본 여섯 색의 휘도 순서를 유지합니다. sRGB 샘플에서 가장 가까운 두 회색의 차이는 **4.83 L\***입니다. 이 측정값이 모든 프린터나 독자의 판독을 보장하지는 않습니다.
 
 ```python
 p = mp.plot(data).line("x", "y", group="method")
 p.save("colour.svg")
 p.palette(profile="mono-pattern").save("patterns.pdf", layout_policy="smart-print")
-p.palette(profile="mono-lightstep").save("tones.pdf")
+p.palette(profile="mono-lightstep").save("lightstep-print.pdf")
 ```
 
-`mono-pattern`은 `group=`으로 묶은 기본 `line`·`scatter`에서 마커를, 선에서는 선 모양을, 그룹 막대(`bar`)에서는 빗금을 순환합니다. 의미 매핑 산점도에서는 `hue="method", style="method"`처럼 모양도 지정하세요. 스웜 플롯에서는 `group=`만으로 마커가 바뀌지 않으므로 `semantics={"hue": "method", "style": "method"}`를 쓰세요. 원형 차트 조각에는 빗금이 자동으로 생기지 않습니다. **원형 차트에는 `mono-lightstep`을 권장합니다.** 선을 개별 레이어로 추가한다면 `marker=` 또는 `line_style=`을 직접 지정하세요. 명시한 색과 연속형 컬러맵은 그대로이며, 무늬나 명도가 겹치면 직접 라벨이 유용합니다.
+컬러·흑백 Lightstep 샘플에서 마커 순서는 원, 사각형, 위쪽 삼각형, 마름모, 아래쪽 삼각형, 채운 십자입니다. 막대는 민무늬, 빗금, 교차 빗금, 점, 반대 빗금, 고리 순입니다. 그룹 선·산점도·스웜 플롯은 계열별 마커를 쓰고, 그룹 막대(`bar`, `barh`, `barplot`, `countplot`)는 실제 막대와 범례에 같은 무늬를 씁니다. 범주형 `hue`도 이 구분을 지원합니다. 직접 지정한 마커, 독립적인 `style` 매핑, 막대별 무늬가 우선합니다. 2차원 선·산점도·막대를 별도 레이어로 추가해도 각 계열에 라벨이 있으면 구분하고, 단일 계열에는 무늬를 강제하지 않습니다. 주기가 반복되면 계열 이름을 그림에 직접 표시하세요.
+
+같은 회색 하나를 쓰는 `mono-pattern`에서는 의미 매핑 산점도에 `hue="method", style="method"`를, 스웜 플롯에 `semantics={"hue": "method", "style": "method"}`를 지정하세요. 원형 차트는 자동 빗금 대신 서로 다른 명도나 직접 라벨을 쓰세요. 연속형 컬러맵은 바뀌지 않습니다. `redundant_encoding: false`로 저장한 예전 회색 Lightstep 그림은 `mono-tones`로 열리며 파일을 다시 쓰지 않습니다.
 
 두 편집기의 **Categorical palette**에서도 선택할 수 있습니다. 원본을 남기고 흑백 사본을 만들려면 `palette.json`에 `{"type":"SetPalette","profile":"mono-pattern"}`을 저장하고 `mudplot apply figure.mplot.json palette.json -o print.mplot.json`을 실행하세요. 기존 FigureSpec `0.1` 필드만 사용합니다. `profile="legacy"`는 예전 팔레트 생성기와 **기본 설정까지** 복원합니다. 직접 조정한 명도·채도 설정을 유지한 채 생성기로 돌아가려면 `.palette(colors=None)`을 쓰세요. `publication` 테마는 기존처럼 `soft`를 선택하므로 테마부터 적용하세요.
 

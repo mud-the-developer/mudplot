@@ -440,12 +440,17 @@ def pie(columns, layer, panel, ids):
     return cfg, marks, total
 
 
-def draw_bars(ax, layer, prepared, colors):
+def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
     from ._render import _decorate
 
     cfg, width, groups = prepared
     horizontal = layer.type == "barh"
-    for key, marks in groups:
+    hatches = (
+        theme.hatches
+        if theme.redundant_encoding and (len(groups) > 1 or layer_slot is not None)
+        else ()
+    )
+    for index, (key, marks) in enumerate(groups):
         ink = layer.color or next(colors)
         if not marks:
             continue
@@ -466,8 +471,16 @@ def draw_bars(ax, layer, prepared, colors):
             if horizontal
             else ax.bar(pos, value, width=width, bottom=base, **options)
         )
+        slot = index if layer_slot is None else layer_slot
+        hatch = hatches[slot % len(hatches)] if hatches else None
         for patch, style in zip(bars, styles, strict=True):
             apply_component_style(patch, style, body=True)
+            if (
+                hatch
+                and (style is None or style.hatch is None)
+                and patch.get_alpha() != 0
+            ):
+                patch.set_hatch(hatch)
         if any(v is not None for v in text):
             ax.bar_label(
                 bars,

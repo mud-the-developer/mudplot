@@ -25,7 +25,7 @@ from ._mpl_context import matplotlib_context
 from ._recommend import numeric_warnings
 from .color.convert import srgb_to_linear
 from .spec import ThemeSpec
-from .theme import theme_preset
+from .theme import _lightstep_cues, theme_preset
 
 POLICIES = ("smart", "smart-print")
 
@@ -520,7 +520,11 @@ def apply_smart(figure, spec, policy):
         if (
             legend is not None
             and not references
-            and _direct_labels(ax, legend, print_safe=policy == "smart-print")
+            and _direct_labels(
+                ax,
+                legend,
+                print_safe=policy == "smart-print" or _lightstep_cues(spec.theme),
+            )
         ):
             repairs.append("Replaced a two-method bar legend with direct labels.")
     figure.canvas.draw()

@@ -18,6 +18,7 @@ from .spec import (
     FontSpec,
     GridSpec,
     PaletteSpec,
+    PanelSpec,
     ThemeSpec,
     TicksSpec,
     _new_figure_theme,
@@ -49,11 +50,52 @@ CATEGORICAL_PROFILES = {
     "equal-lightness": CategoricalProfile("Colour: equal lightness", EQUAL_LIGHTNESS_6),
     "mono-pattern": CategoricalProfile("B&W: one grey with patterns", ("#848484",)),
     "mono-lightstep": CategoricalProfile(
-        "B&W: Lightstep 6 greys", LIGHTSTEP_GRAY_6, False
+        "B&W: Lightstep 6 greys with patterns", LIGHTSTEP_GRAY_6
     ),
-    "lightstep": CategoricalProfile("Colour: Lightstep 6", LIGHTSTEP_6),
+    "mono-tones": CategoricalProfile(
+        "B&W: Lightstep 6 tones only", LIGHTSTEP_GRAY_6, False
+    ),
+    "lightstep": CategoricalProfile("Colour: Lightstep 6 with patterns", LIGHTSTEP_6),
     "legacy": CategoricalProfile("Colour: original generator", None),
 }
+
+
+def _lightstep_cues(theme: ThemeSpec) -> bool:
+    """Lightstep profiles persist as an exact 0.1 ink cycle and encoding flag."""
+    inks = theme.palette.colors
+    return (
+        theme.redundant_encoding
+        and inks is not None
+        and len(inks) == len(LIGHTSTEP_6)
+        and tuple(inks) in (LIGHTSTEP_6, LIGHTSTEP_GRAY_6)
+    )
+
+
+def _layer_cue_slots(theme: ThemeSpec, panel: PanelSpec) -> dict[int, int]:
+    """Separately labelled 2-D series share a cue cycle; a lone series stays plain."""
+    if not _lightstep_cues(theme):
+        return {}
+    indices = (
+        i
+        for i, layer in enumerate(panel.layers)
+        if layer.label
+        and layer.group is None
+        and layer.semantics is None
+        and layer.c is None
+        and layer.type
+        in {
+            "line",
+            "scatter",
+            "lineplot",
+            "pointplot",
+            "bar",
+            "barh",
+            "barplot",
+            "countplot",
+        }
+    )
+    slots = {i: slot for slot, i in enumerate(indices)}
+    return slots if len(slots) > 1 else {}
 
 
 # --------------------------------------------------------------------------

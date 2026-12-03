@@ -3431,10 +3431,11 @@ class Plot:
         """Choose categorical inks and, for print, non-colour cues.
 
         New figures use ``equal-lightness``. Pass ``profile="mono-pattern"``
-        for one grey with grouped marks/hatches, or ``"mono-lightstep"`` for
-        six neutral tones without automatic patterns. ``"lightstep"`` keeps
-        the original coloured Lightstep 6; ``"legacy"`` restores the original
-        generator. Pass a profile on its own, not with generator controls.
+        for one grey with patterns. ``"lightstep"`` (colour) and
+        ``"mono-lightstep"`` (six greys) pair grouped marks with markers and
+        bar hatches. ``"mono-tones"`` uses the same greys without automatic
+        cues. ``"legacy"`` restores the original generator and settings.
+        Pass a profile on its own, not with generator controls.
         """
         return self.dispatch(A.SetPalette(kind=kind, params=params, profile=profile))
 

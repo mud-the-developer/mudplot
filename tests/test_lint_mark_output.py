@@ -151,7 +151,8 @@ def test_categorical_inks_match_saved_png_and_warn_on_repetition(
 
 @pytest.mark.parametrize("policy", ["smart", "smart-print"])
 @pytest.mark.parametrize(
-    "profile", [None, "legacy", "lightstep", "mono-pattern", "mono-lightstep"]
+    "profile",
+    [None, "legacy", "lightstep", "mono-pattern", "mono-lightstep", "mono-tones"],
 )
 def test_smart_layout_keeps_literal_inks_and_legacy_publication_theme(policy, profile):
     p = mp.plot(rows(2)).line("x", "y", group="g")
@@ -176,10 +177,11 @@ def test_smart_layout_keeps_literal_inks_and_legacy_publication_theme(policy, pr
     assert reopened.to_json() == source
 
 
-@pytest.mark.parametrize("profile", ["mono-pattern", "mono-lightstep"])
+@pytest.mark.parametrize("profile", ["mono-pattern", "mono-lightstep", "mono-tones"])
 def test_print_profiles_distinguish_grouped_bars_by_the_promised_cue(tmp_path, profile):
     p = mp.plot(rows(6)).bar("x", "y", group="g").palette(profile=profile)
-    patterned = profile == "mono-pattern"
+    patterned = profile != "mono-tones"
+    single_grey = profile == "mono-pattern"
     path = tmp_path / "bars.svg"
     fig = p.save(path)
     try:
@@ -190,7 +192,7 @@ def test_print_profiles_distinguish_grouped_bars_by_the_promised_cue(tmp_path, p
         assert [h.get_hatch() or "" for h in guides] == hatches
         assert len(set(hatches)) == (6 if patterned else 1)
         inks = [p.get_facecolor()[:3] for p in patches]
-        assert len(set(inks)) == (1 if patterned else 6)
+        assert len(set(inks)) == (1 if single_grey else 6)
         assert all(r == g == b for r, g, b in inks)
         assert (
             bool(ET.parse(path).findall(".//{http://www.w3.org/2000/svg}pattern"))
@@ -202,7 +204,7 @@ def test_print_profiles_distinguish_grouped_bars_by_the_promised_cue(tmp_path, p
         report = p.lint(visual=visual)
         (gap,) = check(report, "grayscale-separation")
         (cues,) = check(report, "noncolor-cues")
-        assert gap.measured and gap.level == ("warning" if patterned else "ok")
+        assert gap.measured and gap.level == ("warning" if single_grey else "ok")
         assert cues.measured and cues.level == ("ok" if patterned else "warning")
 
 

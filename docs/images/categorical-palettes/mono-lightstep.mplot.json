@@ -51,7 +51,7 @@
         "#919191"
       ]
     },
-    "redundant_encoding": false,
+    "redundant_encoding": true,
     "markers": [
       "o",
       "s",
