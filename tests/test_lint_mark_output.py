@@ -1,5 +1,7 @@
 """Publication mark diagnostics must describe output, not palette intentions."""
 
+import xml.etree.ElementTree as ET
+
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import mudplot as mp
@@ -34,6 +36,28 @@ def test_same_fill_is_independent_of_six_visible_glyphs(kind):
             assert issue.legend_entry == (0 if visual else None)
         (cue,) = check(r, "noncolor-cues")
         assert cue.level == "ok" and cue.measured
+
+
+@pytest.mark.parametrize(
+    ("hatches", "distinct"),
+    [
+        (["+", "-|"], False),
+        (["x", "/\\"], False),
+        ([".o", "o."], False),
+        (["+", "++"], True),
+    ],
+)
+def test_bar_cues_follow_exported_hatch_paths(tmp_path, hatches, distinct):
+    spec = mp.plot(rows(2)).bar("x", "y", group="g").palette(colors=["#807D00"]).spec
+    spec.theme.hatches = hatches
+    path = tmp_path / "hatches.svg"
+    plt.close(mp.save(spec, str(path)))
+    ns = {"s": "http://www.w3.org/2000/svg"}
+    patterns = ET.parse(path).findall(".//s:pattern/s:path", ns)
+    assert len({p.attrib["d"] for p in patterns}) == (2 if distinct else 1)
+    for visual in (False, True):
+        (issue,) = check(mp.lint_figure(spec, visual=visual), "noncolor-cues")
+        assert issue.measured and issue.level == ("ok" if distinct else "warning")
 
 
 def test_forced_same_glyph_and_ungrouped_lines_report_actual_peer():

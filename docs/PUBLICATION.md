@@ -150,6 +150,8 @@ for issue in report:
 
 The four findings answer different questions: `color-separation` checks colour separation including simulated red–green deficiencies; `grayscale-separation` checks lightness differences; `background-contrast` compares marks with their background; `noncolor-cues` checks cues such as markers, dashes or hatches. Distinct shapes cannot make identical colours pass the colour check.
 
+For ordinary line, scatter and bar series, the visual check compares marks with their legend samples. For example, `+` and `-|` both draw the same crosshatch; different spelling cannot distinguish the bars. Complex marks without a reliable comparison are reported as unmeasured.
+
 Without `visual=True`, lint can reason from explicit styles and known cycles, but it has not inspected the rendered figure. Visual lint inspects supported marks and legends at the configured size. `measured: false` means **unmeasured**, not pass; `null` is for a finding that is not a measurement, such as a missing citation. A warning does not make `report.ok` false; an error does. Journal geometry, DPI, font and legend checks still apply where relevant.
 
 Use `panel` and `layer` (zero-based indices), `group` (the actual group key, not an index) and `legend_entry` (zero-based displayed slot when known). Not every issue has all four. Never search by display label or assume the slot equals the layer index. The [two-panel example](../examples/preflight_sources.py) keeps both entries named “Model” while repairing only the second source.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections import Counter
 from contextlib import suppress
 from dataclasses import dataclass
 
@@ -24,6 +25,29 @@ CODES = {
 }
 RAW = {"line", "scatter", "bar"}
 ABSENT = (None, "none", "None", "", " ")
+_HATCH_SYMBOLS = frozenset(r"-+|/\xXoO.*")
+
+
+def bar_cue(hatch: str | None) -> tuple | None:
+    """Count the primitives Matplotlib tiles; aliases and order do not add a cue."""
+    if not hatch:
+        return ("bar",)
+    counts = Counter(hatch)
+    if not counts.keys() <= _HATCH_SYMBOLS:
+        return None
+    grid = counts["+"]
+    cross = counts["x"] + counts["X"]
+    return (
+        "bar",
+        counts["-"] + grid,
+        counts["|"] + grid,
+        counts["/"] + cross,
+        counts["\\"] + cross,
+        counts["o"],
+        counts["O"],
+        counts["."],
+        counts["*"],
+    )
 
 
 @dataclass
@@ -186,9 +210,9 @@ def _configured(mark, layer, theme, index, count, color, cycle, rc, stroke, area
                     and hatch_rgba[3] > 0
                     and composite(hatch_rgba, body) != body
                 )
-                mark.cue = ("bar", hatch if visible else "")
+                mark.cue = bar_cue(hatch if visible else None)
         else:
-            mark.cue = ("bar", "")
+            mark.cue = bar_cue(None)
     else:
         if layer.type == "scatter":
             marker = "o" if marker is None else marker
