@@ -716,6 +716,18 @@ def test_set_theme_and_palette(running_server):
         spec = json.loads(r.read())
     assert spec["theme"]["name"] == "boxed"
     assert spec["theme"]["palette"]["kind"] == "sequential"
+    _post(
+        running_server + "/action",
+        {"type": "set_palette_profile", "profile": "mono-lightstep"},
+    )
+    with urllib.request.urlopen(running_server + "/spec.json") as r:
+        theme = json.load(r)["theme"]
+    assert theme["palette"]["kind"] == "qualitative"
+    assert theme["palette"]["colors"][0] == "#505050"
+    assert theme["redundant_encoding"] is False
+    _post(running_server + "/undo", {})
+    with urllib.request.urlopen(running_server + "/spec.json") as r:
+        assert json.load(r) == spec
 
 
 def test_undo_redo_via_http(running_server):

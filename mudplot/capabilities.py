@@ -65,7 +65,7 @@ from ._temporal_data import TEMPORAL_LAYER_TYPES
 from ._transforms import CHAINS, NAMES, ROLE_SUPPORT
 from ._violin_options import MAX_INNER_OBSERVATIONS, MAX_VIOLIN_PROFILES
 from .spec import (
-    LIGHTSTEP_6,
+    EQUAL_LIGHTNESS_6,
     MAX_FIGURE_LAYERS,
     MAX_FIGURE_PANELS,
     MAX_LAYOUT_CELLS,
@@ -100,7 +100,7 @@ from .spec import (
     ViolinHueComponentsSpec,
     ViolinSpec,
 )
-from .theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES
+from .theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES, CATEGORICAL_PROFILES
 
 __all__ = [
     "BACKEND_CAPABILITIES",
@@ -1582,7 +1582,19 @@ def capabilities() -> dict:
         "custom_categorical_palette": {
             "field": "PaletteSpec.colors",
             "max_colors": 64,
-            "new_figure_default": {"name": "Lightstep 6", "colors": list(LIGHTSTEP_6)},
+            "new_figure_default": {
+                "name": "Equal lightness",
+                "colors": list(EQUAL_LIGHTNESS_6),
+            },
+            "profiles": [
+                {
+                    "id": key,
+                    "label": profile.label,
+                    "colors": list(profile.colors) if profile.colors else None,
+                    "redundant_encoding": profile.redundant,
+                }
+                for key, profile in CATEGORICAL_PROFILES.items()
+            ],
         },
         "legend_display": {"ncols_max": 8, "handlers": list(HANDLERS)},
         "facets": {

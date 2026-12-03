@@ -38,8 +38,12 @@ MAX_LAYOUT_GRIDS = 256
 MAX_LAYOUT_CELLS = 1024
 MAX_LAYOUT_DEPTH = 16
 
-# New figures store these swatches as ordinary 0.1 literal colours.
+# v2.1 qualitative(6, lightness=55, chroma=55, hue_start=20, lightness_jitter=0).
+# Its final six sRGB8 colours all round to #848484 in luminance-only sRGB.
+EQUAL_LIGHTNESS_6 = ("#DA5966", "#A08019", "#00966C", "#009396", "#0987E3", "#D45891")
 LIGHTSTEP_6 = ("#9A1C35", "#A17F19", "#008663", "#006767", "#4264BF", "#E3659F")
+# Linear-sRGB relative luminance of LIGHTSTEP_6, encoded back to neutral sRGB8.
+LIGHTSTEP_GRAY_6 = ("#505050", "#838383", "#757575", "#5C5C5C", "#696969", "#919191")
 
 # A migration is a plain dict -> dict function (bumping the "version" key
 # itself), keyed by the version it upgrades *from* -- kept dict->dict
@@ -334,7 +338,7 @@ class ThemeSpec(SpecBase):
 
 def _new_figure_theme(name: str = "paper") -> ThemeSpec:
     """Store the authoring default as literal FigureSpec 0.1 colours."""
-    return ThemeSpec(name=name, palette=PaletteSpec(colors=list(LIGHTSTEP_6)))
+    return ThemeSpec(name=name, palette=PaletteSpec(colors=list(EQUAL_LIGHTNESS_6)))
 
 
 # --------------------------------------------------------------------------

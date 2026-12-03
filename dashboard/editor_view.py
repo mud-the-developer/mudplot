@@ -27,8 +27,8 @@ from mudplot.actions import (
     action_to_dict,
 )
 from mudplot.capabilities import COORDINATE_PIPELINE, LAYER_TYPES, PROJECTIONS
-from mudplot.spec import LIGHTSTEP_6, FigureSpec
-from mudplot.theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES
+from mudplot.spec import FigureSpec
+from mudplot.theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES, CATEGORICAL_PROFILES
 
 from .samples import FIGURE_SAMPLES, SAMPLES
 
@@ -275,14 +275,36 @@ def _palette_panel(spec: FigureSpec) -> str:
             f'<input type="number" name="lightness" value="{p.lightness:g}" step="1">',
         )
     )
-    form = _hx_form("/action", {"type": "set_palette"}, body)
-    hint = (
-        '<p class="hint">Lightstep 6 is active. Apply these controls to switch '
-        "to a generated palette.</p>"
-        if p.colors is not None and tuple(p.colors) == LIGHTSTEP_6
-        else ""
+    cycle = None if p.colors is None else tuple(p.colors)
+    selected = next(
+        (
+            key
+            for key, profile in CATEGORICAL_PROFILES.items()
+            if p.kind == "qualitative"
+            and p.preset is None
+            and cycle == profile.colors
+            and spec.theme.redundant_encoding == profile.redundant
+        ),
+        "",
     )
-    return f'<div class="panel"><h2>Palette</h2>{hint}{form}</div>'
+    options = "".join(
+        f'<option value="{_esc(key)}"{" selected" if key == selected else ""}>'
+        f"{_esc(profile.label)}</option>"
+        for key, profile in CATEGORICAL_PROFILES.items()
+    )
+    selector = _field(
+        "Categorical palette",
+        '<select name="profile" required><option value="" disabled'
+        f"{'' if selected else ' selected'}>Custom / choose a palette</option>"
+        f"{options}</select>",
+    )
+    profiles = _hx_form(
+        "/action", {"type": "set_palette_profile"}, selector, button="Apply palette"
+    )
+    generator = _hx_form(
+        "/action", {"type": "set_palette"}, body, button="Generate palette"
+    )
+    return f'<div class="panel"><h2>Palette</h2>{profiles}{generator}</div>'
 
 
 def _panels_panel(spec: FigureSpec, active: int, panel_fields: dict[str, int]) -> str:

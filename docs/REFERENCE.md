@@ -1202,7 +1202,17 @@ Only the category coordinate moves; x stays categorical in horizontal orientatio
 
 ## Palettes
 
-New categorical figures use **Lightstep 6**: `#9A1C35`, `#A17F19`, `#008663`, `#006767`, `#4264BF`, `#E3659F`. The seventh colour repeats the first. Old files without literal colours keep their generated palette; `.palette(colors=None)` selects it on a new figure.
+New categorical figures use **Equal lightness**: `#DA5966`, `#A08019`, `#00966C`, `#009396`, `#0987E3`, `#D45891`. The seventh colour repeats the first. Old files without literal colours keep their generated palette; `.palette(colors=None)` selects it on a new figure.
+
+| Categorical profile (`p.palette(profile=...)`) | Use |
+| --- | --- |
+| `equal-lightness` | Colour: equal lightness |
+| `mono-pattern` | B&W: one grey with patterns |
+| `mono-lightstep` | B&W: Lightstep 6 greys |
+| `lightstep` | Colour: Lightstep 6 |
+| `legacy` | Colour: original generator |
+
+Profiles apply to categorical inks, not scalar colourmaps or explicit layer colours. Grouped lines/points use markers and dashes; grouped bars use hatches. For semantic scatter, specify `style=` as well as `hue=` when the points must differ in shape.
 
 Palette generators (LCH): `qualitative`, `sequential`, `diverging`.
 
@@ -1551,6 +1561,7 @@ Every mutation is one of these — send as
 | --- | --- | --- | --- |
 | `kind` | `str or None` | False | `None` |
 | `params` | `dict` | False | `{}` |
+| `profile` | `str or None` | False | `None` |
 
 ### `SetPanelLabel`
 

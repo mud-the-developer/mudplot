@@ -769,6 +769,16 @@ def _palettes_section(caps: dict) -> str:
         "keep their generated palette; `.palette(colors=None)` selects it "
         "on a new figure.\n"
     )
+    lines.append("| Categorical profile (`p.palette(profile=...)`) | Use |")
+    lines.append("| --- | --- |")
+    for profile in caps["custom_categorical_palette"]["profiles"]:
+        lines.append(f"| `{profile['id']}` | {profile['label']} |")
+    lines.append(
+        "\nProfiles apply to categorical inks, not scalar colourmaps or explicit "
+        "layer colours. Grouped lines/points use markers and dashes; grouped "
+        "bars use hatches. For semantic scatter, specify `style=` as well as "
+        "`hue=` when the points must differ in shape.\n"
+    )
     lines.append(
         "Palette generators (LCH): "
         + ", ".join(f"`{k}`" for k in caps["palettes"])

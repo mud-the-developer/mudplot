@@ -38,6 +38,7 @@ struct AppState {
 struct Controls {
     layers: Vec<LayerChoice>,
     themes: Vec<String>,
+    palettes: Vec<model::PaletteChoice>,
     projections: Vec<String>,
     coordinate_roles: Vec<(String, String)>,
     coordinate_names: String,
@@ -53,6 +54,7 @@ struct CurrentControls {
     title: String,
     title_citation: String,
     theme: String,
+    palette_option: usize,
     projection: String,
     width: String,
     height: String,
@@ -130,8 +132,51 @@ fn cluster_cuts(layout: &Value) -> Vec<ClusterCutControl> {
         .collect()
 }
 
+// Option zero displays an authored combination that does not match a profile.
+fn palette_option(spec: &FigureSpec, choices: &[model::PaletteChoice]) -> usize {
+    let theme = spec.fields.get("theme");
+    let palette = theme.and_then(|t| t.get("palette"));
+    if palette
+        .and_then(|p| p.get("kind"))
+        .and_then(Value::as_str)
+        .unwrap_or("qualitative")
+        != "qualitative"
+        || palette
+            .and_then(|p| p.get("preset"))
+            .is_some_and(|p| !p.is_null())
+    {
+        return 0;
+    }
+    let colors = palette
+        .and_then(|p| p.get("colors"))
+        .and_then(Value::as_array);
+    let redundant = theme
+        .and_then(|t| t.get("redundant_encoding"))
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    choices
+        .iter()
+        .position(|choice| {
+            choice.redundant_encoding == redundant
+                && match (choice.colors.as_deref(), colors) {
+                    (None, None) => true,
+                    (Some(expected), Some(actual)) => actual
+                        .iter()
+                        .map(Value::as_str)
+                        .eq(expected.iter().map(|v| Some(v.as_str()))),
+                    _ => false,
+                }
+        })
+        .map_or(0, |index| index + 1)
+}
+
 impl CurrentControls {
-    fn from_spec(spec: &FigureSpec, active: usize, layouts: &Value) -> Self {
+    fn from_spec(
+        spec: &FigureSpec,
+        active: usize,
+        layouts: &Value,
+        palettes: &[model::PaletteChoice],
+    ) -> Self {
         let panel = spec
             .fields
             .get("panels")
@@ -140,6 +185,7 @@ impl CurrentControls {
             .and_then(Value::as_object);
         let size = spec.fields.get("size").and_then(Value::as_array);
         Self {
+            palette_option: palette_option(spec, palettes),
             active,
             panel_count: layouts.as_array().map_or(0, Vec::len),
             panel_names: layouts.as_array().map_or_else(Vec::new, |items| {
@@ -267,6 +313,7 @@ impl From<Capabilities> for Controls {
         Self {
             layers,
             themes: capabilities.themes,
+            palettes: capabilities.custom_categorical_palette.profiles,
             projections: capabilities.projections,
             coordinate_roles: capabilities
                 .coordinate_pipeline
@@ -607,6 +654,7 @@ pub fn app(python: impl Into<std::ffi::OsString>) -> Result<Router, Box<dyn std:
         .route("/action/raw", post(action_raw))
         .route("/control/title", post(set_title))
         .route("/control/theme", post(set_theme))
+        .route("/control/palette", post(set_palette))
         .route("/control/projection", post(set_projection))
         .route("/control/size", post(set_size))
         .route("/layers", post(add_layer))
@@ -773,7 +821,12 @@ fn page(
     target: Option<&preflight::Issue>,
 ) -> Result<Html<String>, WebError> {
     let spec_json = pretty_spec(session)?;
-    let current = CurrentControls::from_spec(&session.spec, session.active_panel, &session.layouts);
+    let current = CurrentControls::from_spec(
+        &session.spec,
+        session.active_panel,
+        &session.layouts,
+        &controls.palettes,
+    );
     PageTemplate {
         version: env!("CARGO_PKG_VERSION"),
         spec_json: &spec_json,
@@ -984,6 +1037,16 @@ async fn set_theme(
     apply_form(
         &state,
         Ok(action("SetTheme", [("name", Value::from(form.name))])),
+    )
+}
+
+async fn set_palette(
+    State(state): State<AppState>,
+    Form(form): Form<NamedForm>,
+) -> Result<Response, WebError> {
+    apply_form(
+        &state,
+        Ok(action("SetPalette", [("profile", Value::from(form.name))])),
     )
 }
 
@@ -1205,7 +1268,12 @@ fn fragment_with_draft(
     open_draft: Option<&OpenSpecForm>,
 ) -> Result<Response, WebError> {
     let spec_json = pretty_spec(session)?;
-    let current = CurrentControls::from_spec(&session.spec, session.active_panel, &session.layouts);
+    let current = CurrentControls::from_spec(
+        &session.spec,
+        session.active_panel,
+        &session.layouts,
+        &controls.palettes,
+    );
     let html = FragmentTemplate {
         spec_json: &spec_json,
         open_draft,

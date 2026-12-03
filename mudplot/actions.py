@@ -125,6 +125,7 @@ class SetJournal:
 class SetPalette:
     kind: str | None = None
     params: dict = field(default_factory=dict)
+    profile: str | None = field(default=None, metadata={"omit_none": True})
 
 
 @dataclass(frozen=True)

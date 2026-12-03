@@ -1970,16 +1970,71 @@
     "field": "PaletteSpec.colors",
     "max_colors": 64,
     "new_figure_default": {
-      "name": "Lightstep 6",
+      "name": "Equal lightness",
       "colors": [
-        "#9A1C35",
-        "#A17F19",
-        "#008663",
-        "#006767",
-        "#4264BF",
-        "#E3659F"
+        "#DA5966",
+        "#A08019",
+        "#00966C",
+        "#009396",
+        "#0987E3",
+        "#D45891"
       ]
-    }
+    },
+    "profiles": [
+      {
+        "id": "equal-lightness",
+        "label": "Colour: equal lightness",
+        "colors": [
+          "#DA5966",
+          "#A08019",
+          "#00966C",
+          "#009396",
+          "#0987E3",
+          "#D45891"
+        ],
+        "redundant_encoding": true
+      },
+      {
+        "id": "mono-pattern",
+        "label": "B&W: one grey with patterns",
+        "colors": [
+          "#848484"
+        ],
+        "redundant_encoding": true
+      },
+      {
+        "id": "mono-lightstep",
+        "label": "B&W: Lightstep 6 greys",
+        "colors": [
+          "#505050",
+          "#838383",
+          "#757575",
+          "#5C5C5C",
+          "#696969",
+          "#919191"
+        ],
+        "redundant_encoding": false
+      },
+      {
+        "id": "lightstep",
+        "label": "Colour: Lightstep 6",
+        "colors": [
+          "#9A1C35",
+          "#A17F19",
+          "#008663",
+          "#006767",
+          "#4264BF",
+          "#E3659F"
+        ],
+        "redundant_encoding": true
+      },
+      {
+        "id": "legacy",
+        "label": "Colour: original generator",
+        "colors": null,
+        "redundant_encoding": true
+      }
+    ]
   },
   "legend_display": {
     "ncols_max": 8,
@@ -6279,6 +6334,12 @@
         "type": "dict",
         "required": false,
         "default": {}
+      },
+      {
+        "name": "profile",
+        "type": "str or None",
+        "required": false,
+        "default": null
       }
     ],
     "SetPanelLabel": [

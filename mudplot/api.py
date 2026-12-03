@@ -3425,13 +3425,18 @@ class Plot:
         jname = getattr(name, "name", name)
         return self.dispatch(A.SetJournal(jname))
 
-    def palette(self, kind: str | None = None, **params) -> Plot:
-        """Set figure colours. New categorical plots use Lightstep 6.
+    def palette(
+        self, kind: str | None = None, *, profile: str | None = None, **params
+    ) -> Plot:
+        """Choose categorical inks and, for print, non-colour cues.
 
-        Use ``colors=None`` for the count-dependent generator, or pass its
-        controls (for example ``preset="vivid"``) to replace Lightstep.
+        New figures use ``equal-lightness``. Pass ``profile="mono-pattern"``
+        for one grey with grouped marks/hatches, or ``"mono-lightstep"`` for
+        six neutral tones without automatic patterns. ``"lightstep"`` keeps
+        the original coloured Lightstep 6; ``"legacy"`` restores the original
+        generator. Pass a profile on its own, not with generator controls.
         """
-        return self.dispatch(A.SetPalette(kind=kind, params=params))
+        return self.dispatch(A.SetPalette(kind=kind, params=params, profile=profile))
 
     def font(self, **params) -> Plot:
         return self.dispatch(A.SetFont(params=params))
@@ -3604,7 +3609,7 @@ def color_palette(
     n: int, kind: str = "qualitative", *, preset: str | None = None, **params
 ) -> Palette:
     """Generate a palette (thin wrapper over :mod:`mudplot.color.palette`).
-    This generator is independent of the fixed Lightstep 6 figure default.
+    This generator is independent of the fixed equal-lightness figure default.
 
     ``preset`` (``qualitative`` only) selects a named, pre-verified parameter
     set (see ``mudplot.capabilities()["palette_presets"]``); it overrides

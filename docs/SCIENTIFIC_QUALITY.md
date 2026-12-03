@@ -23,7 +23,7 @@ fig = p.render(layout_policy="smart-print")
 plt.close(fig)
 ```
 
-Both policies keep Lightstep 6 on new figures and respect explicit styling.
+Both policies keep the selected categorical palette, including the equal-lightness default.
 Only a theme identical to the original 0.1 paper defaults, without literal
 colours, switches to the publication theme. For that appearance on a new
 figure, call `p.theme("publication")`. Layout policies are **render-time
@@ -38,6 +38,8 @@ options**: select one again when reopening a saved figure.
 - `smart` removes hatches only from those directly labelled bars: text still
   distinguishes methods without depending on colour. `smart-print` preserves
   their original hatches. Other fills keep existing accessibility encoding.
+  Selecting a print palette does not select a layout policy. Use `smart-print`
+  rather than `smart` if directly labelled bars must also keep their hatches.
 - Deduplicate identical legends across panels, comparing labels **and styles**.
   Shared or colliding legends move outside; choose columns and top/bottom
   placement using measured bounds. Preserve distinct encodings and reference URLs.

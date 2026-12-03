@@ -103,9 +103,27 @@ def test_legacy_generated_palette_matches_three_color_cycle_png(tmp_path):
         )
 
 
-def test_lightstep_default_matches_saved_png_and_warns_on_seventh_ink(tmp_path):
-    palette = ["#9A1C35", "#A17F19", "#008663", "#006767", "#4264BF", "#E3659F"]
+@pytest.mark.parametrize(
+    ("profile", "palette"),
+    [
+        (None, ["#DA5966", "#A08019", "#00966C", "#009396", "#0987E3", "#D45891"]),
+        (
+            "lightstep",
+            ["#9A1C35", "#A17F19", "#008663", "#006767", "#4264BF", "#E3659F"],
+        ),
+        ("mono-pattern", ["#848484"]),
+        (
+            "mono-lightstep",
+            ["#505050", "#838383", "#757575", "#5C5C5C", "#696969", "#919191"],
+        ),
+    ],
+)
+def test_categorical_inks_match_saved_png_and_warn_on_repetition(
+    tmp_path, profile, palette
+):
     p = mp.plot(rows(7)).line("x", "y", group="g", line_width=5, line_style="-")
+    if profile is not None:
+        p.palette(profile=profile)
     p.legend(False)
     path = tmp_path / "lightstep.mplot.json"
     mp.save_spec(p.spec, path)
@@ -123,7 +141,7 @@ def test_lightstep_default_matches_saved_png_and_warns_on_seventh_ink(tmp_path):
                 pixel = rgb.getpixel((int(x), rgb.height - int(y) - 1))
                 assert isinstance(pixel, tuple)
                 inks.append("#" + bytes(pixel).hex().upper())
-        assert inks == [*palette, palette[0]]
+        assert inks == [palette[i % len(palette)] for i in range(7)]
     finally:
         plt.close(fig)
     for visual in (False, True):
@@ -132,18 +150,18 @@ def test_lightstep_default_matches_saved_png_and_warns_on_seventh_ink(tmp_path):
 
 
 @pytest.mark.parametrize("policy", ["smart", "smart-print"])
-@pytest.mark.parametrize("legacy", [False, True])
-def test_smart_layout_keeps_literal_inks_and_legacy_publication_theme(policy, legacy):
+@pytest.mark.parametrize(
+    "profile", [None, "legacy", "lightstep", "mono-pattern", "mono-lightstep"]
+)
+def test_smart_layout_keeps_literal_inks_and_legacy_publication_theme(policy, profile):
     p = mp.plot(rows(2)).line("x", "y", group="g")
-    if legacy:
-        p.palette(colors=None)
+    if profile:
+        p.palette(profile=profile)
     source = p.to_json()
     reopened = mp.Plot.from_json(source)
-    expected = (
-        list(mp.color_palette(3, preset="soft").hex[:2])
-        if legacy
-        else ["#9A1C35", "#A17F19"]
-    )
+    legacy = profile == "legacy"
+    cycle = p.spec.theme.palette.colors or mp.color_palette(3, preset="soft").hex
+    expected = [cycle[i % len(cycle)] for i in range(2)]
     fig = reopened.render(layout_policy=policy)
     try:
         ax = fig.axes[0]
@@ -156,6 +174,36 @@ def test_smart_layout_keeps_literal_inks_and_legacy_publication_theme(policy, le
     )
     assert [i.message.split(": ")[-2].split()[0] for i in findings] == expected
     assert reopened.to_json() == source
+
+
+@pytest.mark.parametrize("profile", ["mono-pattern", "mono-lightstep"])
+def test_print_profiles_distinguish_grouped_bars_by_the_promised_cue(tmp_path, profile):
+    p = mp.plot(rows(6)).bar("x", "y", group="g").palette(profile=profile)
+    patterned = profile == "mono-pattern"
+    path = tmp_path / "bars.svg"
+    fig = p.save(path)
+    try:
+        ax = fig.axes[0]
+        patches = [c.patches[0] for c in ax.containers]
+        guides = ax.get_legend().legend_handles
+        hatches = [p.get_hatch() or "" for p in patches]
+        assert [h.get_hatch() or "" for h in guides] == hatches
+        assert len(set(hatches)) == (6 if patterned else 1)
+        inks = [p.get_facecolor()[:3] for p in patches]
+        assert len(set(inks)) == (1 if patterned else 6)
+        assert all(r == g == b for r, g, b in inks)
+        assert (
+            bool(ET.parse(path).findall(".//{http://www.w3.org/2000/svg}pattern"))
+            == patterned
+        )
+    finally:
+        plt.close(fig)
+    for visual in (False, True):
+        report = p.lint(visual=visual)
+        (gap,) = check(report, "grayscale-separation")
+        (cues,) = check(report, "noncolor-cues")
+        assert gap.measured and gap.level == ("warning" if patterned else "ok")
+        assert cues.measured and cues.level == ("ok" if patterned else "warning")
 
 
 def test_custom_long_and_short_cycles_and_layer_override_dont_advance_cursor():
