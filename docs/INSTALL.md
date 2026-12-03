@@ -1,12 +1,12 @@
 # Installation and first figure
 
-Use **Python 3.11 or later**. From the source checkout or unpacked source archive, install the engine and its Matplotlib renderer:
+Use **Python 3.11 or later**. Install the engine and its Matplotlib renderer from the [v2.2.0 GitHub release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.2.0):
 
 ```sh
-python -m pip install '.[render]'
+python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.2.0/mudplot-2.2.0-py3-none-any.whl'
 ```
 
-Use `python -m pip install .` for the dependency-free JSON/spec and action core. **v2.2.0 is local**: install this checkout, not a release URL, to try its preflight checks. For published artifacts use the [v2.1.0 GitHub release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0). Releases are GitHub-only; PyPI trusted publishing is not enabled. The wheel contains the Python engine, not the dashboard, example sources or Rust editor. Run those tools from the matching source checkout or archive.
+Omit `[render]` for the dependency-free JSON/spec and action core. From the matching source checkout or extracted archive, use `python -m pip install '.[render]'` (or `python -m pip install .` for just the core). Releases are GitHub-only; PyPI trusted publishing is not enabled. The wheel contains the Python engine, not the dashboard, example sources or Rust editor. Run those tools from the matching source.
 
 | Extra | Purpose and dependency floor |
 | --- | --- |

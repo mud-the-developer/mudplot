@@ -39,7 +39,7 @@ assert mp.apply(log).to_dict() == p.spec.to_dict()   # 재현 가능
 
 ## CLI (에이전트/셸 자동화용)
 
-로컬 2.2 개발판에서는 Python 스크립트 없이 표에서 시작할 수 있습니다. `runs.csv`에 `step,method,latency_ms` 열이 있다면:
+v2.2 CLI에서는 Python 스크립트 없이 표에서 그림을 만들 수 있습니다. `runs.csv`에 `step,method,latency_ms` 열이 있다면:
 
 ```sh
 mudplot capabilities --section cli
@@ -67,7 +67,7 @@ mudplot render figure.mplot.json figure.png --json
 
 **자동화 계약:** `inspect`·`create`·`apply`·`validate`·`render`·`migrate`의 `--json`은 stdout에 `schema: "mudplot.cli-result/1"`인 객체 하나를 출력합니다. `status: "ok"`는 종료 0, `invalid`와 `findings`는 1, `error`와 `error.code`·`error.message`는 2입니다. `--help`는 텍스트입니다. `lint --json`은 종료 0/1에서 기존 `{ok, issues, measurements}`를 유지하고, 보고서를 만들지 못한 경우에는 종료 2로 구분합니다. 서지 파일 자체가 없는 것은 실행 실패, 서지 파일에 인용 키가 없는 것은 `bib-missing` 검사 결과입니다. ‘미측정’은 구분 가능하다는 증거가 아닙니다. 제출용 PNG·PDF·SVG는 같은 저장 스펙을 다시 검사한 뒤 각각 내보냅니다.
 
-공개 v2.1.0에서도 아래의 기존 파일 작업은 가능합니다(`--strict-fields` 제외). `inspect`·`create`·작업 배열과 새 JSON 응답은 개발판 기능이므로 설치된 CLI에서 먼저 확인하세요.
+v2.1.0도 아래의 기존 파일 명령을 지원합니다(`--strict-fields` 제외). `inspect`·`create`·작업 배열과 새 JSON 응답은 v2.2.0부터 지원합니다. 여러 버전을 다루는 자동화에서는 `mudplot capabilities --section cli`로 설치본의 기능을 확인하세요.
 
 ```bash
 python -m mudplot capabilities                    # 엔진 능력 JSON 출력
