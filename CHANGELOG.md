@@ -16,6 +16,8 @@ Local source only; not tagged or published. 로컬 소스 버전이며 태그·�
 
 - New categorical charts use six equal-lightness colours. Both colour `lightstep` and grey `mono-lightstep` distinguish series with markers and bar hatches that match the legend. Select `mono-pattern` for one grey with patterns or `mono-tones` for the previous six unpatterned greys. Saved colours and the original generator remain available.
   새 범주형 그림의 기본은 명도를 맞춘 여섯 색입니다. 컬러 `lightstep`과 흑백 `mono-lightstep`은 계열마다 다른 마커와 막대 무늬를 범례에도 표시합니다. 같은 회색에 무늬만 쓰려면 `mono-pattern`, 예전처럼 여섯 회색의 농도만 쓰려면 `mono-tones`를 고르세요. 저장한 색과 기존 생성기도 유지합니다.
+- Grouped native bars, including horizontal and stacked bars, now honour the theme's enabled hatch cycle in every palette. Explicit per-bar fills take precedence.
+  이제 Lightstep 이외의 팔레트에서도 가로·누적 막대를 포함한 그룹 막대에 테마의 무늬 주기를 적용합니다. 막대별로 지정한 무늬가 우선합니다.
 - Publication preflight separates red–green colour separation, greyscale separation, background contrast and non-colour cues. Unmeasured findings are not passes. Use `mudplot lint SPEC --visual --bib refs.bib --json` to check at the configured figure size and locate a source even when legend labels match. The final-size reader pilot did not run.
   출판 전 검사는 적녹 색차·흑백 명도 차·배경 대비·색 이외의 단서를 나누어 보고합니다. 미측정은 통과가 아닙니다. 최종 크기의 렌더와 참고문헌을 함께 점검하면 표시 이름이 같아도 수정할 출처를 찾을 수 있습니다. 독자 판독 실험은 실시하지 않았습니다.
 - Both local editors offer **Run preflight** on the current figure, with optional pasted bibliography text. Running the check does not edit the figure. After correcting a source, rerun explicitly.

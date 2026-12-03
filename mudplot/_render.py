@@ -67,7 +67,12 @@ from ._tri_field import TRI_TYPES
 from ._vector import uses_vector, vector_members
 from ._violin_options import advanced_violin
 from .spec import MAX_RENDER_PIXELS, FigureSpec, LayerSpec, PanelSpec
-from .theme import _layer_cue_slots, _lightstep_cues, spec_to_rcparams
+from .theme import (
+    _layer_cue_slots,
+    _lightstep_cues,
+    _raw_legend_source,
+    spec_to_rcparams,
+)
 from .validate import assert_valid
 
 __all__ = ["render", "save"]
@@ -3368,24 +3373,10 @@ def _mark_legend_source(layer: LayerSpec, handles, previous) -> None:
             href = _legend_href(layer, handle.get_label())
             if href:
                 handle._mudplot_legend_href = href
-    if (
-        layer.type not in ("line", "scatter", "line3d", "scatter3d")
-        or not layer.label
-        or layer.group is not None
-        or layer.semantics is not None
-    ):
-        return
-    key = (
-        layer.axis,
-        layer.x,
-        layer.y,
-        layer.z,
-        layer.label,
-        layer.citation,
-        layer.href,
-    )
-    for handle in drawn:
-        handle._mudplot_legend_source = key
+    key = _raw_legend_source(layer)
+    if key is not None:
+        for handle in drawn:
+            handle._mudplot_legend_source = key
 
 
 def _unique_legend_handles(handles, labels):

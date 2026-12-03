@@ -123,6 +123,35 @@ def test_duplicate_explicit_series_guides_keep_one_but_distinct_source_values_do
         plt.close(fig)
 
 
+def test_lightstep_reuses_the_cue_of_a_deduplicated_line_and_point_series():
+    from matplotlib.markers import MarkerStyle
+
+    p = mp.plot({"x": [0, 1], "y": [2, 3], "z": [4, 1]}).palette(profile="lightstep")
+    p.line("x", "y", label="Model").scatter("x", "y", label="Model")
+    single = p.render()
+    try:
+        assert single.axes[0].lines[0].get_marker() == "None"
+        assert len(legend(single.axes[0]).get_texts()) == 1
+    finally:
+        plt.close(single)
+    p.line("x", "z", label="Model")
+    fig = p.render()
+    try:
+        ax = fig.axes[0]
+        key = legend(ax)
+        assert [t.get_text() for t in key.get_texts()] == ["Model", "Model"]
+        assert [h.get_marker() for h in key.legend_handles] == ["o", "s"]
+        assert [line.get_marker() for line in ax.lines] == ["o", "s"]
+        circle = MarkerStyle("o")
+        expected = circle.get_path().transformed(circle.get_transform())
+        assert (
+            ax.collections[0].get_paths()[0].vertices.tolist()
+            == expected.vertices.tolist()
+        )
+    finally:
+        plt.close(fig)
+
+
 def test_raw_group_equal_visible_labels_are_not_collapsed():
     p = mp.plot({"x": [1, 2, 3, 4], "y": [2, 3, 4, 5], "g": [1, 1, "1", "1"]}).line(
         "x", "y", group="g"

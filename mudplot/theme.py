@@ -17,6 +17,7 @@ from .spec import (
     AxesSpec,
     FontSpec,
     GridSpec,
+    LayerSpec,
     PaletteSpec,
     PanelSpec,
     ThemeSpec,
@@ -71,6 +72,26 @@ def _lightstep_cues(theme: ThemeSpec) -> bool:
     )
 
 
+def _raw_legend_source(layer: LayerSpec) -> tuple | None:
+    """The same raw series can be drawn once as a line and again as points."""
+    if (
+        layer.type in {"line", "scatter", "line3d", "scatter3d"}
+        and layer.label
+        and layer.group is None
+        and layer.semantics is None
+    ):
+        return (
+            layer.axis,
+            layer.x,
+            layer.y,
+            layer.z,
+            layer.label,
+            layer.citation,
+            layer.href,
+        )
+    return None
+
+
 def _layer_cue_slots(theme: ThemeSpec, panel: PanelSpec) -> dict[int, int]:
     """Separately labelled 2-D series share a cue cycle; a lone series stays plain."""
     if not _lightstep_cues(theme):
@@ -94,8 +115,12 @@ def _layer_cue_slots(theme: ThemeSpec, panel: PanelSpec) -> dict[int, int]:
             "countplot",
         }
     )
-    slots = {i: slot for slot, i in enumerate(indices)}
-    return slots if len(slots) > 1 else {}
+    sources = {}
+    slots = {}
+    for i in indices:
+        source = _raw_legend_source(panel.layers[i])
+        slots[i] = sources.setdefault(i if source is None else source, len(sources))
+    return slots if len(sources) > 1 else {}
 
 
 # --------------------------------------------------------------------------
