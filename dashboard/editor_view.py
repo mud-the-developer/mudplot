@@ -27,7 +27,7 @@ from mudplot.actions import (
     action_to_dict,
 )
 from mudplot.capabilities import COORDINATE_PIPELINE, LAYER_TYPES, PROJECTIONS
-from mudplot.spec import FigureSpec
+from mudplot.spec import LIGHTSTEP_6, FigureSpec
 from mudplot.theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES
 
 from .samples import FIGURE_SAMPLES, SAMPLES
@@ -276,7 +276,13 @@ def _palette_panel(spec: FigureSpec) -> str:
         )
     )
     form = _hx_form("/action", {"type": "set_palette"}, body)
-    return f'<div class="panel"><h2>Palette</h2>{form}</div>'
+    hint = (
+        '<p class="hint">Lightstep 6 is active. Apply these controls to switch '
+        "to a generated palette.</p>"
+        if p.colors is not None and tuple(p.colors) == LIGHTSTEP_6
+        else ""
+    )
+    return f'<div class="panel"><h2>Palette</h2>{hint}{form}</div>'
 
 
 def _panels_panel(spec: FigureSpec, active: int, panel_fields: dict[str, int]) -> str:

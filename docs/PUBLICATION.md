@@ -208,6 +208,18 @@ agents.
 
 ## Using palettes directly
 
+New categorical figures use **Lightstep 6** without a palette call:
+
+```python
+p = mp.plot(data).line("x", "y", group="g")
+```
+
+![Six Lightstep series with marker shapes and labels at the line ends](images/lightstep-6.png)
+
+[Open the editable sample](images/lightstep-6.mplot.json). Its six opaque inks on white have a minimum lightness gap of **5.13 L\***, a worst-case colour difference of **13.58 ΔE00** across normal, protan and deutan views, and a minimum contrast of **3.17:1** against white. These are measurements of this sample, not a reader study or a guarantee for transparent marks or other backgrounds.
+
+Lightstep is a six-colour cycle: the seventh series reuses the first colour. Keep marker shapes or direct labels for larger comparisons, or call `p.palette(colors=None)` to use the previous count-dependent generator. An explicit `publication` theme still selects `soft`. `mp.color_palette(...)` generates palettes independently of the figure default.
+
 ```python
 pal = mp.color_palette(5, "qualitative")   # lightness jitter + hue contrast
 print(pal.hex, pal.min_delta_e())

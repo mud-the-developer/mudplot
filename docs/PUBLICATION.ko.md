@@ -202,6 +202,18 @@ p.journal(prof).tex_size(prof, columns=1).lint(journal=prof)
 
 ## 팔레트 직접 사용
 
+새 범주형 그림은 팔레트를 따로 지정하지 않아도 **Lightstep 6**를 사용합니다.
+
+```python
+p = mp.plot(data).line("x", "y", group="g")
+```
+
+![각 선 끝에 이름을 붙이고 마커 모양을 달리한 Lightstep 6계열 그래프](images/lightstep-6.png)
+
+[편집용 샘플 열기](images/lightstep-6.mplot.json). 흰 바탕에 불투명하게 그린 이 여섯 색의 최소 명도 차는 **5.13 L\***, 일반·적색맹·녹색맹 시뮬레이션 중 가장 작은 색차는 **13.58 ΔE00**, 흰 배경과의 최소 대비는 **3.17:1**입니다. 이 샘플의 측정값이지 독자 판독 실험 결과나 다른 배경·투명도에서의 보장은 아닙니다.
+
+Lightstep은 여섯 색을 순환하므로 일곱 번째 계열부터 첫 색을 다시 씁니다. 계열이 많으면 마커나 직접 라벨을 함께 쓰거나 `p.palette(colors=None)`으로 계열 수에 맞춰 색을 생성하는 이전 방식을 선택하세요. `publication` 테마를 명시하면 기존처럼 `soft`를 사용합니다. `mp.color_palette(...)`는 그림의 기본 설정과 별개인 팔레트 생성 함수입니다.
+
 ```python
 pal = mp.color_palette(5, "qualitative")   # 명도 jitter·색상 대조
 print(pal.hex, pal.min_delta_e())

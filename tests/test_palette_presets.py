@@ -5,6 +5,8 @@ assumption, and checks that bar/box/violin fills stay distinguishable in
 black & white print via hatch patterns, independent of palette size.
 """
 
+import json
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -57,9 +59,53 @@ def test_unknown_preset_caught_by_validate_before_render():
         p.render()
 
 
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {},
+        {"theme": {}},
+        {"theme": {"palette": {}}},
+        {"theme": {"palette": {"colors": None}}},
+    ],
+)
+def test_sparse_01_files_keep_generated_colours(fields):
+    raw = {"version": "0.1", **fields}
+    original = json.dumps(raw)
+    for strict in (False, True):
+        reopened = mp.FigureSpec.from_dict(raw, strict_fields=strict)
+        assert reopened.theme.palette.colors is None
+        assert mp.from_json(mp.to_json(reopened)) == reopened
+    assert json.dumps(raw) == original
+
+
+@pytest.mark.parametrize(
+    ("kind", "controls"),
+    [
+        (None, {"hue_start": 35}),
+        (None, {"preset": "vivid"}),
+        ("sequential", {}),
+        ("diverging", {}),
+        (None, {"colors": None}),
+    ],
+)
+def test_explicit_palette_choices_work_after_reopening_the_new_default(kind, controls):
+    fresh = mp.plot({"x": [0, 1], "y": [1, 2]}).line("x", "y")
+    reopened = mp.Plot.from_json(fresh.to_json())
+    legacy_raw = fresh.spec.to_dict()
+    del legacy_raw["theme"]["palette"]["colors"]
+    legacy = mp.Plot.from_json(json.dumps(legacy_raw))
+    reopened.palette(kind, **controls)
+    legacy.palette(kind, **controls)
+    assert mp.validate(reopened.spec) == []
+    assert reopened.spec == legacy.spec
+
+
 def test_capabilities_and_docs_expose_presets_consistently():
     caps = mp.capabilities()
     assert set(caps["palette_presets"]) == set(PALETTE_PRESETS)
+    default = caps["custom_categorical_palette"]["new_figure_default"]
+    assert default["colors"] == mp.FigureSpec().theme.palette.colors
+    assert default["name"] in mp.reference_markdown()
     for name, meta in PALETTE_PRESETS.items():
         assert caps["palette_presets"][name] == meta
     assert "paper" in mp.reference_markdown()

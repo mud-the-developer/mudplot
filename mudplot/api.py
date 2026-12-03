@@ -3426,6 +3426,11 @@ class Plot:
         return self.dispatch(A.SetJournal(jname))
 
     def palette(self, kind: str | None = None, **params) -> Plot:
+        """Set figure colours. New categorical plots use Lightstep 6.
+
+        Use ``colors=None`` for the count-dependent generator, or pass its
+        controls (for example ``preset="vivid"``) to replace Lightstep.
+        """
         return self.dispatch(A.SetPalette(kind=kind, params=params))
 
     def font(self, **params) -> Plot:
@@ -3599,6 +3604,7 @@ def color_palette(
     n: int, kind: str = "qualitative", *, preset: str | None = None, **params
 ) -> Palette:
     """Generate a palette (thin wrapper over :mod:`mudplot.color.palette`).
+    This generator is independent of the fixed Lightstep 6 figure default.
 
     ``preset`` (``qualitative`` only) selects a named, pre-verified parameter
     set (see ``mudplot.capabilities()["palette_presets"]``); it overrides

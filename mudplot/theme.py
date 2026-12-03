@@ -17,6 +17,7 @@ from .spec import (
     PaletteSpec,
     ThemeSpec,
     TicksSpec,
+    _new_figure_theme,
 )
 
 __all__ = [
@@ -38,28 +39,27 @@ __all__ = [
 def theme_preset(name: str) -> ThemeSpec:
     """Return a ThemeSpec for a named preset."""
     if name == "paper":
-        return ThemeSpec(name="paper")
+        return _new_figure_theme()
     if name == "paper-grid":
-        t = ThemeSpec(name="paper-grid")
+        t = _new_figure_theme("paper-grid")
         t.grid.show = True
         return t
     if name == "minimal":
-        t = ThemeSpec(name="minimal")
+        t = _new_figure_theme("minimal")
         t.axes.spines = "LB"
         t.ticks.direction = "out"
         return t
     if name == "publication":
-        t = ThemeSpec(name="publication")
+        t = ThemeSpec(name="publication", palette=PaletteSpec(preset="soft"))
         t.font = FontSpec(size=9.5, title_size=10.5, label_size=9.5, tick_size=8.0)
         t.axes = AxesSpec(line_width=0.65, spines="LB", spine_offset=3.0)
         t.grid = GridSpec(show=True, axis="y", line_width=0.5, alpha=0.22)
         t.ticks = TicksSpec(major_size=2.5, width=0.65)
-        t.palette.preset = "soft"
         # Retain redundant encoding, but use less dense fill patterns.
         t.hatches = ["", "/", "\\", ".", "o", "-"]
         return t
     if name == "boxed":
-        t = ThemeSpec(name="boxed")
+        t = _new_figure_theme("boxed")
         t.axes.spines = "LRTB"
         t.ticks.direction = "in"
         t.ticks.top = True

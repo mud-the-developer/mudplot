@@ -761,8 +761,18 @@ Only the category coordinate moves; x stays categorical in horizontal orientatio
 
 def _palettes_section(caps: dict) -> str:
     lines = ["## Palettes\n"]
+    default = caps["custom_categorical_palette"]["new_figure_default"]
+    swatches = ", ".join(f"`{color}`" for color in default["colors"])
     lines.append(
-        "LCH-based. Kinds: " + ", ".join(f"`{k}`" for k in caps["palettes"]) + ".\n"
+        f"New categorical figures use **{default['name']}**: {swatches}. "
+        "The seventh colour repeats the first. Old files without literal colours "
+        "keep their generated palette; `.palette(colors=None)` selects it "
+        "on a new figure.\n"
+    )
+    lines.append(
+        "Palette generators (LCH): "
+        + ", ".join(f"`{k}`" for k in caps["palettes"])
+        + ".\n"
     )
     lines.append(
         "- `qualitative`: equal(-ish) lightness, maximum hue contrast, "
