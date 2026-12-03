@@ -248,6 +248,39 @@ def test_lightstep_separately_labelled_series_and_old_tone_only_files(kind):
     assert original == p.to_json()
 
 
+@pytest.mark.parametrize("profile", ["lightstep", "mono-lightstep"])
+@pytest.mark.parametrize("horizontal", [True, False])
+def test_labelled_horizontal_and_ordered_lines_match_their_guides(profile, horizontal):
+    categories = ["first", "second"]
+    p = mp.plot(
+        {
+            "step": [2, 1] if horizontal else categories,
+            "a": [3, 5],
+            "b": [2, 4],
+        }
+    ).palette(profile=profile)
+    options = (
+        {"orient": "h"}
+        if horizontal
+        else {
+            "line": {"predictor": "categorical"},
+            "order": categories[::-1],
+        }
+    )
+    p.line("step", "a", label="A", **options).line("step", "b", label="B", **options)
+    fig = p.render()
+    try:
+        ax = fig.axes[0]
+        for series in (ax.lines, handles(ax)):
+            assert [(line.get_marker(), line.get_linestyle()) for line in series] == [
+                ("o", "-"),
+                ("s", "--"),
+            ]
+        assert [t.get_text() for t in ax.get_legend().get_texts()] == ["A", "B"]
+    finally:
+        plt.close(fig)
+
+
 def test_lightstep_hue_hatch_stays_with_its_group_when_outline_width_varies():
     p = mp.plot(
         {

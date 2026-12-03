@@ -5,7 +5,6 @@ Statistical arithmetic stays in _estimate and complete-unit _line_inference.
 
 from __future__ import annotations
 
-import itertools
 import warnings
 
 import numpy as np
@@ -210,7 +209,15 @@ def draw_lineplot(
 
 
 def draw_raw_lines(
-    ax, columns, layer, color_iter, theme, *, curve_styles=None, source_rows=None
+    ax,
+    columns,
+    layer,
+    color_iter,
+    theme,
+    *,
+    curve_styles=None,
+    source_rows=None,
+    layer_slot=None,
 ):
     """Map supplied rows, with no estimator, sorting or duplicate removal."""
     from ._render import _col, _series_masks, _x_values
@@ -257,17 +264,22 @@ def draw_raw_lines(
                 for label, mask in masks
                 if np.any(np.isfinite(x[mask]) & np.isfinite(y[mask]))
             ]
-        redundant = theme.redundant_encoding and layer.group is not None
-        markers = (
-            itertools.cycle(theme.markers) if redundant else itertools.repeat(None)
-        )
-        dashes = (
-            itertools.cycle(theme.line_styles) if redundant else itertools.repeat("-")
+        redundant = theme.redundant_encoding and (
+            layer.group is not None or layer_slot is not None
         )
         contexts = []
-        for label, mask in masks:
-            marker = next(markers) if layer.marker is None else layer.marker
-            dash = next(dashes) if layer.line_style is None else layer.line_style
+        for index, (label, mask) in enumerate(masks):
+            slot = index if layer_slot is None else layer_slot
+            marker = layer.marker
+            if marker is None and redundant:
+                marker = theme.markers[slot % len(theme.markers)]
+            dash = layer.line_style
+            if dash is None:
+                dash = (
+                    theme.line_styles[slot % len(theme.line_styles)]
+                    if redundant
+                    else "-"
+                )
             color = layer.color or next(color_iter)
             if not np.any(np.isfinite(x[mask]) & np.isfinite(y[mask])):
                 continue
