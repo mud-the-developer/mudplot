@@ -83,12 +83,12 @@ and the existing Machado simulation. They are review aids, not certification.
 
 We sampled the opaque marks in 23 saved and reloaded examples (61 panels),
 on white, and simulated protanopia and deuteranopia at full severity.
-Values below are the smallest CIEDE2000 difference between two series in
-each simulation. The project's thresholds are ΔE00 ≥ 8 in normal and both
-simulated views, and a separate lightness gap ΔL\* ≥ 3 for greyscale.
-Neither threshold certifies accessibility.
+The protan and deutan columns show the smallest CIEDE2000 difference between
+two series. The project requires ΔE00 ≥ 8 in normal and both simulated views.
+The last column is the lightness gap in the original colours, with a separate
+threshold of 3 for greyscale. Neither threshold certifies accessibility.
 
-| Palette · series | Protan ΔE00 | Deutan ΔE00 | Greyscale ΔL\* |
+| Palette · series | Protan ΔE00 | Deutan ΔE00 | Lightness gap |
 | --- | ---: | ---: | ---: |
 | Implicit default · 6 | 9.36 | 9.53 | **1.10** |
 | `paper` · 6 | 12.10 | 8.52 | 3.52 |
@@ -101,9 +101,9 @@ grouped lines, scatter and bars also distinguished six series by visible
 markers, dash patterns or hatching, matching their legends. At nine series,
 line/scatter shapes repeated after eight and bar hatches after six.
 
-**Do not rely on a clean lint report alone.** v2.1.0 reported a passing
-palette for three identical custom colours and reported redundant encoding
-when all grouped lines were explicitly set to the same marker and dash.
+**Do not rely on a clean lint report alone.** v2.1.0 reported a passing palette
+when one custom colour was repeated across three series. It also reported
+redundant encoding when all grouped lines used the same forced marker and dash.
 Separate line layers can also be solid and unmarked. Inspect the actual
 export at its final size, use direct labels or distinct marks, and check
 contrast against the background: the lightest `paper` mark on white at six

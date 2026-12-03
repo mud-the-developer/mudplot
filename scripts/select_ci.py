@@ -18,7 +18,17 @@ from collections import defaultdict
 from itertools import chain
 from pathlib import PurePosixPath
 
-LANES = ("rust", "browser", "tex", "schema", "package", "audit", "workflow")
+LANES = (
+    "rust",
+    "browser",
+    "tex",
+    "schema",
+    "package",
+    "audit",
+    "workflow",
+    "floor",
+    "editor",
+)
 POLICY = (
     "select_ci ci_reuse affected_execution required_test_paths review_ci_effects "
     "supply_chain_policy release_preflight"
@@ -148,17 +158,106 @@ FIXTURES = {
     "sharma_ciede2000.txt": "review_color_references distance_cvd",
     "state_machine_regressions.json": "review_state_machine",
 }
+RUNTIME_DIRS = ("examples/", "dashboard/", "scripts/", "mudplot/")
+RUNTIME_PACKAGES = frozenset(p.removesuffix("/") for p in RUNTIME_DIRS)
+FLOOR_INPUTS = {
+    "pyproject.toml",
+    "uv.lock",
+    "scripts/check_minimum_versions.py",
+    "scripts/check_minimum_versions.py.lock",
+}
+EDITOR_INPUTS = {
+    "pyproject.toml",
+    "uv.lock",
+    "scripts/editor_smoke_test.py",
+    "dashboard/editor_server.py",
+    "dashboard/editor_view.py",
+    "dashboard/samples.py",
+    "dashboard/markdown_lite.py",
+    "dashboard/static/editor.js",
+    "dashboard/static/htmx.min.js",
+    "mudplot/_editor.py",
+}
+
+# Only these policy literals, never a changed filename, become pytest node IDs.
+DOC_VERSIONS = ("release_preflight", "test_release_versions_currently_agree")
+README_NODES = (
+    DOC_VERSIONS,
+    (
+        "review_doc_contracts",
+        "test_readme_builder_example_runs_and_closes_owned_figure",
+    ),
+    (
+        "review_redundant_encoding",
+        "test_public_docs_describe_finite_patterns_and_measured_report_conditions",
+    ),
+)
+INSTALL = (
+    "review_doc_contracts",
+    "test_paired_installation_guides_state_resource_limits",
+)
+LINKS = (
+    "dashboard",
+    "test_reading_review_and_criteria_have_no_missing_local_link_targets",
+)
+BUILT_REVIEW = (
+    "editor_browser",
+    "test_built_reading_gallery_and_downloaded_spec_open_in_editor",
+)
+WIDTH = ("editor_browser", "test_visual_review_uses_real_desktop_and_mobile_layouts")
+GENERATED_DOCS = (
+    ("schema_export", "test_reference_docs_file_is_in_sync"),
+    ("review_generated_drift", "test_checker_rejects_drift_then_accepts_restored_copy"),
+)
+DEMO_SPECS = ("schema_export", "test_demo_specs_are_current")
+DOC_NODES = {
+    "README.md": README_NODES,
+    "README.ko.md": README_NODES,
+    "CHANGELOG.md": (DOC_VERSIONS,),
+    "docs/INSTALL.md": (INSTALL,),
+    "docs/INSTALL.ko.md": (INSTALL,),
+    "docs/REVIEW_DECISION.md": (
+        (
+            "review_doc_contracts",
+            "test_author_review_is_not_release_or_independent_signoff",
+        ),
+    ),
+    "docs/REFERENCE.md": GENERATED_DOCS,
+    "docs/PLOT_GALLERY.md": GENERATED_DOCS,
+    "docs/VISUAL_QUALITY.md": (LINKS, BUILT_REVIEW),
+    "docs/VISUAL_QUALITY.ko.md": (LINKS,),
+    "docs/VISUAL_REVIEW.html": (LINKS, BUILT_REVIEW, WIDTH),
+    "docs/images/visual_after.png": (
+        LINKS,
+        (
+            "dashboard",
+            "test_reading_gallery_has_live_editable_layouts_and_keeps_user_notes",
+        ),
+    ),
+    "docs/images/visual_quality.json": (WIDTH,),
+    **{
+        f"docs/images/visual_{kind}{size}.png": (WIDTH,)
+        for kind in ("response", "endpoint")
+        for size in ("", "_mobile")
+    },
+    "docs/images/heatmap_controls.mplot.json": (
+        (
+            "matrix_options_v2",
+            "test_legacy_01_document_reopens_with_native_text_and_raw_data",
+        ),
+    ),
+    "docs/images/visual_after.mplot.json": (
+        (
+            "visual_quality",
+            "test_visual_redesign_preserves_prototype_observations_and_statistics",
+        ),
+    ),
+}
+# Each whole module below consists of the one relevant documentation contract.
 DOC_CONTRACTS = {
-    "README.md": "review_doc_contracts review_redundant_encoding",
-    "README.ko.md": "review_doc_contracts review_redundant_encoding",
-    "docs/INSTALL.md": "review_doc_contracts",
-    "docs/INSTALL.ko.md": "review_doc_contracts",
-    "docs/REVIEW_DECISION.md": "review_doc_contracts",
     "docs/PERFORMANCE.md": "review_performance_guidance",
     "docs/PERFORMANCE.ko.md": "review_performance_guidance",
     "docs/OUTPUT_PROVENANCE.md": "review_provenance_recipe",
-    "docs/images/heatmap_controls.mplot.json": "matrix_options_v2",
-    "docs/images/visual_after.mplot.json": "visual_quality",
 }
 
 
@@ -190,8 +289,10 @@ def tree(head: str) -> dict[str, tuple[bytes, bytes]]:
     return files
 
 
-def test_callers(files: dict[str, tuple[bytes, bytes]]) -> dict[str, set[str]]:
-    """Index test imports, pytest_plugins and subprocess `-m` example names.
+def import_callers(
+    files: dict[str, tuple[bytes, bytes]], directories: tuple[str, ...]
+) -> dict[str, set[str]]:
+    """Index imports from committed sources, without importing their code.
 
     Index test helpers too, including non-collected modules. Match unqualified
     helper imports by basename (pytest prepends test directories); ambiguous
@@ -200,7 +301,7 @@ def test_callers(files: dict[str, tuple[bytes, bytes]]) -> dict[str, set[str]]:
     sources = {
         p: oid
         for p, (mode, oid) in files.items()
-        if p.startswith("tests/") and p.endswith(".py") and mode.startswith(b"100")
+        if p.startswith(directories) and p.endswith(".py") and mode.startswith(b"100")
     }
     blobs = io.BytesIO(
         git(
@@ -219,6 +320,9 @@ def test_callers(files: dict[str, tuple[bytes, bytes]]) -> dict[str, set[str]]:
                 refs = [a.name for a in node.names]
             elif isinstance(node, ast.ImportFrom):
                 parent = node.module or ""
+                if node.level:
+                    package = path.split("/")[: -node.level]
+                    parent = ".".join(filter(None, (*package, parent)))
                 refs = [parent, *(f"{parent}.{a.name}" for a in node.names)]
             elif isinstance(node, ast.Assign) and any(
                 isinstance(t, ast.Name) and t.id == "pytest_plugins"
@@ -233,22 +337,31 @@ def test_callers(files: dict[str, tuple[bytes, bytes]]) -> dict[str, set[str]]:
             else:
                 continue
             for ref in refs:
-                if ref.startswith(("mudplot.", "dashboard.", "scripts.", "examples.")):
+                if ref.partition(".")[0] in RUNTIME_PACKAGES:
                     callers[ref].add(path)
                 # Imports from tests.helpers, .helpers, or simply helpers.
-                elif isinstance(node, (ast.Import, ast.ImportFrom)) or ref.startswith(
-                    ("test_", "tests.")
+                elif path.startswith("tests/") and (
+                    isinstance(node, (ast.Import, ast.ImportFrom))
+                    or ref.startswith(("test_", "tests."))
                 ):
                     callers[ref.rsplit(".", 1)[-1]].add(path)
     return callers
 
 
-def with_test_callers(roots: set[str], imports: dict[str, set[str]]) -> set[str]:
-    """Follow consumers through test helpers/plugins, including removed roots."""
+def module_name(path: str) -> str:
+    return path[:-3].replace("/", ".").removesuffix(".__init__")
+
+
+def consumers(roots: set[str], imports: dict[str, set[str]]) -> set[str]:
+    """Follow package modules by qualified name, pytest helpers by basename."""
     seen = set(roots)
     pending = list(roots)
     while pending:
-        for caller in imports.get(PurePosixPath(pending.pop()).stem, ()):
+        path = pending.pop()
+        key = (
+            PurePosixPath(path).stem if path.startswith("tests/") else module_name(path)
+        )
+        for caller in imports.get(key, ()):
             if caller not in seen:
                 seen.add(caller)
                 pending.append(caller)
@@ -291,6 +404,12 @@ def select(base: str, head: str) -> dict:
     )
     lanes = dict.fromkeys(LANES, broad)
     tests = set(available) if broad else set()
+    requested: dict[str, set[str]] = defaultdict(set)
+
+    def request_nodes(*cases: tuple[str, str]) -> None:
+        for stem, case in cases:
+            requested[f"tests/test_{stem}.py"].add(case)
+
     lint = {p for p in changed if p.endswith(".py") and p in files}
     removed = changed - files.keys()
     rust_tests = names(RUST_TESTS)
@@ -314,10 +433,20 @@ def select(base: str, head: str) -> dict:
         )
 
     imports = (
-        test_callers(files)
+        import_callers(files, ("tests/",))
         if not broad and any(p.endswith(".py") for p in changed)
         else {}
     )
+    runtime_changes = (
+        {p for p in changed if p.startswith(RUNTIME_DIRS) and p.endswith(".py")}
+        if not broad
+        else set()
+    )
+    runtime = import_callers(files, RUNTIME_DIRS) if runtime_changes else {}
+    lanes["editor"] |= bool(changed & EDITOR_INPUTS) or (
+        "scripts/editor_smoke_test.py" in consumers(runtime_changes, runtime)
+    )
+    lanes["floor"] |= bool(changed & FLOOR_INPUTS)
 
     for path in changed if not broad else ():
         pp = PurePosixPath(path)
@@ -325,10 +454,21 @@ def select(base: str, head: str) -> dict:
         direct_tests: set[str] = set()
         if path.endswith(".py") and not path.startswith("tests/"):
             # Exact module imports catch cross-domain consumers even when the
-            # feature table names a different family. Do not walk __init__.
-            module = path[:-3].replace("/", ".").removesuffix(".__init__")
-            direct = imports.get(module, set())
-            direct_tests = with_test_callers(direct, imports) & available
+            # feature table names a different family. Examples also feed
+            # other examples, dashboard routes and standalone check commands.
+            affected = {path}
+            if path.startswith("examples/"):
+                affected = consumers(affected, runtime)
+                if "scripts/render_docs_demo.py" in affected:
+                    lanes["schema"] = True
+                    add(SCHEMA_TESTS)
+                lanes["rust"] |= "scripts/rust_editor_smoke_test.py" in affected
+            direct = {
+                test
+                for source in affected
+                for test in imports.get(module_name(source), ())
+            }
+            direct_tests = consumers(direct, imports) & available
             tests.update(direct_tests)
             lanes["rust"] |= bool(direct_tests & rust_tests)
         if path in RUST_INPUTS:
@@ -339,7 +479,7 @@ def select(base: str, head: str) -> dict:
             lanes["schema"] = True
         if path.startswith("tests/") and path.endswith(".py"):
             # Follow helper/plugin edges transitively, even for a deleted helper.
-            seen = with_test_callers({path}, imports)
+            seen = consumers({path}, imports)
             tests.update(seen & available)
             if path in policy_tests or stem.startswith(("test_ci_", "test_affected_")):
                 lanes["workflow"] = True
@@ -384,10 +524,30 @@ def select(base: str, head: str) -> dict:
             add(TEX_TESTS + " required_test_paths review_ci_effects")
         elif path in DOC_CONTRACTS:
             add(DOC_CONTRACTS[path])
-            lanes["package"] |= path == "README.md"
+        elif (
+            path in DOC_NODES
+            or path.startswith("docs/images/plots/")
+            or (
+                path.startswith("docs/images/")
+                and pp.suffix in {".png", ".svg", ".pdf", ".json", ".jpg"}
+            )
+        ):
+            request_nodes(*DOC_NODES.get(path, ()))
+            # SDIST_FILES also builds image member names with comprehensions.
+            # A removal can break that contract; a content-only edit cannot.
+            lanes["package"] |= (
+                path == "README.md"
+                or path.startswith("docs/images/plots/")
+                or (path in removed and path.startswith("docs/images/"))
+            )
+            lanes["schema"] |= path in {"docs/REFERENCE.md", "docs/PLOT_GALLERY.md"}
+            if path.startswith("docs/images/") and path.endswith(".mplot.json"):
+                request_nodes(DEMO_SPECS)  # recursive glob in test_schema_export
+            elif pp.parent == PurePosixPath("docs/images") and pp.suffix == ".pdf":
+                request_nodes(
+                    ("schema_export", "test_demo_pdfs_omit_volatile_timestamps")
+                )
         elif path in {
-            "docs/REFERENCE.md",
-            "docs/PLOT_GALLERY.md",
             "scripts/check_schema_sync.py",
             "scripts/render_docs_demo.py",
         } or path.startswith("schemas/"):
@@ -399,16 +559,9 @@ def select(base: str, head: str) -> dict:
             else:
                 tests.update(available)
             lanes["package"] |= pp.name == "sharma_ciede2000.txt"
-        elif path.startswith("docs/images/plots/"):
-            lanes["package"] = True
-            add("dashboard schema_export")
-        elif (
-            path.endswith(".md")
-            or (
-                path.startswith(("docs/images/", "docs/review_evidence/"))
-                and pp.suffix in {".png", ".svg", ".pdf", ".json", ".jpg"}
-            )
-            or path == "docs/VISUAL_REVIEW.html"
+        elif path.endswith(".md") or (
+            path.startswith("docs/review_evidence/")
+            and pp.suffix in {".png", ".svg", ".pdf", ".json", ".jpg"}
         ):
             # Ordinary publication inputs; the separate Pages workflow owns them.
             pass
@@ -455,9 +608,9 @@ def select(base: str, head: str) -> dict:
                 lanes["schema"] = True
             # These drive a regression smoke example and the Rust swarm forms.
             lanes["rust"] |= stem.startswith(("_regression", "_swarm"))
-            for modules, consumers in DOMAINS:
+            for modules, test_stems in DOMAINS:
                 if stem in modules.split():
-                    add(consumers)
+                    add(test_stems)
                     break
             else:
                 tests.update(available)  # shared spec/render/validate or unmapped
@@ -475,16 +628,44 @@ def select(base: str, head: str) -> dict:
         else:
             tests.update(available)  # unknown code/config/asset: never quietly skip
 
-    lanes["browser"] |= bool(tests & rust_tests) or any(
-        p.endswith("browser.py") for p in tests
+    # A stale node may have moved to another module. Run the surviving suite
+    # rather than silently dropping it or handing pytest an obsolete node ID.
+    nodes = []
+    for module, functions in requested.items():
+        if module not in available:
+            tests.update(available)
+            break
+        mode, oid = files[module]
+        if not mode.startswith(b"100"):
+            raise ValueError(f"refusing non-regular selected path: {module!r}")
+        body = ast.parse(git("cat-file", "blob", oid.decode()), filename=module).body
+        if not functions <= {
+            fn.name
+            for fn in body
+            if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }:
+            tests.update(available)
+            break
+        if module not in tests:
+            nodes.extend(f"{module}::{fn}" for fn in functions)
+    if tests == available:
+        nodes.clear()
+    selected_modules = tests | requested.keys()
+    lanes["browser"] |= bool(selected_modules & rust_tests) or any(
+        p.endswith("browser.py") for p in selected_modules
     )
-    lanes["tex"] |= bool(tests & names(TEX_TESTS))
+    lanes["tex"] |= bool(selected_modules & names(TEX_TESTS))
     for path in chain(tests, lint):
         if not files[path][0].startswith(b"100"):
             raise ValueError(f"refusing non-regular selected path: {path!r}")
     if any("::" in p for p in tests):
         raise ValueError("pytest node IDs are ambiguous for test paths containing '::'")
-    return {"tests": sorted(tests), "lint": sorted(lint), **lanes}
+    return {
+        "tests": sorted(tests),
+        "nodes": sorted(nodes),
+        "lint": sorted(lint),
+        **lanes,
+    }
 
 
 def main() -> None:

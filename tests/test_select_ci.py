@@ -41,6 +41,12 @@ def put(path, text=""):
     target.write_text(text, encoding="utf-8")
 
 
+def copy_source(path):
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / path, target)
+
+
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
@@ -126,7 +132,9 @@ def test_missing_and_zero_base_run_one_complete_plan_without_untracked_files(rep
     for base in ("0" * 40, "a" * 40):
         plan = select(base, head)
         assert set(plan.pop("tests")) == expected
+        assert plan.pop("nodes") == []
         assert set(plan.pop("lint")) == expected | {"mudplot/color/preview.py"}
+        assert plan.pop("floor") is True and plan.pop("editor") is True
         assert plan == dict.fromkeys(
             ("rust", "browser", "tex", "schema", "package", "audit", "workflow"), True
         )
@@ -219,6 +227,19 @@ def test_deleted_packaged_test_or_prose_and_python_script_lock(repo):
     assert plan["package"] and not plan["tests"]
 
 
+def test_deleting_a_generated_sdist_member_selects_package_but_not_python(repo):
+    copy_source("scripts/check_wheel.py")
+    asset = "docs/images/regression_residual.svg"
+    put(asset)
+    base = snapshot()
+    put(asset, "<svg/>")
+    head = snapshot()
+    assert not any(select(base, head).values())
+    Path(asset).unlink()
+    plan = select(head, snapshot())
+    assert plan.pop("package") and not any(plan.values())
+
+
 def test_shared_js_bytes_affect_both_editors_without_running_all_python(repo):
     for p in domain("dashboard editor_browser review_editor_assets"):
         put(p)
@@ -231,17 +252,169 @@ def test_shared_js_bytes_affect_both_editors_without_running_all_python(repo):
 
 
 def test_prose_is_free_but_generated_reference_and_executable_docs_are_not(repo):
-    for p in domain("schema_export review_performance_guidance"):
-        put(p)
+    for p in domain("schema_export review_generated_drift review_performance_guidance"):
+        copy_source(p)
     head = snapshot()
     put("docs/notes.md")
+    put("docs/images/unrelated.svg")
+    put("docs/images/nested/unrelated.pdf")
     ordinary = snapshot()
     assert not any(select(head, ordinary).values())
     put("docs/REFERENCE.md")
     put("docs/PERFORMANCE.ko.md")
     plan = select(ordinary, snapshot())
     assert plan["schema"] and not plan["rust"]
-    assert set(plan["tests"]) == domain("schema_export review_performance_guidance")
+    assert plan["tests"] == sorted(domain("review_performance_guidance"))
+    assert set(plan["nodes"]) == {
+        "tests/test_schema_export.py::test_reference_docs_file_is_in_sync",
+        "tests/test_review_generated_drift.py::"
+        "test_checker_rejects_drift_then_accepts_restored_copy",
+    }
+
+
+@pytest.mark.parametrize(
+    ("path", "modules", "cases"),
+    # Module/function pairs are real collected cases, not selector fixtures.
+    [
+        (
+            "docs/VISUAL_QUALITY.md",
+            "dashboard editor_browser",
+            "test_reading_review_and_criteria_have_no_missing_local_link_targets "
+            "test_built_reading_gallery_and_downloaded_spec_open_in_editor",
+        ),
+        (
+            "docs/VISUAL_QUALITY.ko.md",
+            "dashboard",
+            "test_reading_review_and_criteria_have_no_missing_local_link_targets",
+        ),
+        (
+            "docs/VISUAL_REVIEW.html",
+            "dashboard editor_browser editor_browser",
+            "test_reading_review_and_criteria_have_no_missing_local_link_targets "
+            "test_built_reading_gallery_and_downloaded_spec_open_in_editor "
+            "test_visual_review_uses_real_desktop_and_mobile_layouts",
+        ),
+        (
+            "docs/images/visual_quality.json",
+            "editor_browser",
+            "test_visual_review_uses_real_desktop_and_mobile_layouts",
+        ),
+        (
+            "docs/images/visual_response_mobile.png",
+            "editor_browser",
+            "test_visual_review_uses_real_desktop_and_mobile_layouts",
+        ),
+        (
+            "docs/images/visual_after.png",
+            "dashboard dashboard",
+            "test_reading_review_and_criteria_have_no_missing_local_link_targets "
+            "test_reading_gallery_has_live_editable_layouts_and_keeps_user_notes",
+        ),
+        (
+            "docs/images/heatmap_controls.mplot.json",
+            "schema_export matrix_options_v2",
+            "test_demo_specs_are_current "
+            "test_legacy_01_document_reopens_with_native_text_and_raw_data",
+        ),
+        (
+            "docs/images/sub/--odd::test_user.mplot.json",
+            "schema_export",
+            "test_demo_specs_are_current",
+        ),
+        (
+            "docs/images/clustered_profiles.pdf",
+            "schema_export",
+            "test_demo_pdfs_omit_volatile_timestamps",
+        ),
+        (
+            "README.ko.md",
+            "release_preflight review_doc_contracts review_redundant_encoding",
+            "test_release_versions_currently_agree "
+            "test_readme_builder_example_runs_and_closes_owned_figure "
+            "test_public_docs_describe_finite_patterns_and_measured_report_conditions",
+        ),
+        ("CHANGELOG.md", "release_preflight", "test_release_versions_currently_agree"),
+    ],
+)
+def test_publication_inputs_select_existing_cases(repo, path, modules, cases):
+    for test in domain(modules):
+        copy_source(test)
+    base = snapshot()
+    put(path)
+    plan = select(base, snapshot())
+    assert plan["nodes"] == sorted(
+        f"tests/test_{module}.py::{case}"
+        for module, case in zip(modules.split(), cases.split(), strict=True)
+    )
+    assert not plan["tests"] and not plan["editor"] and not plan["floor"]
+    assert plan["browser"] == ("editor_browser" in modules)
+
+
+def test_full_file_subsumes_nodes_and_a_moved_case_falls_back_to_suite(repo):
+    browser = "tests/test_editor_browser.py"
+    copy_source(browser)
+    base = snapshot()
+    put("docs/images/visual_quality.json")
+    with Path(browser).open("a") as fp:
+        fp.write("\n# A change to the test module.\n")
+    head = snapshot()
+    plan = select(base, head)
+    assert plan["tests"] == [browser] and plan["nodes"] == [] and plan["browser"]
+
+    # The stale owner still exists in HEAD. Its working copy must not be used.
+    Path(browser).rename("tests/test_moved.py")
+    put(browser, "def test_other_case(): pass\n")
+    base = snapshot()
+    put("docs/images/visual_endpoint.png")
+    head = snapshot()
+    copy_source(browser)
+    plan = select(base, head)
+    assert set(plan["tests"]) == domain("editor_browser moved unrelated")
+    assert not plan["nodes"] and plan["browser"]
+
+
+def test_example_reaches_dashboard_tests_through_runtime_and_docs_generator(repo):
+    for src in (
+        "dashboard/samples.py",
+        "dashboard/site.py",
+        "dashboard/editor_server.py",
+        "examples/regression_modes.py",
+        "scripts/editor_smoke_test.py",
+        "scripts/render_docs_demo.py",
+        "scripts/rust_editor_smoke_test.py",
+        *domain("dashboard editor_browser visual_quality schema_export"),
+    ):
+        copy_source(src)
+    # Only the server, not this test, imports the samples module.
+    put("tests/test_server.py", "from dashboard.editor_server import make_server\n")
+    base = snapshot()
+    copy_source("examples/publication_showcase.py")
+    plan = select(base, snapshot())
+    assert set(plan["tests"]) == domain(
+        "dashboard editor_browser visual_quality server schema_export"
+    )
+    assert plan["schema"] and plan["rust"] and plan["browser"] and plan["editor"]
+    assert not plan["floor"]
+
+
+@pytest.mark.parametrize(
+    ("path", "floor", "editor"),
+    [
+        ("pyproject.toml", True, True),
+        ("uv.lock", True, True),
+        ("scripts/check_minimum_versions.py", True, False),
+        ("scripts/check_minimum_versions.py.lock", True, False),
+        ("scripts/audit_dependencies.py.lock", False, False),
+        ("scripts/editor_smoke_test.py", False, True),
+        ("dashboard/static/htmx.min.js", False, True),
+        ("dashboard/editor_server.py", False, True),
+        ("dashboard/site.py", False, False),
+    ],
+)
+def test_floor_and_editor_commands_follow_their_inputs(repo, path, floor, editor):
+    put(path)
+    plan = select(repo, snapshot())
+    assert (plan["floor"], plan["editor"]) == (floor, editor)
 
 
 def test_neither_revspecs_nor_different_checked_out_heads_are_accepted(repo):

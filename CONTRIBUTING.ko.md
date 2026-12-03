@@ -61,6 +61,10 @@ python -m scripts.select_ci --base "$(git merge-base origin/main HEAD)" --head "
 `CI` 수동 실행도 변경분 검사입니다. Pages는 문서 입력을 따로 확인해 `main`에서만 배포합니다.
 부분 검사나 재사용 결과로 릴리스 전체 검사를 대신하지 않습니다.
 
+오프라인 대시보드가 읽는 가이드·그림을 바꾸면 해당 대시보드나 Chromium 테스트
+함수도 선택합니다. 지목된 함수는 매개변수별 사례까지 실행해야 하며 skip은 통과가
+아닙니다. 최소 의존성 자체를 바꿀 때에는 별도 Python 3.11 환경도 확인합니다.
+
 로컬에서는 도구가 없어 선택 검사를 건너뛸 수 있지만 이는 실행 성공이 아닙니다.
 릴리스 후보 검사와 태그 검사는 JUnit 보고서를 보관합니다. `scripts/check_required_test_paths.py`는
 필수 사례가 누락·중복되거나 skip·xfail·실패하면 거부합니다. 다른 테스트의 성공으로

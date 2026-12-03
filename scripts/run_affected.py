@@ -9,26 +9,33 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scripts.check_required_test_paths import REQUIRED, audit_report
+from scripts.check_required_test_paths import REQUIRED, audit_report, require_nodes
+from scripts.select_ci import RUST_TESTS, names
 
 RUST_CONTROLS = "tests/test_rust_specialized_controls.py"
+ADAPTER_TESTS = names(
+    "review_missing_data review_table_formats review_temporal_precision"
+)
 
 
 def flags(plan: dict) -> dict[str, bool]:
-    tests = plan["tests"]
-    keys = ("rust", "browser", "tex", "workflow", "audit")
+    tests = set(plan["tests"]) | {node.split("::", 1)[0] for node in plan["nodes"]}
+    keys = ("rust", "browser", "tex", "workflow", "audit", "floor", "editor")
     checks = {key: plan[key] for key in keys}
-    checks["deps"] = bool(tests or plan["lint"] or plan["schema"] or plan["package"])
+    checks["deps"] = bool(
+        tests
+        or plan["lint"]
+        or plan["schema"]
+        or plan["package"]
+        or plan["floor"]
+        or plan["editor"]
+    )
     checks["work"] = checks["deps"] or checks["workflow"] or checks["audit"]
     # These pytest consumers explicitly opt into the source Rust bridge fixture.
-    checks["bridge"] = checks["browser"] and any(
-        p == RUST_CONTROLS
-        or "test_rust_specialized_controls" in Path(p).read_text(encoding="utf-8")
-        for p in tests
-    )
+    checks["bridge"] = bool(checks["browser"] and tests & names(RUST_TESTS))
     # The Rust job runs this file itself unless this strict Python run owns it.
-    checks["rust_controls"] = checks["bridge"] and RUST_CONTROLS in tests
-    checks["adapters"] = "tests/test_review_table_formats.py" in tests
+    checks["rust_controls"] = checks["bridge"] and RUST_CONTROLS in plan["tests"]
+    checks["adapters"] = not tests.isdisjoint(ADAPTER_TESTS)
     return checks
 
 
@@ -58,13 +65,17 @@ def check(plan: dict, report: Path) -> None:
         typed = [p for p in paths if p.startswith(roots)]
         if typed:
             run("pyright", "--pythonpath", sys.executable, *typed)
-    if tests := plan["tests"]:
-        print(f"Running {len(tests)} selected pytest files", flush=True)
-        run("pytest", "-q", "--durations=10", f"--junitxml={report}", "--", *tests)
+    if selected := [*plan["tests"], *plan["nodes"]]:
+        print(f"Running {len(selected)} selected pytest files or cases", flush=True)
+        run("pytest", "-q", "--durations=10", f"--junitxml={report}", "--", *selected)
+        if plan["nodes"]:
+            require_nodes(report, plan["nodes"])
         for profile in required_profiles(plan):
             result = audit_report(report, profile)
             if not result["ok"]:
                 raise SystemExit(f"Failed {profile} check: {result['required']}")
+    if plan["editor"]:
+        run("scripts.editor_smoke_test")
     if plan["schema"]:
         run("scripts.check_schema_sync")
     if plan["package"]:

@@ -7,9 +7,15 @@ import pytest
 from scripts import run_affected
 
 
-def plan(*tests, browser=False, tex=False):
+def plan(*tests, nodes=(), browser=False, tex=False):
     return {
         "tests": tests,
+        "nodes": list(nodes),
+        "rust": False,
+        "workflow": False,
+        "audit": False,
+        "floor": False,
+        "editor": False,
         "lint": [],
         "browser": browser,
         "tex": tex,
@@ -55,3 +61,33 @@ def test_skip_in_selected_browser_contract_is_not_success(tmp_path, monkeypatch)
     )
     with pytest.raises(SystemExit, match="Failed browser check"):
         run_affected.check(plan(name, browser=True), tmp_path / "results.xml")
+
+
+@pytest.mark.parametrize("skip_second", [False, True])
+def test_exact_function_executes_its_parameters_but_not_its_neighbors(
+    tmp_path, monkeypatch, skip_second
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.delenv("PYTEST_ADDOPTS", raising=False)
+    (tmp_path / "tests").mkdir()
+    source = "tests/test_guide.py"
+    (tmp_path / source).write_text(
+        "import pytest\n@pytest.mark.parametrize('n',[1,2])\ndef test_guide(n):\n"
+        f"    if n == 2 and {skip_second}: pytest.skip('tool missing')\n"
+        "def test_neighbor(): assert False\n"
+    )
+    choice = plan(nodes=[f"{source}::test_guide"])
+    report = tmp_path / "results.xml"
+    if skip_second:
+        with pytest.raises(ValueError, match="unsuccessful selected case"):
+            run_affected.check(choice, report)
+    else:
+        run_affected.check(choice, report)
+    assert len(list(ET.parse(report).iter("testcase"))) == 2
+
+
+@pytest.mark.parametrize("module", ["review_missing_data", "review_temporal_precision"])
+def test_independently_selected_optional_data_tests_require_real_adapters(module):
+    choice = plan(f"tests/test_{module}.py")
+    assert run_affected.flags(choice)["adapters"]

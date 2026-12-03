@@ -64,6 +64,11 @@ version, not the release matrix. `CI` manual dispatch is also change-scoped.
 Documentation has its own input check; Pages deploys eligible content only
 from trusted `main`. Do not treat a partial or reused pass as release evidence.
 
+A guide or image consumed by the offline dashboard also selects the relevant
+dashboard or Chromium test functions. An explicit function must run, including
+its parameter cases; a skip is not a pass. Changes to the dependency floor
+itself exercise its isolated Python 3.11 check.
+
 Local optional tests may skip when a tool is absent; skip is not tool execution.
 Qualification and release retain JUnit reports (including skip reasons) and use
 `scripts/check_required_test_paths.py` to reject missing, skipped, xfailed, failed

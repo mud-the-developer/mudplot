@@ -62,14 +62,14 @@ jobs:
           python3 -m scripts.select_ci --base "$base" --head "$GITHUB_SHA" > "$plan"
           flags=$(python3 -m scripts.run_affected flags "$plan")
           printf 'base=%s\nflags=%s\n' "$base" "$flags" >> "$GITHUB_OUTPUT"
-          jq -c '{test_files:(.tests|length), lint_files:(.lint|length), rust, browser, tex, schema, package, audit, workflow}' "$plan" >> "$GITHUB_STEP_SUMMARY"
+          jq -c '{test_files:(.tests|length), test_functions:(.nodes|length), lint_files:(.lint|length), rust, browser, tex, floor, editor, schema, package, audit, workflow}' "$plan" >> "$GITHUB_STEP_SUMMARY"
 
   work:
     name: Selected checks
     needs: plan
     if: fromJSON(needs.plan.outputs.flags).work
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: ${{ fromJSON(needs.plan.outputs.flags).floor && 240 || 150 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -103,18 +103,24 @@ jobs:
         if: fromJSON(needs.plan.outputs.flags).deps
         env:
           BROWSER: ${{ fromJSON(needs.plan.outputs.flags).browser }}
+          FLOOR: ${{ fromJSON(needs.plan.outputs.flags).floor }}
         run: |
           if [[ "$BROWSER" == true ]]; then
             uv sync --locked --extra browser
             uv run --no-sync playwright install --with-deps chromium
+          elif [[ "$FLOOR" == true ]]; then
+            uv sync --locked --extra browser
+            uv run --no-sync playwright install-deps chromium
           else
             uv sync --locked --extra dev
           fi
       - name: Install selected table adapters
         if: fromJSON(needs.plan.outputs.flags).adapters
-        run: uv pip install --python .venv/bin/python 'pyarrow==26.0.0' 'polars==2.0.0'
+        run: |
+          uv pip install --python .venv/bin/python 'pyarrow==26.0.0' 'polars==2.0.0'
+          uv run --no-sync python -c 'import pyarrow, polars'
       - name: Install selected TeX engines
-        if: fromJSON(needs.plan.outputs.flags).tex
+        if: fromJSON(needs.plan.outputs.flags).tex || fromJSON(needs.plan.outputs.flags).floor
         run: bash scripts/install_ci_tex.sh
       - name: Prepare the selected browser tests' Rust bridge
         if: fromJSON(needs.plan.outputs.flags).bridge
@@ -128,6 +134,14 @@ jobs:
         env:
           MPLBACKEND: Agg
         run: uv run --no-sync python -m scripts.run_affected check "$RUNNER_TEMP/affected.json"
+      - name: Verify the changed Python 3.11 minimum dependency contract
+        if: fromJSON(needs.plan.outputs.flags).floor
+        env:
+          MPLBACKEND: Agg
+          PYTEST_ADDOPTS: "--junitxml=${{ runner.temp }}/affected-floor.xml"
+        run: |
+          uv run --python 3.11 --locked --script scripts/check_minimum_versions.py
+          uv run --no-sync python -m scripts.check_required_test_paths minimum "$RUNNER_TEMP/affected-floor.xml"
 
   rust:
     needs: plan
