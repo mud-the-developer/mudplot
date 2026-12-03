@@ -218,7 +218,7 @@ New categorical figures use six hues with **equal lightness** so no series looks
 | B&W, six greys with the same markers and patterns | `p.palette(profile="mono-lightstep")` | [PNG](images/categorical-palettes/mono-lightstep.png) / [spec](images/categorical-palettes/mono-lightstep.mplot.json) |
 | B&W, the same six greys without automatic cues | `p.palette(profile="mono-tones")` | [PNG](images/categorical-palettes/mono-tones.png) / [spec](images/categorical-palettes/mono-tones.mplot.json) |
 
-![Six Lightstep grey series with matching legend samples: distinct markers on lines and distinct fills on bars](images/categorical-palettes/mono-lightstep.png)
+![Six Lightstep grey series labelled A–F: distinct markers on the lines and matching series identified by fill patterns on the bars](images/categorical-palettes/mono-lightstep.png)
 
 The six opaque default inks on white target CIE L\*=55. Their **total** lightness range after 8-bit sRGB rounding is **0.18 L\***; all six convert to `#848484`. Their minimum ΔE00 across normal, protan and deutan simulations is **10.02**. Equal lightness is deliberate, not a claim of greyscale separation. `mono-pattern` uses this one grey. Both grey Lightstep profiles preserve the luminance order of the original six swatches; their closest pair is **4.83 L\*** apart in the neutral sRGB sample. These measurements are not printer or reader guarantees.
 
