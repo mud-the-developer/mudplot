@@ -211,6 +211,49 @@ def test_lightstep_six_native_markers_match_series_and_guides(profile, kind, sem
         plt.close(fig)
 
 
+@pytest.mark.parametrize("profile", ["lightstep", "mono-lightstep"])
+@pytest.mark.parametrize(
+    ("kind", "semantic"),
+    [
+        ("lineplot", False),
+        ("lineplot", True),
+        ("line", True),
+        ("scatter", True),
+    ],
+)
+@pytest.mark.parametrize("reserve", [False, True])
+def test_one_observed_series_uses_a_cue_only_for_a_multi_level_domain(
+    profile, kind, semantic, reserve
+):
+    p = mp.plot({"x": [1, 2], "y": [3, 4], "g": ["A", "A"]}).palette(profile=profile)
+    p.encoding(markers=["D", "s"])
+    order = {"hue_order": ["absent", "A"]} if reserve else {}
+    roles = (
+        {"semantics": {"hue": "g", **order}} if semantic else {"group": "g", **order}
+    )
+    getattr(p, kind)(
+        "x", "y", **roles, **({"errorbar": None} if kind == "lineplot" else {})
+    )
+    fig = p.render()
+    try:
+        ax = fig.axes[0]
+        (guide,) = handles(ax)
+        expected = "s" if reserve else "o" if kind == "scatter" else "None"
+        assert guide.get_marker() == expected
+        if kind == "scatter":
+            (collection,) = ax.collections
+            style = MarkerStyle(expected)
+            np.testing.assert_array_equal(
+                collection.get_paths()[0].vertices,
+                style.get_path().transformed(style.get_transform()).vertices,
+            )
+        else:
+            (line,) = [line for line in ax.lines if len(line.get_xdata())]
+            assert line.get_marker() == expected
+    finally:
+        plt.close(fig)
+
+
 @pytest.mark.parametrize("kind", ["line", "bar", "barh"])
 def test_lightstep_separately_labelled_series_and_old_tone_only_files(kind):
     p = mp.plot({"x": [0, 1], **{f"y{i}": [1 + i, 2 + i] for i in range(6)}})
