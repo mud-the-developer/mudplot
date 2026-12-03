@@ -7,6 +7,9 @@ inputs:
   controls-covered:
     description: The selected Linux Python job runs the specialized controls with the strict source bridge
     default: 'false'
+  qualify-preflight:
+    description: Exercise publication repair against the real bridge during release qualification
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -50,11 +53,16 @@ runs:
         MUDPLOT_BRIDGE_SOURCE_ROOT: ${{ github.workspace }}
         MUDPLOT_REQUIRE_BROWSER: '1'
         MPLBACKEND: Agg
+        QUALIFY_PREFLIGHT: ${{ inputs.qualify-preflight }}
       run: |
         cargo build --locked --manifest-path mudplot-editor/Cargo.toml
+        extra=()
+        if [[ "$QUALIFY_PREFLIGHT" == true ]]; then
+          extra+=(tests/test_rust_editor_preflight.py)
+        fi
         MUDPLOT_EDITOR_BIN="$CARGO_TARGET_DIR/debug/mudplot-editor" \
         MUDPLOT_BRIDGE_PYTHON="$PWD/.venv/bin/python" \
-          uv run --no-sync pytest -q tests/test_rust_specialized_controls.py
+          uv run --no-sync pytest -q tests/test_rust_specialized_controls.py "${extra[@]}"
     - name: Interpreter selection, Unicode/spaced paths and request boundaries
       shell: bash
       env:

@@ -158,3 +158,4 @@ jobs:
       - uses: ./.github/actions/rust-checks
         with:
           cache-suffix: rust-${{ matrix.os }}-python-3.12
+          qualify-preflight: 'true'
