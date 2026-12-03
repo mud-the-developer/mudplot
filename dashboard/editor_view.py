@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import html
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
+from mudplot import LintReport
 from mudplot.actions import (
     ReplaceLayer,
     SetFacetTemplate,
@@ -87,6 +89,11 @@ input, select, textarea { width: 100%; box-sizing: border-box; padding: .4rem .5
        background: white; color: var(--text); }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent);
        outline-offset: 1px; border-color: var(--accent); }
+.check input[type="checkbox"] { width: auto; margin-right: .4rem; }
+.findings { padding-left: 1.4rem; }
+.findings li { padding: .7rem 0; border-bottom: 1px solid var(--border);
+               overflow-wrap: anywhere; }
+.findings p { margin: .4rem 0; }
 textarea { font-family: ui-monospace, "SF Mono", monospace; min-height: 4.5rem; }
 button, a.button-link { margin-top: .6rem; padding: .42rem .85rem; border: none;
          border-radius: 6px; background: var(--accent); color: var(--accent-ink);
@@ -598,7 +605,30 @@ def _cluster_cut_panel(layout, panel_fields: dict[str, int]):
     return '<div class="panel"><h2>Cluster cuts</h2>' + "".join(controls) + "</div>"
 
 
-def _layers_panel(spec: FigureSpec, active: int, panel_fields: dict[str, int]) -> str:
+@dataclass(frozen=True)
+class FindingLocation:
+    panel: int
+    layer: int | None
+    group: str | None
+    legend_entry: int | None
+
+    def __str__(self) -> str:
+        parts = [f"Panel {self.panel}"]
+        if self.layer is not None:
+            parts.append(f"layer {self.layer}")
+        if self.group is not None:
+            parts.append(f"group {self.group}")
+        if self.legend_entry is not None:
+            parts.append(f"legend entry {self.legend_entry}")
+        return " · ".join(parts)
+
+
+def _layers_panel(
+    spec: FigureSpec,
+    active: int,
+    panel_fields: dict[str, int],
+    focus: FindingLocation | None,
+) -> str:
     layers = spec.panels[active].layers if spec.panels else []
     if not layers:
         rows = '<div class="hint">(no layers yet)</div>'
@@ -629,15 +659,20 @@ def _layers_panel(spec: FigureSpec, active: int, panel_fields: dict[str, int]) -
                 ensure_ascii=False,
                 indent=2,
             )
+            focused = focus is not None and focus.layer == i
+            hint = f'<p class="hint">Preflight: {_esc(focus)}</p>' if focused else ""
+            open_attr = " open" if focused else ""
+            autofocus = " autofocus" if focused else ""
             parts.append(
-                f'<details data-key="replace-layer-{active}-{i}">'
-                f"<summary>Edit panel {active}, layer {i}</summary>"
+                f'<details data-key="replace-layer-{active}-{i}"{open_attr}>'
+                f"<summary>Edit panel {active}, layer {i}</summary>{hint}"
                 + _hx_form(
                     "/action/raw",
-                    {},
+                    {"view_generation": panel_fields["view_generation"]},
                     _field(
                         f"Replace layer {i} · full typed action JSON",
-                        '<textarea name="json" rows="8" spellcheck="false">'
+                        f'<textarea id="edit-layer-{active}-{i}" name="json" '
+                        f'rows="8" spellcheck="false"{autofocus}>'
                         f"{_esc(replacement)}</textarea>",
                     )
                     + '<div class="hint">Authoritative existing-layer replacement; '
@@ -740,7 +775,12 @@ def _figure_panel(spec: FigureSpec) -> str:
     )
 
 
-def _labels_panel(spec: FigureSpec, active: int, panel_fields: dict[str, int]) -> str:
+def _labels_panel(
+    spec: FigureSpec,
+    active: int,
+    panel_fields: dict[str, int],
+    focus: FindingLocation | None,
+) -> str:
     if not spec.panels:
         return ""
     panel = spec.panels[active]
@@ -753,7 +793,10 @@ def _labels_panel(spec: FigureSpec, active: int, panel_fields: dict[str, int]) -
         fields = {"type": "set_title", **panel_fields}
         if key != "title":
             fields.update(type="set_axis_label", axis=key)
-        body = _field(label, f'<input name="text" value="{_esc(value)}">')
+        target = f' id="edit-title-{active}"' if key == "title" else ""
+        if key == "title" and focus is not None and focus.layer is None:
+            target += " autofocus"
+        body = _field(label, f'<input name="text"{target} value="{_esc(value)}">')
         if key == "title":
             body += _reference_fields_prefilled(panel)
         forms.append(_hx_form("/action", fields, body, "Apply"))
@@ -948,7 +991,7 @@ def _advanced_panel() -> str:
     return f'<div class="panel"><h2>Advanced</h2>{form}</div>'
 
 
-def _open_panel(draft_json: str = "") -> str:
+def _open_panel(draft_json: str = "", strict_fields: bool = False) -> str:
     """Open a saved .mplot.json (the same file the Export card writes)."""
     body = _field(
         "Spec file",
@@ -958,6 +1001,11 @@ def _open_panel(draft_json: str = "") -> str:
         "Spec JSON",
         '<textarea name="json" id="spec-json" placeholder="...or paste the '
         f'spec JSON here">{_esc(draft_json)}</textarea>',
+    )
+    checked = " checked" if strict_fields else ""
+    body += (
+        '<label class="check"><input type="checkbox" name="strict_fields" '
+        f'value="1"{checked}>Reject unknown model fields</label>'
     )
     form = _hx_form("/open", {}, body, "Open figure").replace(
         "<form ", '<form hx-replace-url="/" ', 1
@@ -972,6 +1020,72 @@ def _open_panel(draft_json: str = "") -> str:
         )
         + '<div class="hint">Replaces the current figure. Undo history starts '
         "fresh, so export first if the current one matters.</div></div>"
+    )
+
+
+def _preflight_panel(generation: int) -> str:
+    return (
+        '<details class="panel" data-key="preflight"><summary>Publication preflight'
+        '</summary><form method="post" action="/preflight">'
+        f'<input type="hidden" name="view_generation" value="{generation}">'
+        + _field(
+            "BibTeX source (optional)",
+            '<textarea name="bib" rows="3" spellcheck="false" '
+            'placeholder="Paste .bib contents, not a file path"></textarea>',
+        )
+        + '<p class="hint">Check the figure at export size. Bibliography text '
+        'is used for this check only.</p><button type="submit">Run preflight'
+        "</button></form></details>"
+    )
+
+
+def render_preflight_page(report: LintReport, generation: int, has_bib: bool) -> str:
+    rows = []
+    order = {"error": 0, "warning": 1, "ok": 2}
+    for issue in sorted(report, key=lambda item: order[item.level]):
+        status = "Not measured" if issue.measured is False else issue.level.capitalize()
+        locate = ""
+        if issue.panel is not None:
+            target = FindingLocation(
+                issue.panel, issue.layer, issue.group, issue.legend_entry
+            )
+            hidden = "".join(
+                f'<input type="hidden" name="{key}" value="{_esc(value)}">'
+                for key, value in (
+                    ("panel", issue.panel),
+                    ("layer", issue.layer),
+                    ("group", issue.group),
+                    ("legend_entry", issue.legend_entry),
+                )
+                if value is not None
+            )
+            locate = (
+                '<form method="post" action="/preflight/locate">'
+                f'<input type="hidden" name="view_generation" value="{generation}">'
+                f'{hidden}<button class="secondary" type="submit">Find in editor: '
+                f"{_esc(target)}</button></form>"
+            )
+        suggestion = f"<p>{_esc(issue.suggestion)}</p>" if issue.suggestion else ""
+        rows.append(
+            f'<li data-code="{_esc(issue.code)}"><strong>{_esc(status)}</strong> '
+            f"<code>{_esc(issue.code)}</code><p>{_esc(issue.message)}</p>"
+            f"{suggestion}{locate}</li>"
+        )
+    bib_note = "BibTeX keys checked." if has_bib else "No bibliography supplied."
+    verdict = "No error-level findings." if report.ok else "Errors found."
+    measurements = _esc(json.dumps(report.measurements, ensure_ascii=False, indent=2))
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"<title>Publication preflight · mudplot</title><style>{_STYLE}</style>"
+        '</head><body><main class="docs"><a href="/">Back to editor</a>'
+        f"<h1>Publication preflight</h1><p><strong>{verdict}</strong> Review "
+        "warnings and unmeasured checks separately.</p>"
+        f"<p>{bib_note} Locations use zero-based indices. Checking does not change "
+        'the figure.</p><ol class="findings">'
+        + "".join(rows)
+        + "</ol><details><summary>Measurements (JSON)</summary>"
+        f"<pre>{measurements}</pre></details></main></body></html>"
     )
 
 
@@ -1091,7 +1205,9 @@ def render_app_body(
     error: str | None = None,
     active_panel: int = 0,
     draft_json: str = "",
+    strict_fields: bool = False,
     view_generation: int = 0,
+    focus: FindingLocation | None = None,
 ) -> str:
     """The inner ``#app-body`` content: everything htmx swaps after an
     action, and what ``render_page`` embeds for the first load.
@@ -1112,7 +1228,7 @@ def render_app_body(
         + _figure_panel(spec)
         + _panels_panel(spec, active, panel_fields)
         + _layout_panel(spec, active)
-        + _labels_panel(spec, active, panel_fields)
+        + _labels_panel(spec, active, panel_fields, focus)
         + _axis_controls_panel(spec, active, panel_fields)
         + _theme_panel(spec)
         + _palette_panel(spec)
@@ -1121,7 +1237,7 @@ def render_app_body(
         + '<details data-key="all-layers"><summary>Add any layer</summary>'
         + _all_layers_panel(panel_fields)
         + "</details>"
-        + _layers_panel(spec, active, panel_fields)
+        + _layers_panel(spec, active, panel_fields, focus)
         + _cluster_cut_panel(layout, panel_fields)
         + _position_panel(spec, active, panel_fields)
         + _history_panel()
@@ -1131,7 +1247,7 @@ def render_app_body(
         + _export_panel()
         + f'<details id="open-figure" data-key="open"{open_attr}>'
         "<summary>Open a saved figure</summary>"
-        + _open_panel(draft_json)
+        + _open_panel(draft_json, strict_fields)
         + "</details>"
     )
     handles_html = _preview_handles_html(spec, layout, active, view_generation)
@@ -1147,7 +1263,8 @@ def render_app_body(
         f"{drag_status}"
         '<p class="hint">Preview fits this workspace. Check exported dimensions '
         "and the actual-size reading examples separately.</p></div>"
-        '<details class="panel" data-key="history"><summary>Action history · '
+        + _preflight_panel(view_generation)
+        + '<details class="panel" data-key="history"><summary>Action history · '
         f"{len(action_log)} actions</summary>"
         f"{_action_log_html(action_log)}</details>"
     )
@@ -1166,7 +1283,9 @@ def render_page(
     error: str | None = None,
     active_panel: int = 0,
     draft_json: str = "",
+    strict_fields: bool = False,
     view_generation: int = 0,
+    focus: FindingLocation | None = None,
 ) -> str:
     """Render the full editor page (used for the initial ``GET /`` only)."""
     body = render_app_body(
@@ -1176,7 +1295,9 @@ def render_page(
         error=error,
         active_panel=active_panel,
         draft_json=draft_json,
+        strict_fields=strict_fields,
         view_generation=view_generation,
+        focus=focus,
     )
     return f"""<!doctype html>
 <html lang="en">
