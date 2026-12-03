@@ -90,11 +90,14 @@ def test_cli_matches_each_expected_intermediate_state(tmp_path):
     state = mp.FigureSpec.from_dict(CASE["initial"])
     path, action_path = tmp_path / "cli.json", tmp_path / "action.json"
     mp.save_spec(state, path)
-    for step in CASE["steps"]:
+    for index, step in enumerate(CASE["steps"]):
+        output = tmp_path / f"step-{index}.json"
+        original = path.read_bytes()
         action_path.write_text(json.dumps(step["action"]), encoding="utf-8")
-        assert main(["apply", str(path), str(action_path), "-o", str(path)]) == 0
+        assert main(["apply", str(path), str(action_path), "-o", str(output)]) == 0
         state = mp.apply([step["action"]], state)
-        assert mp.load_spec(path) == state
+        assert path.read_bytes() == original and mp.load_spec(output) == state
+        path = output
 
 
 @pytest.mark.parametrize("route", ["action", "form"])
