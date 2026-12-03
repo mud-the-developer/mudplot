@@ -1,0 +1,144 @@
+"""Publication findings must lead to the right editable item, not its label."""
+
+import json
+
+import mudplot as mp
+import pytest
+
+pytest.importorskip("playwright")
+from playwright.sync_api import expect
+
+from test_editor_browser import _settle, _spec
+
+pytest_plugins = ["test_editor_browser"]
+
+BIB = '@article{left, title="Left"}\n@article{right, title="Right"}'
+
+
+def _figure():
+    left = {
+        "type": "line",
+        "x": "x",
+        "y": "a",
+        "label": "Same",
+        "citation": "left",
+        "href": "https://example.org/left",
+    }
+    right = {**left, "y": "b", "citation": "typo", "href": "https://example.org/right"}
+    return mp.FigureSpec.from_dict(
+        {
+            "data": {"columns": {"x": [1, 2, 3], "a": [2, 3, 1], "b": [1, 3, 4]}},
+            "size": [6.5, 2.75],
+            "dpi": 100,
+            "panels": [{"layers": [left]}, {"layers": [left, right]}],
+        }
+    )
+
+
+def _open_details(page, key):
+    section = page.locator(f'details[data-key="{key}"]')
+    if section.get_attribute("open") is None:
+        section.locator("summary").press("Enter")
+    return section
+
+
+def _open_file(page, path):
+    section = _open_details(page, "open")
+    page.locator("#spec-file").set_input_files(str(path))
+    expect(page.locator("#spec-json")).to_have_value(path.read_text(encoding="utf-8"))
+    section.get_by_role("button", name="Open figure").press("Enter")
+    _settle(page)
+
+
+def _preflight(page):
+    section = _open_details(page, "preflight")
+    section.get_by_label("BibTeX source (optional)").fill(BIB)
+    section.get_by_role("button", name="Run preflight").press("Enter")
+    expect(page.get_by_role("heading", name="Publication preflight")).to_be_visible()
+    expect(page.get_by_text("BibTeX keys checked.", exact=False)).to_be_visible()
+
+
+def test_duplicate_label_finding_repair_download_and_reopen(editor, tmp_path):
+    page, url = editor
+    source = tmp_path / "source.mplot.json"
+    output = tmp_path / "fixed.mplot.json"
+    original = _figure()
+    mp.save_spec(original, source)
+    _open_file(page, source)
+    _preflight(page)
+    finding = page.locator('li[data-code="bib-missing"]')
+    expect(finding).to_have_count(1)
+    expect(finding).to_contain_text("typo")
+    assert _spec(url) == original.to_dict()
+    locate = finding.get_by_role(
+        "button",
+        name="Find in editor: Panel 1 · layer 1 · legend entry 1",
+        exact=True,
+    )
+    finding.screenshot(path=tmp_path / "finding.png")
+    locate.press("Enter")
+    field = page.get_by_label("Replace layer 1 · full typed action JSON")
+    expect(field).to_be_focused()
+    replacement = json.loads(field.input_value())
+    assert replacement["layer"]["href"] == "https://example.org/right"
+    replacement["layer"]["citation"] = "right"
+    field.fill(json.dumps(replacement))
+    layer_controls = page.locator('details[data-key="replace-layer-1-1"]')
+    layer_controls.get_by_role("button", name="Replace layer").press("Enter")
+    _settle(page)
+    with page.expect_download() as download:
+        page.get_by_role("link", name="Spec (.json)", exact=True).click()
+    download.value.save_as(output)
+    expected = original.to_dict()
+    expected["panels"][1]["layers"][1]["citation"] = "right"
+    assert mp.load_spec(output, strict_fields=True).to_dict() == expected
+    assert mp.load_spec(source) == original
+    _open_file(page, output)
+    _preflight(page)
+    expect(page.locator('li[data-code="bib-missing"]')).to_have_count(0)
+    assert _spec(url) == expected
+
+
+def test_stale_report_does_not_locate_a_replaced_figure(editor, browser):
+    page, url = editor
+    other = browser.new_page()
+    try:
+        _preflight(page)
+        other.goto(url)
+        other.get_by_role("button", name="Reset", exact=True).press("Enter")
+        _settle(other)
+        with page.expect_response(
+            lambda r: r.url == url + "/preflight/locate"
+        ) as reply:
+            locate = page.get_by_role("button", name="Find in editor:", exact=False)
+            locate.first.press("Enter")
+        assert reply.value.status == 409
+        expect(page.get_by_text("This report is stale.", exact=False)).to_be_visible()
+        assert _spec(url) == mp.FigureSpec().to_dict()
+    finally:
+        other.close()
+
+
+def test_strict_open_preserves_figure_and_draft_until_author_accepts(editor):
+    page, url = editor
+    previous = _spec(url)
+    raw = _figure().to_dict()
+    raw["panels"][1]["layers"][1]["lable"] = "not a label"
+    text = json.dumps(raw)
+    section = _open_details(page, "open")
+    check = section.get_by_label("Reject unknown model fields")
+    expect(check).not_to_be_checked()
+    check.check()
+    section.locator("#spec-json").fill(text)
+    section.get_by_role("button", name="Open figure").press("Enter")
+    _settle(page)
+    expect(
+        page.get_by_text("unknown field: panels[1].layers[1].lable", exact=False)
+    ).to_be_visible()
+    expect(check).to_be_checked()
+    expect(section.locator("#spec-json")).to_have_value(text)
+    assert _spec(url) == previous
+    check.uncheck()
+    section.get_by_role("button", name="Open figure").press("Enter")
+    _settle(page)
+    assert _spec(url) == _figure().to_dict()

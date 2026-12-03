@@ -40,13 +40,49 @@ assert mp.apply(log).to_dict() == p.spec.to_dict()   # reproducible
 
 ## CLI (for agent/shell automation)
 
+The v2.2 CLI can create a figure from a table without Python code. Given `runs.csv` with columns `step,method,latency_ms`:
+
+```sh
+mudplot capabilities --section cli
+mudplot inspect runs.csv --json
+mudplot create runs.csv --kind line --x step --y latency_ms --group method \
+  --xlabel Step --ylabel 'Latency (ms)' -o figure.mplot.json --json
+mudplot validate figure.mplot.json --strict-fields --json
+mudplot render figure.mplot.json figure.png --json
+```
+
+`inspect` reports column names, types and missing counts, not observations. `create` accepts CSV, TSV, JSON records or JSON column maps. In delimited files empty fields mean missing; use `--missing TOKEN` for another token or `--text COLUMN` to preserve a column as text. Identifiers such as `01` stay text. Pass visual x/y roles: `barh` takes the numeric horizontal value as `--x` and the vertical category as `--y`. A histogram uses just `--x`; for a box plot use `--x VALUE` or `--x CATEGORY --y VALUE`. The quick path draws supplied data rather than choosing how to aggregate repeats. Use declarative actions for other layer types, panels or axes.
+
+If a group label is missing, `create` reports its column and first data row (counting from 1) and writes nothing. Correct the label or explicitly decide how to handle unassigned observations; a literal `None` string is a label, not a missing cell.
+
+The new spec embeds the selected columns, in their original row order. Unused notes or identifiers are not copied from the source table. Editing an existing spec does not remove its other columns.
+
+To change the title and produce a patterned greyscale edition, save this as `edits.json`:
+
+```json
+[{"type":"SetTitle","text":"Latency by method","panel":0},
+ {"type":"SetPalette","profile":"mono-lightstep"}]
+```
+
+Run `mudplot apply figure.mplot.json edits.json -o print.mplot.json --json`. A single action object still works. Each action must leave a valid spec; no output is written until all succeed. An invalid edit reports its zero-based `action_index`. Use a different output path from both input files. Inspect individual action fields with `mudplot capabilities --section actions --name SetTitle`, and use `--section custom_categorical_palette --name mono-lightstep` for one palette.
+
+**For automation:** in `--json` mode, `inspect`, `create`, `apply`, `validate`, `render` and `migrate` emit one stdout object with `schema: "mudplot.cli-result/1"` and `status`: `ok` (exit 0), `invalid` with `findings` (1), or `error` with `error.code` and `error.message` (2). No JSON is expected from `--help`. `lint --json` keeps its native `{ok, issues, measurements}` report on exits 0/1; exit 2 means it could not produce a lint report. A missing bibliography *file* is an execution failure; a missing *key in that file* is a `bib-missing` finding. No command interprets an unmeasured result as evidence of accessibility. For a submission, validate and lint the saved spec, then render each requested format from that same file.
+
+v2.1.0 supports the existing-file commands below except `--strict-fields`. Table inspection and creation, action arrays, and the new machine results require v2.2.0. Check `mudplot capabilities --section cli` when automating across versions.
+
 ```bash
 python -m mudplot capabilities                    # print engine capabilities as JSON
 python -m mudplot schema --out s.json              # save the FigureSpec JSON Schema
 python -m mudplot validate fig.mplot.json          # validate a saved spec
+python -m mudplot validate fig.mplot.json --strict-fields  # check raw model keys first
+python -m mudplot lint fig.mplot.json --strict-fields --visual --bib refs.bib --json
 python -m mudplot render fig.mplot.json out.pdf    # render PNG/PDF/SVG/PGF by suffix
 python -m mudplot apply fig.mplot.json action.json -o next.mplot.json
 ```
+
+For preflight automation, inspect `issues` even when `ok` is true: warnings and unmeasured checks are not errors. With `--strict-fields`, an unknown model field yields exit 1 and code `unknown-field` with its input path. `mp.load_spec(path, strict_fields=True)` performs the same opt-in field check before decoding. Neither checking a file nor inspecting the report modifies it; `apply` is a separate operation.
+
+In the dashboard or Rust editor, **Run preflight** checks the open figure. Paste optional BibTeX **content**, not a server path. Use the reported panel, layer, group key and displayed legend slot where present; identical visible labels may refer to different sources. Edit only that source, save and reopen, then explicitly run the check again. See the [publication guide](PUBLICATION.md#figure-lint--publication-preflight).
 
 ## Using the reducer / store directly
 

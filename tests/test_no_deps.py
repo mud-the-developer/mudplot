@@ -25,6 +25,9 @@ p = (mp.plot({"x": [1, 2, 3], "y": [1, 4, 9]})
 js = p.to_json()
 mp.Plot.from_json(js)
 mp.reduce(mp.FigureSpec(), A.SetSize(3, 2))
+q = p.palette(profile="mono-pattern")
+assert q.spec.theme.palette.colors == ["#848484"]
+assert mp.apply(q.action_log) == q.spec
 mp.figsize_for(mp.TEX_PRESETS["ieee"])
 
 # Bar intervals, styling and the publication preset stay in the pure core.

@@ -1,0 +1,1 @@
+{% if let Some(panel) = issue.panel %}Panel {{ panel }}{% else %}Figure{% endif %}{% if let Some(layer) = issue.layer %} · layer {{ layer }}{% endif %}{% if let Some(group) = issue.group %} · group <code>{{ group }}</code>{% endif %}{% if let Some(entry) = issue.legend_entry %} · legend entry {{ entry }}{% endif %}

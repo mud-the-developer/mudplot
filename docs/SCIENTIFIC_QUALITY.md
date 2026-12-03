@@ -23,9 +23,11 @@ fig = p.render(layout_policy="smart-print")
 plt.close(fig)
 ```
 
-Both policies reuse the publication theme for an untouched default theme;
-explicit custom themes/styles are respected. Policies are **render-time options**,
-not persisted spec fields: select one again when reopening a saved JSON figure.
+Both policies keep the selected categorical palette, including the equal-lightness default.
+Only a theme identical to the original 0.1 paper defaults, without literal
+colours, switches to the publication theme. For that appearance on a new
+figure, call `p.theme("publication")`. Layout policies are **render-time
+options**: select one again when reopening a saved figure.
 
 - Render and measure legend bounds against visible bars, lines, collections and
   images in display coordinates, including neighboring panels and inset axes.
@@ -33,9 +35,10 @@ not persisted spec fields: select one again when reopening a saved JSON figure.
 - Prefer direct labels for two individually labelled vertical bars, if labels fit
   and match the actual bar entries. Error bars, references and more complex
   comparisons retain a legend. No interval or measurement is changed.
-- `smart` removes hatches only from those directly labelled bars: text still
-  distinguishes methods without depending on colour. `smart-print` preserves
-  their original hatches. Other fills keep existing accessibility encoding.
+- `smart` normally removes hatches from those directly labelled bars because
+  text distinguishes the methods. It retains patterns for `lightstep` and
+  `mono-lightstep`. `smart-print` preserves original hatches for every palette.
+  Other fills are untouched. Selecting a palette does not select a layout policy.
 - Deduplicate identical legends across panels, comparing labels **and styles**.
   Shared or colliding legends move outside; choose columns and top/bottom
   placement using measured bounds. Preserve distinct encodings and reference URLs.

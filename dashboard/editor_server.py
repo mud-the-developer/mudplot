@@ -32,7 +32,14 @@ from mudplot.spec import ClusterCutSpec, ClusterSpec, FigureSpec, LayerSpec
 from mudplot.store import Store
 from mudplot.validate import assert_valid
 
-from .editor_view import _DRAG_JS, render_app_body, render_docs_page, render_page
+from .editor_view import (
+    _DRAG_JS,
+    FindingLocation,
+    render_app_body,
+    render_docs_page,
+    render_page,
+    render_preflight_page,
+)
 from .markdown_lite import markdown_to_html
 from .samples import sample_columns, sample_figure
 
@@ -171,10 +178,11 @@ class EditorSession:
         except Exception as e:
             self.error = f"{type(e).__name__}: {e}"
 
-    def load_spec(self, text: str) -> None:
+    def load_spec(self, text: str, *, strict_fields: bool = False) -> None:
         """Open a saved .mplot.json atomically after validation and rendering."""
         try:
-            self._commit_store(Store(mp.from_json(text)), 0)
+            spec = mp.from_json(text, strict_fields=strict_fields)
+            self._commit_store(Store(spec), 0)
         except Exception as e:
             raise ValueError(f"invalid figure spec: {e}") from e
 
@@ -343,10 +351,14 @@ def _build_action(action_type: str, fields: dict, spec: FigureSpec) -> A.Action:
     if action_type == "set_journal":
         name = fields.get("name", "none")
         return A.SetJournal(None if name == "none" else name)
+    if action_type == "set_palette_profile":
+        return A.SetPalette(profile=fields["profile"])
     if action_type == "set_palette":
         return A.SetPalette(
             kind=fields.get("kind"),
             params={
+                "colors": None,
+                "preset": None,
                 "hue_start": _float_field(fields, "hue_start"),
                 "chroma": _float_field(fields, "chroma"),
                 "lightness": _float_field(fields, "lightness"),
@@ -561,7 +573,11 @@ class _Handler(BaseHTTPRequestHandler):
         return body
 
     def _respond_after_action(
-        self, session: EditorSession, *, draft_json: str = ""
+        self,
+        session: EditorSession,
+        *,
+        draft_json: str = "",
+        strict_fields: bool = False,
     ) -> None:
         """htmx requests get the updated fragment back in-place (no full
         navigation); ordinary form posts redirect. Failed imports instead
@@ -577,6 +593,7 @@ class _Handler(BaseHTTPRequestHandler):
                 active_panel=session._clamp_panel(),
                 view_generation=session._view_generation,
                 draft_json=draft_json,
+                strict_fields=strict_fields,
             )
             self._send_html(fragment, view_generation=session._view_generation)
         elif draft_json:
@@ -589,6 +606,7 @@ class _Handler(BaseHTTPRequestHandler):
                     active_panel=session._clamp_panel(),
                     view_generation=session._view_generation,
                     draft_json=draft_json,
+                    strict_fields=strict_fields,
                 )
             )
         else:
@@ -684,6 +702,64 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             self.send_error(404, "not found")
 
+    def _preflight(self, fields: dict) -> None:
+        session = self.session
+        with session.lock:
+            generation = session._view_generation
+            if fields.get("view_generation") != str(generation):
+                self.send_error(409, "Figure changed. Run preflight again.")
+                return
+            spec = session.store.state
+        try:
+            text = fields.get("bib", "")
+            bib = mp.ReferenceCatalog.from_bib_text(text) if text.strip() else None
+            with matplotlib_context():
+                report = mp.lint_figure(spec, visual=True, bib=bib)
+        except (ValueError, TypeError, ImportError, OSError) as exc:
+            self.send_error(400, "Preflight could not measure this figure", str(exc))
+            return
+        self._send_html(render_preflight_page(report, generation, bib is not None))
+
+    def _locate_finding(self, fields: dict) -> None:
+        # A report refers to the input snapshot, never to a matching display name.
+        session = self.session
+        with session.lock:
+            if fields.get("view_generation") != str(session._view_generation):
+                self.send_error(409, "This report is stale. Run preflight again.")
+                return
+            try:
+                panel = _int_field(fields, "panel")
+                spec = session.store.state
+                if not 0 <= panel < len(spec.panels):
+                    raise ValueError("No such panel")
+                layer = None
+                if "layer" in fields:
+                    layer = _int_field(fields, "layer")
+                    if not 0 <= layer < len(spec.panels[panel].layers):
+                        raise ValueError("No such layer")
+                entry = None
+                if "legend_entry" in fields:
+                    entry = _int_field(fields, "legend_entry")
+                    if entry < 0:
+                        raise ValueError("No such legend entry")
+                if panel != session.active_panel:
+                    session.select_panel(panel)
+                    if session.error:
+                        raise ValueError(session.error)
+                    session._view_generation += 1
+                page = render_page(
+                    spec,
+                    session.action_log(),
+                    session.layout,
+                    active_panel=panel,
+                    view_generation=session._view_generation,
+                    focus=FindingLocation(panel, layer, fields.get("group"), entry),
+                )
+            except (ValueError, TypeError, IndexError) as exc:
+                self.send_error(400, "Cannot locate this finding", str(exc))
+                return
+        self._send_html(page)
+
     def do_POST(self) -> None:
         if self._reject_untrusted_request(mutation=True):
             return
@@ -693,6 +769,12 @@ class _Handler(BaseHTTPRequestHandler):
             fields = _parse_form(self._read_body())
         except (UnicodeDecodeError, ValueError) as e:
             self.send_error(400, str(e))
+            return
+        if path == "/preflight":
+            self._preflight(fields)
+            return
+        if path == "/preflight/locate":
+            self._locate_finding(fields)
             return
         if path == "/action":
             action_type = fields.pop("type", "")
@@ -717,6 +799,12 @@ class _Handler(BaseHTTPRequestHandler):
         elif path == "/action/raw":
             with session.lock:
                 try:
+                    if "view_generation" in fields and fields["view_generation"] != str(
+                        session._view_generation
+                    ):
+                        raise ValueError(
+                            "Figure changed; reopen the layer before editing."
+                        )
                     data = _loads_json(fields.get("json", "{}"))
                     action = A.action_from_dict(data)
                     session.dispatch_safe(action)
@@ -734,12 +822,15 @@ class _Handler(BaseHTTPRequestHandler):
         elif path == "/open":
             with session.lock:
                 draft = fields.get("json", "")
+                strict = fields.get("strict_fields") == "1"
                 try:
-                    session.load_spec(draft)
+                    session.load_spec(draft, strict_fields=strict)
                 except Exception as e:
                     session.error = f"{type(e).__name__}: {e}"
                 self._respond_after_action(
-                    session, draft_json=draft if session.error else ""
+                    session,
+                    draft_json=draft if session.error else "",
+                    strict_fields=strict,
                 )
         elif path == "/select-panel":
             with session.lock:

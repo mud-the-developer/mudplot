@@ -6,13 +6,13 @@ mudplot is a Python library for scientific figures built on Matplotlib. Save an 
 
 ## Install
 
-Requires **Python 3.11 or later**. From the source checkout, install the engine and renderer:
+Install **v2.2.0** with its Matplotlib renderer on **Python 3.11 or later**:
 
 ```sh
-python -m pip install '.[render]'
+python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.2.0/mudplot-2.2.0-py3-none-any.whl'
 ```
 
-The source version is **v2.1.0**. Download the [wheel](https://github.com/mud-the-developer/mudplot/releases/download/v2.1.0/mudplot-2.1.0-py3-none-any.whl) or the source archive from the [v2.1.0 GitHub release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0) once published. Releases are GitHub-only; PyPI publishing is not enabled.
+mudplot is distributed through [GitHub Releases](https://github.com/mud-the-developer/mudplot/releases/tag/v2.2.0), not PyPI. From the matching source checkout, use `python -m pip install '.[render]'` instead. See the [CLI guide](docs/AUTOMATION.md) to create a figure from a table, or the [preflight guide](docs/PUBLICATION.md#figure-lint--publication-preflight) to check a saved figure.
 
 ## Quickstart
 

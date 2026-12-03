@@ -2,19 +2,15 @@
 
 *[한국어 문서 / Korean docs: ROADMAP.ko.md](ROADMAP.ko.md)*
 
-This is a working list of concrete next steps, roughly in priority order
-within each section. For what's already shipped, see
-[`CHANGELOG.md`](CHANGELOG.md); for architecture and historical milestones
-(M0–M12), see [`DESIGN.md`](DESIGN.md).
+## Current direction: publication preflight
 
-## Active target: v2 (in progress)
+v2.1.0 supported 66 layer types and FigureSpec `0.1`. v2.2.0 keeps that format and adds checks that locate publication issues on a saved figure; see the [changelog](CHANGELOG.md) and the [runnable citation-repair example](examples/preflight_sources.py).
 
-The confirmed v2 scope and acceptance catalogue is [V2_SCOPE.md](docs/V2_SCOPE.md)
-([한국어](docs/V2_SCOPE.ko.md)). All documented remaining product feature units
-stay pending until their end-to-end gates pass; unchecked batches below are now
-inputs to that finite scope, not an unlimited upstream-kwargs promise.
-Linux validation is required. Windows/macOS, remote CI and publication remain
-outside the current local goal. Usage/profile-triggered refactors stay conditional.
+The [v3 proposal](docs/V3_PLAN.md) sets decision criteria, not release dates. In particular, changing the default for unknown model fields remains a proposal; strict checking is opt-in in 2.x.
+
+## Historical plans and acceptance records
+
+The rest of this page preserves the [v2 scope](docs/V2_SCOPE.md), earlier baselines and their original gates. Counts, pending items and release instructions below refer to those snapshots, not the current registry or release status. See [DESIGN.md](DESIGN.md) for the architecture and M0–M12 history.
 
 ### Preserved baseline: v1.1 local candidate
 
@@ -35,7 +31,7 @@ Matplotlib remains mudplot's canonical renderer through 1.x. Keep the current
 a real second renderer exists. Plotly or Cairo can be optional post-1.0
 adapters without changing the reducer or JSON contract.
 
-- **(done)** Executable bilingual documentation for all 41 registered layers,
+- **(done at the v1 baseline)** Executable bilingual documentation for the then-registered 41 layers,
   guarded against registry drift in CI.
 - **(done)** Audited the public Python/CLI/schema surface and documented the
   [1.x compatibility and deprecation policy](docs/COMPATIBILITY.md).

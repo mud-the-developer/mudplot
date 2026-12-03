@@ -25,7 +25,7 @@ def apply_scatter_style(artist, style):
         artist.set_alpha(style.alpha)
 
 
-def draw_geometry(ax, layer, prepared, colors, index):
+def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
     import numpy as np
 
     from ._native_annotations import apply_path_effects, draw_literal
@@ -37,10 +37,15 @@ def draw_geometry(ax, layer, prepared, colors, index):
     if kind in LITERALS:
         draw_literal(ax, layer, prepared, colors, index)
         return
-    if kind in {"bar", "barh", "pie"}:
-        from ._native_bars import draw_bars, draw_pie
+    if kind in {"bar", "barh"}:
+        from ._native_bars import draw_bars
 
-        (draw_pie if kind == "pie" else draw_bars)(ax, layer, prepared, colors)
+        draw_bars(ax, layer, prepared, colors, theme, layer_slot)
+        return
+    if kind == "pie":
+        from ._native_bars import draw_pie
+
+        draw_pie(ax, layer, prepared, colors)
         return
     if kind in SEGMENTS:
         draw = ax.hlines if kind == "hlines" else ax.vlines
