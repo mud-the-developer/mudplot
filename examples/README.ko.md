@@ -19,6 +19,8 @@ python -m mudplot render /tmp/mudplot-example/scalar-display.mplot.json /tmp/mud
 
 각 스크립트에 출력 경로를 지정하세요. 일부 기본 경로는 문서 디렉터리입니다. 예제 입력은 합성 데이터 또는 리터럴이며, 모든 옵션 조합의 지원을 입증하지는 않습니다.
 
+출판 전 검사는 `python examples/preflight_sources.py /tmp/mudplot-example`로 실행하세요. 두 패널 초안과 합성 `refs.bib`를 저장하고, 이름이 모두 “Model”인 두 범례 항목 중 어느 것의 인용 키가 빠졌는지 찾습니다. 데이터는 그대로 두고 수정본을 저장해 다시 엽니다.
+
 ## 워크플로 고르기
 
 | 작업 | 실행 가능한 소스 |

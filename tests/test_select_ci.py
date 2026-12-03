@@ -71,11 +71,13 @@ def test_union_preserves_indirect_runtime_consumers_without_public_export_fanout
         "bib references lint agent review_offline_execution palette palette_design "
         "distance_cvd review_color_references review_palette_reports "
         "review_redundant_encoding visual_quality native_bar_pie review_group_identity "
-        "review_numeric_geometry raw_group_order histogram_statistics weighted_counts"
+        "review_numeric_geometry raw_group_order histogram_statistics weighted_counts "
+        "preflight_sources preflight_editor_browser rust_editor_preflight"
     )
     assert required <= set(plan["tests"])
     assert "tests/test_unrelated.py" not in plan["tests"]
-    assert plan["tex"] and not plan["rust"] and not plan["browser"]
+    # Bibliography repair runs in both real editors, but not the full Rust job.
+    assert plan["tex"] and plan["browser"] and not plan["rust"]
     assert plan["lint"] == sorted(
         ["mudplot/bib.py", "mudplot/color/cvd.py", "mudplot/_native_bars.py"]
     )

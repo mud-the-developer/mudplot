@@ -1,6 +1,14 @@
-# 호환성 정책 — mudplot 1.x
+# 호환성 정책
 
 *[English docs: COMPATIBILITY.md](COMPATIBILITY.md)*
+
+## 2.x: 파일을 다시 열거나 변환하기 전에 모르는 필드 찾기
+
+저장 형식은 FigureSpec **0.1**을 유지합니다. v2.2.0 소스에서는 `mp.from_json(text, strict_fields=True)`, `mp.Plot.from_json(text, strict_fields=True)`, `mp.load_spec(path, strict_fields=True)`, `FigureSpec.from_dict(raw, strict_fields=True)`로 디코더가 필드를 버리기 전에 검사할 수 있습니다. 파일은 `mudplot validate SPEC --strict-fields`로 검사하세요. `mudplot lint SPEC --strict-fields --json`은 `unknown-field` 오류를 보고합니다. 두 명령 모두 파일을 다시 쓰지 않습니다.
+
+예를 들어 `panels[0].layers[0].lable`은 **복사본에서** `label`로 고치세요. 열·행렬의 이름과 레이어 `references`의 그룹 키는 사용자가 정합니다. 각 참조 객체 *안의 필드*는 모델에 맞아야 합니다. 필드 생략·명시적 null·미지원 버전·action·기존의 엄격한 하위 모델 규칙은 그대로입니다.
+
+엄격 검사는 **선택 사항**입니다. 기본 로더는 기존 모델에서 모르는 필드를 여전히 무시합니다. 열었다 저장하거나 `migrate`를 실행하면 출력에서 해당 필드가 빠질 수 있으므로 자동 복구 수단으로 쓰지 마세요. 원본을 보관하고, 엄격 검사로 찾은 항목을 직접 확인해 고친 뒤 새 경로에 저장하세요. [v3 제안](V3_PLAN.ko.md)은 다른 도구와의 호환성을 평가한 뒤 기본값을 바꾸자는 것이지, 변환 중 모르는 필드를 자동 삭제하자는 뜻이 아닙니다.
 
 ## v1.1 보안 지원 예외 (Unreleased)
 
@@ -355,11 +363,10 @@ render 도중 fork나 mutable Figure 공유의 안전성으로 확대하지 마�
 
 ## JSON과 버전
 
-package/editor **1.0.0**과 serialized spec **0.1**은 독립된 버전입니다.
-package release마다 spec version을 올릴 필요는 없습니다.
+패키지·편집기 버전과 FigureSpec 저장 버전은 별개입니다. 패키지를 출시할 때마다 저장 버전을 올릴 필요는 없습니다.
 
 - 지원 필드·JSON 값은 무손실 왕복합니다. 인식하는 spec version의 기존
-  dataclass에 있는 알 수 없는 필드는 Python loader가 무시하므로 **왕복 보존을
+  dataclass에 있는 알 수 없는 필드는 기본 Python 로더가 무시하므로 **왕복 보존을
   보장하지 않습니다**. 사용자 metadata는 별도로 보관하세요. 새 `StatSpec`은
   임의 callable operation 같은 알 수 없는 옵션을 거부하여 요청한 계산을
   조용히 바꾸지 않습니다. 가중치·단위 재표본화는 문서화한 범위만 지원합니다.

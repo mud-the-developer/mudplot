@@ -43,6 +43,7 @@ def test_rust_editor_versions_and_default_spec_follow_python_contract():
     spec = FigureSpec.from_dict(raw)
     assert spec.version == SPEC_VERSION
     assert mp.validate(spec) == []
+    assert spec.theme.palette == FigureSpec().theme.palette
 
 
 def test_axis_field_advertised_exactly_for_routable_types():

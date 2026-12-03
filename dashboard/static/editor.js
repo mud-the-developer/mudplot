@@ -169,4 +169,9 @@
     const reader = new FileReader(); reader.onload = () => { const box = document.getElementById("spec-json"); if (box) box.value = reader.result; }; reader.readAsText(input.files[0]);
   });
   bind();
+  // The locate POST returned the live editor. Refresh should GET that editor,
+  // not resubmit the old report's coordinates.
+  if (location.pathname === "/preflight/locate" && document.querySelector("[autofocus]")) {
+    history.replaceState(null, "", "/");
+  }
 })();

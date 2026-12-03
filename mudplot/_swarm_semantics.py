@@ -110,6 +110,8 @@ def guides(ax, layer, context, *, show=True):
                     if kind == "categorical"
                     else context["cmap"](fraction)
                 )
+                if "hue_markers" in context:
+                    marker = context["hue_markers"][category_key(value)]
             elif role == "size":
                 diameter = config.sizes[0] * (1 - fraction) + config.sizes[1] * fraction
             else:

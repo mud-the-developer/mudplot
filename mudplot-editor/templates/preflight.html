@@ -1,0 +1,38 @@
+<details id="publication-preflight" data-key="publication-preflight"{% if preflight.report.is_some() %} open{% endif %}>
+  <summary>Publication preflight</summary>
+  <p class="hint">Check the current figure and its rendered marks. Preflight does not edit the figure. Locations are zero-based.</p>
+  <form hx-post="/preflight" hx-target="#app" hx-swap="outerHTML" autocomplete="off">
+    <input type="hidden" name="revision" value="{{ revision }}">
+    <label>BibTeX (optional; paste entries, not a path)
+      <textarea name="bib" rows="3" spellcheck="false"></textarea>
+    </label>
+    <p class="hint">Entries are used only for this run. Paste them again to recheck citations.</p>
+    <button type="submit">Run preflight</button>
+  </form>
+  {% if let Some(report) = preflight.report %}
+  <section aria-label="Preflight report">
+    <p role="status">{% if report.ok %}No error-level findings.{% else %}Errors found.{% endif %} Review warnings and checks marked “Not measured”.</p>
+    <ul>
+      {% for issue in report.issues %}
+      <li data-code="{{ issue.code }}"{% if let Some(panel) = issue.panel %} data-panel="{{ panel }}"{% endif %}{% if let Some(layer) = issue.layer %} data-layer="{{ layer }}"{% endif %}{% if let Some(entry) = issue.legend_entry %} data-legend-entry="{{ entry }}"{% endif %}{% if let Some(group) = issue.group %} data-group="{{ group }}"{% endif %}>
+        <strong>{% if issue.not_measured() %}Not measured{% if issue.level != "ok" %} ({{ issue.level }}){% endif %}{% else %}{{ issue.level }}{% endif %} · {{ issue.code }}</strong>
+        — {% include "preflight-location.html" %}
+        <p>{{ issue.message }}</p>
+        {% if !issue.suggestion.is_empty() %}<p>{{ issue.suggestion }}</p>{% endif %}
+        {% if let Some(panel) = issue.panel %}
+        <form hx-post="/preflight/locate" hx-target="#app" hx-swap="outerHTML">
+          <input type="hidden" name="revision" value="{{ revision }}">
+          <input type="hidden" name="generation" value="{{ preflight.generation }}">
+          <input type="hidden" name="issue" value="{{ loop.index0 }}">
+          <button type="submit">Edit panel {{ panel }}{% if let Some(layer) = issue.layer %}, layer {{ layer }}{% else %} title{% endif %}</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if let Some(measurements) = report.measurements %}
+    <details data-key="preflight-measurements"><summary>Measurements (JSON)</summary><pre>{{ measurements }}</pre></details>
+    {% endif %}
+  </section>
+  {% endif %}
+</details>

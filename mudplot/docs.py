@@ -761,8 +761,31 @@ Only the category coordinate moves; x stays categorical in horizontal orientatio
 
 def _palettes_section(caps: dict) -> str:
     lines = ["## Palettes\n"]
+    default = caps["custom_categorical_palette"]["new_figure_default"]
+    swatches = ", ".join(f"`{color}`" for color in default["colors"])
     lines.append(
-        "LCH-based. Kinds: " + ", ".join(f"`{k}`" for k in caps["palettes"]) + ".\n"
+        f"New categorical figures use **{default['name']}**: {swatches}. "
+        "The seventh colour repeats the first. Old files without literal colours "
+        "keep their generated palette; `.palette(colors=None)` selects it "
+        "on a new figure.\n"
+    )
+    lines.append("| Categorical profile (`p.palette(profile=...)`) | Use |")
+    lines.append("| --- | --- |")
+    for profile in caps["custom_categorical_palette"]["profiles"]:
+        lines.append(f"| `{profile['id']}` | {profile['label']} |")
+    lines.append(
+        "\nThe `lightstep` and `mono-lightstep` profiles pair six colours or "
+        "six greys with the same markers and bar hatches. Grouped and separately "
+        "labelled 2-D series use matching legend samples. `mono-tones` keeps "
+        "the greys without automatic cues. With the single-grey `mono-pattern`, "
+        "use `style=` as well as `hue=` on semantic scatter and map both roles "
+        "on swarms. Pie wedges do not get automatic hatches. Scalar colourmaps "
+        "and explicit layer colours are unaffected.\n"
+    )
+    lines.append(
+        "Palette generators (LCH): "
+        + ", ".join(f"`{k}`" for k in caps["palettes"])
+        + ".\n"
     )
     lines.append(
         "- `qualitative`: equal(-ish) lightness, maximum hue contrast, "

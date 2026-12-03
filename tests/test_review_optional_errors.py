@@ -17,6 +17,8 @@ before=p.spec
 path=pathlib.Path('preserved.png');path.write_bytes(b'previous output')
 operations={
  'color':lambda:mp.color,
+ 'lint':lambda:p.lint(),
+ 'visual-lint':lambda:p.lint(visual=True),
  'render':lambda:mp.render(p.spec),
  'plot-render':lambda:p.render(),
  'save':lambda:mp.save(p.spec,str(path)),
@@ -26,7 +28,7 @@ operations={
 try:
     operations[sys.argv[1]]()
 except ImportError as error:
-    extra='color' if sys.argv[1]=='color' else 'render'
+    extra='color' if sys.argv[1] in ('color','lint') else 'render'
     assert 'mudplot['+extra+']' in str(error), str(error)
     assert 'install' in str(error).lower(), str(error)
     assert isinstance(error.__cause__,ModuleNotFoundError)
@@ -40,7 +42,17 @@ assert mp.from_json(p.to_json())==before
 
 
 @pytest.mark.parametrize(
-    "operation", ["color", "render", "plot-render", "save", "plot-save", "preview"]
+    "operation",
+    [
+        "color",
+        "lint",
+        "visual-lint",
+        "render",
+        "plot-render",
+        "save",
+        "plot-save",
+        "preview",
+    ],
 )
 def test_missing_optional_effects_explain_the_install_extra_without_changing_state(
     tmp_path, operation

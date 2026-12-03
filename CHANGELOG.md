@@ -2,13 +2,26 @@
 
 All notable changes to this project are documented here.
 
-## Unreleased
+## [2.2.0]
 
 - Ordinary CI selects affected checks and can reuse a proven PR merge tree.
   Release candidates run the full suite once on the exact `main` SHA via
   `qualify.yml`; tags still check browser/TeX and build from clean sources.
   일반 CI는 변경분과 영향받는 기존 테스트를 검사하고, 동일한 병합 트리의 성공 결과를
   재사용합니다. 릴리스 후보만 정확한 `main` SHA로 전체 검사를 수행하며 태그 검증은 유지합니다.
+
+- Start a figure from CSV, TSV or JSON with `inspect` and `create`. Look up one layer, action or palette profile with `capabilities --section ... --name ...`. `apply` accepts ordered action arrays and writes only after every edit succeeds. Operational `--json` responses distinguish findings from execution failures; successful lint reports keep their existing fields.
+  `inspect`로 CSV·TSV·JSON 표를 조사하고 `create`로 편집 가능한 첫 그림을 만듭니다. 필요한 도형·작업·팔레트만 조회하고, 작업 목록을 `apply` 한 번에 적용할 수 있습니다. 실패한 묶음은 저장하지 않으며, `--json`은 검사 결과와 실행 실패를 구분합니다.
+- New categorical charts use six equal-lightness colours. Both colour `lightstep` and grey `mono-lightstep` distinguish series with markers and bar hatches that match the legend. Select `mono-pattern` for one grey with patterns or `mono-tones` for the previous six unpatterned greys. Saved colours and the original generator remain available.
+  새 범주형 그림의 기본은 명도를 맞춘 여섯 색입니다. 컬러 `lightstep`과 흑백 `mono-lightstep`은 계열마다 다른 마커와 막대 무늬를 범례에도 표시합니다. 같은 회색에 무늬만 쓰려면 `mono-pattern`, 예전처럼 여섯 회색의 농도만 쓰려면 `mono-tones`를 고르세요. 저장한 색과 기존 생성기도 유지합니다.
+- Grouped native bars, including horizontal and stacked bars, honour an enabled hatch cycle in every palette. Explicit per-bar hatches take precedence. Fully transparent bars no longer show automatic hatches.
+  무늬 구분을 켜면 모든 팔레트의 그룹형 네이티브 막대(가로·누적 포함)에 테마 무늬를 적용합니다. 막대별로 지정한 무늬가 우선하며, 완전히 투명한 막대에는 자동 무늬가 나타나지 않습니다.
+- Publication preflight separates red–green colour separation, greyscale separation, background contrast and non-colour cues. Unmeasured findings are not passes. Use `mudplot lint SPEC --visual --bib refs.bib --json` to check at the configured figure size and locate a source even when legend labels match. The final-size reader pilot did not run.
+  출판 전 검사는 적녹 색차·흑백 명도 차·배경 대비·색 이외의 단서를 나누어 보고합니다. 미측정은 통과가 아닙니다. 최종 크기의 렌더와 참고문헌을 함께 점검하면 표시 이름이 같아도 수정할 출처를 찾을 수 있습니다. 독자 판독 실험은 실시하지 않았습니다.
+- Both local editors offer **Run preflight** on the current figure, with optional pasted bibliography text. Running the check does not edit the figure. After correcting a source, rerun explicitly.
+  두 로컬 편집기에서 **Run preflight**로 현재 그림을 검사하고, 필요하면 참고문헌 본문을 붙여 넣으세요. 검사만으로 그림이 바뀌지 않습니다. 수정한 뒤 직접 다시 검사하세요.
+- Opt in to raw model-field checks with `strict_fields=True` on Python loaders or `--strict-fields` on `validate` and `lint`. No FigureSpec `0.1` change. A stricter default is a [proposal](docs/V3_PLAN.md), not a 2.x requirement or an automatic migration.
+  Python 로더의 `strict_fields=True`, `validate`·`lint`의 `--strict-fields`는 선택 사항입니다. FigureSpec `0.1`은 그대로입니다. 기본값 변경은 [제안](docs/V3_PLAN.ko.md)일 뿐 2.x의 요구 사항이나 자동 변환 규칙이 아닙니다.
 
 ## [2.1.0]
 

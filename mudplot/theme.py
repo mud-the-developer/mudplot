@@ -11,12 +11,18 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .spec import (
+    EQUAL_LIGHTNESS_6,
+    LIGHTSTEP_6,
+    LIGHTSTEP_GRAY_6,
     AxesSpec,
     FontSpec,
     GridSpec,
+    LayerSpec,
     PaletteSpec,
+    PanelSpec,
     ThemeSpec,
     TicksSpec,
+    _new_figure_theme,
 )
 
 __all__ = [
@@ -32,34 +38,118 @@ __all__ = [
 ]
 
 
+@dataclass(frozen=True, slots=True)
+class CategoricalProfile:
+    label: str
+    colors: tuple[str, ...] | None
+    redundant: bool = True
+
+
+# These are authoring choices, not new values in FigureSpec.palette.preset.
+# A 0.1 reader sees only literal colours and the normal encoding fields.
+CATEGORICAL_PROFILES = {
+    "equal-lightness": CategoricalProfile("Colour: equal lightness", EQUAL_LIGHTNESS_6),
+    "mono-pattern": CategoricalProfile("B&W: one grey with patterns", ("#848484",)),
+    "mono-lightstep": CategoricalProfile(
+        "B&W: Lightstep 6 greys with patterns", LIGHTSTEP_GRAY_6
+    ),
+    "mono-tones": CategoricalProfile(
+        "B&W: Lightstep 6 tones only", LIGHTSTEP_GRAY_6, False
+    ),
+    "lightstep": CategoricalProfile("Colour: Lightstep 6 with patterns", LIGHTSTEP_6),
+    "legacy": CategoricalProfile("Colour: original generator", None),
+}
+
+
+def _lightstep_cues(theme: ThemeSpec) -> bool:
+    """Lightstep profiles persist as an exact 0.1 ink cycle and encoding flag."""
+    inks = theme.palette.colors
+    return (
+        theme.redundant_encoding
+        and inks is not None
+        and len(inks) == len(LIGHTSTEP_6)
+        and tuple(inks) in (LIGHTSTEP_6, LIGHTSTEP_GRAY_6)
+    )
+
+
+def _raw_legend_source(layer: LayerSpec) -> tuple | None:
+    """The same raw series can be drawn once as a line and again as points."""
+    if (
+        layer.type in {"line", "scatter", "line3d", "scatter3d"}
+        and layer.label
+        and layer.group is None
+        and layer.semantics is None
+    ):
+        return (
+            layer.axis,
+            layer.x,
+            layer.y,
+            layer.z,
+            layer.label,
+            layer.citation,
+            layer.href,
+        )
+    return None
+
+
+def _layer_cue_slots(theme: ThemeSpec, panel: PanelSpec) -> dict[int, int]:
+    """Separately labelled 2-D series share a cue cycle; a lone series stays plain."""
+    if not _lightstep_cues(theme):
+        return {}
+    indices = (
+        i
+        for i, layer in enumerate(panel.layers)
+        if layer.label
+        and layer.group is None
+        and layer.semantics is None
+        and layer.c is None
+        and layer.type
+        in {
+            "line",
+            "scatter",
+            "lineplot",
+            "pointplot",
+            "bar",
+            "barh",
+            "barplot",
+            "countplot",
+        }
+    )
+    sources = {}
+    slots = {}
+    for i in indices:
+        source = _raw_legend_source(panel.layers[i])
+        slots[i] = sources.setdefault(i if source is None else source, len(sources))
+    return slots if len(sources) > 1 else {}
+
+
 # --------------------------------------------------------------------------
 # Named presets  -> ThemeSpec
 # --------------------------------------------------------------------------
 def theme_preset(name: str) -> ThemeSpec:
     """Return a ThemeSpec for a named preset."""
     if name == "paper":
-        return ThemeSpec(name="paper")
+        return _new_figure_theme()
     if name == "paper-grid":
-        t = ThemeSpec(name="paper-grid")
+        t = _new_figure_theme("paper-grid")
         t.grid.show = True
         return t
     if name == "minimal":
-        t = ThemeSpec(name="minimal")
+        t = _new_figure_theme("minimal")
         t.axes.spines = "LB"
         t.ticks.direction = "out"
         return t
     if name == "publication":
-        t = ThemeSpec(name="publication")
+        t = ThemeSpec(name="publication", palette=PaletteSpec(preset="soft"))
         t.font = FontSpec(size=9.5, title_size=10.5, label_size=9.5, tick_size=8.0)
         t.axes = AxesSpec(line_width=0.65, spines="LB", spine_offset=3.0)
         t.grid = GridSpec(show=True, axis="y", line_width=0.5, alpha=0.22)
         t.ticks = TicksSpec(major_size=2.5, width=0.65)
-        t.palette.preset = "soft"
         # Retain redundant encoding, but use less dense fill patterns.
         t.hatches = ["", "/", "\\", ".", "o", "-"]
         return t
     if name == "boxed":
-        t = ThemeSpec(name="boxed")
+        t = _new_figure_theme("boxed")
         t.axes.spines = "LRTB"
         t.ticks.direction = "in"
         t.ticks.top = True
@@ -276,20 +366,14 @@ def _ticks_rc(t: TicksSpec) -> dict:
     }
 
 
-def _palette_rc(p: PaletteSpec, n: int = 10) -> dict:
-    from cycler import cycler
-
+def _palette_colors(p: PaletteSpec, n: int) -> list[str]:
     if p.colors is not None:
         from ._scalar_display import palette_issues
 
         if problems := palette_issues(p):
             raise ValueError("; ".join(problems))
         count = max(n, len(p.colors))
-        return {
-            "axes.prop_cycle": cycler(
-                "color", [p.colors[i % len(p.colors)] for i in range(count)]
-            )
-        }
+        return [p.colors[i % len(p.colors)] for i in range(count)]
 
     from .color import palette as P
 
@@ -310,7 +394,13 @@ def _palette_rc(p: PaletteSpec, n: int = 10) -> dict:
         pal = P.diverging(max(n, 2))
     else:
         raise ValueError(f"unknown palette kind: {p.kind!r}")
-    return {"axes.prop_cycle": cycler("color", list(pal.hex))}
+    return list(pal.hex)
+
+
+def _palette_rc(p: PaletteSpec, n: int = 10) -> dict:
+    from cycler import cycler
+
+    return {"axes.prop_cycle": cycler("color", _palette_colors(p, n))}
 
 
 def spec_to_rcparams(

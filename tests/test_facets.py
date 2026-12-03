@@ -447,8 +447,18 @@ def test_facet_action_is_available_in_editor_raw_action_dispatch():
 
 def test_lint_uses_pooled_semantic_palette_not_isolated_cell_domains():
     p = mp.plot({"x": [1, 2], "y": [3, 4], "f": ["N", "S"], "h": ["A", "B"]})
+    # Each panel sees one hue, but the shared mapping reserves both light inks.
+    # A raw overlay therefore gets the third (dark) colour in both panels.
+    p.palette(colors=["#EEEEEE", "#FFFFFF", "#000000"]).scatter("x", "y")
     p.scatter("x", "y", hue="h", style="h").facet(col="f")
-    assert any("2 series" in issue.message for issue in p.lint())
+    for report in (p.lint(), p.lint(visual=True)):
+        contrast = [i for i in report if i.code == "background-contrast"]
+        assert {(i.panel, i.layer, i.level, i.measured) for i in contrast} == {
+            (0, 0, "ok", True),
+            (1, 0, "ok", True),
+            (0, 1, "warning", False),
+            (1, 1, "warning", False),
+        }
 
 
 def test_manual_filters_and_old_spec_defaults():

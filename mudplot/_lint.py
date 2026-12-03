@@ -14,7 +14,6 @@ inside that one check only.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, cast
@@ -35,6 +34,10 @@ class LintIssue:
     code: str = "style"
     suggestion: str = ""
     panel: int | None = None
+    layer: int | None = None
+    group: str | None = None
+    legend_entry: int | None = None
+    measured: bool | None = None
 
     def __str__(self) -> str:
         return f"{_LEVEL_SYMBOL[self.level]} {self.message}"
@@ -69,20 +72,6 @@ class LintReport:
         return "\n".join(str(i) for i in self.issues)
 
 
-def _series_counts(spec: FigureSpec) -> list[int]:
-    """Distinct colour-cycle series per panel (reuses the exact same
-    counting logic the renderer uses to size its palette, so a lint
-    finding always agrees with what actually gets drawn)."""
-    from ._render import _count_colors
-    from ._semantics import shared_scale_domains
-
-    domains = shared_scale_domains(spec)
-    return [
-        _count_colors(FigureSpec(panels=[p], data=spec.data), domains=domains)
-        for p in spec.panels
-    ]
-
-
 def _legend_entry_counts(spec: FigureSpec) -> list[int]:
     counts = []
     for panel in spec.panels:
@@ -97,15 +86,6 @@ def _legend_entry_counts(spec: FigureSpec) -> list[int]:
                 n += 1
         counts.append(n)
     return counts
-
-
-def _max_group_size(spec: FigureSpec) -> int:
-    sizes = [0]
-    for panel in spec.panels:
-        for layer in panel.layers:
-            if layer.group and layer.group in spec.data.columns:
-                sizes.append(len({str(v) for v in spec.data.columns[layer.group]}))
-    return max(sizes)
 
 
 def _check_geometry(
@@ -199,91 +179,6 @@ def _check_font_sizes(spec: FigureSpec, min_pt: float, issues: list) -> None:
         issues.append(LintIssue("ok", f"all text >= {min_pt:g}pt"))
 
 
-def _check_palette(spec: FigureSpec, issues: list) -> None:
-    n = max(_series_counts(spec), default=1)
-    if n < 2:
-        return  # nothing to distinguish -- palette safety is moot
-    from .color import palette as P
-
-    pal_spec = spec.theme.palette
-    try:
-        # Mirrors mudplot.theme._palette_rc()'s own construction exactly, so
-        # a lint finding never disagrees with what render() actually draws.
-        if pal_spec.preset:
-            pal = P.preset_qualitative(pal_spec.preset, n, cvd_safe=pal_spec.cvd_safe)
-        else:
-            pal = P.qualitative(
-                n,
-                lightness=pal_spec.lightness,
-                chroma=pal_spec.chroma,
-                hue_start=pal_spec.hue_start,
-                cvd_safe=pal_spec.cvd_safe,
-            )
-        report = pal.report()
-    except Exception as e:  # pragma: no cover -- defensive, not expected
-        issues.append(LintIssue("warning", f"could not evaluate palette safety: {e}"))
-        return
-    if report.get("cvd_safe"):
-        issues.append(
-            LintIssue("ok", f"palette passes CVD-safety threshold ({n} series)")
-        )
-    else:
-        issues.append(
-            LintIssue(
-                "warning",
-                f"palette does not pass the measured CVD-safety threshold for "
-                f"{n} series -- see Palette.report()",
-            )
-        )
-    if report.get("grayscale_safe"):
-        issues.append(LintIssue("ok", "palette distinguishable in true greyscale"))
-    else:
-        issues.append(
-            LintIssue("warning", "palette colours become ambiguous in true greyscale")
-        )
-
-
-def _check_redundant_encoding(spec: FigureSpec, issues: list) -> None:
-    has_grouped = _max_group_size(spec) > 1
-    if not has_grouped:
-        return
-    if spec.theme.redundant_encoding:
-        issues.append(
-            LintIssue(
-                "ok",
-                "grouped series have redundant marker/line-style/hatch encoding",
-            )
-        )
-    else:
-        issues.append(
-            LintIssue(
-                "warning",
-                "grouped series rely on colour alone (theme.redundant_encoding is "
-                "off) -- ambiguous for CVD viewers/greyscale print",
-            )
-        )
-
-
-def _check_marker_style_repetition(spec: FigureSpec, issues: list) -> None:
-    if not spec.theme.redundant_encoding:
-        return  # already flagged by _check_redundant_encoding
-    n = _max_group_size(spec)
-    cycle_len = min(len(spec.theme.markers) or 1, len(spec.theme.line_styles) or 1)
-    if n > cycle_len:
-        issues.append(
-            LintIssue(
-                "warning",
-                f"{n} series in one group exceeds the marker/line-style cycle "
-                f"length ({cycle_len}) -- some series become ambiguous in "
-                "greyscale once colour is removed",
-            )
-        )
-    elif n > 1:
-        issues.append(
-            LintIssue("ok", "grouped series stay distinguishable in greyscale")
-        )
-
-
 def _check_legend_size(spec: FigureSpec, max_entries: int, issues: list) -> None:
     counts = _legend_entry_counts(spec)
     worst = max(counts, default=0)
@@ -314,20 +209,19 @@ def _check_references(spec: FigureSpec, issues: list) -> None:
         issues.append(LintIssue("ok", "citation/href metadata is well-formed"))
 
 
-def _citation_sites(spec: FigureSpec) -> Iterator[tuple[int, str, str | None]]:
+def _citation_sites(spec: FigureSpec):
     for pi, panel in enumerate(spec.panels):
-        yield pi, f"panel {pi} title", panel.title_citation
+        yield pi, None, None, f"panel {pi} title", panel.title_citation
         for li, layer in enumerate(panel.layers):
             where = f"panel {pi} layer {li}"
-            yield pi, where, layer.citation
-            if layer.references:
-                for group, ref in sorted(layer.references.items()):
-                    yield pi, f"{where} reference[{group!r}]", ref.citation
+            yield pi, li, None, where, layer.citation
+            for group, ref in sorted((layer.references or {}).items()):
+                yield pi, li, group, f"{where} reference[{group!r}]", ref.citation
 
 
-def _check_bib(spec: FigureSpec, catalog: ReferenceCatalog, issues: list) -> None:
+def _check_bib(spec, catalog: ReferenceCatalog, issues, slots) -> None:
     unused_duplicates = set(catalog.duplicate_keys)
-    for panel, where, citation in _citation_sites(spec):
+    for panel, layer, group, where, citation in _citation_sites(spec):
         if not isinstance(citation, str):
             continue  # absent, or already diagnosed by structural validation
         for part in citation.split(","):
@@ -345,8 +239,19 @@ def _check_bib(spec: FigureSpec, catalog: ReferenceCatalog, issues: list) -> Non
                 suggestion = "Correct the citation or add the key to the bibliography."
             else:
                 continue
+            slot = slots.get((panel, layer, group))
+            location = where if slot is None else f"{where} legend entry {slot}"
             issues.append(
-                LintIssue("error", f"{where}: {message}", code, suggestion, panel)
+                LintIssue(
+                    "error",
+                    f"{location}: {message}",
+                    code,
+                    suggestion,
+                    panel,
+                    layer,
+                    group,
+                    slot,
+                )
             )
     for key in sorted(unused_duplicates):
         issues.append(
@@ -420,23 +325,40 @@ def lint_figure(
     _check_geometry(spec, profile, journal_name, issues)
     _check_dpi(spec, profile, issues)
     _check_font_sizes(spec, effective_min_font, issues)
-    _check_palette(spec, issues)
-    _check_redundant_encoding(spec, issues)
-    _check_marker_style_repetition(spec, issues)
     _check_legend_size(spec, effective_max_legend, issues)
     _check_references(spec, issues)
-    if bib is not None:
-        if not isinstance(bib, ReferenceCatalog):
-            bib = ReferenceCatalog.from_bib(bib)
-        _check_bib(spec, bib, issues)
     measurements = {}
+    slots = {}
+    try:
+        from ._lint_marks import assess_marks, configured_marks
+    except ModuleNotFoundError as exc:
+        if exc.name != "numpy":
+            raise
+        extra = "render" if visual else "color"
+        raise ImportError(
+            f"mark checks require NumPy; install 'mudplot[{extra}]'"
+        ) from exc
+
     if visual:
-        import matplotlib.pyplot as plt
+        try:
+            import matplotlib.pyplot as plt
+        except ModuleNotFoundError as exc:
+            if exc.name != "matplotlib":
+                raise
+            raise ImportError(
+                "visual lint requires Matplotlib; install 'mudplot[render]'"
+            ) from exc
 
+        from ._lint_artists import RenderTrace, rendered_marks
         from ._quality import assess
-        from ._render import render
+        from ._render import _LINT_TRACE, render
 
-        figure = render(spec, layout_policy=layout_policy)
+        trace = RenderTrace()
+        token = _LINT_TRACE.set(trace)
+        try:
+            figure = render(spec, layout_policy=layout_policy)
+        finally:
+            _LINT_TRACE.reset(token)
         try:
             visual_font = (
                 effective_min_font if min_font_pt is not None or profile else 8.0
@@ -444,8 +366,16 @@ def lint_figure(
             result = assess(figure, spec, min_font_pt=visual_font)
             issues.extend(result.issues)
             measurements = result.measurements
+            slots = trace.displayed_slots(figure)
+            assess_marks(rendered_marks(spec, figure, trace, slots), issues, "Rendered")
             if layout_policy is not None:
                 measurements["repairs"] = cast(Any, figure).mudplot_quality["repairs"]
         finally:
             plt.close(figure)
+    else:
+        assess_marks(configured_marks(spec), issues, "Configured")
+    if bib is not None:
+        if not isinstance(bib, ReferenceCatalog):
+            bib = ReferenceCatalog.from_bib(bib)
+        _check_bib(spec, bib, issues, slots)
     return LintReport(tuple(issues), measurements)

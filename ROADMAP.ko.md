@@ -2,19 +2,15 @@
 
 *[English docs: ROADMAP.md](ROADMAP.md)*
 
-앞으로 할 구체적인 다음 단계들을 정리한 작업 목록. 이미 나온 것은
-[`CHANGELOG.md`](CHANGELOG.md), 아키텍처/과거 마일스톤(M0–M12)은
-[`DESIGN.md`](DESIGN.md) 참고. (신규 로드맵/문서는 기본 영어로 작성하는
-관례에 따라, 이 파일은 영어판의 요약본입니다 — 자세한 내용은 항상 영어
-`ROADMAP.md`를 확인하세요.)
+## 현재 방향: 논문 그림의 출판 전 검사
 
-## 현재 목표: v2 (구현 중)
+v2.1.0은 레이어 66종과 FigureSpec `0.1`을 지원합니다. v2.2.0은 같은 저장 형식을 유지하면서 저장된 그림의 출판 전 검사와 문제 위치 진단을 추가합니다. [변경 기록](CHANGELOG.md)과 [인용 키 수정 예제](examples/preflight_sources.py)를 참고하세요.
 
-확정한 유한 기능 목록과 인수조건은 [V2_SCOPE.md](docs/V2_SCOPE.md),
-[한국어 요약](docs/V2_SCOPE.ko.md)에 있습니다. 아래 미완료 기능은 그 범위의 입력이며
-실제 API·JSON·CLI·Rust 편집과 검증 전에는 완료로 표시하지 않습니다.
-Linux 검증을 필수로 하고 Windows/macOS·원격 CI·발행은 현재 로컬 목표에서 제외합니다.
-실사용·profiling 조건이 붙은 개선은 조건 평가 후 필요할 때 구현합니다.
+[v3 제안](docs/V3_PLAN.ko.md)은 배포 일정이 아니라 다음 단계로 넘어갈 판단 기준입니다. 모르는 모델 필드를 기본 오류로 처리하는 것은 제안일 뿐이며, 2.x에서 엄격 검사는 선택 사항입니다.
+
+## 과거 계획과 인수 기록
+
+이하 내용은 [당시 v2의 범위](docs/V2_SCOPE.ko.md)와 이전 버전의 기준선·통과 조건을 보존한 기록입니다. 레이어 수, 미완료 항목, 발행 지침은 당시 기준이며 현재 지원 범위나 배포 상태를 나타내지 않습니다. 아키텍처와 M0–M12 이력은 [DESIGN.md](DESIGN.md)를 참고하세요.
 
 ### 보존한 기준선: v1.1 로컬 후보
 
@@ -34,7 +30,7 @@ Linux 검증을 필수로 하고 Windows/macOS·원격 CI·발행은 현재 로�
 전에는 backend 추상화를 추가하지 않는다. Plotly나 Cairo는 reducer·JSON
 계약을 바꾸지 않는 선택적 post-1.0 adapter로 추가할 수 있다.
 
-- **(완료)** 등록된 41개 전체 layer의 영문·한글 실행 문서와 CI registry
+- **(v1 당시 완료)** 당시 등록된 레이어 41종의 영문·한글 실행 문서와 CI registry
   drift 검증
 - **(완료)** 공개 Python/CLI/schema 표면을 감사하고
   [1.x 호환성 및 deprecation 정책](docs/COMPATIBILITY.ko.md) 문서화
