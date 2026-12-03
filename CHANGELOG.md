@@ -4,11 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
-- Run full CI on PRs and `main`, not twice for the same feature branch.
-  Release reuses the exact `main` result, checks browser/TeX on the tag, and
-  builds from clean source archives so JUnit files stay out of the sdist.
-  PR과 `main`에서 전체 검사를 실행하고, 태그에서는 같은 커밋의 결과를 사용합니다.
-  태그의 브라우저·TeX 검사는 유지하며 소스 배포본에는 테스트 보고서를 넣지 않습니다.
+- Ordinary CI selects affected checks and can reuse a proven PR merge tree.
+  Release candidates run the full suite once on the exact `main` SHA via
+  `qualify.yml`; tags still check browser/TeX and build from clean sources.
+  일반 CI는 변경분과 영향받는 기존 테스트를 검사하고, 동일한 병합 트리의 성공 결과를
+  재사용합니다. 릴리스 후보만 정확한 `main` SHA로 전체 검사를 수행하며 태그 검증은 유지합니다.
 
 ## [2.1.0]
 

@@ -18,6 +18,7 @@ TEX_MATRIX = tuple(
     for engine in ("pdflatex+bibtex", "lualatex+bibtex", "lualatex+biblatex")
 )
 REQUIRED = {
+    "browser": (BROWSER,),
     "ci": (BROWSER, PGF, TECTONIC),
     "minimum": (PGF, TECTONIC),
     "tex": TEX_MATRIX,
@@ -25,7 +26,7 @@ REQUIRED = {
 }
 
 
-def audit_report(path: Path, profile: str) -> dict:
+def _outcomes(path: Path):
     outcomes = defaultdict(list)
     counts: Counter[str] = Counter()
     with path.open("rb") as report:
@@ -46,6 +47,27 @@ def audit_report(path: Path, profile: str) -> dict:
         counts[status] += 1
         identity = (case.get("classname", "").rsplit(".", 1)[-1], case.get("name", ""))
         outcomes[identity].append(status)
+    return counts, outcomes
+
+
+def require_nodes(path: Path, nodes: list[str]) -> None:
+    """A selected function and every collected parameter case must pass."""
+    _, outcomes = _outcomes(path)
+    for node in nodes:
+        source, function = node.split("::")
+        module = Path(source).stem
+        matches = [
+            statuses
+            for (owner, name), statuses in outcomes.items()
+            if owner == module
+            and (name == function or name.partition("[")[0] == function)
+        ]
+        if not matches or any(statuses != ["passed"] for statuses in matches):
+            raise ValueError(f"missing, skipped or unsuccessful selected case: {node}")
+
+
+def audit_report(path: Path, profile: str) -> dict:
+    counts, outcomes = _outcomes(path)
     required = [
         {"module": module, "name": name, "outcomes": outcomes[(module, name)]}
         for module, name in REQUIRED[profile]

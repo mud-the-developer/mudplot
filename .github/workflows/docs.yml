@@ -2,16 +2,6 @@ name: Documentation
 
 on:
   pull_request:
-    paths:
-      - '.github/workflows/docs.yml'
-      - 'site/**'
-      - '*.md'
-      - 'docs/**'
-      - 'examples/**'
-      - 'dashboard/**'
-      - 'mudplot-editor/**'
-      - 'schemas/**'
-      - 'scripts/**'
   push:
     branches: [main]
   workflow_dispatch:
@@ -24,8 +14,67 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  select:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+    timeout-minutes: 10
+    outputs:
+      affected: ${{ steps.route.outputs.mode != 'skip' && (steps.route.outputs.mode != 'targets' || steps.links.outputs.referenced != 'false') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          # Need commit/tree history, not historical blobs or plot binaries.
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /site/
+            *.md
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Find the published main baseline
+        id: published
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A later no-op push can replace a pending workflow. Compare against
+          # what Pages actually served, not the parent of the newest push.
+          api="repos/$GITHUB_REPOSITORY/deployments"
+          record=$(gh api "$api?environment=github-pages&per_page=1" --jq \
+            '.[0] | select(.environment == "github-pages" and .ref == "main" and .performed_via_github_app.slug == "github-actions") | "\(.id) \(.sha)"') || record=
+          read -r id sha <<< "$record"
+          if [[ "$id" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] &&
+             [[ "$(gh api "$api/$id/statuses?per_page=1" --jq '.[0].state')" == success ]]; then
+            printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+          else
+            echo 'No verified deployment baseline; build the current documentation.'
+          fi
+      - name: Select documentation inputs
+        id: route
+        env:
+          PUBLISHED_SHA: ${{ steps.published.outputs.sha }}
+          FORCED_PUSH: ${{ github.event.forced }}
+        run: |
+          mode=$(node site/scripts/affected.mjs "$RUNNER_TEMP/docs-targets.json")
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+      - name: Resolve potential plot or source links in the published pages
+        if: steps.route.outputs.mode == 'targets'
+        id: links
+        working-directory: site
+        run: |
+          npm ci --ignore-scripts
+          referenced=$(node scripts/build.mjs --check-targets "$RUNNER_TEMP/docs-targets.json") || referenced=true
+          echo "referenced=$referenced" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: select
+    if: needs.select.outputs.affected == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -52,6 +101,7 @@ jobs:
           DOCS_BASE_PATH: ${{ github.event_name == 'pull_request' && format('/{0}', github.event.repository.name) || steps.pages.outputs.base_path }}
           NEXT_TELEMETRY_DISABLED: '1'
         run: |
+          node --test scripts/affected*.test.mjs
           npm run build
           python3 scripts/check-export.py
       - name: Upload static Pages artifact
@@ -66,12 +116,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Refuse to publish a superseded main or an old rerun
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then
+            echo "Refusing a stale deployment; the latest push compares against the last successful deployment." >&2
+            exit 1
+          fi
       - name: Deploy documentation to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

@@ -73,3 +73,15 @@ export const groups = [
     ],
   },
 ];
+
+export const pages = languages.flatMap((lang, i) => [
+  { lang, slug: 'index', file: overview[i + 1], url: `/${lang}/` },
+  ...groups.flatMap(({ slug: group, pages }) => pages.flatMap(([id, ...files]) => (
+    files[i] ? [{ lang, slug: `${group}/${id}`, file: files[i], url: `/${lang}/${group}/${id}/` }] : []
+  ))),
+]);
+
+// Local URL policy shared by the exporter and the pre-install change selector.
+export const plot = /^docs\/images\/(?:[\w-]+\/)*[\w-]+(?:\.(?:png|svg|pdf)|\.mplot\.json)$/;
+export const internal = /(?:^|\/)(?:review_evidence|REVIEW_[^/]+|review-map\.md|WORK_SNAPSHOT[^/]*|V[12]_[^/]*|mudplot_review_checklist[^/]*|scientific_quality\/report\.json|visual_quality\.json)(?:\/|$)/i;
+export const source = /^(?:README(?:\.ko)?\.md|LICENSE|(?:CONTRIBUTING|ROADMAP)(?:\.ko)?\.md|docs\/VISUAL_REVIEW\.html|(?:dashboard|mudplot-editor)\/README(?:\.ko)?\.md|(?:examples|mudplot|scripts)\/(?:[\w.-]+\/)*[\w.-]+\.py|schemas\/[\w.-]+\.json)$/;

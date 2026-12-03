@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import subprocess
 import sys
 from urllib.parse import quote
 
-MAIN_CI_JOBS = {
+QUALIFICATION_JOBS = {
     "lint-and-test (3.11)",
     "lint-and-test (3.12)",
     "minimum-render",
@@ -36,26 +37,28 @@ def _github_items(path: str, field: str):
         yield from page[field]
 
 
-def _check_main_ci(repository: str, sha: str) -> None:
+def _check_qualification(repository: str, sha: str) -> None:
     api = f"repos/{repository}/actions"
     # GitHub's search filters can omit a fresh run even after it succeeds.
     # Read the workflow's live listing, then match the exact source locally.
-    runs = _github_items(f"{api}/workflows/ci.yml/runs?per_page=100", "workflow_runs")
+    runs = _github_items(
+        f"{api}/workflows/qualify.yml/runs?per_page=100", "workflow_runs"
+    )
     # REST's head_branch omits the ref namespace even for tag pushes.
     eligible = (
         run
         for run in runs
         if run["head_sha"] == sha
-        and run["event"] == "push"
+        and run["event"] == "workflow_dispatch"
         and run["head_branch"] == "main"
-        and run["path"] == ".github/workflows/ci.yml"
-        and run["display_title"] == f"CI refs/heads/main @ {sha}"
+        and run["path"] == ".github/workflows/qualify.yml"
+        and run["display_title"] == f"Qualify refs/heads/main @ {sha}"
         and run["repository"]["full_name"] == repository
         and (run["head_repository"] or {}).get("full_name") == repository
     )
     run = max(eligible, key=lambda r: r["run_number"], default=None)
     if run is None or (run["status"], run["conclusion"]) != ("completed", "success"):
-        raise ValueError(f"no successful current main push CI run for {sha}")
+        raise ValueError(f"no successful full main qualification for {sha}")
 
     run_id, attempt = run["id"], run["run_attempt"]
     latest: dict[str, tuple[int, bool]] = {}
@@ -64,7 +67,7 @@ def _check_main_ci(repository: str, sha: str) -> None:
     jobs = _github_items(f"{api}/runs/{run_id}/jobs?filter=all&per_page=100", "jobs")
     for job in jobs:
         name = job["name"]
-        if name not in MAIN_CI_JOBS:
+        if name not in QUALIFICATION_JOBS:
             continue
         n = job["run_attempt"]
         if job["run_id"] != run_id or job["head_sha"] != sha or not 1 <= n <= attempt:
@@ -75,7 +78,7 @@ def _check_main_ci(repository: str, sha: str) -> None:
         if previous is None or n > previous[0]:
             passed = job["status"] == "completed" and job["conclusion"] == "success"
             latest[name] = n, passed
-    failed = MAIN_CI_JOBS - {name for name, (_, ok) in latest.items() if ok}
+    failed = QUALIFICATION_JOBS - {name for name, (_, ok) in latest.items() if ok}
     if failed:
         raise ValueError(
             "missing or unsuccessful main CI jobs: " + ", ".join(sorted(failed))
@@ -135,19 +138,29 @@ def check_source(
     )
     if ancestor.returncode != 0:
         raise ValueError("release commit must be reachable from origin/main")
-    _check_main_ci(repository, checkout_sha)
+    _check_qualification(repository, checkout_sha)
     return local_tag_sha
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check-qualification", metavar="OWNER/REPO", help="verify HEAD before tagging"
+    )
+    args = parser.parse_args()
     try:
-        print(
-            check_source(
-                os.environ["GITHUB_REPOSITORY"],
-                os.environ["GITHUB_REF"],
-                os.environ["GITHUB_SHA"],
-                os.environ.get("BUILT_TAG_SHA"),
+        if args.check_qualification:
+            sha = _git("rev-parse", "HEAD")
+            _check_qualification(args.check_qualification, sha)
+            print(f"Qualified main commit: {sha}")
+        else:
+            print(
+                check_source(
+                    os.environ["GITHUB_REPOSITORY"],
+                    os.environ["GITHUB_REF"],
+                    os.environ["GITHUB_SHA"],
+                    os.environ.get("BUILT_TAG_SHA"),
+                )
             )
-        )
     except (ValueError, subprocess.CalledProcessError) as error:
         sys.exit(f"error: {error}")

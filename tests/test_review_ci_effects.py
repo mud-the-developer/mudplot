@@ -5,17 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_rust_smoke_job_installs_optional_effects_used_by_its_fixtures():
-    smoke = (ROOT / "scripts/rust_editor_smoke_test.py").read_text(encoding="utf-8")
-    assert "from examples.regression_modes" in smoke
-    assert "from examples.clustered_profiles" in smoke
-    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    job = workflow.split("\n  rust-editor:\n", 1)[1]
-    assert "uv sync --locked --extra all" in job
-
-
 def test_python_matrix_retains_full_suite_and_timings():
-    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/qualify.yml").read_text(encoding="utf-8")
     job = workflow.split("\n  lint-and-test:\n", 1)[1].split(
         "\n  minimum-render:\n", 1
     )[0]
@@ -32,7 +23,7 @@ def test_python_matrix_retains_full_suite_and_timings():
 
 
 def test_minimum_suite_has_its_own_job_with_the_same_tex_prerequisites():
-    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/qualify.yml").read_text(encoding="utf-8")
     assert "\n  minimum-render:\n" in workflow
     regular, minimum = workflow.split("\n  minimum-render:\n", 1)
     minimum = minimum.split("\n  rust-editor:\n", 1)[0]
