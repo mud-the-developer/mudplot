@@ -14,15 +14,15 @@ from typing import Literal, cast
 
 from . import actions as A
 from .spec import (
-    LIGHTSTEP_6,
     MAX_FIGURE_LAYERS,
     MAX_FIGURE_PANELS,
     AxisSpec,
     FigureSpec,
     LayerSpec,
     PanelSpec,
+    ThemeSpec,
 )
-from .theme import JOURNAL_SIZES, theme_preset
+from .theme import CATEGORICAL_PROFILES, JOURNAL_SIZES, theme_preset
 
 __all__ = ["reduce", "reduce_all"]
 
@@ -183,6 +183,31 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
             # explicit figsize= that would otherwise shadow it silently).
             if name is not None and name in JOURNAL_SIZES:
                 s.size = list(JOURNAL_SIZES[name])
+        case A.SetPalette(profile=name) if name is not None:
+            if action.kind is not None or action.params:
+                raise ValueError("SetPalette: pass profile without kind or params")
+            if not isinstance(name, str) or name not in CATEGORICAL_PROFILES:
+                raise ValueError(
+                    f"unknown categorical profile {name!r}; "
+                    f"choose one of {', '.join(CATEGORICAL_PROFILES)}"
+                )
+            profile = CATEGORICAL_PROFILES[name]
+            s.theme.palette = replace(
+                s.theme.palette,
+                kind="qualitative",
+                preset=None,
+                colors=list(profile.colors) if profile.colors is not None else None,
+            )
+            s.theme.redundant_encoding = profile.redundant
+            if profile.redundant and not (
+                s.theme.markers and s.theme.line_styles and s.theme.hatches
+            ):
+                # Empty cycles are valid when encoding is off. Restore only
+                # those missing when the author switches it back on.
+                defaults = ThemeSpec()
+                s.theme.markers = s.theme.markers or defaults.markers
+                s.theme.line_styles = s.theme.line_styles or defaults.line_styles
+                s.theme.hatches = s.theme.hatches or defaults.hatches
         case A.SetPalette(kind=kind, params=params):
             palette = s.theme.palette
             options = dict(params.items())
@@ -194,7 +219,8 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
                 "colors" not in options
                 and (params or kind not in (None, "qualitative"))
                 and palette.colors is not None
-                and tuple(palette.colors) == LIGHTSTEP_6
+                and tuple(palette.colors)
+                in (p.colors for p in CATEGORICAL_PROFILES.values())
             ):
                 options["colors"] = None
             s.theme.palette = _safe_replace(palette, options, "SetPalette")

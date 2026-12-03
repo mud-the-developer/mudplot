@@ -23,8 +23,24 @@ pub struct FigureSpec {
 pub struct Capabilities {
     pub layers: BTreeMap<String, LayerCapability>,
     pub themes: Vec<String>,
+    #[serde(default)]
+    pub custom_categorical_palette: CategoricalPalettes,
     pub projections: Vec<String>,
     pub coordinate_pipeline: CoordinatePipeline,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CategoricalPalettes {
+    #[serde(default)]
+    pub profiles: Vec<PaletteChoice>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PaletteChoice {
+    pub id: String,
+    pub label: String,
+    pub colors: Option<Vec<String>>,
+    pub redundant_encoding: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

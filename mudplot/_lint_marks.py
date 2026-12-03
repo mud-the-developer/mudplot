@@ -19,7 +19,10 @@ from .theme import _palette_colors
 
 CODES = {
     "color-separation": "Change a series colour or choose a different palette.",
-    "grayscale-separation": "Increase the series lightness difference.",
+    "grayscale-separation": (
+        'Use palette(profile="mono-lightstep") for distinct grey levels, or '
+        '"mono-pattern" with grouped marks and hatches instead of lightness.'
+    ),
     "background-contrast": "Choose a stronger colour against the panel background.",
     "noncolor-cues": "Differentiate the marker, dash or hatch; or label data directly.",
 }

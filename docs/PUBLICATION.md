@@ -208,17 +208,29 @@ agents.
 
 ## Using palettes directly
 
-New categorical figures use **Lightstep 6** without a palette call:
+New categorical figures use six hues with **equal lightness** so no series looks more important simply because its ink is darker. Choose the intended output explicitly; mudplot does not guess from the file extension or printer.
+
+| Output | Python | Sample (PNG / editable spec) |
+| --- | --- | --- |
+| Colour, equal lightness | Default, or `p.palette(profile="equal-lightness")` | [PNG](images/categorical-palettes/equal-lightness.png) / [spec](images/categorical-palettes/equal-lightness.mplot.json) |
+| B&W, distinguish by pattern | `p.palette(profile="mono-pattern")` | [PNG](images/categorical-palettes/mono-pattern.png) / [spec](images/categorical-palettes/mono-pattern.mplot.json) |
+| B&W, distinguish by lightness | `p.palette(profile="mono-lightstep")` | [PNG](images/categorical-palettes/mono-lightstep.png) / [spec](images/categorical-palettes/mono-lightstep.mplot.json) |
+| Colour, original Lightstep 6 | `p.palette(profile="lightstep")` | [PNG](images/lightstep-6.png) / [spec](images/lightstep-6.mplot.json) |
+
+![The same six grey lines identified by markers and dashes, and bars by hatches](images/categorical-palettes/mono-pattern.png)
+
+The six opaque default inks on white target CIE L\*=55. Their **total** lightness range after 8-bit sRGB rounding is **0.18 L\***; all six convert to `#848484`. Their minimum ΔE00 across normal, protan and deutan simulations is **10.02**. Equal lightness is deliberate, not a claim of greyscale separation. `mono-pattern` uses this one grey with the theme’s markers, dashes and hatches. `mono-lightstep` uses the luminance of each original Lightstep swatch, in the same order: its closest two printed tones are **4.83 L\*** apart in the neutral sRGB sample. It disables automatic patterns; explicit styles still apply. These are output measurements, not printer or reader guarantees.
 
 ```python
-p = mp.plot(data).line("x", "y", group="g")
+p = mp.plot(data).line("x", "y", group="method")
+p.save("colour.svg")
+p.palette(profile="mono-pattern").save("patterns.pdf", layout_policy="smart-print")
+p.palette(profile="mono-lightstep").save("tones.pdf")
 ```
 
-![Six Lightstep series with marker shapes and labels at the line ends](images/lightstep-6.png)
+Use `group=` to cycle cues for raw series. For semantic scatter use `hue="method", style="method"`: hue alone changes colour, **not** shape. Separately added lines need explicit `marker=` or `line_style=`; for separately authored fills use grouped bars or the stepped greys. Profiles leave explicit layer colours, annotations and continuous colourmaps alone. The fixed six-colour cycles repeat from the seventh slot; use labels where a pattern or tone repeats.
 
-[Open the editable sample](images/lightstep-6.mplot.json). Its six opaque inks on white have a minimum lightness gap of **5.13 L\***, a worst-case colour difference of **13.58 ΔE00** across normal, protan and deutan views, and a minimum contrast of **3.17:1** against white. These are measurements of this sample, not a reader study or a guarantee for transparent marks or other backgrounds.
-
-Lightstep is a six-colour cycle: the seventh series reuses the first colour. Keep marker shapes or direct labels for larger comparisons, or call `p.palette(colors=None)` to use the previous count-dependent generator. An explicit `publication` theme still selects `soft`. `mp.color_palette(...)` generates palettes independently of the figure default.
+Both editors offer **Categorical palette**. To make a separate edition from a saved file, save `{"type":"SetPalette","profile":"mono-pattern"}` in `palette.json`, then run `mudplot apply figure.mplot.json palette.json -o print.mplot.json`. Profiles are stored as ordinary FigureSpec `0.1` colours and encoding settings, so older files do not change. Use `profile="legacy"` to return to the count-dependent generator. The `publication` theme still selects `soft`; apply the theme before selecting a palette.
 
 ```python
 pal = mp.color_palette(5, "qualitative")   # lightness jitter + hue contrast

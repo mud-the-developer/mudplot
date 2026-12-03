@@ -75,6 +75,30 @@ def test_fill_hatches_repeat_finitely_and_match_legends_panels(kind):
         plt.close(fig)
 
 
+@pytest.mark.parametrize("map_style", [False, True])
+def test_mono_semantic_scatter_needs_style_mapping_for_distinct_glyphs(map_style):
+    p = mp.plot(data(3)).palette(profile="mono-pattern")
+    p.scatter("x", "value", hue="g", style="g" if map_style else None)
+    fig = p.render()
+    try:
+        ax = fig.axes[0]
+        glyphs = {
+            collection.get_paths()[0].vertices.tobytes()
+            for collection in ax.collections
+            if isinstance(collection, PathCollection)
+        }
+        assert len(glyphs) == (3 if map_style else 1)
+        for item in ax.collections:
+            if isinstance(item, PathCollection):
+                assert np.allclose(item.get_facecolors()[:, :3], 132 / 255)
+        legends = handles(ax)
+        assert len({h.get_marker() for h in legends if isinstance(h, Line2D)}) == (
+            3 if map_style else 1
+        )
+    finally:
+        plt.close(fig)
+
+
 @pytest.mark.parametrize("kind", ["line", "scatter"])
 def test_grouped_point_line_cycles_and_guides_match_but_are_finite(kind):
     p = mp.plot(data(9)).layout(1, 2).size(10, 4)

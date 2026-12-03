@@ -351,10 +351,14 @@ def _build_action(action_type: str, fields: dict, spec: FigureSpec) -> A.Action:
     if action_type == "set_journal":
         name = fields.get("name", "none")
         return A.SetJournal(None if name == "none" else name)
+    if action_type == "set_palette_profile":
+        return A.SetPalette(profile=fields["profile"])
     if action_type == "set_palette":
         return A.SetPalette(
             kind=fields.get("kind"),
             params={
+                "colors": None,
+                "preset": None,
                 "hue_start": _float_field(fields, "hue_start"),
                 "chroma": _float_field(fields, "chroma"),
                 "lightness": _float_field(fields, "lightness"),

@@ -11,6 +11,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .spec import (
+    EQUAL_LIGHTNESS_6,
+    LIGHTSTEP_6,
+    LIGHTSTEP_GRAY_6,
     AxesSpec,
     FontSpec,
     GridSpec,
@@ -31,6 +34,26 @@ __all__ = [
     "spec_to_rcparams",
     "theme_preset",
 ]
+
+
+@dataclass(frozen=True, slots=True)
+class CategoricalProfile:
+    label: str
+    colors: tuple[str, ...] | None
+    redundant: bool = True
+
+
+# These are authoring choices, not new values in FigureSpec.palette.preset.
+# A 0.1 reader sees only literal colours and the normal encoding fields.
+CATEGORICAL_PROFILES = {
+    "equal-lightness": CategoricalProfile("Colour: equal lightness", EQUAL_LIGHTNESS_6),
+    "mono-pattern": CategoricalProfile("B&W: one grey with patterns", ("#848484",)),
+    "mono-lightstep": CategoricalProfile(
+        "B&W: Lightstep 6 greys", LIGHTSTEP_GRAY_6, False
+    ),
+    "lightstep": CategoricalProfile("Colour: Lightstep 6", LIGHTSTEP_6),
+    "legacy": CategoricalProfile("Colour: original generator", None),
+}
 
 
 # --------------------------------------------------------------------------
