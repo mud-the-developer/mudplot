@@ -14,7 +14,7 @@ from matplotlib.patches import Patch
 from matplotlib.path import Path
 
 from ._layout_render import panel_axes, panel_legend
-from ._lint_marks import ABSENT, RAW, Mark, composite
+from ._lint_marks import ABSENT, RAW, Mark, bar_cue, composite
 
 
 @dataclass
@@ -186,9 +186,10 @@ def _bars(container, bg):
             if width <= 0 or not ink[3] or composite(ink, body) == body:
                 hatch = ""
         patterns.add(hatch)
-    if len(fills) != 1 or len(patterns) != 1:
+    if len(fills) != 1:
         return None, None
-    return fills.pop(), ("bar", patterns.pop())
+    cues = {bar_cue(pattern) for pattern in patterns}
+    return fills.pop(), cues.pop() if len(cues) == 1 else None
 
 
 def _guide_agrees(body, sample):
@@ -215,7 +216,10 @@ def _guide_agrees(body, sample):
             and np.all(sample.get_sizes() > 0)
         )
     if isinstance(body, BarContainer) and isinstance(sample, Patch):
-        return bool(body.patches and body.patches[0].get_hatch() == sample.get_hatch())
+        if not body.patches:
+            return False
+        cue = bar_cue(body.patches[0].get_hatch())
+        return cue is not None and cue == bar_cue(sample.get_hatch())
     return False
 
 
