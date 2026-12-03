@@ -795,9 +795,8 @@ class _Handler(BaseHTTPRequestHandler):
         elif path == "/action/raw":
             with session.lock:
                 try:
-                    if (
-                        "view_generation" in fields
-                        and fields["view_generation"] != str(session._view_generation)
+                    if "view_generation" in fields and fields["view_generation"] != str(
+                        session._view_generation
                     ):
                         raise ValueError(
                             "Figure changed; reopen the layer before editing."
