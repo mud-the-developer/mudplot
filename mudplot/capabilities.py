@@ -65,6 +65,7 @@ from ._temporal_data import TEMPORAL_LAYER_TYPES
 from ._transforms import CHAINS, NAMES, ROLE_SUPPORT
 from ._violin_options import MAX_INNER_OBSERVATIONS, MAX_VIOLIN_PROFILES
 from .spec import (
+    LIGHTSTEP_6,
     MAX_FIGURE_LAYERS,
     MAX_FIGURE_PANELS,
     MAX_LAYOUT_CELLS,
@@ -1124,8 +1125,7 @@ PALETTE_KINDS = ["qualitative", "sequential", "diverging"]
 # so this plain data stays reachable without importing numpy -- capabilities()
 # is part of the dependency-free declarative core (see tests/test_no_deps.py).
 PALETTE_PRESETS: dict[str, dict] = {
-    # General-purpose default: verified CVD-safe + true-greyscale-safe for
-    # n=3..6 categories (see tests/test_palette_presets.py).
+    # Generated preset, not the new-figure cycle. Verified for 2 to 6 colours.
     "paper": {
         "params": {
             "lightness": 60.0,
@@ -1134,7 +1134,7 @@ PALETTE_PRESETS: dict[str, dict] = {
             "lightness_jitter": 18.0,
         },
         "max_verified_n": 6,
-        "description": "Balanced default; safe for up to 6 categories.",
+        "description": "Balanced generated preset; measured for 2 to 6 categories.",
     },
     # Higher chroma for slides/posters; also verified for n=3..6.
     "vivid": {
@@ -1579,7 +1579,11 @@ def capabilities() -> dict:
         "projections": list(PROJECTIONS),
         "themes": list(AVAILABLE_THEMES),
         "contexts": {"action": "SetContext", "font_factors": CONTEXT_SCALES},
-        "custom_categorical_palette": {"field": "PaletteSpec.colors", "max_colors": 64},
+        "custom_categorical_palette": {
+            "field": "PaletteSpec.colors",
+            "max_colors": 64,
+            "new_figure_default": {"name": "Lightstep 6", "colors": list(LIGHTSTEP_6)},
+        },
         "legend_display": {"ncols_max": 8, "handlers": list(HANDLERS)},
         "facets": {
             "builders": FACET_BUILDERS,

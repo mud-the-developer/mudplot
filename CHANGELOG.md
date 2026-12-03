@@ -14,6 +14,8 @@ All notable changes to this project are documented here.
 
 Local source only; not tagged or published. 로컬 소스 버전이며 태그·배포 파일은 없습니다.
 
+- New categorical figures use **Lightstep 6**. Saved FigureSpec `0.1` files keep their original palette, including files without a `theme` or `palette` field.
+  새 범주형 그림의 기본 팔레트를 **Lightstep 6**로 변경했습니다. `theme`나 `palette` 필드가 생략된 파일을 포함해 기존 FigureSpec `0.1` 그림은 원래 색으로 다시 열립니다.
 - Publication preflight separates red–green colour separation, greyscale separation, background contrast and non-colour cues. Unmeasured findings are not passes. Use `mudplot lint SPEC --visual --bib refs.bib --json` to check at the configured figure size and locate a source even when legend labels match. The final-size reader pilot did not run.
   출판 전 검사는 적녹 색차·흑백 명도 차·배경 대비·색 이외의 단서를 나누어 보고합니다. 미측정은 통과가 아닙니다. 최종 크기의 렌더와 참고문헌을 함께 점검하면 표시 이름이 같아도 수정할 출처를 찾을 수 있습니다. 독자 판독 실험은 실시하지 않았습니다.
 - Both local editors offer **Run preflight** on the current figure, with optional pasted bibliography text. Running the check does not edit the figure. After correcting a source, rerun explicitly.

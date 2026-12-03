@@ -23,9 +23,11 @@ fig = p.render(layout_policy="smart-print")
 plt.close(fig)
 ```
 
-Both policies reuse the publication theme for an untouched default theme;
-explicit custom themes/styles are respected. Policies are **render-time options**,
-not persisted spec fields: select one again when reopening a saved JSON figure.
+Both policies keep Lightstep 6 on new figures and respect explicit styling.
+Only a theme identical to the original 0.1 paper defaults, without literal
+colours, switches to the publication theme. For that appearance on a new
+figure, call `p.theme("publication")`. Layout policies are **render-time
+options**: select one again when reopening a saved figure.
 
 - Render and measure legend bounds against visible bars, lines, collections and
   images in display coordinates, including neighboring panels and inset axes.

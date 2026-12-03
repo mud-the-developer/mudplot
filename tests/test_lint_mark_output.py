@@ -74,16 +74,17 @@ def test_forced_same_glyph_and_ungrouped_lines_report_actual_peer():
         assert "panel 1 layer 1" in b.message
 
 
-def test_reports_match_actual_png_inks_from_three_color_cycle(tmp_path):
-    p = mp.plot(rows(2)).line("x", "y", group="g", line_width=5, line_style="-")
+def test_legacy_generated_palette_matches_three_color_cycle_png(tmp_path):
+    p = mp.plot(rows(2)).palette(colors=None)
+    p.line("x", "y", group="g", line_width=5, line_style="-")
     p.legend(False)
     fig = p.save(tmp_path / "two.png")
     try:
         with Image.open(tmp_path / "two.png") as image:
             ax = fig.axes[0]
             observed = []
-            for line in ax.lines:
-                x, y = ax.transData.transform((1.5, line.get_ydata()[0]))
+            for series_y in (1, 2):
+                x, y = ax.transData.transform((1.5, series_y))
                 pixel = image.getpixel((int(x), image.height - int(y) - 1))
                 assert isinstance(pixel, tuple)
                 observed.append("#" + bytes(pixel[:3]).hex().upper())
@@ -100,6 +101,61 @@ def test_reports_match_actual_png_inks_from_three_color_cycle(tmp_path):
         assert (
             issue.measured and "16.58" in issue.message and issue.legend_entry is None
         )
+
+
+def test_lightstep_default_matches_saved_png_and_warns_on_seventh_ink(tmp_path):
+    palette = ["#9A1C35", "#A17F19", "#008663", "#006767", "#4264BF", "#E3659F"]
+    p = mp.plot(rows(7)).line("x", "y", group="g", line_width=5, line_style="-")
+    p.legend(False)
+    path = tmp_path / "lightstep.mplot.json"
+    mp.save_spec(p.spec, path)
+    reopened = mp.load_spec(path, strict_fields=True)
+    assert reopened.theme.palette.colors == palette
+    image_path = tmp_path / "lightstep.png"
+    fig = mp.save(reopened, str(image_path))
+    try:
+        ax = fig.axes[0]
+        with Image.open(image_path) as image:
+            rgb = image.convert("RGB")
+            inks = []
+            for series_y in range(1, 8):
+                x, y = ax.transData.transform((1.5, series_y))
+                pixel = rgb.getpixel((int(x), rgb.height - int(y) - 1))
+                assert isinstance(pixel, tuple)
+                inks.append("#" + bytes(pixel).hex().upper())
+        assert inks == [*palette, palette[0]]
+    finally:
+        plt.close(fig)
+    for visual in (False, True):
+        (issue,) = check(mp.lint_figure(reopened, visual=visual), "color-separation")
+        assert issue.level == "warning" and issue.measured and "0.00" in issue.message
+
+
+@pytest.mark.parametrize("policy", ["smart", "smart-print"])
+@pytest.mark.parametrize("legacy", [False, True])
+def test_smart_layout_keeps_literal_inks_and_legacy_publication_theme(policy, legacy):
+    p = mp.plot(rows(2)).line("x", "y", group="g")
+    if legacy:
+        p.palette(colors=None)
+    source = p.to_json()
+    reopened = mp.Plot.from_json(source)
+    expected = (
+        list(mp.color_palette(3, preset="soft").hex[:2])
+        if legacy
+        else ["#9A1C35", "#A17F19"]
+    )
+    fig = reopened.render(layout_policy=policy)
+    try:
+        ax = fig.axes[0]
+        assert [line.get_color() for line in ax.lines] == expected
+        assert any(line.get_visible() for line in ax.get_ygridlines()) == legacy
+    finally:
+        plt.close(fig)
+    findings = check(
+        reopened.lint(visual=True, layout_policy=policy), "background-contrast"
+    )
+    assert [i.message.split(": ")[-2].split()[0] for i in findings] == expected
+    assert reopened.to_json() == source
 
 
 def test_custom_long_and_short_cycles_and_layer_override_dont_advance_cursor():

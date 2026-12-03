@@ -1202,7 +1202,9 @@ Only the category coordinate moves; x stays categorical in horizontal orientatio
 
 ## Palettes
 
-LCH-based. Kinds: `qualitative`, `sequential`, `diverging`.
+New categorical figures use **Lightstep 6**: `#9A1C35`, `#A17F19`, `#008663`, `#006767`, `#4264BF`, `#E3659F`. The seventh colour repeats the first. Old files without literal colours keep their generated palette; `.palette(colors=None)` selects it on a new figure.
+
+Palette generators (LCH): `qualitative`, `sequential`, `diverging`.
 
 - `qualitative`: equal(-ish) lightness, maximum hue contrast, worst-case ΔE00 across normal vision + protan/deutan CVD simulation maximised. A `lightness_jitter` (default 6) adds lightness variation, not unlimited greyscale separation; `Palette.report()` measures final8-bitHEX under explicit CVD conditions, not printing/accessibility certification.
 - `sequential` / `diverging`: perceptually-uniform ramps, gamut-clipped.
@@ -1213,7 +1215,7 @@ Pre-tuned `qualitative` parameter sets, each measured (not assumed) CVD-safe (wo
 
 | preset | max verified n | description |
 | --- | --- | --- |
-| `paper` | 6 | Balanced default; safe for up to 6 categories. |
+| `paper` | 6 | Balanced generated preset; measured for 2 to 6 categories. |
 | `soft` | 5 | Muted/pastel; safe for up to 5 categories. |
 | `vivid` | 6 | More saturated; safe for up to 6 categories. |
 

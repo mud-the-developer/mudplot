@@ -38,6 +38,9 @@ MAX_LAYOUT_GRIDS = 256
 MAX_LAYOUT_CELLS = 1024
 MAX_LAYOUT_DEPTH = 16
 
+# New figures store these swatches as ordinary 0.1 literal colours.
+LIGHTSTEP_6 = ("#9A1C35", "#A17F19", "#008663", "#006767", "#4264BF", "#E3659F")
+
 # A migration is a plain dict -> dict function (bumping the "version" key
 # itself), keyed by the version it upgrades *from* -- kept dict->dict
 # rather than dataclass->dataclass so the same table stays meaningful to
@@ -183,7 +186,11 @@ def _from_dict(cls, data: Any, strict_fields: bool = False):
             if unknown:
                 raise ValueError(f"unknown {cls.__name__} field(s): {sorted(unknown)}")
         hints = typing.get_type_hints(cls)
-        kwargs = {}
+        kwargs: dict[str, Any] = {}
+        # An omitted 0.1 theme means the original generated palette. A new
+        # figure's literal swatches must not recolour a file on load.
+        if cls is FigureSpec and "theme" not in data:
+            kwargs["theme"] = ThemeSpec()
         for f in model_fields:
             if f.name not in data:
                 continue
@@ -323,6 +330,11 @@ class ThemeSpec(SpecBase):
     context: Literal["paper", "notebook", "talk", "poster"] | None = field(
         default=None, metadata={"omit_none": True}
     )
+
+
+def _new_figure_theme(name: str = "paper") -> ThemeSpec:
+    """Store the authoring default as literal FigureSpec 0.1 colours."""
+    return ThemeSpec(name=name, palette=PaletteSpec(colors=list(LIGHTSTEP_6)))
 
 
 # --------------------------------------------------------------------------
@@ -1650,7 +1662,7 @@ class FigureSpec(SpecBase):
     version: str = SPEC_VERSION
     size: list[float] = field(default_factory=lambda: [3.5, 2.625])  # inches
     dpi: int = 300
-    theme: ThemeSpec = field(default_factory=ThemeSpec)
+    theme: ThemeSpec = field(default_factory=_new_figure_theme)
     data: DataSpec = field(default_factory=DataSpec)
     suptitle: str = ""
     auto_label_panels: bool = False  # tag multi-panel figures a), b), c)...

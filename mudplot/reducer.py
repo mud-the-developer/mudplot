@@ -14,6 +14,7 @@ from typing import Literal, cast
 
 from . import actions as A
 from .spec import (
+    LIGHTSTEP_6,
     MAX_FIGURE_LAYERS,
     MAX_FIGURE_PANELS,
     AxisSpec,
@@ -183,10 +184,20 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
             if name is not None and name in JOURNAL_SIZES:
                 s.size = list(JOURNAL_SIZES[name])
         case A.SetPalette(kind=kind, params=params):
-            new = _safe_replace(s.theme.palette, dict(params.items()), "SetPalette")
+            palette = s.theme.palette
+            options = dict(params.items())
             if kind is not None:
-                new = replace(new, kind=kind)
-            s.theme.palette = new
+                options["kind"] = kind
+            # A generator choice must not be masked by the literal default.
+            # Leave other authored swatches alone, and validate explicit conflicts.
+            if (
+                "colors" not in options
+                and (params or kind not in (None, "qualitative"))
+                and palette.colors is not None
+                and tuple(palette.colors) == LIGHTSTEP_6
+            ):
+                options["colors"] = None
+            s.theme.palette = _safe_replace(palette, options, "SetPalette")
         case A.SetFont(params=params):
             s.theme.font = _safe_replace(s.theme.font, params, "SetFont")
         case A.SetAxesStyle(params=params):

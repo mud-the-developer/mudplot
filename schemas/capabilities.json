@@ -1968,7 +1968,18 @@
   },
   "custom_categorical_palette": {
     "field": "PaletteSpec.colors",
-    "max_colors": 64
+    "max_colors": 64,
+    "new_figure_default": {
+      "name": "Lightstep 6",
+      "colors": [
+        "#9A1C35",
+        "#A17F19",
+        "#008663",
+        "#006767",
+        "#4264BF",
+        "#E3659F"
+      ]
+    }
   },
   "legend_display": {
     "ncols_max": 8,
@@ -5337,7 +5348,7 @@
         "lightness_jitter": 18.0
       },
       "max_verified_n": 6,
-      "description": "Balanced default; safe for up to 6 categories."
+      "description": "Balanced generated preset; measured for 2 to 6 categories."
     },
     "vivid": {
       "params": {
