@@ -14,6 +14,7 @@
       <a href="/fig.svg">Download SVG</a>
       <a href="/spec.json" download="figure.mplot.json">Download FigureSpec</a>
     </nav>
+    {% include "preflight.html" %}
   </section>
   <section class="controls inspector" aria-label="Editor controls">
     <h2>Visual controls</h2>
@@ -113,7 +114,9 @@
     </form>
     {% endif %}
     <form class="control-form" hx-post="/control/title" hx-target="#app" hx-swap="outerHTML">
-      <label>Panel title <input name="text" type="text" value="{{ current.title }}"></label>
+      <input name="revision" type="hidden" value="{{ revision }}">
+      <label>Panel title <input name="text" type="text" value="{{ current.title }}"{% if let Some(issue) = target %}{% if issue.layer.is_none() %} id="preflight-target" autofocus{% endif %}{% endif %}></label>
+      <label>Title citation <input name="citation" value="{{ current.title_citation }}"></label>
       <input name="panel" type="hidden" value="{{ current.active }}">
       <button type="submit">Set title</button>
     </form>
@@ -184,11 +187,15 @@
     </details>
 
     {% for action in current.layer_actions %}
-    <details data-key="replace-layer-{{ current.active }}-{{ action.0 }}">
+    <details data-key="replace-layer-{{ current.active }}-{{ action.0 }}"{% if let Some(issue) = target %}{% if issue.at_layer(action.0) %} open{% endif %}{% endif %}>
       <summary>Edit panel {{ current.active }}, layer {{ action.0 }}</summary>
+      {% if let Some(issue) = target %}{% if issue.at_layer(action.0) %}
+      <p class="hint">Selected finding: {{ issue.code }} · {% include "preflight-location.html" %}</p>
+      {% endif %}{% endif %}
       <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+        <input name="revision" type="hidden" value="{{ revision }}">
         <label>Replace layer {{ action.0 }} · full typed action JSON
-          <textarea name="json" rows="8" spellcheck="false">{{ action.1 }}</textarea>
+          <textarea name="json" rows="8" spellcheck="false"{% if let Some(issue) = target %}{% if issue.at_layer(action.0) %} id="preflight-target" autofocus{% endif %}{% endif %}>{{ action.1 }}</textarea>
         </label>
         <p class="hint">Coordinate pipeline: edit the ordered <code>transforms</code> list in this layer,
           or set it to null to clear. This does not edit the whole facet template.</p>
@@ -249,8 +256,9 @@
       <form hx-post="/open" hx-target="#app" hx-swap="outerHTML">
         <label>FigureSpec JSON
           <textarea name="json" rows="10" spellcheck="false">
-{% if let Some(draft) = open_draft %}{{ draft }}{% else %}{{ spec_json }}{% endif %}</textarea>
+{% if let Some(draft) = open_draft %}{{ draft.json }}{% else %}{{ spec_json }}{% endif %}</textarea>
         </label>
+        <label><input name="strict_fields" type="checkbox" value="true"{% if let Some(draft) = open_draft %}{% if draft.strict_fields %} checked{% endif %}{% endif %}> Strict field validation (reject unknown fields)</label>
         <button type="submit">Open spec</button>
       </form>
     </details>

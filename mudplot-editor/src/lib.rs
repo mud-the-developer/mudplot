@@ -1,4 +1,5 @@
 mod model;
+mod preflight;
 mod python;
 mod specialized;
 
@@ -50,6 +51,7 @@ struct LayerChoice {
 
 struct CurrentControls {
     title: String,
+    title_citation: String,
     theme: String,
     projection: String,
     width: String,
@@ -215,6 +217,11 @@ impl CurrentControls {
             has_y2: panel.is_some_and(|panel| panel.get("y2").is_some_and(Value::is_object)),
             has_z: panel.is_some_and(|panel| panel.get("z").is_some_and(Value::is_object)),
             layout: layouts.get(active).unwrap_or(&Value::Null).to_string(),
+            title_citation: panel
+                .and_then(|p| p.get("title_citation"))
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
             title: panel
                 .and_then(|panel| panel.get("title"))
                 .and_then(Value::as_str)
@@ -282,6 +289,7 @@ struct Session {
     revision: u64,
     active_panel: usize,
     layouts: Value,
+    preflight: preflight::State,
 }
 
 impl Session {
@@ -298,6 +306,7 @@ impl Session {
             revision: 1,
             active_panel: 0,
             layouts,
+            preflight: preflight::State::default(),
         })
     }
 
@@ -367,7 +376,15 @@ impl Session {
         Ok(())
     }
 
+    fn check_editor_revision(&self, revision: Option<u64>) -> Result<(), String> {
+        if revision.is_some_and(|value| value != self.revision) {
+            return Err("Figure changed. Review the current editor before saving.".into());
+        }
+        Ok(())
+    }
+
     fn set_layouts(&mut self, layouts: Value) {
+        self.preflight.report = None;
         if let Some(id) = self
             .layouts
             .get(self.active_panel)
@@ -477,7 +494,9 @@ fn layout_actions(spec: &FigureSpec, active: usize, layouts: &Value) -> Vec<(Str
 struct PageTemplate<'a> {
     version: &'static str,
     spec_json: &'a str,
-    open_draft: Option<&'a str>,
+    open_draft: Option<&'a OpenSpecForm>,
+    preflight: &'a preflight::State,
+    target: Option<&'a preflight::Issue>,
     error: &'a str,
     has_error: bool,
     revision: u64,
@@ -489,7 +508,9 @@ struct PageTemplate<'a> {
 #[template(path = "fragment.html", escape = "html")]
 struct FragmentTemplate<'a> {
     spec_json: &'a str,
-    open_draft: Option<&'a str>,
+    open_draft: Option<&'a OpenSpecForm>,
+    preflight: &'a preflight::State,
+    target: Option<&'a preflight::Issue>,
     error: &'a str,
     has_error: bool,
     revision: u64,
@@ -500,6 +521,7 @@ struct FragmentTemplate<'a> {
 #[derive(Deserialize)]
 struct RawActionForm {
     json: String,
+    revision: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -518,6 +540,8 @@ struct ClusterCutForm {
 #[derive(Deserialize)]
 struct PanelTextForm {
     text: String,
+    citation: Option<String>,
+    revision: Option<u64>,
     #[serde(default)]
     panel: String,
 }
@@ -551,6 +575,8 @@ struct LayerForm {
 #[derive(Deserialize)]
 struct OpenSpecForm {
     json: String,
+    #[serde(default)]
+    strict_fields: bool,
 }
 
 type WebError = (StatusCode, String);
@@ -585,6 +611,8 @@ pub fn app(python: impl Into<std::ffi::OsString>) -> Result<Router, Box<dyn std:
         .route("/control/size", post(set_size))
         .route("/layers", post(add_layer))
         .route("/open", post(open_spec))
+        .route("/preflight", post(preflight::run))
+        .route("/preflight/locate", post(preflight::locate))
         .route("/undo", post(undo))
         .route("/redo", post(redo))
         .route("/reset", post(reset))
@@ -727,18 +755,35 @@ fn is_loopback_host(host: &str) -> bool {
     }
 }
 
-async fn index(State(state): State<AppState>) -> Result<Html<String>, WebError> {
+async fn index(
+    State(state): State<AppState>,
+    uri: axum::http::Uri,
+) -> Result<Html<String>, WebError> {
     let session = lock(&state);
-    let spec_json = pretty_spec(&session)?;
+    let focus = Query::<preflight::Location>::try_from_uri(&uri)
+        .ok()
+        .and_then(|location| location.resolve(&session))
+        .filter(|issue| issue.panel == Some(session.active_panel));
+    page(&session, &state.controls, focus)
+}
+
+fn page(
+    session: &Session,
+    controls: &Controls,
+    target: Option<&preflight::Issue>,
+) -> Result<Html<String>, WebError> {
+    let spec_json = pretty_spec(session)?;
     let current = CurrentControls::from_spec(&session.spec, session.active_panel, &session.layouts);
     PageTemplate {
         version: env!("CARGO_PKG_VERSION"),
         spec_json: &spec_json,
         open_draft: None,
+        preflight: &session.preflight,
+        target,
         error: session.error.as_deref().unwrap_or(""),
         has_error: session.error.is_some(),
         revision: session.revision,
-        controls: &state.controls,
+        controls,
         current: &current,
     }
     .render()
@@ -874,8 +919,12 @@ async fn action_raw(
     Form(form): Form<RawActionForm>,
 ) -> Result<Response, WebError> {
     let mut session = lock(&state);
-    let result = model::from_json_strict::<Action>(&form.json)
-        .map_err(|e| format!("invalid action JSON: {e}"))
+    let result = session
+        .check_editor_revision(form.revision)
+        .and_then(|()| {
+            model::from_json_strict::<Action>(&form.json)
+                .map_err(|e| format!("invalid action JSON: {e}"))
+        })
         .and_then(|action| session.apply(&state.bridge, &action));
     if let Err(message) = result {
         session.error = Some(message);
@@ -889,6 +938,7 @@ async fn set_title(
 ) -> Result<Response, WebError> {
     let mut session = lock(&state);
     let result = (|| {
+        session.check_editor_revision(form.revision)?;
         let panel = parse_panel(&form.panel)?;
         let index = usize::try_from(panel).map_err(|_| "panel does not exist")?;
         let current = session
@@ -896,10 +946,14 @@ async fn set_title(
             .fields
             .get("panels")
             .and_then(|panels| panels.get(index));
-        let citation = current
-            .and_then(|p| p.get("title_citation"))
-            .cloned()
-            .unwrap_or(Value::Null);
+        let citation = match form.citation {
+            Some(value) if value.is_empty() => Value::Null,
+            Some(value) => Value::String(value),
+            None => current
+                .and_then(|p| p.get("title_citation"))
+                .cloned()
+                .unwrap_or(Value::Null),
+        };
         let href = current
             .and_then(|p| p.get("title_href"))
             .cloned()
@@ -1060,14 +1114,24 @@ async fn open_spec(
     State(state): State<AppState>,
     Form(form): Form<OpenSpecForm>,
 ) -> Result<Response, WebError> {
-    let result = model::from_json_strict::<FigureSpec>(&form.json)
-        .map_err(|e| format!("invalid FigureSpec JSON: {e}"));
+    let validation = if form.strict_fields {
+        state
+            .bridge
+            .validate_strict(&form.json)
+            .map_err(|e| format!("Strict field validation failed: {e}"))
+    } else {
+        Ok(())
+    };
+    let result = validation.and_then(|()| {
+        model::from_json_strict::<FigureSpec>(&form.json)
+            .map_err(|e| format!("invalid FigureSpec JSON: {e}"))
+    });
     let mut session = lock(&state);
     let open_draft = match result.and_then(|spec| session.open(&state.bridge, spec)) {
         Ok(()) => None,
         Err(message) => {
             session.error = Some(message);
-            Some(form.json.as_str())
+            Some(&form)
         }
     };
     fragment_with_draft(&session, &state.controls, open_draft)
@@ -1138,13 +1202,15 @@ fn fragment(session: &Session, controls: &Controls) -> Result<Response, WebError
 fn fragment_with_draft(
     session: &Session,
     controls: &Controls,
-    open_draft: Option<&str>,
+    open_draft: Option<&OpenSpecForm>,
 ) -> Result<Response, WebError> {
     let spec_json = pretty_spec(session)?;
     let current = CurrentControls::from_spec(&session.spec, session.active_panel, &session.layouts);
     let html = FragmentTemplate {
         spec_json: &spec_json,
         open_draft,
+        preflight: &session.preflight,
+        target: None,
         error: session.error.as_deref().unwrap_or(""),
         has_error: session.error.is_some(),
         revision: session.revision,
@@ -1252,6 +1318,7 @@ mod tests {
             revision: 17,
             active_panel: 0,
             layouts: json!([]),
+            preflight: preflight::State::default(),
         };
         let before = snapshot(&session);
         let action: Action = serde_json::from_str(r#"{"type":"SetTitle","text":"new"}"#).unwrap();
