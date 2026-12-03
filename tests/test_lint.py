@@ -88,7 +88,7 @@ def test_tiny_font_is_flagged_as_a_warning_not_an_error():
 
 
 def test_custom_min_font_pt_threshold_is_respected():
-    p = mp.plot({"x": [1], "y": [1]}).line("x", "y").font(size=6)
+    p = mp.plot({"x": [1, 2], "y": [1, 2]}).line("x", "y", color="#111111").font(size=6)
     assert not any(i.level == "warning" for i in p.lint(min_font_pt=5))
     assert any(i.level == "warning" for i in p.lint(min_font_pt=7))
 
@@ -100,7 +100,7 @@ def test_grouped_series_without_redundant_encoding_warns():
         .encoding(redundant_encoding=False)
     )
     report = p.lint()
-    assert any("rely on colour alone" in m for m in _messages(report))
+    assert any(i.code == "noncolor-cues" and i.level == "warning" for i in report)
 
 
 def test_grouped_series_with_redundant_encoding_is_ok():
@@ -108,13 +108,13 @@ def test_grouped_series_with_redundant_encoding_is_ok():
         "x", "y", group="g"
     )
     report = p.lint()
-    assert any(i.level == "ok" and "redundant" in i.message for i in report)
+    assert any(i.code == "noncolor-cues" and i.level == "ok" for i in report)
 
 
 def test_ungrouped_single_series_skips_the_redundant_encoding_check():
     p = mp.plot({"x": [1, 2], "y": [1, 2]}).line("x", "y")
     report = p.lint()
-    assert not any("redundant" in m or "rely on colour" in m for m in _messages(report))
+    assert not any(i.code == "noncolor-cues" for i in report)
 
 
 def test_group_larger_than_the_marker_style_cycle_warns():
@@ -126,9 +126,9 @@ def test_group_larger_than_the_marker_style_cycle_warns():
     }
     p = mp.plot(data).line("x", "y", group="g")
     report = p.lint()
-    assert any(
-        "exceeds the marker/line-style cycle length" in m for m in _messages(report)
-    )
+    (issue,) = (i for i in report if i.code == "noncolor-cues")
+    assert issue.level == "warning" and issue.group == "g0"
+    assert "group 'g8'" in issue.message
 
 
 def test_legend_size_within_the_default_threshold_is_ok():
@@ -150,7 +150,7 @@ def test_legend_size_over_the_default_threshold_warns():
 
 
 def test_custom_max_legend_entries_threshold_is_respected():
-    p = mp.plot({"x": [1], "y": [1]}).line("x", "y", label="one")
+    p = mp.plot({"x": [1, 2], "y": [2, 1]}).line("x", "y", label="one", color="black")
     assert not any(i.level == "warning" for i in p.lint(max_legend_entries=8))
     # threshold of 0 makes even a single legend entry "too many"
     assert any(i.level == "warning" for i in p.lint(max_legend_entries=0))
@@ -227,6 +227,16 @@ def test_bib_lint_reports_every_site_and_unused_duplicate():
     ]
     keys = ["Missing", "dup", "Missing", "dup", "dup", "Missing", "unused"]
     assert all(repr(key) in i.message for i, key in zip(errors, keys, strict=True))
+    assert [(i.layer, i.group) for i in errors] == [
+        (None, None),
+        (0, None),
+        (1, "a"),
+        (1, "z"),
+        (None, None),
+        (0, None),
+        (None, None),
+    ]
+    assert all(i.measured is None and i.legend_entry is None for i in errors)
 
 
 def test_bib_lint_skips_absent_citations_and_resolves_path(tmp_path):

@@ -276,20 +276,14 @@ def _ticks_rc(t: TicksSpec) -> dict:
     }
 
 
-def _palette_rc(p: PaletteSpec, n: int = 10) -> dict:
-    from cycler import cycler
-
+def _palette_colors(p: PaletteSpec, n: int) -> list[str]:
     if p.colors is not None:
         from ._scalar_display import palette_issues
 
         if problems := palette_issues(p):
             raise ValueError("; ".join(problems))
         count = max(n, len(p.colors))
-        return {
-            "axes.prop_cycle": cycler(
-                "color", [p.colors[i % len(p.colors)] for i in range(count)]
-            )
-        }
+        return [p.colors[i % len(p.colors)] for i in range(count)]
 
     from .color import palette as P
 
@@ -310,7 +304,13 @@ def _palette_rc(p: PaletteSpec, n: int = 10) -> dict:
         pal = P.diverging(max(n, 2))
     else:
         raise ValueError(f"unknown palette kind: {p.kind!r}")
-    return {"axes.prop_cycle": cycler("color", list(pal.hex))}
+    return list(pal.hex)
+
+
+def _palette_rc(p: PaletteSpec, n: int = 10) -> dict:
+    from cycler import cycler
+
+    return {"axes.prop_cycle": cycler("color", _palette_colors(p, n))}
 
 
 def spec_to_rcparams(
