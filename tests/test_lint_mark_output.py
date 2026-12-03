@@ -202,6 +202,16 @@ def test_zero_length_legend_handle_cannot_distinguish_unmarked_line_styles():
     assert all(i.level == "warning" and i.measured is False for i in cues)
 
 
+@pytest.mark.parametrize(("second", "level"), [("o", "warning"), ("s", "ok")])
+def test_zero_length_marked_legend_compares_only_visible_markers(second, level):
+    p = mp.plot(rows(2))
+    p.line("x", "y", label="A", marker="o", line_style="-", color="#333333")
+    p.line("x", "y", label="B", marker=second, line_style="--", color="#333333")
+    with mpl.rc_context({"legend.handlelength": 0}):
+        (issue,) = check(p.lint(visual=True), "noncolor-cues")
+    assert issue.measured and issue.level == level
+
+
 def test_short_dash_cannot_distinguish_short_segment():
     p = mp.plot({"x": [0, 0.00001], "y": [1, 1]}).line(
         "x", "y", line_style="--", color="#111111"
@@ -233,3 +243,23 @@ def test_mixed_typed_groups_keep_native_slots_but_have_no_unique_bib_slot():
     assert "group '1' legend entry 1" in marks[1].message
     (bib,) = check(report, "bib-missing")
     assert (bib.layer, bib.group, bib.legend_entry) == (0, "1", None)
+
+
+@pytest.mark.parametrize("order", [[1, 2], [9, 2, 1]])
+def test_ordered_numeric_group_references_use_displayed_level_not_data_spelling(order):
+    p = mp.plot({"x": [1, 2, 1, 2], "y": [1, 1, 2, 2], "g": [1.0, 1.0, 2.0, 2.0]})
+    p.line(
+        "x",
+        "y",
+        group="g",
+        hue_order=order,
+        references={"1": mp.Reference(citation="missing")},
+    )
+    expected = [str(key) for key in order if key != 9]
+    for visual in (False, True):
+        report = p.lint(visual=visual, bib=mp.ReferenceCatalog())
+        marks = check(report, "background-contrast")
+        assert [m.group for m in marks] == expected
+        (missing,) = check(report, "bib-missing")
+        assert (missing.layer, missing.group) == (0, "1")
+        assert missing.legend_entry == (expected.index("1") if visual else None)

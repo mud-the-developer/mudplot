@@ -192,35 +192,43 @@ def _bars(container, bg):
     return fills.pop(), cues.pop() if len(cues) == 1 else None
 
 
-def _guide_agrees(body, sample):
-    """Don't credit data cues suppressed by the displayed native legend handler."""
+def _guide_cue(body, sample, cue):
+    """Keep only cues the reader can see on both the series and its legend."""
     if sample is None or not sample.get_visible() or sample.get_alpha() == 0:
-        return False
+        return None
     if isinstance(body, Line2D) and isinstance(sample, Line2D):
-        marker = body.get_marker() if body.get_markersize() > 0 else None
-        if marker in ABSENT and not np.any(np.diff(sample.get_path().vertices, axis=0)):
-            # A zero-length legend handle cannot show a solid/dashed distinction.
-            return False
-        return (
-            (
-                marker in ABSENT
-                or (sample.get_marker() == marker and sample.get_markersize() > 0)
-            )
-            and body.get_linestyle() == sample.get_linestyle()
-            and (body.get_linewidth() == 0 or sample.get_linewidth() > 0)
-        )
-    if isinstance(body, PathCollection) and isinstance(sample, PathCollection):
-        return (
-            len(sample.get_paths()) == len(body.get_paths()) == 1
-            and _path_key(body.get_paths()[0]) == _path_key(sample.get_paths()[0])
-            and np.all(sample.get_sizes() > 0)
-        )
-    if isinstance(body, BarContainer) and isinstance(sample, Patch):
-        if not body.patches:
-            return False
-        cue = bar_cue(body.patches[0].get_hatch())
-        return cue is not None and cue == bar_cue(sample.get_hatch())
-    return False
+        _, marker, dash = cue
+        if marker is not None and (
+            body.get_marker() != sample.get_marker() or sample.get_markersize() <= 0
+        ):
+            return None
+        if dash is not None:
+            if (
+                sample.get_linewidth() <= 0
+                or sample.get_linestyle() in ABSENT
+                or not np.any(np.diff(sample.get_path().vertices, axis=0))
+            ):
+                # A zero-length key may still display a real marker, but no dash.
+                return ("glyph", marker, None) if marker is not None else None
+            if body.get_linestyle() != sample.get_linestyle():
+                return None
+        return cue
+    if (
+        isinstance(body, PathCollection)
+        and isinstance(sample, PathCollection)
+        and len(sample.get_paths()) == len(body.get_paths()) == 1
+        and _path_key(body.get_paths()[0]) == _path_key(sample.get_paths()[0])
+        and np.all(sample.get_sizes() > 0)
+    ):
+        return cue
+    if (
+        isinstance(body, BarContainer)
+        and isinstance(sample, Patch)
+        and body.patches
+        and bar_cue(body.patches[0].get_hatch()) == bar_cue(sample.get_hatch())
+    ):
+        return cue
+    return None
 
 
 def rendered_marks(spec, figure, trace, slots):
@@ -284,9 +292,8 @@ def rendered_marks(spec, figure, trace, slots):
                 if artist in trace.replaced:
                     mark.cue = None
                     mark.reason = "adaptive guide or direct-label mapping not measured"
-                elif artist in trace.samples and not _guide_agrees(
-                    artist, trace.samples[artist]
-                ):
-                    mark.cue = None
-                    mark.reason = "displayed legend does not reproduce the data glyph"
+                elif artist in trace.samples and mark.cue is not None:
+                    mark.cue = _guide_cue(artist, trace.samples[artist], mark.cue)
+                    if mark.cue is None:
+                        mark.reason = "displayed legend does not show the data glyph"
         yield marks
