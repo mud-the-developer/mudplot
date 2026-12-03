@@ -53,6 +53,8 @@ mudplot render figure.mplot.json figure.png --json
 
 `inspect` reports column names, types and missing counts, not observations. `create` accepts CSV, TSV, JSON records or JSON column maps. In delimited files empty fields mean missing; use `--missing TOKEN` for another token or `--text COLUMN` to preserve a column as text. Identifiers such as `01` stay text. Pass visual x/y roles: `barh` takes the numeric horizontal value as `--x` and the vertical category as `--y`. A histogram uses just `--x`; for a box plot use `--x VALUE` or `--x CATEGORY --y VALUE`. The quick path draws supplied data rather than choosing how to aggregate repeats. Use declarative actions for other layer types, panels or axes.
 
+If a group label is missing, `create` reports its column and first data row (counting from 1) and writes nothing. Correct the label or explicitly decide how to handle unassigned observations; a literal `None` string is a label, not a missing cell.
+
 The new spec embeds the selected columns, in their original row order. Unused notes or identifiers are not copied from the source table. Editing an existing spec does not remove its other columns.
 
 To change the title and produce a patterned greyscale edition, save this as `edits.json`:

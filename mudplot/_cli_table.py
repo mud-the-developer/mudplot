@@ -252,6 +252,15 @@ def create_spec(
             raise TableError(
                 "unknown_column", f"Unknown --{role} column.", option=role, column=name
             )
+    if group is not None:
+        for row, item in enumerate(columns[group], 1):
+            if item is None:
+                raise TableError(
+                    "missing_group",
+                    "Missing group; choose how to handle unassigned observations.",
+                    column=group,
+                    row=row,
+                )
     value = x if y is None or kind == "barh" else y
     for row, item in enumerate(columns[value], 1):
         if item is not None and not finite_number(item):
@@ -259,9 +268,7 @@ def create_spec(
                 "invalid_value", "Value must be a finite number.", column=value, row=row
             )
     if not any(
-        columns[x][i] is not None
-        and (y is None or columns[y][i] is not None)
-        and (group is None or columns[group][i] is not None)
+        columns[x][i] is not None and (y is None or columns[y][i] is not None)
         for i in range(len(columns[x]))
     ):
         raise TableError(
