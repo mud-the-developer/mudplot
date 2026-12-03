@@ -641,7 +641,12 @@ def _draw_series_layer(
             from ._lineplot import draw_raw_lines
 
             return draw_raw_lines(
-                _target_axes(ax, ax2, layer), data_cols, layer, color_iter, theme
+                _target_axes(ax, ax2, layer),
+                data_cols,
+                layer,
+                color_iter,
+                theme,
+                layer_slot=layer_slot,
             )
     if layer.type == "scatter" and layer.semantics is not None:
         from ._scatter_semantics import draw_semantic_scatter
