@@ -1,0 +1,191 @@
+"""Agent-facing commands: raw inputs, transaction boundaries and real diagnostics."""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import mudplot as mp
+import pytest
+from mudplot.__main__ import main
+
+
+def call(capsys, *tokens):
+    exit_code = main([*map(str, tokens), "--json"])
+    captured = capsys.readouterr()
+    return exit_code, json.loads(captured.out)
+
+
+def test_first_figure_and_edits_roundtrip_without_renderer(tmp_path):
+    csv = tmp_path / "raw table.csv"
+    csv.write_text("step,method,ms\n1,01,32\n2,01,36\n1,02,48\n2,02,41\n")
+    draft = tmp_path / "draft.mplot.json"
+    printed = tmp_path / "print.mplot.json"
+    edits = tmp_path / "edits.json"
+    edits.write_text(
+        json.dumps(
+            [
+                {"type": "SetTitle", "text": "Latency"},
+                {"type": "SetPalette", "profile": "mono-lightstep"},
+            ]
+        )
+    )
+
+    def cli(*argv):
+        result = subprocess.run(
+            [sys.executable, "-S", "-m", "mudplot", *map(str, argv), "--json"],
+            cwd=Path(__file__).resolve().parents[1],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)
+
+    survey = cli("inspect", csv)["table"]
+    assert survey["rows"] == 4
+    assert [c["name"] for c in survey["columns"]] == ["step", "method", "ms"]
+    result = cli(
+        "create",
+        csv,
+        "--kind",
+        "line",
+        "--x",
+        "step",
+        "--y",
+        "ms",
+        "--group",
+        "method",
+        "--ylabel",
+        "Latency (ms)",
+        "-o",
+        draft,
+    )
+    assert (result["status"], result["outputs"]) == ("ok", [str(draft)])
+    original = draft.read_bytes()
+    assert cli("apply", draft, edits, "-o", printed)["actions_applied"] == 2
+    assert cli("validate", printed, "--strict-fields")["status"] == "ok"
+    spec = mp.load_spec(printed)
+    assert spec.data.columns == {
+        "step": [1, 2, 1, 2],
+        "method": ["01", "01", "02", "02"],
+        "ms": [32, 36, 48, 41],
+    }
+    assert (
+        spec.theme.redundant_encoding
+        and spec.theme.palette.colors
+        == mp.plot().palette(profile="mono-lightstep").spec.theme.palette.colors
+    )
+    assert (
+        spec.panels[0].title == "Latency" and spec.panels[0].y.label == "Latency (ms)"
+    )
+    assert draft.read_bytes() == original
+
+
+def test_failed_second_action_preserves_both_files_and_names_the_operation(
+    tmp_path, capsys
+):
+    src, actions, dst = [
+        tmp_path / name for name in ("in.json", "actions.json", "out.json")
+    ]
+    mp.save_spec(mp.plot().spec, src)
+    orig = src.read_bytes()
+    actions.write_text(
+        json.dumps(
+            [
+                {"type": "SetTitle", "text": "Never persisted"},
+                {"type": "SetSize", "width": -3, "height": 4},
+            ]
+        )
+    )
+    dst.write_bytes(b"previous result")
+    code, data = call(capsys, "apply", src, actions, "-o", dst)
+    assert (code, data["status"]) == (1, "invalid")
+    assert data["findings"][0]["location"] == {
+        "action_index": 1,
+        "action_type": "SetSize",
+    }
+    assert src.read_bytes() == orig and dst.read_bytes() == b"previous result"
+
+
+@pytest.mark.parametrize("source", ["action", "spec"])
+def test_operational_output_cannot_alias_an_input(tmp_path, capsys, source):
+    spec = tmp_path / "figure.json"
+    action = tmp_path / "action.json"
+    alias = tmp_path / "linked.json"
+    spec.write_text("{}")
+    action.write_text('{"type":"SetTitle", "text":"New"}')
+    protected = action if source == "action" else spec
+    os.link(protected, alias)
+    original = protected.read_bytes()
+    code, data = call(capsys, "apply", spec, action, "-o", alias)
+    assert code == 2 and data["error"]["code"] == "output-is-input"
+    assert (protected.read_bytes(), alias.read_bytes()) == (original, original)
+
+
+def test_cli_distinguishes_missing_citation_from_missing_bibliography(tmp_path, capsys):
+    p = mp.plot({"x": [0, 1], "y": [2, 4]}).line(
+        "x", "y", label="A", citation="notThere"
+    )
+    spec, bib = tmp_path / "fig.json", tmp_path / "refs.bib"
+    mp.save_spec(p.spec, spec)
+    code, data = call(capsys, "lint", spec, "--bib", bib)
+    assert (
+        code == 2
+        and data["status"] == "error"
+        and data["error"]["code"] == "file-not-found"
+    )
+    assert "issues" not in data
+    bib.write_text("@misc{other, title={Example}}")
+    code, data = call(capsys, "lint", spec, "--bib", bib)
+    assert code == 1 and data["ok"] is False
+    (missing,) = [i for i in data["issues"] if i["code"] == "bib-missing"]
+    assert (missing["panel"], missing["layer"]) == (0, 0)
+    bib.write_text("@misc{notThere, title={Example}}")
+    code, data = call(capsys, "lint", spec, "--bib", bib)
+    assert code == 0 and data["ok"] is True
+
+
+def test_scoped_capabilities_discover_the_exact_action_and_print_profile(capsys):
+    code, result = call(
+        capsys, "capabilities", "--section", "actions", "--name", "SetPalette"
+    )
+    assert code == 0 and result == {
+        "actions": {"SetPalette": mp.capabilities()["actions"]["SetPalette"]}
+    }
+    code, result = call(
+        capsys,
+        "capabilities",
+        "--section",
+        "custom_categorical_palette",
+        "--name",
+        "mono-lightstep",
+    )
+    profile = result["custom_categorical_palette"]["mono-lightstep"]
+    assert (
+        code == 0
+        and profile["colors"]
+        == mp.plot().palette(profile="mono-lightstep").spec.theme.palette.colors
+    )
+    code, result = call(
+        capsys, "capabilities", "--section", "layers", "--name", "missing"
+    )
+    assert code == 2 and result["error"]["code"] == "unknown-name"
+
+
+def test_invalid_cli_arguments_and_strict_fields_have_different_statuses(
+    tmp_path, capsys
+):
+    code, result = call(capsys, "create", "--kind", "does-not-exist")
+    assert code == 2 and result["error"]["code"] == "usage"
+    spec = tmp_path / "fig.json"
+    spec.write_text('{"panels":[{"titel":"credential-canary"}]}')
+    code, result = call(capsys, "validate", spec, "--strict-fields")
+    assert code == 1 and result["status"] == "invalid"
+    (finding,) = result["findings"]
+    assert (
+        finding["code"] == "unknown-field"
+        and finding["location"]["field"] == "panels[0].titel"
+    )
+    assert "credential-canary" not in json.dumps(result)

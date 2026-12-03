@@ -40,6 +40,34 @@ assert mp.apply(log).to_dict() == p.spec.to_dict()   # reproducible
 
 ## CLI (for agent/shell automation)
 
+The local 2.2 development CLI can start from a table without Python code. Given `runs.csv` with columns `step,method,latency_ms`:
+
+```sh
+mudplot capabilities --section cli
+mudplot inspect runs.csv --json
+mudplot create runs.csv --kind line --x step --y latency_ms --group method \
+  --xlabel Step --ylabel 'Latency (ms)' -o figure.mplot.json --json
+mudplot validate figure.mplot.json --strict-fields --json
+mudplot render figure.mplot.json figure.png --json
+```
+
+`inspect` reports column names, types and missing counts, not observations. `create` accepts CSV, TSV, JSON records or JSON column maps. In delimited files empty fields mean missing; use `--missing TOKEN` for another token or `--text COLUMN` to preserve a column as text. Identifiers such as `01` stay text. Pass visual x/y roles: `barh` takes the numeric horizontal value as `--x` and the vertical category as `--y`. A histogram uses just `--x`; for a box plot use `--x VALUE` or `--x CATEGORY --y VALUE`. The quick path draws supplied data rather than choosing how to aggregate repeats. Use declarative actions for other layer types, panels or axes.
+
+The new spec embeds the selected columns, in their original row order. Unused notes or identifiers are not copied from the source table. Editing an existing spec does not remove its other columns.
+
+To change the title and produce a patterned greyscale edition, save this as `edits.json`:
+
+```json
+[{"type":"SetTitle","text":"Latency by method","panel":0},
+ {"type":"SetPalette","profile":"mono-lightstep"}]
+```
+
+Run `mudplot apply figure.mplot.json edits.json -o print.mplot.json --json`. A single action object still works. Each action must leave a valid spec; no output is written until all succeed. An invalid edit reports its zero-based `action_index`. Use a different output path from both input files. Inspect individual action fields with `mudplot capabilities --section actions --name SetTitle`, and use `--section custom_categorical_palette --name mono-lightstep` for one palette.
+
+**For automation:** in `--json` mode, `inspect`, `create`, `apply`, `validate`, `render` and `migrate` emit one stdout object with `schema: "mudplot.cli-result/1"` and `status`: `ok` (exit 0), `invalid` with `findings` (1), or `error` with `error.code` and `error.message` (2). No JSON is expected from `--help`. `lint --json` keeps its native `{ok, issues, measurements}` report on exits 0/1; exit 2 means it could not produce a lint report. A missing bibliography *file* is an execution failure; a missing *key in that file* is a `bib-missing` finding. No command interprets an unmeasured result as evidence of accessibility. For a submission, validate and lint the saved spec, then render each requested format from that same file.
+
+The published v2.1.0 already provides the existing-file workflow below (except `--strict-fields`), not `inspect`, `create`, array `apply` or the new machine results. Check the installed CLI before assuming a feature exists.
+
 ```bash
 python -m mudplot capabilities                    # print engine capabilities as JSON
 python -m mudplot schema --out s.json              # save the FigureSpec JSON Schema

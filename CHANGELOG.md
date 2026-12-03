@@ -14,6 +14,8 @@ All notable changes to this project are documented here.
 
 Local source only; not tagged or published. 로컬 소스 버전이며 태그·배포 파일은 없습니다.
 
+- Start a figure from CSV, TSV or JSON with `inspect` and `create`. Look up one layer, action or palette profile with `capabilities --section ... --name ...`. `apply` accepts ordered action arrays and writes only after every edit succeeds. Operational `--json` responses distinguish findings from execution failures; successful lint reports keep their existing fields.
+  `inspect`로 CSV·TSV·JSON 표를 조사하고 `create`로 편집 가능한 첫 그림을 만듭니다. 필요한 도형·작업·팔레트만 조회하고, 작업 목록을 `apply` 한 번에 적용할 수 있습니다. 실패한 묶음은 저장하지 않으며, `--json`은 검사 결과와 실행 실패를 구분합니다.
 - New categorical charts use six equal-lightness colours. Both colour `lightstep` and grey `mono-lightstep` distinguish series with markers and bar hatches that match the legend. Select `mono-pattern` for one grey with patterns or `mono-tones` for the previous six unpatterned greys. Saved colours and the original generator remain available.
   새 범주형 그림의 기본은 명도를 맞춘 여섯 색입니다. 컬러 `lightstep`과 흑백 `mono-lightstep`은 계열마다 다른 마커와 막대 무늬를 범례에도 표시합니다. 같은 회색에 무늬만 쓰려면 `mono-pattern`, 예전처럼 여섯 회색의 농도만 쓰려면 `mono-tones`를 고르세요. 저장한 색과 기존 생성기도 유지합니다.
 - Grouped native bars, including horizontal and stacked bars, honour an enabled hatch cycle in every palette. Explicit per-bar hatches take precedence. Fully transparent bars no longer show automatic hatches.

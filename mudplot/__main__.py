@@ -1,18 +1,8 @@
 """Command-line interface for mudplot.
 
-Subcommands:
-    mudplot capabilities              print the engine's capabilities (JSON)
-    mudplot schema [--out FILE]        print/write the FigureSpec JSON Schema
-    mudplot docs [--out FILE]          print/write the Markdown reference docs
-    mudplot validate SPEC.json         validate a saved spec, print issues
-    mudplot render SPEC.json OUT.png   render a saved spec to PNG/PDF/SVG/PGF
-    mudplot apply SPEC.json ACTION.json -o OUT
-                                       apply one validated JSON action
-    mudplot migrate SPEC.json -o OUT   upgrade an old spec to the current version
-
-``capabilities``, ``schema``, ``docs``, ``validate``, ``apply`` and
-``migrate`` need only the dependency-free core. ``render`` needs the
-``[render]`` extra (numpy + matplotlib).
+Use ``inspect`` and ``create`` to start from a table, ``apply`` for one or
+more edits, ``validate`` and ``lint`` to check a saved spec, and ``render`` to
+export it. ``capabilities`` describes the installed engine.
 """
 
 from __future__ import annotations
@@ -20,13 +10,47 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 from typing import Any, cast
+
+from ._cli_result import (
+    KINDS,
+    CliProblem,
+    _MachineParser,
+    distinct_output,
+    json_result,
+    machine_failure,
+)
 
 
 def _cmd_capabilities(args: argparse.Namespace) -> int:
     from .capabilities import capabilities
 
-    print(json.dumps(capabilities(), indent=2, ensure_ascii=False))
+    result = capabilities()
+    if args.name is not None and args.section is None:
+        raise CliProblem("usage", "--name requires --section")
+    if args.section is not None:
+        if args.section not in result:
+            raise CliProblem(
+                "unknown-section", f"unknown capabilities section {args.section!r}"
+            )
+        selected = result[args.section]
+        if args.name is not None:
+            if args.section == "custom_categorical_palette":
+                choices = {p["id"]: p for p in selected["profiles"]}
+            elif isinstance(selected, dict):
+                choices = selected
+            else:
+                raise CliProblem(
+                    "usage", f"section {args.section!r} has no named entries"
+                )
+            if args.name not in choices:
+                raise CliProblem(
+                    "unknown-name", f"no {args.name!r} in section {args.section!r}"
+                )
+            selected = {args.name: choices[args.name]}
+        result = {args.section: selected}
+    print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
 
 
@@ -58,12 +82,69 @@ def _cmd_docs(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_table(args: argparse.Namespace) -> int:
+    from ._cli_table import create_spec, describe, read_table
+    from .io import save_spec
+
+    if args.command == "create":
+        distinct_output(args.out, args.data)
+    columns = read_table(
+        args.data, format=args.format, text=args.text, missing=args.missing
+    )
+    if args.command == "inspect":
+        summary = describe(columns)
+        if args.json:
+            return json_result("inspect", "ok", table=summary)
+        print(f"{summary['rows']} rows")
+        for column in summary["columns"]:
+            print(f"{column['name']}: {column['type']}; missing={column['missing']}")
+        return 0
+    spec = create_spec(
+        columns,
+        kind=args.kind,
+        x=args.x,
+        y=args.y,
+        group=args.group,
+        title=args.title,
+        xlabel=args.xlabel,
+        ylabel=args.ylabel,
+    )
+    save_spec(spec, args.out)
+    return _written(args, args.out)
+
+
+def _written(args: argparse.Namespace, path, **fields) -> int:
+    if args.json:
+        return json_result(args.command, "ok", outputs=[str(path)], **fields)
+    print(f"wrote {path}", file=sys.stderr)
+    return 0
+
+
 def _cmd_validate(args: argparse.Namespace) -> int:
     from .io import load_spec
+    from .spec import _UnknownFieldError
     from .validate import validate
 
-    spec = load_spec(args.spec, strict_fields=args.strict_fields)
+    try:
+        spec = load_spec(args.spec, strict_fields=args.strict_fields)
+    except _UnknownFieldError as exc:
+        if not args.json:
+            raise
+        path = "".join(reversed(exc.parts)).removeprefix(".")
+        raise CliProblem(
+            "unknown-field", str(exc), location={"field": path}, invalid=True
+        ) from exc
+    except (TypeError, ValueError) as exc:
+        if not args.json:
+            raise
+        raise CliProblem("invalid-spec", str(exc), invalid=True) from exc
     issues = validate(spec)
+    if args.json:
+        return json_result(
+            "validate",
+            "invalid" if issues else "ok",
+            findings=[{"code": "invalid-spec", "message": i} for i in issues],
+        )
     if not issues:
         print("OK: no issues found")
         return 0
@@ -73,11 +154,11 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 
 
 def _cmd_render(args: argparse.Namespace) -> int:
-    from pathlib import Path
-
     from ._render import _preview_dpi, _save_destination, save
     from .io import load_spec
     from .validate import assert_valid
+
+    distinct_output(_save_destination(args.out), args.spec)
 
     spec = load_spec(args.spec)
     if args.editor_metadata:
@@ -90,16 +171,17 @@ def _cmd_render(args: argparse.Namespace) -> int:
         from ._editor import render_preview
         from .io import _atomic_destination, _atomic_write_text
 
-        destinations = [
-            Path(name).resolve() for name in (args.spec, args.out, args.editor_metadata)
-        ]
-        if len(set(destinations)) != len(destinations):
-            raise ValueError("spec, PNG and editor metadata paths must be distinct")
+        distinct_output(args.editor_metadata, args.spec, args.out)
+
         png, layouts = render_preview(spec)
         metadata = json.dumps(layouts, allow_nan=False)
         with _atomic_destination(args.out) as temporary:
             temporary.write_bytes(png)
         _atomic_write_text(args.editor_metadata, metadata)
+        if args.json:
+            return json_result(
+                "render", "ok", outputs=[str(args.out), str(args.editor_metadata)]
+            )
         return 0
     if args.preview:
         if Path(args.out).suffix.lower() != ".png":
@@ -110,8 +192,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
     import matplotlib.pyplot as plt
 
     plt.close(figure)
-    print(f"wrote {_save_destination(args.out)}", file=sys.stderr)
-    return 0
+    return _written(args, _save_destination(args.out))
 
 
 def _cmd_lint(args: argparse.Namespace) -> int:
@@ -139,24 +220,52 @@ def _cmd_lint(args: argparse.Namespace) -> int:
 
 
 def _cmd_apply(args: argparse.Namespace) -> int:
-    from pathlib import Path
-
     from .actions import action_from_dict
     from .io import _loads_json, load_spec, save_spec
     from .reducer import reduce
     from .validate import assert_valid
 
+    distinct_output(args.out, args.spec, args.action)
+    text = Path(args.action).read_text(encoding="utf-8")
     try:
-        data = _loads_json(Path(args.action).read_text(encoding="utf-8"))
-    except (OSError, ValueError, RecursionError) as e:
-        raise ValueError(f"invalid action JSON: {e}") from e
-    if not isinstance(data, dict):
-        raise ValueError("action JSON must be an object")
-    spec = reduce(load_spec(args.spec), action_from_dict(data))
-    assert_valid(spec)
+        payload = _loads_json(text)
+    except (ValueError, RecursionError) as exc:
+        raise CliProblem(
+            "invalid-action-json", f"invalid action JSON: {exc}", invalid=True
+        ) from exc
+    batch = payload if isinstance(payload, list) else [payload]
+    if not batch:
+        raise CliProblem(
+            "empty-actions",
+            "expected an action or a non-empty array of actions",
+            invalid=True,
+        )
+    spec = load_spec(args.spec)
+    for index, raw in enumerate(batch):
+        try:
+            action = action_from_dict(raw)
+            spec = reduce(spec, action)
+            assert_valid(spec)
+        except (
+            ValueError,
+            TypeError,
+            IndexError,
+            KeyError,
+            OverflowError,
+            RecursionError,
+        ) as exc:
+            name = raw.get("type") if isinstance(raw, dict) else None
+            location: dict[str, str | int] = {"action_index": index}
+            if isinstance(name, str):
+                location["action_type"] = name
+            raise CliProblem(
+                "invalid-action",
+                f"action[{index}]: {exc}",
+                location=location,
+                invalid=True,
+            ) from exc
     save_spec(spec, args.out)
-    print(f"wrote {args.out}", file=sys.stderr)
-    return 0
+    return _written(args, args.out, actions_applied=len(batch))
 
 
 def _cmd_migrate(args: argparse.Namespace) -> int:
@@ -169,15 +278,26 @@ def _cmd_migrate(args: argparse.Namespace) -> int:
     # raises, same one-line error as any other command).
     spec = load_spec(args.spec)
     save_spec(spec, args.out)
+    if args.json:
+        return json_result(
+            "migrate", "ok", outputs=[args.out], spec_version=SPEC_VERSION
+        )
     print(f"wrote {args.out} (spec version {SPEC_VERSION})", file=sys.stderr)
     return 0
 
 
-def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="mudplot", description=__doc__)
+def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
+    from . import __version__
+
+    parser_type = _MachineParser if machine else argparse.ArgumentParser
+    p = parser_type(prog="mudplot", description=__doc__)
+    p.add_argument("--version", action="version", version=f"mudplot {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
     sp = sub.add_parser("capabilities", help="print engine capabilities as JSON")
+    sp.add_argument("--section", help="return one top-level capability section")
+    sp.add_argument("--name", help="select one entry within that section")
+    sp.add_argument("--json", action="store_true", help="also write errors as JSON")
     sp.set_defaults(func=_cmd_capabilities)
 
     sp = sub.add_parser("schema", help="print/write the FigureSpec JSON Schema")
@@ -188,8 +308,71 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out", help="write docs to this file instead of stdout")
     sp.set_defaults(func=_cmd_docs)
 
+    for command in ("inspect", "create"):
+        sp = sub.add_parser(
+            command,
+            help="describe a table"
+            if command == "inspect"
+            else "build an editable figure from a table",
+        )
+        sp.add_argument("data", help="UTF-8 CSV, TSV, or JSON records/columns")
+        sp.add_argument(
+            "--format",
+            choices=("csv", "tsv", "json"),
+            help="override the filename extension",
+        )
+        sp.add_argument(
+            "--text",
+            action="append",
+            default=[],
+            metavar="COLUMN",
+            help="keep a delimited column as text",
+        )
+        sp.add_argument(
+            "--missing",
+            action="append",
+            default=[],
+            metavar="TOKEN",
+            help="additional missing token for delimited input",
+        )
+        sp.add_argument(
+            "--json", action="store_true", help="write a machine-readable result"
+        )
+        if command == "create":
+            sp.add_argument("--kind", choices=KINDS, required=True)
+            sp.add_argument(
+                "--x",
+                required=True,
+                metavar="COLUMN",
+                help="horizontal role; observations for hist or one-column box",
+            )
+            sp.add_argument(
+                "--y",
+                metavar="COLUMN",
+                help="vertical role; categories for barh; omit for hist",
+            )
+            sp.add_argument(
+                "--group",
+                metavar="COLUMN",
+                help="series identifier, not an aggregation",
+            )
+            sp.add_argument("--title")
+            sp.add_argument(
+                "--xlabel", help="horizontal axis label, including known units"
+            )
+            sp.add_argument(
+                "--ylabel", help="vertical axis label, including known units"
+            )
+            sp.add_argument(
+                "-o", "--out", required=True, help="destination .mplot.json"
+            )
+        sp.set_defaults(func=_cmd_table)
+
     sp = sub.add_parser("validate", help="validate a saved .mplot.json spec")
     sp.add_argument("spec", help="path to a .mplot.json file")
+    sp.add_argument(
+        "--json", action="store_true", help="write a machine-readable result"
+    )
     sp.add_argument(
         "--strict-fields", action="store_true", help="reject unknown model fields"
     )
@@ -198,6 +381,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("render", help="render a saved spec to PNG/PDF/SVG/PGF")
     sp.add_argument("spec", help="path to a .mplot.json file")
     sp.add_argument("out", help="output path (.png/.pdf/.svg/.pgf)")
+    sp.add_argument(
+        "--json", action="store_true", help="write a machine-readable result"
+    )
     sp.add_argument(
         "--preview",
         action="store_true",
@@ -225,9 +411,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_lint)
 
-    sp = sub.add_parser("apply", help="apply one JSON action to a saved spec")
+    sp = sub.add_parser(
+        "apply", help="apply a JSON action or ordered action array atomically"
+    )
     sp.add_argument("spec", help="input .mplot.json spec")
-    sp.add_argument("action", help="JSON action object")
+    sp.add_argument(
+        "action", help="file containing a JSON action object or non-empty array"
+    )
+    sp.add_argument(
+        "--json", action="store_true", help="write a machine-readable result"
+    )
     sp.add_argument("-o", "--out", required=True, help="output .mplot.json spec")
     sp.set_defaults(func=_cmd_apply)
 
@@ -236,6 +429,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sp.add_argument("spec", help="path to a .mplot.json file")
     sp.add_argument("-o", "--out", required=True, help="output path")
+    sp.add_argument(
+        "--json", action="store_true", help="write a machine-readable result"
+    )
     sp.set_defaults(func=_cmd_migrate)
 
     return p
@@ -259,15 +455,32 @@ _USER_ERRORS = (
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv)
+    tokens = sys.argv[1:] if argv is None else argv
+    options = tokens[: tokens.index("--")] if "--" in tokens else tokens
+    machine = "--json" in options
+    parser = build_parser(machine=machine)
+    command = tokens[0] if tokens else "mudplot"
+    try:
+        args = parser.parse_args(tokens)
+    except CliProblem as exc:
+        return machine_failure(command, exc)
     try:
         return args.func(args)
     except _USER_ERRORS as e:
+        if machine:
+            if not isinstance(e, CliProblem) or not e.invalid:
+                print(f"error: {e}", file=sys.stderr)
+            return machine_failure(command, e)
         print(f"error: {e}", file=sys.stderr)
         for note in getattr(e, "__notes__", ()):
             print(f"note: {note}", file=sys.stderr)
         return 1
+    except Exception:
+        if not machine:
+            raise
+        return machine_failure(
+            command, CliProblem("internal", "unexpected internal error")
+        )
 
 
 if __name__ == "__main__":

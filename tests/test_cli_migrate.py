@@ -23,9 +23,9 @@ def test_migrate_writes_the_current_version(tmp_path, capsys):
 def test_migrate_is_idempotent(tmp_path):
     src, out = tmp_path / "in.json", tmp_path / "out.json"
     _write_spec(src)
-    main(["migrate", str(src), "-o", str(out)])
+    assert main(["migrate", str(src), "-o", str(out)]) == 0
     before = out.read_text()
-    main(["migrate", str(out), "-o", str(out)])
+    assert main(["migrate", str(out), "-o", str(out)]) == 0
     assert out.read_text() == before
 
 

@@ -13,7 +13,7 @@ import os
 import secrets
 import shutil
 import stat
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -67,10 +67,11 @@ def _validate_json_value(value: Any) -> None:
     raise ValueError(f"{type(value).__name__} is not a JSON value")
 
 
-def _loads_json(text: str) -> Any:
+def _loads_json(text: str, *, parse_float: Callable[[str], float] | None = None) -> Any:
     try:
         value = json.loads(
             text,
+            parse_float=parse_float,
             parse_constant=_reject_json_constant,
             object_pairs_hook=_reject_duplicate_keys,
         )

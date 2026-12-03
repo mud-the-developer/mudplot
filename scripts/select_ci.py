@@ -64,6 +64,8 @@ BARS = (
 # Each row is a semantic domain. Builders, CLI subprocesses, dispatch by layer
 # kind and native artist assertions often share *no* direct Python import.
 DOMAINS = (
+    ("_cli_table", "cli_table cli_workflow no_deps"),
+    ("_cli_result", "cli_workflow cli_apply cli_migrate lint strict_fields agent"),
     ("bib", "bib lint references agent review_offline_execution " + PREFLIGHT),
     ("_native_bars", BARS),
     (
@@ -132,6 +134,7 @@ RUST_INPUTS = {
     "examples/clustered_profiles.py",
     "mudplot/_editor.py",
     "mudplot/__main__.py",
+    "mudplot/_cli_result.py",
     "mudplot/capabilities.py",
     "mudplot/actions.py",
     "mudplot/spec.py",

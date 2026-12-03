@@ -1,4 +1,46 @@
 {
+  "cli": {
+    "result_schema": "mudplot.cli-result/1",
+    "table_formats": [
+      "csv",
+      "tsv",
+      "json"
+    ],
+    "create_kinds": [
+      "line",
+      "scatter",
+      "bar",
+      "barh",
+      "hist",
+      "box"
+    ],
+    "create_roles": {
+      "line": "x: predictor, y: response",
+      "scatter": "x: horizontal position, y: vertical position",
+      "bar": "x: category, y: supplied height",
+      "barh": "x: supplied width, y: category",
+      "hist": "x: observations; omit y",
+      "box": "x: observations; or x: category, y: observations"
+    },
+    "scoped_capabilities": true,
+    "apply_array": true,
+    "strict_fields": true,
+    "json_commands": [
+      "inspect",
+      "create",
+      "apply",
+      "validate",
+      "lint",
+      "render",
+      "migrate"
+    ],
+    "machine_exit": {
+      "ok": 0,
+      "invalid": 1,
+      "error": 2
+    },
+    "lint_report": "ok, issues, measurements; inspect warnings and measured fields even on exit 0"
+  },
   "live_facet_templates": {
     "opt_in": "Plot.facet(live=True) / SetLiveFacets",
     "field": "FigureSpec.facet_template; omitted by legacy materialized defaults",

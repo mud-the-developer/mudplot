@@ -39,6 +39,34 @@ assert mp.apply(log).to_dict() == p.spec.to_dict()   # 재현 가능
 
 ## CLI (에이전트/셸 자동화용)
 
+로컬 2.2 개발판에서는 Python 스크립트 없이 표에서 시작할 수 있습니다. `runs.csv`에 `step,method,latency_ms` 열이 있다면:
+
+```sh
+mudplot capabilities --section cli
+mudplot inspect runs.csv --json
+mudplot create runs.csv --kind line --x step --y latency_ms --group method \
+  --xlabel Step --ylabel 'Latency (ms)' -o figure.mplot.json --json
+mudplot validate figure.mplot.json --strict-fields --json
+mudplot render figure.mplot.json figure.png --json
+```
+
+`inspect`는 관측값을 출력하지 않고 열 이름·타입·결측 수를 보여줍니다. CSV·TSV, JSON 행 목록이나 열별 배열을 받습니다. 구분자 파일의 빈 셀은 결측이고 `--missing TOKEN`으로 다른 표기를 지정할 수 있습니다. `01` 같은 식별자는 문자열로 보존합니다. 필요하면 `--text COLUMN`으로 열 타입을 고정하세요. `barh`는 실제 가로축 값이 `--x`, 세로축 범주가 `--y`입니다. 히스토그램은 `--x` 하나, 상자그림은 `--x VALUE` 또는 `--x CATEGORY --y VALUE`를 씁니다. 반복값을 임의로 집계하지 않습니다. 더 복잡한 레이어·패널·축은 작업 JSON으로 편집하세요.
+
+새 스펙에는 선택한 열만 원래 행 순서로 저장합니다. 쓰지 않은 메모나 식별자는 표에서 복사하지 않습니다. 이미 저장된 그림을 편집할 때는 다른 열을 제거하지 않습니다.
+
+제목과 팔레트를 함께 바꾸려면 다음 내용을 `edits.json`으로 저장합니다.
+
+```json
+[{"type":"SetTitle","text":"Latency by method","panel":0},
+ {"type":"SetPalette","profile":"mono-lightstep"}]
+```
+
+`mudplot apply figure.mplot.json edits.json -o print.mplot.json --json`으로 흑백 사본을 만듭니다. 기존 단일 작업 객체도 허용합니다. 각 작업 결과가 유효해야 하고, 모두 성공해야 파일 하나를 저장합니다. 실패한 작업의 `action_index`는 0부터 셉니다. 출력은 두 입력과 다른 경로를 지정하세요. `capabilities --section actions --name SetTitle`로 작업 필드를, `--section custom_categorical_palette --name mono-lightstep`으로 특정 팔레트를 조회합니다.
+
+**자동화 계약:** `inspect`·`create`·`apply`·`validate`·`render`·`migrate`의 `--json`은 stdout에 `schema: "mudplot.cli-result/1"`인 객체 하나를 출력합니다. `status: "ok"`는 종료 0, `invalid`와 `findings`는 1, `error`와 `error.code`·`error.message`는 2입니다. `--help`는 텍스트입니다. `lint --json`은 종료 0/1에서 기존 `{ok, issues, measurements}`를 유지하고, 보고서를 만들지 못한 경우에는 종료 2로 구분합니다. 서지 파일 자체가 없는 것은 실행 실패, 서지 파일에 인용 키가 없는 것은 `bib-missing` 검사 결과입니다. ‘미측정’은 구분 가능하다는 증거가 아닙니다. 제출용 PNG·PDF·SVG는 같은 저장 스펙을 다시 검사한 뒤 각각 내보냅니다.
+
+공개 v2.1.0에서도 아래의 기존 파일 작업은 가능합니다(`--strict-fields` 제외). `inspect`·`create`·작업 배열과 새 JSON 응답은 개발판 기능이므로 설치된 CLI에서 먼저 확인하세요.
+
 ```bash
 python -m mudplot capabilities                    # 엔진 능력 JSON 출력
 python -m mudplot schema --out s.json              # FigureSpec JSON Schema 저장
