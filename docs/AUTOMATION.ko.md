@@ -43,9 +43,15 @@ assert mp.apply(log).to_dict() == p.spec.to_dict()   # 재현 가능
 python -m mudplot capabilities                    # 엔진 능력 JSON 출력
 python -m mudplot schema --out s.json              # FigureSpec JSON Schema 저장
 python -m mudplot validate fig.mplot.json          # 저장된 spec 검증
+python -m mudplot validate fig.mplot.json --strict-fields  # 디코딩 전 모델 필드 검사
+python -m mudplot lint fig.mplot.json --strict-fields --visual --bib refs.bib --json
 python -m mudplot render fig.mplot.json out.pdf    # suffix에 따라 PNG/PDF/SVG/PGF 렌더
 python -m mudplot apply fig.mplot.json action.json -o next.mplot.json
 ```
+
+자동화할 때는 `ok`가 참이어도 `issues`를 읽으세요. 경고와 미측정은 오류가 아닙니다. `--strict-fields`에서 모르는 모델 필드를 만나면 종료 코드 1, 진단 코드 `unknown-field`와 입력 경로가 나옵니다. `mp.load_spec(path, strict_fields=True)`로 같은 검사를 선택할 수 있습니다. 파일 검사와 보고서 조회는 읽기 전용이며, 수정은 별도의 `apply` 작업입니다.
+
+대시보드나 Rust 편집기에서는 현재 그림을 열고 **Run preflight**를 누릅니다. 선택 입력란에는 서버 경로가 아닌 BibTeX **본문**을 붙여 넣으세요. 같은 범례 이름이 다른 출처일 수 있으므로 진단이 알려 주는 패널·레이어·그룹 키·표시된 범례 위치를 사용합니다. 해당 출처만 고쳐 저장하고 다시 연 뒤, 직접 재검사하세요. [출판 가이드](PUBLICATION.ko.md#figure-lint--출판-preflight)에 예가 있습니다.
 
 ## Reducer / store 직접 사용
 

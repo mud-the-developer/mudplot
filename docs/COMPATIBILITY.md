@@ -1,6 +1,14 @@
-# Compatibility policy — mudplot 1.x
+# Compatibility policy
 
 *[한국어 문서 / Korean docs: COMPATIBILITY.ko.md](COMPATIBILITY.ko.md)*
+
+## 2.x: check unknown fields before reopening or converting
+
+FigureSpec stays at **0.1**. In the v2.2.0 source, `mp.from_json(text, strict_fields=True)`, `mp.Plot.from_json(text, strict_fields=True)`, `mp.load_spec(path, strict_fields=True)` and `FigureSpec.from_dict(raw, strict_fields=True)` check model fields before the decoder can discard them. For a saved file use `mudplot validate SPEC --strict-fields`; `mudplot lint SPEC --strict-fields --json` reports an `unknown-field` error. Neither command rewrites the file.
+
+For example, correct `panels[0].layers[0].lable` to `label` **in a copy**. Column and matrix names and keys in a layer's `references` map are user-defined; fields *inside* each reference still have to match the model. Omission, explicit null, unsupported spec versions, actions and already-strict child models keep their existing rules.
+
+This check is **opt-in**. The ordinary loader still ignores unknown legacy model fields. Do not use an ordinary load/save or `migrate` as an automatic repair: its output may omit those fields. Keep the original, check strictly, resolve each mismatch deliberately, then write to a new path. The [v3 proposal](V3_PLAN.md) would change the default only after evaluating downstream compatibility, not by silently deleting unknowns during migration.
 
 ## v1.1 security support exception (Unreleased)
 
@@ -418,11 +426,10 @@ for forking during threaded rendering or sharing mutable Figures.
 
 ## JSON and versions
 
-Package/editor version **1.0.0** and serialized spec version **0.1** are
-independent. A package release does not require a spec-version bump.
+The package/editor version and the serialized FigureSpec version are independent. A package release does not require a spec-version bump.
 
 - Supported fields and JSON values round-trip without loss. Unknown legacy
-  dataclass fields under a recognized spec version are ignored by the Python
+  dataclass fields under a recognized spec version are ignored by the default Python
   loader and are **not** promised to survive a round-trip. Keep custom metadata
   elsewhere. New `StatSpec` objects reject unknown options (such as arbitrary
   callable operations) so the requested calculation cannot silently change.

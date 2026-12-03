@@ -44,9 +44,15 @@ assert mp.apply(log).to_dict() == p.spec.to_dict()   # reproducible
 python -m mudplot capabilities                    # print engine capabilities as JSON
 python -m mudplot schema --out s.json              # save the FigureSpec JSON Schema
 python -m mudplot validate fig.mplot.json          # validate a saved spec
+python -m mudplot validate fig.mplot.json --strict-fields  # check raw model keys first
+python -m mudplot lint fig.mplot.json --strict-fields --visual --bib refs.bib --json
 python -m mudplot render fig.mplot.json out.pdf    # render PNG/PDF/SVG/PGF by suffix
 python -m mudplot apply fig.mplot.json action.json -o next.mplot.json
 ```
+
+For preflight automation, inspect `issues` even when `ok` is true: warnings and unmeasured checks are not errors. With `--strict-fields`, an unknown model field yields exit 1 and code `unknown-field` with its input path. `mp.load_spec(path, strict_fields=True)` performs the same opt-in field check before decoding. Neither checking a file nor inspecting the report modifies it; `apply` is a separate operation.
+
+In the dashboard or Rust editor, **Run preflight** checks the open figure. Paste optional BibTeX **content**, not a server path. Use the reported panel, layer, group key and displayed legend slot where present; identical visible labels may refer to different sources. Edit only that source, save and reopen, then explicitly run the check again. See the [publication guide](PUBLICATION.md#figure-lint--publication-preflight).
 
 ## Using the reducer / store directly
 

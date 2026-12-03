@@ -12,7 +12,7 @@ Requires **Python 3.11 or later**. From the source checkout, install the engine 
 python -m pip install '.[render]'
 ```
 
-The source version is **v2.1.0**. Download the [wheel](https://github.com/mud-the-developer/mudplot/releases/download/v2.1.0/mudplot-2.1.0-py3-none-any.whl) or the source archive from the [v2.1.0 GitHub release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0) once published. Releases are GitHub-only; PyPI publishing is not enabled.
+This checkout is **v2.2.0** (local, not published). Install from source for the [new preflight workflow](docs/PUBLICATION.md#figure-lint--publication-preflight). The previous [v2.1.0 release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0) remains available. The [v2.2.0 wheel URL](https://github.com/mud-the-developer/mudplot/releases/download/v2.2.0/mudplot-2.2.0-py3-none-any.whl) is for use **after publication**, not an installation source today. Releases are GitHub-only, not on PyPI.
 
 ## Quickstart
 

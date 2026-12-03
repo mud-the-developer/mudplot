@@ -6,7 +6,7 @@
 python -m pip install '.[render]'
 ```
 
-외부 의존성이 없는 JSON/spec·action core만 필요하면 `python -m pip install .`을 사용하세요. 산출물이 게시되면 [v2.1.0 GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0)에서 wheel과 소스 아카이브를 받을 수 있습니다. GitHub에만 배포하며 PyPI trusted publishing은 활성화하지 않았습니다. Wheel에는 Python 엔진만 있습니다. 대시보드, 예제 소스, Rust 편집기는 같은 버전의 소스에서 실행하세요.
+필수 의존성이 없는 JSON/spec·action 코어만 필요하면 `python -m pip install .`을 사용하세요. **v2.2.0은 아직 배포되지 않았습니다.** 새 출판 전 검사를 쓰려면 릴리스 URL이 아니라 현재 소스에서 설치하세요. 게시된 파일은 [v2.1.0 GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0)에 있습니다. GitHub에만 배포하며 PyPI trusted publishing은 활성화하지 않았습니다. Wheel에는 Python 엔진만 있습니다. 대시보드·예제·Rust 편집기는 같은 버전의 소스에서 실행하세요.
 
 | Extra | 용도 및 최소 의존성 버전 |
 | --- | --- |

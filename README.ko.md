@@ -12,7 +12,7 @@ mudplot은 Matplotlib 기반 논문용 Python 플로팅 라이브러리입니다
 python -m pip install '.[render]'
 ```
 
-현재 소스 버전은 **v2.1.0**입니다. 게시 후 [v2.1.0 GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0)에서 [wheel](https://github.com/mud-the-developer/mudplot/releases/download/v2.1.0/mudplot-2.1.0-py3-none-any.whl) 또는 소스 아카이브를 받을 수 있습니다. PyPI에는 배포하지 않습니다.
+이 소스의 버전은 **v2.2.0**이며 아직 배포하지 않았습니다. [새 출판 전 검사](docs/PUBLICATION.ko.md#figure-lint--출판-preflight)를 사용하려면 위와 같이 소스에서 설치하세요. 이전 [v2.1.0 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0)는 계속 받을 수 있습니다. [v2.2.0 wheel 주소](https://github.com/mud-the-developer/mudplot/releases/download/v2.2.0/mudplot-2.2.0-py3-none-any.whl)는 **게시 후** 사용할 주소입니다. GitHub에만 배포하며 PyPI에는 게시하지 않습니다.
 
 ## 빠른 시작
 
