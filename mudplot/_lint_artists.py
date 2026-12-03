@@ -197,6 +197,9 @@ def _guide_agrees(body, sample):
         return False
     if isinstance(body, Line2D) and isinstance(sample, Line2D):
         marker = body.get_marker() if body.get_markersize() > 0 else None
+        if marker in ABSENT and not np.any(np.diff(sample.get_path().vertices, axis=0)):
+            # A zero-length legend handle cannot show a solid/dashed distinction.
+            return False
         return (
             (
                 marker in ABSENT

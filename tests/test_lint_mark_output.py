@@ -168,6 +168,16 @@ def test_displayed_guide_cannot_claim_markers_suppressed_by_native_handler():
     assert all(i.measured is False and i.level == "warning" for i in cues)
 
 
+def test_zero_length_legend_handle_cannot_distinguish_unmarked_line_styles():
+    p = mp.plot(rows(2))
+    p.line("x", "y", label="A", line_style="-")
+    p.line("x", "y", label="B", line_style="--")
+    with mpl.rc_context({"legend.handlelength": 0}):
+        cues = check(p.lint(visual=True), "noncolor-cues")
+    assert {i.legend_entry for i in cues} == {0, 1}
+    assert all(i.level == "warning" and i.measured is False for i in cues)
+
+
 def test_short_dash_cannot_distinguish_short_segment():
     p = mp.plot({"x": [0, 0.00001], "y": [1, 1]}).line(
         "x", "y", line_style="--", color="#111111"
