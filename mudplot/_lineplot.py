@@ -15,6 +15,7 @@ from ._estimate import summarize
 from ._line import categorical_predictor, line_rows
 from ._semantics import category_key, levels
 from ._stat import explicit_line_inference, stat_config, stat_key
+from .theme import _lightstep_cues
 
 
 def draw_lineplot(
@@ -126,6 +127,9 @@ def draw_lineplot(
                 "lineplot bands need monotonic x; use sort=True or error_style='bars'"
             )
         contexts.append((index, group, grid, x, y, valid, lower, upper, color, style))
+    lightstep_markers = (
+        theme.markers if layer.group is not None and _lightstep_cues(theme) else ()
+    )
     for index, group, grid, x, y, valid, lower, upper, color, style in contexts:
         reference = (layer.references or {}).get(str(group))
         label = (
@@ -142,7 +146,13 @@ def draw_lineplot(
             theme.line_styles[index % len(theme.line_styles)] if redundant else "-"
         )
         width = 1.25 if layer.line_width is None else layer.line_width
-        marker = "None" if layer.marker is None else layer.marker
+        marker = layer.marker
+        if marker is None:
+            marker = (
+                lightstep_markers[index % len(lightstep_markers)]
+                if lightstep_markers
+                else "None"
+            )
         marker_size = 5 if layer.marker_size is None else layer.marker_size
         mapped = None if curve_styles is None else curve_styles[group]
         if mapped is not None:

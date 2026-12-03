@@ -1208,11 +1208,12 @@ New categorical figures use **Equal lightness**: `#DA5966`, `#A08019`, `#00966C`
 | --- | --- |
 | `equal-lightness` | Colour: equal lightness |
 | `mono-pattern` | B&W: one grey with patterns |
-| `mono-lightstep` | B&W: Lightstep 6 greys |
-| `lightstep` | Colour: Lightstep 6 |
+| `mono-lightstep` | B&W: Lightstep 6 greys with patterns |
+| `mono-tones` | B&W: Lightstep 6 tones only |
+| `lightstep` | Colour: Lightstep 6 with patterns |
 | `legacy` | Colour: original generator |
 
-Profiles apply to categorical inks, not scalar colourmaps or explicit layer colours. With `mono-pattern`, raw grouped `line`/`scatter` marks get distinct glyphs and grouped `bar` fills get hatches. Semantic scatter needs `style=` as well as `hue=`. On a swarmplot, `group=` alone does not change markers: map `semantics={"style": "method", "hue": "method"}`. Pie wedges do not get automatic hatches; use `mono-lightstep` for a pie.
+The `lightstep` and `mono-lightstep` profiles pair six colours or six greys with the same markers and bar hatches. Grouped and separately labelled 2-D series use matching legend samples. `mono-tones` keeps the greys without automatic cues. With the single-grey `mono-pattern`, use `style=` as well as `hue=` on semantic scatter and map both roles on swarms. Pie wedges do not get automatic hatches. Scalar colourmaps and explicit layer colours are unaffected.
 
 Palette generators (LCH): `qualitative`, `sequential`, `diverging`.
 

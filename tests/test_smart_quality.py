@@ -108,6 +108,17 @@ def test_two_method_preset_direct_labels_replace_hatches_but_preserve_print():
     assert plot.to_json() == original
 
 
+@pytest.mark.parametrize("profile", ["lightstep", "mono-lightstep"])
+def test_lightstep_direct_labels_keep_the_authored_hatches(profile):
+    plot = _two_methods().palette(profile=profile).encoding(hatches=["//", ".."])
+    fig = plot.render(layout_policy="smart")
+    try:
+        assert fig.axes[0].get_legend() is None
+        assert [p.get_hatch() for p in fig.axes[0].patches] == ["//", ".."]
+    finally:
+        plt.close(fig)
+
+
 def test_regression_dense_scatter_recommends_time_not_silent_geometry_change():
     data = {"time": list(range(600)), "measurement": [i % 5 for i in range(600)]}
     plot = _small(mp.plot(data).scatter("time", "measurement"))

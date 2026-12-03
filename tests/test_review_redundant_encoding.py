@@ -13,6 +13,7 @@ from matplotlib.collections import PathCollection, PolyCollection
 from matplotlib.colors import to_rgba
 from matplotlib.container import BarContainer
 from matplotlib.lines import Line2D
+from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Patch
 from mudplot.color import palette as P
 
@@ -140,6 +141,148 @@ def test_grouped_point_line_cycles_and_guides_match_but_are_finite(kind):
                     np.asarray(scatter_handles[0].get_paths()[0].vertices),
                     np.asarray(scatter_handles[8].get_paths()[0].vertices),
                 )
+    finally:
+        plt.close(fig)
+
+
+@pytest.mark.parametrize("profile", ["lightstep", "mono-lightstep"])
+@pytest.mark.parametrize("kind", ["bar", "barh", "stacked", "barplot", "countplot"])
+def test_lightstep_six_fills_match_all_bars_and_legend_after_reopen(profile, kind):
+    plot = mp.plot(data(6)).palette(profile=profile)
+    if kind == "countplot":
+        plot.countplot("cat", group="g")
+    elif kind == "stacked":
+        plot.bar("x", "value", group="g", geometry={"multiple": "stack"})
+    else:
+        opts = {"errorbar": None} if kind == "barplot" else {}
+        getattr(plot, kind)("cat", "value", group="g", **opts)
+    fig = mp.Plot.from_json(plot.to_json(), strict_fields=True).render()
+    try:
+        ax = fig.axes[0]
+        expected = plot.spec.theme.hatches[:6]
+        assert len(set(expected)) == 6
+        assert [h.get_hatch() or "" for h in handles(ax)] == expected
+        for bars, hatch in zip(ax.containers, expected, strict=True):
+            assert {p.get_hatch() or "" for p in bars.patches} == {hatch}
+    finally:
+        plt.close(fig)
+
+
+@pytest.mark.parametrize("profile", ["lightstep", "mono-lightstep"])
+@pytest.mark.parametrize("kind", ["lineplot", "scatter", "swarmplot"])
+@pytest.mark.parametrize("semantic", [False, True])
+def test_lightstep_six_native_markers_match_series_and_guides(profile, kind, semantic):
+    p = mp.plot(data(6)).palette(profile=profile)
+    roles = {"semantics": {"hue": "g"}} if semantic else {"group": "g"}
+    x = "cat" if kind == "swarmplot" else "x"
+    getattr(p, kind)(
+        x, "value", **roles, **({"errorbar": None} if kind == "lineplot" else {})
+    )
+    fig = p.render()
+    try:
+        ax = fig.axes[0]
+        expected = p.spec.theme.markers[:6]
+        assert len(set(expected)) == 6
+        guides = handles(ax)
+        if kind == "lineplot":
+            assert [a.get_marker() for a in ax.lines if len(a.get_xdata())] == expected
+        else:
+            paths = (
+                ax.collections[0].get_paths()[::4]
+                if kind == "swarmplot"
+                else [c.get_paths()[0] for c in ax.collections]
+            )
+            for marker, path in zip(expected, paths, strict=True):
+                style = MarkerStyle(marker)
+                np.testing.assert_allclose(
+                    path.vertices,
+                    style.get_transform().transform(style.get_path().vertices),
+                )
+        for marker, guide in zip(expected, guides, strict=True):
+            if isinstance(guide, PathCollection):
+                style = MarkerStyle(marker)
+                np.testing.assert_allclose(
+                    guide.get_paths()[0].vertices,
+                    style.get_transform().transform(style.get_path().vertices),
+                )
+            else:
+                assert guide.get_marker() == marker
+    finally:
+        plt.close(fig)
+
+
+@pytest.mark.parametrize("kind", ["line", "bar", "barh"])
+def test_lightstep_separately_labelled_series_and_old_tone_only_files(kind):
+    p = mp.plot({"x": [0, 1], **{f"y{i}": [1 + i, 2 + i] for i in range(6)}})
+    for i in range(6):
+        getattr(p, kind)("x", f"y{i}", label=f"method {i}")
+    p.palette(profile="mono-lightstep")
+    original = p.to_json()
+    for enabled in (True, False):
+        spec = p.spec.to_dict()
+        spec["theme"]["redundant_encoding"] = enabled
+        restored = mp.FigureSpec.from_dict(spec, strict_fields=True)
+        fig = mp.render(restored)
+        try:
+            ax = fig.axes[0]
+            guides = handles(ax)
+            if kind == "line":
+                actual = [line.get_marker() for line in ax.lines]
+                assert [guide.get_marker() for guide in guides] == actual
+            else:
+                actual = [bars.patches[0].get_hatch() or "" for bars in ax.containers]
+                assert [guide.get_hatch() or "" for guide in guides] == actual
+            assert len(set(actual)) == (6 if enabled else 1)
+            if kind != "barh":
+                for visual in (True, False):
+                    (finding,) = [
+                        issue
+                        for issue in mp.lint_figure(restored, visual=visual)
+                        if issue.code == "noncolor-cues"
+                    ]
+                    assert finding.measured and finding.level == (
+                        "ok" if enabled else "warning"
+                    )
+        finally:
+            plt.close(fig)
+    assert original == p.to_json()
+
+
+def test_lightstep_hue_hatch_stays_with_its_group_when_outline_width_varies():
+    p = mp.plot(
+        {
+            "x": ["a"] * 4,
+            "y": [1, 2, 3, 4],
+            "g": ["A", "A", "B", "B"],
+            "s": ["lo", "hi", "lo", "hi"],
+        }
+    )
+    p.palette(profile="mono-lightstep").barplot(
+        "x",
+        "y",
+        errorbar=None,
+        semantics={
+            "hue": "g",
+            "size": "s",
+            "size_kind": "categorical",
+            "hue_order": ["missing", "B", "A"],
+        },
+    )
+    fig = p.render()
+    try:
+        ax = fig.axes[0]
+        legend = ax.get_legend()
+        by_name = {
+            t.get_text(): h.get_hatch()
+            for t, h in zip(legend.get_texts(), handles(ax), strict=True)
+        }
+        assert by_name["hue: g=B"] == "//" and by_name["hue: g=A"] == "xx"
+        for bars in ax.containers:
+            body = bars.patches[0]
+            idx = p.spec.theme.palette.colors.index(
+                matplotlib.colors.to_hex(body.get_facecolor()).upper()
+            )
+            assert body.get_hatch() == p.spec.theme.hatches[idx]
     finally:
         plt.close(fig)
 

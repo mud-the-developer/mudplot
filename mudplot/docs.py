@@ -774,13 +774,13 @@ def _palettes_section(caps: dict) -> str:
     for profile in caps["custom_categorical_palette"]["profiles"]:
         lines.append(f"| `{profile['id']}` | {profile['label']} |")
     lines.append(
-        "\nProfiles apply to categorical inks, not scalar colourmaps or explicit "
-        "layer colours. With `mono-pattern`, raw grouped `line`/`scatter` marks "
-        "get distinct glyphs and grouped `bar` fills get hatches. Semantic "
-        "scatter needs `style=` as well as `hue=`. On a swarmplot, `group=` "
-        'alone does not change markers: map `semantics={"style": "method", '
-        '"hue": "method"}`. Pie wedges do not get automatic hatches; '
-        "use `mono-lightstep` for a pie.\n"
+        "\nThe `lightstep` and `mono-lightstep` profiles pair six colours or "
+        "six greys with the same markers and bar hatches. Grouped and separately "
+        "labelled 2-D series use matching legend samples. `mono-tones` keeps "
+        "the greys without automatic cues. With the single-grey `mono-pattern`, "
+        "use `style=` as well as `hue=` on semantic scatter and map both roles "
+        "on swarms. Pie wedges do not get automatic hatches. Scalar colourmaps "
+        "and explicit layer colours are unaffected.\n"
     )
     lines.append(
         "Palette generators (LCH): "

@@ -2004,7 +2004,20 @@
       },
       {
         "id": "mono-lightstep",
-        "label": "B&W: Lightstep 6 greys",
+        "label": "B&W: Lightstep 6 greys with patterns",
+        "colors": [
+          "#505050",
+          "#838383",
+          "#757575",
+          "#5C5C5C",
+          "#696969",
+          "#919191"
+        ],
+        "redundant_encoding": true
+      },
+      {
+        "id": "mono-tones",
+        "label": "B&W: Lightstep 6 tones only",
         "colors": [
           "#505050",
           "#838383",
@@ -2017,7 +2030,7 @@
       },
       {
         "id": "lightstep",
-        "label": "Colour: Lightstep 6",
+        "label": "Colour: Lightstep 6 with patterns",
         "colors": [
           "#9A1C35",
           "#A17F19",

@@ -80,7 +80,8 @@ def test_sparse_01_files_keep_generated_colours(fields):
 
 
 @pytest.mark.parametrize(
-    "profile", ["equal-lightness", "lightstep", "mono-pattern", "mono-lightstep"]
+    "profile",
+    ["equal-lightness", "lightstep", "mono-pattern", "mono-lightstep", "mono-tones"],
 )
 @pytest.mark.parametrize(
     ("kind", "controls"),
