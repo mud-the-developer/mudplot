@@ -17,7 +17,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from .spec import FigureSpec
+from .spec import FigureSpec, _UnknownFieldError
 
 __all__ = ["from_json", "load_spec", "save_spec", "to_json"]
 
@@ -94,9 +94,12 @@ def to_json(
     )
 
 
-def from_json(text: str) -> FigureSpec:
+def from_json(text: str, *, strict_fields: bool = False) -> FigureSpec:
+    """Decode a saved spec, optionally rejecting unknown model fields."""
     try:
-        return FigureSpec.from_dict(_loads_json(text))
+        return FigureSpec.from_dict(_loads_json(text), strict_fields=strict_fields)
+    except _UnknownFieldError:
+        raise
     except (json.JSONDecodeError, TypeError, ValueError, RecursionError) as e:
         raise ValueError(f"invalid FigureSpec JSON: {e}") from e
 
@@ -190,5 +193,6 @@ def save_spec(spec: FigureSpec, path: str | Path) -> None:
     _atomic_write_text(path, to_json(spec))
 
 
-def load_spec(path: str | Path) -> FigureSpec:
-    return from_json(Path(path).read_text(encoding="utf-8"))
+def load_spec(path: str | Path, *, strict_fields: bool = False) -> FigureSpec:
+    text = Path(path).read_text(encoding="utf-8")
+    return from_json(text, strict_fields=strict_fields)

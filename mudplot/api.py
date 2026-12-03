@@ -3545,11 +3545,11 @@ class Plot:
         return to_json(self.spec, **kw)
 
     @classmethod
-    def from_json(cls, text: str) -> Plot:
+    def from_json(cls, text: str, *, strict_fields: bool = False) -> Plot:
         from .io import from_json
 
         obj = cls.__new__(cls)
-        obj._store = Store(from_json(text))
+        obj._store = Store(from_json(text, strict_fields=strict_fields))
         return obj
 
 

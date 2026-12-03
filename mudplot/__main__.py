@@ -62,7 +62,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     from .io import load_spec
     from .validate import validate
 
-    spec = load_spec(args.spec)
+    spec = load_spec(args.spec, strict_fields=args.strict_fields)
     issues = validate(spec)
     if not issues:
         print("OK: no issues found")
@@ -115,16 +115,25 @@ def _cmd_render(args: argparse.Namespace) -> int:
 
 
 def _cmd_lint(args: argparse.Namespace) -> int:
-    from ._lint import lint_figure
+    from ._lint import LintIssue, LintReport, lint_figure
     from .io import load_spec
+    from .spec import _UnknownFieldError
 
-    report = lint_figure(
-        load_spec(args.spec),
-        journal=args.journal,
-        bib=args.bib,
-        visual=args.visual or args.layout_policy is not None,
-        layout_policy=args.layout_policy,
-    )
+    try:
+        spec = load_spec(args.spec, strict_fields=args.strict_fields)
+    except _UnknownFieldError as error:
+        issue = LintIssue(
+            "error", str(error), "unknown-field", "Rename or remove this field."
+        )
+        report = LintReport((issue,))
+    else:
+        report = lint_figure(
+            spec,
+            journal=args.journal,
+            bib=args.bib,
+            visual=args.visual or args.layout_policy is not None,
+            layout_policy=args.layout_policy,
+        )
     print(json.dumps(report.to_dict(), ensure_ascii=False) if args.json else report)
     return 0 if report.ok else 1
 
@@ -181,6 +190,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("validate", help="validate a saved .mplot.json spec")
     sp.add_argument("spec", help="path to a .mplot.json file")
+    sp.add_argument(
+        "--strict-fields", action="store_true", help="reject unknown model fields"
+    )
     sp.set_defaults(func=_cmd_validate)
 
     sp = sub.add_parser("render", help="render a saved spec to PNG/PDF/SVG/PGF")
@@ -201,6 +213,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("lint", help="publication and optional rendered visual QA")
     sp.add_argument("spec", help="path to a .mplot.json spec")
+    sp.add_argument(
+        "--strict-fields", action="store_true", help="reject unknown model fields"
+    )
     sp.add_argument("--journal")
     sp.add_argument(
         "--bib", metavar="FILE", help="check citation keys against a .bib file"
