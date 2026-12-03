@@ -132,6 +132,10 @@ _STANDALONE_TYPES = {"pie", "swarmplot"}
 # Reference macros belong to the document, so measure short sentinels and substitute
 # them in the saved .pgf afterwards (see _substitute_pgf_references).
 _FMT: contextvars.ContextVar[str] = contextvars.ContextVar("mudplot_fmt", default="")
+# Opt-in provenance sink for one visual lint render; ordinary figures retain nothing.
+_LINT_TRACE: contextvars.ContextVar[Any] = contextvars.ContextVar(
+    "mudplot_lint_trace", default=None
+)
 # Markers must stay *short*: they sit in the text matplotlib measures while
 # laying the figure out, so embedding a full URL there blows up the legend
 # box (and can collapse the axes to zero size). Each marker is a small index
@@ -246,7 +250,8 @@ def _link_legend_texts(legend_artist, handles) -> None:
     href stays plain. Matplotlib lays out one text per handle it has a
     handler for.
     """
-    if _FMT.get() != "svg":
+    trace = _LINT_TRACE.get()
+    if trace is None and _FMT.get() != "svg":
         return
     handler_map = legend_artist.get_legend_handler_map()
     entries = [
@@ -254,6 +259,10 @@ def _link_legend_texts(legend_artist, handles) -> None:
         for handle in handles
         if legend_artist.get_legend_handler(handler_map, handle) is not None
     ]
+    if trace is not None:
+        trace.legends.append((legend_artist, entries))
+        if _FMT.get() != "svg":
+            return
     for text, handle in zip(legend_artist.get_texts(), entries, strict=True):
         _set_url(text, getattr(handle, "_mudplot_legend_href", None))
 
@@ -811,6 +820,7 @@ def _draw_series_layer(
     ):
         target.axhline(0, color="#6b7280", linewidth=0.75, linestyle="--")
 
+    trace = _LINT_TRACE.get()
     for series_i, (label, mask) in enumerate(masks):
         x = x_all[mask]
         y = y_all[mask]
@@ -1029,6 +1039,15 @@ def _draw_series_layer(
                 color=color,
                 alpha=layer.alpha if layer.alpha < 1 else 0.25,
                 linewidth=0,
+            )
+        if trace is not None and (handle is not None or layer.type == "scatter"):
+            group = (
+                None
+                if layer.group is None
+                else data_cols[layer.group][int(np.argmax(mask))]
+            )
+            trace.mark(
+                group, handle if handle is not None else sc, layer.group is not None
             )
         if layer.raw_guide_id is not None and layer.hue_order:
             collector = getattr(target, "_mudplot_shared_guide_collector", None)
@@ -3273,6 +3292,13 @@ def _mark_legend_source(layer: LayerSpec, handles, previous) -> None:
     order. The source key lets repeated raw series collapse to one entry.
     """
     drawn = [handle for handle in handles if id(handle) not in previous]
+    if (
+        (trace := _LINT_TRACE.get()) is not None
+        and layer.group is None
+        and len(drawn) == 1
+        and layer.semantics is None
+    ):
+        trace.source(drawn[0])
     if _FMT.get() == "svg":
         for handle in drawn:
             href = _legend_href(layer, handle.get_label())
@@ -3317,7 +3343,10 @@ def _draw_panel_3d(ax, spec: FigureSpec, panel: PanelSpec):
     prop = plt.rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])
     color_iter = itertools.cycle(prop)
 
-    for layer in panel.layers:
+    trace = _LINT_TRACE.get()
+    for layer_index, layer in enumerate(panel.layers):
+        if trace is not None:
+            trace.current = (ax._mudplot_panel, layer_index)
         previous = {id(handle) for handle in _raw_legend_handles(ax)[0]}
         _draw_3d_layer(ax, spec, layer, color_iter)
         _mark_legend_source(layer, _raw_legend_handles(ax)[0], previous)
@@ -3460,7 +3489,10 @@ def _draw_panel(
     from ._native_geometry import extended_geometry
 
     coordinate_leases = []
+    trace = _LINT_TRACE.get()
     for layer_index, layer in enumerate(panel.layers):
+        if trace is not None:
+            trace.current = (ax._mudplot_panel, layer_index)
         scalar = (
             ax.figure._mudplot_scalar_maps[id(layer)]
             if layer.type == "scatter" and layer.scalar_display is not None

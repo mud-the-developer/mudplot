@@ -1,0 +1,201 @@
+"""Publication mark diagnostics must describe output, not palette intentions."""
+
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+import mudplot as mp
+import pytest
+from PIL import Image
+
+
+def rows(n):
+    return {
+        "x": [1, 2] * n,
+        "y": [y for y in range(1, n + 1) for _ in range(2)],
+        "g": [f"g{i}" for i in range(n) for _ in range(2)],
+    }
+
+
+def check(report, code):
+    return [i for i in report if i.code == code]
+
+
+@pytest.mark.parametrize("kind", ["line", "scatter", "bar"])
+def test_same_fill_is_independent_of_six_visible_glyphs(kind):
+    p = mp.plot(rows(6)).palette(colors=["#807D00"])
+    getattr(p, kind)("x", "y", group="g")
+    for visual in (False, True):
+        r = p.lint(visual=visual)
+        for code in ("color-separation", "grayscale-separation"):
+            (issue,) = check(r, code)
+            assert (
+                issue.level == "warning" and issue.measured and "0.00" in issue.message
+            )
+            assert issue.layer == 0 and issue.group == "g0" and "'g1'" in issue.message
+            assert issue.legend_entry == (0 if visual else None)
+        (cue,) = check(r, "noncolor-cues")
+        assert cue.level == "ok" and cue.measured
+
+
+def test_forced_same_glyph_and_ungrouped_lines_report_actual_peer():
+    p = mp.plot(rows(3)).layout(1, 2).size(10, 4).palette(colors=["#555555"])
+    p.line("x", "y", group="g", marker="o", line_style="-")
+    for i in range(3):
+        p.line("x", "y", label=str(i), panel=1)
+    for visual in (False, True):
+        a, b = check(p.lint(visual=visual), "noncolor-cues")
+        assert a.level == b.level == "warning" and a.measured and b.measured
+        assert (a.panel, a.layer, a.group) == (0, 0, "g0")
+        assert "panel 0 layer 0 group 'g1'" in a.message
+        assert (b.panel, b.layer, b.group) == (1, 0, None)
+        assert "panel 1 layer 1" in b.message
+
+
+def test_reports_match_actual_png_inks_from_three_color_cycle(tmp_path):
+    p = mp.plot(rows(2)).line("x", "y", group="g", line_width=5, line_style="-")
+    p.legend(False)
+    fig = p.save(tmp_path / "two.png")
+    try:
+        with Image.open(tmp_path / "two.png") as image:
+            ax = fig.axes[0]
+            observed = []
+            for line in ax.lines:
+                x, y = ax.transData.transform((1.5, line.get_ydata()[0]))
+                pixel = image.getpixel((int(x), image.height - int(y) - 1))
+                assert isinstance(pixel, tuple)
+                observed.append("#" + bytes(pixel[:3]).hex().upper())
+    finally:
+        plt.close(fig)
+    assert observed == ["#EF6C77", "#00B0B0"]
+    for visual in (False, True):
+        r = p.lint(visual=visual)
+        assert [
+            i.message.split(": ")[-2].split()[0]
+            for i in check(r, "background-contrast")
+        ] == observed
+        (issue,) = check(r, "color-separation")
+        assert (
+            issue.measured and "16.58" in issue.message and issue.legend_entry is None
+        )
+
+
+def test_custom_long_and_short_cycles_and_layer_override_dont_advance_cursor():
+    colors = ["#112233", "#667788", "#994433", "#22AAEE"]
+    for n, palette in ((2, colors), (5, colors[:2])):
+        p = mp.plot(rows(n)).palette(colors=palette)
+        p.line("x", "y", color="#010203").scatter("x", "y", group="g")
+        expected = ["#010203", *(palette[i % len(palette)] for i in range(n))]
+        for visual in (False, True):
+            r = p.lint(visual=visual)
+            assert [
+                i.message.split(": ")[-2].split()[0]
+                for i in check(r, "background-contrast")
+            ] == expected
+
+
+def test_locations_follow_displayed_primary_then_twin_handles_not_legend_text():
+    p = mp.plot(rows(2)).layout(1, 2).size(10, 4).secondary_yaxis("Rate")
+    p.line("x", "y", label="g0", citation="twin", axis="y2")
+    p.line("x", "y", group="g", references={"g0": mp.Reference(citation="group")})
+    p.line("x", "y", label="g0", citation="primary")
+    p.line("x", "y", label="g0", citation="hidden", panel=1).legend(False, panel=1)
+    p.palette(colors=["#555555"])
+    r = p.lint(visual=True, bib=mp.ReferenceCatalog())
+    sites = [
+        (i.panel, i.layer, i.group, i.legend_entry) for i in check(r, "bib-missing")
+    ]
+    assert sites == [
+        (0, 0, None, 3),
+        (0, 1, "g0", 0),
+        (0, 2, None, 2),
+        (1, 0, None, None),
+    ]
+    assert all(i.measured is None for i in check(r, "bib-missing"))
+    assert "legend entry 3" in str(check(r, "bib-missing")[0])
+    assert not r.to_dict()["ok"]
+
+
+@pytest.mark.parametrize("appearance", [{"alpha": 0}, {"marker_size": 0}])
+def test_invisible_scatter_never_passes_mark_checks(appearance):
+    p = mp.plot(rows(2)).scatter("x", "y", group="g", **appearance)
+    for visual in (False, True):
+        r = p.lint(visual=visual)
+        for code in (
+            "color-separation",
+            "grayscale-separation",
+            "noncolor-cues",
+            "background-contrast",
+        ):
+            assert {i.group for i in check(r, code)} == {"g0", "g1"}
+            assert all(
+                i.measured is False and i.level == "warning" for i in check(r, code)
+            )
+
+
+def test_unmeasured_adaptive_scalar_plot_and_composited_opaque_paper():
+    p = mp.plot(rows(2)).scatter("x", "y", c="y")
+    r = p.lint(visual=True, layout_policy="smart")
+    for code in (
+        "color-separation",
+        "grayscale-separation",
+        "noncolor-cues",
+        "background-contrast",
+    ):
+        (issue,) = check(r, code)
+        assert issue.measured is False and issue.level == "warning"
+    with mpl.rc_context({"axes.facecolor": "black"}):
+        p = mp.plot(rows(2)).scatter("x", "y", color="#FFFFFF", alpha=0.5)
+        for visual in (False, True):
+            (contrast,) = check(p.lint(visual=visual), "background-contrast")
+            assert (
+                "#808080 on #000000" in contrast.message
+                and "5.28:1" in contrast.message
+            )
+            assert contrast.level == "ok" and contrast.measured
+
+
+def test_no_colour_credit_for_a_single_unmarked_point():
+    p = mp.plot({"x": [0], "y": [1]}).line("x", "y", color="#000000")
+    for visual in (False, True):
+        (contrast,) = check(p.lint(visual=visual), "background-contrast")
+        assert not contrast.measured and contrast.level == "warning"
+
+
+def test_displayed_guide_cannot_claim_markers_suppressed_by_native_handler():
+    p = mp.plot(rows(2)).line("x", "y", group="g", line_style="-")
+    with mpl.rc_context({"legend.markerscale": 0}):
+        cues = check(p.lint(visual=True), "noncolor-cues")
+    assert {i.legend_entry for i in cues} == {0, 1}
+    assert all(i.measured is False and i.level == "warning" for i in cues)
+
+
+def test_short_dash_cannot_distinguish_short_segment():
+    p = mp.plot({"x": [0, 0.00001], "y": [1, 1]}).line(
+        "x", "y", line_style="--", color="#111111"
+    )
+    spec = p.spec
+    spec.panels[0].x.limits = [0, 10]
+    (issue,) = check(mp.lint_figure(spec, visual=True), "noncolor-cues")
+    assert issue.measured is False and issue.level == "warning"
+
+
+def test_long_dashed_curve_is_not_mistaken_for_its_short_sample_spacing():
+    p = mp.plot({"x": list(range(1000)), "a": [1] * 1000, "b": [2] * 1000})
+    p.line("x", "a", color="#444").line("x", "b", color="#444444", line_style="--")
+    report = p.lint(visual=True)
+    (cue,) = check(report, "noncolor-cues")
+    (color,) = check(report, "color-separation")
+    assert cue.measured and cue.level == "ok"
+    assert color.measured and color.level == "warning" and "0.00" in color.message
+
+
+def test_mixed_typed_groups_keep_native_slots_but_have_no_unique_bib_slot():
+    p = mp.plot({"x": [1, 2, 1, 2], "y": [1, 1, 2, 2], "g": [1, 1, "1", "1"]})
+    p.line("x", "y", group="g", references={"1": mp.Reference(citation="missing")})
+    p.palette(colors=["#555555"])
+    report = p.lint(visual=True, bib=mp.ReferenceCatalog())
+    marks = check(report, "background-contrast")
+    assert [(i.group, i.legend_entry) for i in marks] == [("1", 0), ("1", 1)]
+    assert "group 1 legend entry 0" in marks[0].message
+    assert "group '1' legend entry 1" in marks[1].message
+    (bib,) = check(report, "bib-missing")
+    assert (bib.layer, bib.group, bib.legend_entry) == (0, "1", None)
