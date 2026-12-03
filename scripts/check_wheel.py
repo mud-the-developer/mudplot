@@ -51,6 +51,11 @@ SDIST_FILES = (
     "docs/COMPARISONS.ko.md",
     "examples/README.md",
     "examples/README.ko.md",
+    "examples/preflight_sources.py",
+    "mudplot/_lint_marks.py",
+    "mudplot/_lint_artists.py",
+    "docs/V3_PLAN.md",
+    "docs/V3_PLAN.ko.md",
     "docs/V2_EXAMPLE_EVIDENCE.md",
     "docs/V2_SCOPE.md",
     "docs/V2_SCOPE.ko.md",
@@ -284,9 +289,12 @@ SDIST_FILES = (
     "mudplot-editor/src/main.rs",
     "mudplot-editor/src/model.rs",
     "mudplot-editor/src/python.rs",
+    "mudplot-editor/src/preflight.rs",
     "mudplot-editor/src/specialized.rs",
     "mudplot-editor/templates/page.html",
     "mudplot-editor/templates/fragment.html",
+    "mudplot-editor/templates/preflight.html",
+    "mudplot-editor/templates/preflight-location.html",
 )
 
 

@@ -34,8 +34,9 @@ POLICY = (
     "supply_chain_policy release_preflight"
 )
 RUST_TESTS = (
-    "rust_specialized_controls box_editor_browser boxen_editor_browser "
-    "swarm_editor_browser violin_editor_browser statistical_editor_browser"
+    "rust_specialized_controls rust_editor_preflight box_editor_browser "
+    "boxen_editor_browser swarm_editor_browser violin_editor_browser "
+    "statistical_editor_browser"
 )
 TEX_TESTS = (
     "references review_pgf_bundle review_string_boundaries signal_spectra "
@@ -44,11 +45,13 @@ TEX_TESTS = (
 SCHEMA_TESTS = (
     "schema_export capabilities_consistency json_schema_compat review_generated_drift"
 )
+PREFLIGHT = "preflight_sources preflight_editor_browser rust_editor_preflight"
 COLOR = (
     "convert distance_cvd palette palette_design palette_presets "
     "review_color_references review_palette_reports review_redundant_encoding "
-    "visual_quality lint bugfixes review_visual_contracts review_projection_colours "
-    "smart_quality property_based spec_roundtrip known_behaviors agent no_deps "
+    "lint_mark_output visual_quality lint bugfixes review_visual_contracts "
+    "review_projection_colours smart_quality property_based spec_roundtrip "
+    "known_behaviors agent no_deps "
     "heatmap_options review_optional_errors dashboard matrix_options_v2 "
     "shared_semantics"
 )
@@ -61,7 +64,7 @@ BARS = (
 # Each row is a semantic domain. Builders, CLI subprocesses, dispatch by layer
 # kind and native artist assertions often share *no* direct Python import.
 DOMAINS = (
-    ("bib", "bib lint references agent review_offline_execution"),
+    ("bib", "bib lint references agent review_offline_execution " + PREFLIGHT),
     ("_native_bars", BARS),
     (
         "_native_geometry _native_geometry_render _native_annotations",
@@ -114,7 +117,9 @@ DOMAINS = (
         "history_immediate_transitions history_profile review_history_checkpoint "
         "review_history_policies review_editor_paths dashboard_editor",
     ),
-    ("_lint _quality _recommend", COLOR + " recommend_precision bib journal_profiles"),
+    ("_lint", COLOR + " recommend_precision bib journal_profiles " + PREFLIGHT),
+    ("_lint_marks _lint_artists", "lint lint_mark_output " + PREFLIGHT),
+    ("_quality _recommend", COLOR + " recommend_precision bib journal_profiles"),
     ("schema capabilities docs", SCHEMA_TESTS + " agent completeness full_hdr"),
 )
 
