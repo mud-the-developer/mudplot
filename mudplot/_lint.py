@@ -329,10 +329,25 @@ def lint_figure(
     _check_references(spec, issues)
     measurements = {}
     slots = {}
-    from ._lint_marks import assess_marks, configured_marks
+    try:
+        from ._lint_marks import assess_marks, configured_marks
+    except ModuleNotFoundError as exc:
+        if exc.name != "numpy":
+            raise
+        extra = "render" if visual else "color"
+        raise ImportError(
+            f"mark checks require NumPy; install 'mudplot[{extra}]'"
+        ) from exc
 
     if visual:
-        import matplotlib.pyplot as plt
+        try:
+            import matplotlib.pyplot as plt
+        except ModuleNotFoundError as exc:
+            if exc.name != "matplotlib":
+                raise
+            raise ImportError(
+                "visual lint requires Matplotlib; install 'mudplot[render]'"
+            ) from exc
 
         from ._lint_artists import RenderTrace, rendered_marks
         from ._quality import assess
