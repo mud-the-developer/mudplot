@@ -10,6 +10,17 @@ All notable changes to this project are documented here.
   일반 CI는 변경분과 영향받는 기존 테스트를 검사하고, 동일한 병합 트리의 성공 결과를
   재사용합니다. 릴리스 후보만 정확한 `main` SHA로 전체 검사를 수행하며 태그 검증은 유지합니다.
 
+## [2.2.0]
+
+Local source only; not tagged or published. 로컬 소스 버전이며 태그·배포 파일은 없습니다.
+
+- Publication preflight separates red–green colour separation, greyscale separation, background contrast and non-colour cues. Unmeasured findings are not passes. Use `mudplot lint SPEC --visual --bib refs.bib --json` to check at the configured figure size and locate a source even when legend labels match. The final-size reader pilot did not run.
+  출판 전 검사는 적녹 색차·흑백 명도 차·배경 대비·색 이외의 단서를 나누어 보고합니다. 미측정은 통과가 아닙니다. 최종 크기의 렌더와 참고문헌을 함께 점검하면 표시 이름이 같아도 수정할 출처를 찾을 수 있습니다. 독자 판독 실험은 실시하지 않았습니다.
+- Both local editors offer **Run preflight** on the current figure, with optional pasted bibliography text. Running the check does not edit the figure. After correcting a source, rerun explicitly.
+  두 로컬 편집기에서 **Run preflight**로 현재 그림을 검사하고, 필요하면 참고문헌 본문을 붙여 넣으세요. 검사만으로 그림이 바뀌지 않습니다. 수정한 뒤 직접 다시 검사하세요.
+- Opt in to raw model-field checks with `strict_fields=True` on Python loaders or `--strict-fields` on `validate` and `lint`. No FigureSpec `0.1` change. A stricter default is a [proposal](docs/V3_PLAN.md), not a 2.x requirement or an automatic migration.
+  Python 로더의 `strict_fields=True`, `validate`·`lint`의 `--strict-fields`는 선택 사항입니다. FigureSpec `0.1`은 그대로입니다. 기본값 변경은 [제안](docs/V3_PLAN.ko.md)일 뿐 2.x의 요구 사항이나 자동 변환 규칙이 아닙니다.
+
 ## [2.1.0]
 
 - Check figure citations against a `.bib` file with `mudplot lint SPEC --bib FILE`.

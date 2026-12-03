@@ -137,36 +137,22 @@ arrow keys, right on the preview) — see [dashboard documentation](../dashboard
 
 ## Figure lint / publication preflight
 
-`validate()` only checks structural correctness ("is `axis='y2'` legal
-here"); `.lint()` checks publication-quality *heuristics* instead — does
-this actually work as a readable, greyscale/CVD-safe paper figure at its
-configured size — as non-blocking findings to review, not hard failures:
+`validate()` checks the model. Preflight asks a different question: at the intended print size, can a reader match a mark to the correct legend entry and citation? Start from the saved spec and pass the same bibliography as the paper:
 
 ```python
-report = p.lint(journal="ieee")
-print(report)
-# ✓ width fits ieee single column (3.49in <= 3.49in)
-# ✓ dpi (300) meets ieee recommendation (300 DPI)
-# ✓ all text >= 6pt
-# ⚠ palette does not pass the measured CVD-safety threshold for 9 series -- see Palette.report()
-# ⚠ palette colours become ambiguous in true greyscale
-# ✓ grouped series have redundant marker/line-style/hatch encoding
-# ⚠ 9 series in one group exceeds the marker/line-style cycle length (4) -- ...
-# ⚠ legend contains 9 entries (> 8) -- consider splitting into panels or using direct labelling
-# ✓ citation/href metadata is well-formed
-
-report.ok   # False only if an error-level finding exists (e.g. doesn't fit the page)
+spec = mp.load_spec("figure.mplot.json", strict_fields=True)
+report = mp.lint_figure(spec, visual=True, bib="references.bib")
+for issue in report:
+    if issue.level != "ok":
+        print(issue.code, issue.panel, issue.layer, issue.group, issue.legend_entry,
+              issue.message)
 ```
 
-Checks: page-width fit and raster DPI against the named journal's profile,
-minimum text size, palette CVD/greyscale safety (reusing `Palette.report()`),
-redundant encoding for grouped series, marker/line-style cycle exhaustion,
-legend size, and reference-metadata validity. Thresholds default to the
-journal's own profile (see below) and can be overridden per call
-(`min_font_pt=`, `max_legend_entries=`). Omitting `journal=` picks it up from
-`.journal(...)` if you already set it. `mp.lint_figure(spec, ...)` is the
-side-effect-free/agent-facing equivalent, needing only the `color` extra (numpy) — no
-matplotlib required, since nothing is actually rendered.
+The four findings answer different questions: `color-separation` checks colour separation including simulated red–green deficiencies; `grayscale-separation` checks lightness differences; `background-contrast` compares marks with their background; `noncolor-cues` checks cues such as markers, dashes or hatches. Distinct shapes cannot make identical colours pass the colour check.
+
+Without `visual=True`, lint can reason from explicit styles and known cycles, but it has not inspected the rendered figure. Visual lint inspects supported marks and legends at the configured size. `measured: false` means **unmeasured**, not pass; `null` is for a finding that is not a measurement, such as a missing citation. A warning does not make `report.ok` false; an error does. Journal geometry, DPI, font and legend checks still apply where relevant.
+
+Use `panel` and `layer` (zero-based indices), `group` (the actual group key, not an index) and `legend_entry` (zero-based displayed slot when known). Not every issue has all four. Never search by display label or assume the slot equals the layer index. The [two-panel example](../examples/preflight_sources.py) keeps both entries named “Model” while repairing only the second source.
 
 To check citation keys before compiling the paper, supply the same bibliography
 the paper uses. `bib=` accepts a UTF-8 `.bib` path or an existing catalog:
@@ -177,7 +163,7 @@ report = mp.lint_figure(p.spec, bib=refs)  # reuse the ReferenceCatalog above
 ```
 
 ```sh
-mudplot lint spec.mplot.json --bib references.bib --json
+mudplot lint figure.mplot.json --visual --bib references.bib --json
 ```
 
 Keys are case-sensitive. In `citation="smith2020, lee2021"`, lint checks each
@@ -190,6 +176,8 @@ remain usable. Links without citations need no matching entry.
 `--json` is optional; either output format exits with status 1 on lint errors.
 Without `bib=` or `--bib`, lint checks reference syntax but does not read a
 bibliography. The `.bib` path is not saved in the figure spec.
+
+In either local editor, use **Run preflight** on the open figure. For citation checks, paste the BibTeX text; do not enter a server-side file path. The check is read-only. Follow the located source, correct its mark or citation, save a copy, reopen and run preflight again explicitly. Inspect the export at its intended print size: thresholds are not accessibility certification, and the final-size reader pilot has not been run.
 
 ## Journal profiles (publication constraints, not just a style sheet)
 

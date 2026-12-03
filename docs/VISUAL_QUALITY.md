@@ -79,6 +79,12 @@ renderer, default theme, spec schema or required dependency was changed.
 [Deutan view](images/visual_response_deutan.png). These use linear-sRGB luminance
 and the existing Machado simulation. They are review aids, not certification.
 
+### Read a v2.2 preflight result
+
+Run `mudplot lint figure.mplot.json --visual --bib references.bib --json` after saving the final physical dimensions. Check colour separation, greyscale separation, contrast against the background and non-colour cues **separately**. Static lint cannot establish what the final legend looks like. Visual lint inspects supported rendered marks; a `measured: false` finding does not pass or certify a series. Use the [source locations](PUBLICATION.md#figure-lint--publication-preflight) to fix the right entry, then rerun on the saved result.
+
+No reader pilot matching curves to labels at final print size has been run. The export measurements below belong to the **v2.1.0 audit**, not a new benchmark or a claim about all figures.
+
 ### Red–green colour vision: what v2.1.0 actually renders
 
 We sampled the opaque marks in 23 saved and reloaded examples (61 panels),

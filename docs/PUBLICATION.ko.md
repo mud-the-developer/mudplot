@@ -132,35 +132,22 @@ p.set_layer_at(layer_index, [3, 0.5])  # text/annotate 레이어 위치 이동(�
 
 ## Figure lint / 출판 preflight
 
-`validate()`는 구조적 올바름만 검사합니다("이 레이어에 `axis='y2'`가 허용되는가").
-`.lint()`는 대신 실제 출판용 품질 휴리스틱을 검사합니다 — 지정된 크기에서 실제로
-흑백·색맹 안전하고 읽기 쉬운 논문용 그림이 맞는지. 강제 실패가 아니라 검토할 항목을
-알려주는 방식입니다:
+`validate()`는 그림 모델의 구조를 검사합니다. 출판 전 검사는 다른 질문을 다룹니다. 최종 인쇄 크기에서 표식을 올바른 범례 항목·인용과 짝지을 수 있나요? 저장한 그림을 다시 열고 논문과 같은 참고문헌을 지정하세요.
 
 ```python
-report = p.lint(journal="ieee")
-print(report)
-# ✓ width fits ieee single column (3.49in <= 3.49in)
-# ✓ dpi (300) meets ieee recommendation (300 DPI)
-# ✓ all text >= 6pt
-# ⚠ palette does not pass the measured CVD-safety threshold for 9 series -- see Palette.report()
-# ⚠ palette colours become ambiguous in true greyscale
-# ✓ grouped series have redundant marker/line-style/hatch encoding
-# ⚠ 9 series in one group exceeds the marker/line-style cycle length (4) -- ...
-# ⚠ legend contains 9 entries (> 8) -- consider splitting into panels or using direct labelling
-# ✓ citation/href metadata is well-formed
-
-report.ok   # error 레벨 항목이 있을 때만 False (예: 페이지에 안 맞는 크기)
+spec = mp.load_spec("figure.mplot.json", strict_fields=True)
+report = mp.lint_figure(spec, visual=True, bib="references.bib")
+for issue in report:
+    if issue.level != "ok":
+        print(issue.code, issue.panel, issue.layer, issue.group, issue.legend_entry,
+              issue.message)
 ```
 
-검사 항목: 지정한 journal 프로필에 대한 페이지 폭·래스터 DPI, 최소 글자 크기,
-팔레트 CVD/흑백 안전성(`Palette.report()` 재사용), 그룹화된 시리즈의 이중
-인코딩, 마커/선스타일 사이클 소진, 범례 크기, 참고문헌 메타데이터 유효성.
-기준값은 해당 journal 프로필(아래 참고)을 기본으로 사용하고 호출당 덮어쓸 수
-있습니다(`min_font_pt=`, `max_legend_entries=`). `journal=`을 생략하면 이미
-`.journal(...)`로 지정한 것을 자동으로 사용합니다. `mp.lint_figure(spec, ...)`는
-부수효과 없는 에이전트용 동일 함수입니다 — 실제로 렌더링하지 않으므로 matplotlib 없이 `color`
-extra(numpy)만 있으면 됩니다.
+네 진단을 구분하세요. `color-separation`은 적녹 색각 시뮬레이션을 포함한 색차, `grayscale-separation`은 흑백 명도 차, `background-contrast`는 표식과 배경의 대비, `noncolor-cues`는 마커·선 모양·해칭 같은 색 이외의 단서를 검사합니다. 모양이 달라도 색이 같으면 색 검사를 통과한 것이 아닙니다.
+
+`visual=True`를 생략하면 명시한 스타일과 알려진 순환 규칙으로 판단할 수 있지만 렌더 결과를 본 것은 아닙니다. 시각 검사는 설정한 크기로 렌더한 뒤 지원하는 표식과 범례를 확인합니다. `measured: false`는 **미측정**이지 통과가 아닙니다. 인용 누락처럼 측정 대상이 아닌 진단은 `null`입니다. 경고만으로 `report.ok`가 거짓이 되지는 않지만 오류가 있으면 거짓입니다. 해당하는 경우 학술지 지면·DPI·글자·범례 검사도 계속 적용됩니다.
+
+`panel`·`layer`는 0부터 세는 인덱스, `group`은 인덱스가 아닌 실제 그룹 키, `legend_entry`는 확인된 경우에만 표시하는 0부터 센 범례 위치입니다. 모든 진단에 네 값이 다 있는 것은 아닙니다. 표시 이름으로 찾거나 범례 위치를 레이어 인덱스로 해석하지 마세요. [두 패널 예제](../examples/preflight_sources.py)는 두 항목의 이름을 모두 “Model”로 둔 채 두 번째 출처만 수정합니다.
 
 논문을 컴파일하기 전에 인용 키를 점검하려면 논문에서 사용하는 참고문헌을
 지정하세요. `bib=`에는 UTF-8 `.bib` 파일 경로나 이미 읽어 둔 카탈로그를 넣습니다.
@@ -171,7 +158,7 @@ report = mp.lint_figure(p.spec, bib=refs)  # 위의 ReferenceCatalog 재사용
 ```
 
 ```sh
-mudplot lint spec.mplot.json --bib references.bib --json
+mudplot lint figure.mplot.json --visual --bib references.bib --json
 ```
 
 키는 대소문자를 구분합니다. `citation="smith2020, lee2021"`처럼 여러 키를 쓰면
@@ -185,6 +172,8 @@ mudplot lint spec.mplot.json --bib references.bib --json
 `--json`을 생략하면 텍스트 보고서가 출력됩니다. 어느 형식이든 린트 오류가
 있으면 종료 코드는 1입니다. `bib=`나 `--bib`를 생략하면 참고문헌을 읽지 않고
 인용·링크 문법만 검사합니다. `.bib` 경로는 그림 사양에 저장되지 않습니다.
+
+두 로컬 편집기 모두 현재 그림에서 **Run preflight**를 누르세요. 인용을 검사하려면 서버의 파일 경로가 아닌 BibTeX 본문을 붙여 넣습니다. 검사 자체는 그림을 바꾸지 않습니다. 진단이 지목한 출처에서 표식이나 인용을 고치고 복사본을 저장한 뒤, 다시 열어 명시적으로 재검사하세요. 마지막으로 인쇄 크기에서 출력을 확인하세요. 임계값은 접근성 인증이 아니며, 최종 크기의 독자 판독 실험은 미실시입니다.
 
 ## Journal 프로필 (스타일 시트가 아닌 출판 제약 모음)
 

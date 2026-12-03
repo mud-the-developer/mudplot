@@ -69,6 +69,7 @@ export const groups = [
       ['api', 'docs/REFERENCE.md'],
       ['coverage', 'docs/FEATURE_COVERAGE.md', 'docs/FEATURE_COVERAGE.ko.md'],
       ['design', 'DESIGN.md', 'DESIGN.ko.md'],
+      ['roadmap', 'docs/V3_PLAN.md', 'docs/V3_PLAN.ko.md'],
       ['changelog', 'CHANGELOG.md', 'CHANGELOG.md'],
     ],
   },

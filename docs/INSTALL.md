@@ -6,7 +6,7 @@ Use **Python 3.11 or later**. From the source checkout or unpacked source archiv
 python -m pip install '.[render]'
 ```
 
-Use `python -m pip install .` for the dependency-free JSON/spec and action core. Once published, the [v2.1.0 GitHub release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0) provides the wheel and source archive. Releases are GitHub-only; PyPI trusted publishing is not enabled. The wheel contains the Python engine, not the dashboard, example sources or Rust editor. Run those tools from the matching source checkout or archive.
+Use `python -m pip install .` for the dependency-free JSON/spec and action core. **v2.2.0 is local**: install this checkout, not a release URL, to try its preflight checks. For published artifacts use the [v2.1.0 GitHub release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0). Releases are GitHub-only; PyPI trusted publishing is not enabled. The wheel contains the Python engine, not the dashboard, example sources or Rust editor. Run those tools from the matching source checkout or archive.
 
 | Extra | Purpose and dependency floor |
 | --- | --- |
