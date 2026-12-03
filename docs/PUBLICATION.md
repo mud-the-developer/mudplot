@@ -154,6 +154,8 @@ For ordinary line, scatter and bar series, the visual check compares marks with 
 
 Without `visual=True`, lint can reason from explicit styles and known cycles, but it has not inspected the rendered figure. Visual lint inspects supported marks and legends at the configured size. `measured: false` means **unmeasured**, not pass; `null` is for a finding that is not a measurement, such as a missing citation. A warning does not make `report.ok` false; an error does. Journal geometry, DPI, font and legend checks still apply where relevant.
 
+A `Configured` finding measures the resolved settings; a `Rendered` finding measures the drawn figure. `measured: true` does not by itself mean the output was inspected.
+
 Use `panel` and `layer` (zero-based indices), `group` (the actual group key, not an index) and `legend_entry` (zero-based displayed slot when known). Not every issue has all four. Never search by display label or assume the slot equals the layer index. The [two-panel example](../examples/preflight_sources.py) keeps both entries named “Model” while repairing only the second source.
 
 To check citation keys before compiling the paper, supply the same bibliography

@@ -1041,11 +1041,15 @@ def _draw_series_layer(
                 linewidth=0,
             )
         if trace is not None and (handle is not None or layer.type == "scatter"):
-            group = (
-                None
-                if layer.group is None
-                else data_cols[layer.group][int(np.argmax(mask))]
-            )
+            group = None
+            if layer.group is not None:
+                # An explicit level owns its legend and reference key even when
+                # an equal data value has a different spelling (1 vs. 1.0).
+                group = (
+                    layer.hue_order[series_i]
+                    if layer.hue_order is not None
+                    else data_cols[layer.group][int(np.argmax(mask))]
+                )
             trace.mark(
                 group, handle if handle is not None else sc, layer.group is not None
             )

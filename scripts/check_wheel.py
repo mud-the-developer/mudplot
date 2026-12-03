@@ -1047,6 +1047,8 @@ def main() -> int:
             "mudplot/_temporal_render.py",
             "mudplot/_recommend.py",
             "mudplot/_lint.py",
+            "mudplot/_lint_artists.py",
+            "mudplot/_lint_marks.py",
             "mudplot/_mpl_context.py",
             "mudplot/_axis_options.py",
             "mudplot/_axis_render.py",
