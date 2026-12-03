@@ -37,7 +37,7 @@ test('manual dispatch, unavailable comparisons and malformed diff records build'
   assert.equal(classify('M\0docs/GUIDE.md').mode, 'build');
 });
 
-test('push compares the complete before..HEAD tree; PR compares the merge first parent', t => {
+test('use the deployed tree across skipped pushes and the merge first parent on PRs', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'docs-diff-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -59,4 +59,9 @@ test('push compares the complete before..HEAD tree; PR compares the merge first 
   git('-c', 'commit.gpgsign=false', 'merge', '--no-ff', '-qm', 'synthetic merge', 'topic');
   assert.equal(select('pull_request', before, cwd).mode, 'skip');
   assert.equal(select('push', before, cwd).mode, 'build');
+  assert.equal(select('push', git('rev-parse', 'HEAD^1'), cwd).mode, 'skip');
+  const deployed = git('rev-parse', 'HEAD');
+  git('checkout', '-q', '--detach', before);
+  assert.equal(select('push', deployed, cwd).mode, 'skip');
+  assert.equal(select('push', deployed, cwd, true).mode, 'build');
 });

@@ -11,14 +11,15 @@ permissions:
 
 concurrency:
   group: docs-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
-  # A later no-op push must not replace a pending main deployment.
-  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   select:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
     timeout-minutes: 10
     outputs:
       affected: ${{ steps.route.outputs.mode != 'skip' && (steps.route.outputs.mode != 'targets' || steps.links.outputs.referenced != 'false') }}
@@ -36,10 +37,29 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Find the published main baseline
+        id: published
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A later no-op push can replace a pending workflow. Compare against
+          # what Pages actually served, not the parent of the newest push.
+          api="repos/$GITHUB_REPOSITORY/deployments"
+          record=$(gh api "$api?environment=github-pages&per_page=1" --jq \
+            '.[0] | select(.environment == "github-pages" and .ref == "main" and .performed_via_github_app.slug == "github-actions") | "\(.id) \(.sha)"') || record=
+          read -r id sha <<< "$record"
+          if [[ "$id" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] &&
+             [[ "$(gh api "$api/$id/statuses?per_page=1" --jq '.[0].state')" == success ]]; then
+            printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+          else
+            echo 'No verified deployment baseline; build the current documentation.'
+          fi
       - name: Select documentation inputs
         id: route
         env:
-          PUSH_BEFORE: ${{ github.event.before }}
+          PUBLISHED_SHA: ${{ steps.published.outputs.sha }}
+          FORCED_PUSH: ${{ github.event.forced }}
         run: |
           mode=$(node site/scripts/affected.mjs "$RUNNER_TEMP/docs-targets.json")
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
