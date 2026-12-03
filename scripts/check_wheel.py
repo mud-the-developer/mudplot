@@ -54,6 +54,8 @@ SDIST_FILES = (
     "examples/preflight_sources.py",
     "mudplot/_lint_marks.py",
     "mudplot/_lint_artists.py",
+    "mudplot/_cli_result.py",
+    "mudplot/_cli_table.py",
     "docs/V3_PLAN.md",
     "docs/V3_PLAN.ko.md",
     "docs/V2_EXAMPLE_EVIDENCE.md",
@@ -1041,6 +1043,8 @@ def main() -> int:
         for required in (
             "mudplot/py.typed",
             "mudplot/__main__.py",
+            "mudplot/_cli_result.py",
+            "mudplot/_cli_table.py",
             "mudplot/_quality.py",
             "mudplot/_temporal.py",
             "mudplot/_temporal_data.py",

@@ -1257,6 +1257,7 @@ def capabilities() -> dict:
         SCALES,
         TRANSFORMS,
     )
+    from ._cli_result import cli_capabilities
     from ._cluster import CLUSTER_METHODS, CLUSTER_METRICS, MAX_CLUSTER_DIMENSION
     from ._facet_builders import FACET_BUILDERS
     from ._heatmap import COLORBAR_LOCATIONS, HEATMAP_NORMS, MAX_HEATMAP_ANNOTATIONS
@@ -1305,6 +1306,7 @@ def capabilities() -> dict:
     from .theme import CONTEXT_SCALES
 
     return {
+        "cli": cli_capabilities(),
         "live_facet_templates": {
             "opt_in": "Plot.facet(live=True) / SetLiveFacets",
             "field": (
