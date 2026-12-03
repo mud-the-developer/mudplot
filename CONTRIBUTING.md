@@ -47,18 +47,30 @@ The app and its build outputs are not included in the Python source archive.
 
 ## Required CI paths and skip evidence
 
-Opening or updating a PR runs the complete matrix once. Pushing its feature
-branch does not start a second copy. For a branch without a PR, choose **CI →
-Run workflow** in Actions (`gh workflow run ci.yml --ref BRANCH`). Every push to
-`main` runs the same matrix for its own SHA. Only outdated PR runs are cancelled;
-manual runs never qualify a release.
-Use `gh pr checks NUMBER --watch` for the PR, then `gh run watch RUN_ID
---exit-status` for the `main` push. Get the run ID from Actions and check its SHA;
-a new run can be visible there before it appears in filtered search. Pages is a
-separate deployment, not a release gate.
+Ordinary PRs compare the tested merge tree with its base and run the affected
+checks, including existing consumer tests. Feature pushes do not start another
+matrix. To inspect the selection locally (check out `HEAD` first):
+
+```bash
+python -m scripts.select_ci --base "$(git merge-base origin/main HEAD)" --head "$(git rev-parse HEAD)"
+```
+
+The `Affected checks` result requires every selected job to pass. An unchanged
+merge into `main` can reuse a successful PR run only when the tested tree, PR
+head and original base match. Direct pushes and changed merge results are
+checked against the pushed range; missing evidence is not a pass. Unmapped
+runtime or shared configuration can select a broader check on one Python
+version, not the release matrix. `CI` manual dispatch is also change-scoped.
+Documentation has its own input check; Pages deploys eligible content only
+from trusted `main`. Do not treat a partial or reused pass as release evidence.
+
+A guide or image consumed by the offline dashboard also selects the relevant
+dashboard or Chromium test functions. An explicit function must run, including
+its parameter cases; a skip is not a pass. Changes to the dependency floor
+itself exercise its isolated Python 3.11 check.
 
 Local optional tests may skip when a tool is absent; skip is not tool execution.
-The workflows retain JUnit reports (including skip reasons) and use
+Qualification and release retain JUnit reports (including skip reasons) and use
 `scripts/check_required_test_paths.py` to reject missing, skipped, xfailed, failed
 or duplicate required cases. A passing unrelated test cannot satisfy the gate.
 Reports are bounded to64MiB UTF-8 (BOM allowed), without NUL/DTD/entity declarations;
@@ -66,6 +78,7 @@ this reader is for pytest JUnit, not a general XML/entity processing service.
 
 | Profile | Required paths |
 | --- | --- |
+| `browser` | Actual legend drag when its browser test file is selected |
 | `ci` | Actual browser legend drag, native PGF references, Tectonic paper compile |
 | `minimum` | PGF and Tectonic in the isolated dependency floor; no browser requirement |
 | `tex` | pdflatex+BibTeX, LuaLaTeX+BibTeX, LuaLaTeX+biber paper compiles |
@@ -114,13 +127,16 @@ and the reason for approval. Tests write temporary results, not repository
 baselines. The new representative baseline was author-reviewed only; it is not
 independent human AT/aesthetic review, and no older baseline was replaced.
 
-## Before opening a pull request
+## Local checks by area
+
+Start with the affected plan above. Choose the checks for the part you changed;
+the complete matrix belongs to release qualification.
 
 ```bash
 uv run ruff check .
 uv run ruff format --check .
 uv run pyright
-uv run pytest -q --ignore=tests/test_editor_browser.py
+uv run pytest -q tests/test_bib.py tests/test_lint.py  # example: bibliography preflight
 uv run --python 3.11 --locked --script scripts/check_minimum_versions.py
 uv run --locked --script scripts/audit_dependencies.py
 uv run python scripts/check_schema_sync.py
@@ -271,19 +287,30 @@ The tag must be annotated and point directly to that commit. No SSH or GPG
 signing key is needed. If you choose to sign, the release workflow still
 requires GitHub to verify the signature.
 
-After merging the PR, wait for the official `ci.yml` **push to `main`** at the
-exact release commit. Both Python jobs, minimum-render and both Rust jobs must
-pass. A PR run, tag run, or green `main` run on another SHA does not qualify.
-The tag does not repeat the full Python suites, minimum dependencies, or Rust
-matrix. On a fresh runner, Release rechecks tag identity, package versions and
-dependency advisories. It runs the six required browser/PGF/TeX cases and
+After merging, check out the exact `main` commit to release, then dispatch the
+**Release qualification** workflow once. It rejects a branch other than `main`
+or a `main` tip different from the requested SHA:
+
+```bash
+gh workflow run qualify.yml --ref main -f candidate_sha="$(git rev-parse HEAD)"
+gh run list --workflow qualify.yml --branch main --json databaseId,headSha,status,conclusion
+```
+
+Watch the matching run with `gh run watch RUN_ID --exit-status`. Both full Python
+jobs, the minimum dependency floor, and Linux and Windows Rust must succeed.
+Neither a partial `ci.yml` run, a tag, nor a success on a different commit can
+qualify. Leave an existing successful qualification in place; do not redispatch
+for the tag. The tag does not repeat those jobs. On a fresh runner, Release
+rechecks tag identity, package versions and dependency advisories. It runs
+the six required browser/PGF/TeX cases and
 retains `test-results-release-<sha>`; the **full** JUnit reports belong to the
-matching `main` run. Two clean `git archive` extractions of the tagged commit
+matching qualification run. Two clean `git archive` extractions of the tagged commit
 must produce identical distributions, with an installed-wheel render check.
 No PR artifacts or workspace test reports enter the published packages.
 Check out the qualified commit, save the release notes outside the checkout, and run:
 
 ```bash
+python -m scripts.check_release_source --check-qualification mud-the-developer/mudplot
 uv run --locked python -m scripts.check_release_version vX.Y.Z
 git -c tag.gpgSign=false tag --no-sign -a vX.Y.Z -F /tmp/mudplot-tag-message.txt
 git push origin refs/tags/vX.Y.Z

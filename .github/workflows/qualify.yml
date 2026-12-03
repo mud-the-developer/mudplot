@@ -1,0 +1,160 @@
+name: Release qualification
+run-name: Qualify ${{ github.ref }} @ ${{ github.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact main commit to qualify before tagging
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualify-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the requested main commit
+        env:
+          CANDIDATE: ${{ inputs.candidate_sha }}
+        run: test "$GITHUB_REF" = refs/heads/main && test "$CANDIDATE" = "$GITHUB_SHA"
+
+  lint-and-test:
+    needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache-suffix: python-${{ matrix.python-version }}
+          cache-dependency-glob: "uv.lock"
+      - name: Audit all committed Python dependency locks
+        if: matrix.python-version == '3.12'
+        run: uv run --locked --script scripts/audit_dependencies.py
+      - name: Install project (with dev extras)
+        run: uv sync --locked --extra dev --extra browser
+      - name: Install Chromium for the browser tests
+        run: uv run playwright install --with-deps chromium
+      - name: Install TeX engines and bibliography tools
+        run: bash scripts/install_ci_tex.sh
+      - name: Ruff lint
+        run: uv run ruff check .
+      - name: Ruff format check
+        run: uv run ruff format --check .
+      - name: Pyright
+        run: uv run pyright
+      - name: Pytest
+        run: >-
+          uv run pytest -q --durations=25
+          --junitxml="$RUNNER_TEMP/ci-results-${{ matrix.python-version }}.xml"
+      - name: Required browser and TeX paths executed
+        if: always()
+        run: >-
+          uv run --no-sync python
+          scripts/check_required_test_paths.py ci
+          "$RUNNER_TEMP/ci-results-${{ matrix.python-version }}.xml"
+      - name: Retain Python test outcomes including skips
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: >-
+            test-results-python-${{ matrix.python-version }}-${{ github.sha }}
+          path: ${{ runner.temp }}/ci-results-${{ matrix.python-version }}.xml
+          if-no-files-found: error
+      - name: Optional table adapters with real libraries
+        if: matrix.python-version == '3.12'
+        run: |
+          uv run --no-sync --with pyarrow==26.0.0 \
+            --with polars==2.0.0 python - <<'PY'
+          import pyarrow
+          import polars
+          import pytest
+          print(f"PyArrow {pyarrow.__version__}; Polars {polars.__version__}")
+          raise SystemExit(pytest.main([
+              "-q", "tests/test_review_table_formats.py",
+              "tests/test_review_temporal_precision.py",
+              "tests/test_review_scalar_boundaries.py",
+              "tests/test_review_missing_data.py",
+              "tests/test_review_sql_ownership.py",
+              "tests/test_review_data_contracts.py", "tests/test_data.py",
+              "tests/test_no_deps.py",
+          ]))
+          PY
+      - name: Schema/docs export is in sync (drift guard for Rust + humans)
+        run: uv run python scripts/check_schema_sync.py
+      - name: Dashboard site builds
+        run: uv run python -m dashboard build --out /tmp/dashboard_build
+      - name: Dashboard editor smoke test
+        run: uv run python scripts/editor_smoke_test.py
+      - name: Sdist/wheel rebuild and contents are complete
+        run: uv run python scripts/check_wheel.py --render
+
+  minimum-render:
+    needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install uv for the isolated dependency floor
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4
+        with:
+          python-version: "3.11"
+          cache-suffix: minimum-python-3.11
+          cache-dependency-glob: |
+            uv.lock
+            scripts/check_minimum_versions.py.lock
+      - name: Install the same locked tooling as the full matrix
+        run: uv sync --locked --extra dev --extra browser
+      - name: Retain font/system dependencies without browser download
+        run: uv run --no-sync playwright install-deps chromium
+      - name: Install the same TeX prerequisites as the full matrix
+        run: bash scripts/install_ci_tex.sh
+      - name: Minimum render dependency contract
+        env:
+          PYTEST_ADDOPTS: "--junitxml=${{ runner.temp }}/minimum-results.xml"
+        run: >-
+          uv run --python 3.11 --locked --script
+          scripts/check_minimum_versions.py
+      - name: Required minimum TeX paths executed
+        if: always()
+        run: >-
+          uv run --no-sync python
+          scripts/check_required_test_paths.py minimum "$RUNNER_TEMP/minimum-results.xml"
+      - name: Retain minimum test outcomes including skips
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: test-results-minimum-${{ github.sha }}
+          path: ${{ runner.temp }}/minimum-results.xml
+          if-no-files-found: error
+
+  rust-editor:
+    needs: candidate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-checks
+        with:
+          cache-suffix: rust-${{ matrix.os }}-python-3.12

@@ -11,7 +11,7 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
-import { groups, languages, overview, repoUrl } from '../content.mjs';
+import { internal, pages, plot, repoUrl, source } from '../content.mjs';
 
 const site = fileURLToPath(new URL('..', import.meta.url));
 const root = await realpath(resolve(site, '..'));
@@ -20,21 +20,17 @@ if (base && !/^\/[\w.-]+(?:\/[\w.-]+)*$/.test(base)) {
   throw new Error('DOCS_BASE_PATH must start with a slash and have no trailing slash');
 }
 const tracked = new Set(execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0'));
-const pages = languages.flatMap((lang, i) => [
-  { lang, slug: 'index', file: overview[i + 1], url: `/${lang}/` },
-  ...groups.flatMap(({ slug: group, pages }) => pages.flatMap(([id, ...files]) => (
-    files[i] ? [{ lang, slug: `${group}/${id}`, file: files[i], url: `/${lang}/${group}/${id}/` }] : []
-  ))),
-]);
 const byFile = new Map();
 for (const page of pages) {
   if (!byFile.has(page.file)) byFile.set(page.file, []);
   byFile.get(page.file).push(page);
 }
 const assets = new Set();
-const plot = /^docs\/images\/(?:[\w-]+\/)*[\w-]+(?:\.(?:png|svg|pdf)|\.mplot\.json)$/;
-const internal = /(?:^|\/)(?:review_evidence|REVIEW_[^/]+|review-map\.md|WORK_SNAPSHOT[^/]*|V[12]_[^/]*|mudplot_review_checklist[^/]*|scientific_quality\/report\.json|visual_quality\.json)(?:\/|$)/i;
-const source = /^(?:README(?:\.ko)?\.md|LICENSE|(?:CONTRIBUTING|ROADMAP)(?:\.ko)?\.md|docs\/VISUAL_REVIEW\.html|(?:dashboard|mudplot-editor)\/README(?:\.ko)?\.md|(?:examples|mudplot|scripts)\/(?:[\w.-]+\/)*[\w.-]+\.py|schemas\/[\w.-]+\.json)$/;
+// A probe uses the real Markdown/HTML resolver, but never writes or runs Next.
+const probe = process.argv[2] === '--check-targets'
+  ? new Set(JSON.parse(await readFile(process.argv[3], 'utf8')))
+  : null;
+let referenced = false;
 const safeFile = async (file) => {
   const path = resolve(root, file);
   if (!path.startsWith(root + sep) || await realpath(path) !== path) {
@@ -57,6 +53,10 @@ function publicUrl(value, page, image) {
   const [, raw, suffix] = /^([^?#]*)(.*)$/.exec(value);
   const target = posix.join(posix.dirname(page.file), decodeURIComponent(raw));
   if (internal.test(target)) return undefined;
+  if (probe?.has(target)) {
+    referenced = true;
+    return value; // Includes deleted targets: the real build must diagnose them.
+  }
   if (plot.test(target) && tracked.has(target)) {
     assets.add(target);
     return `${base}/plots/${target.slice('docs/images/'.length)}${suffix}`;
@@ -114,6 +114,10 @@ async function render(page) {
 }
 
 const generated = await Promise.all(pages.map(render));
+if (probe) {
+  console.log(referenced);
+  process.exit(0);
+}
 const generatedDir = resolve(site, '.generated');
 const exported = resolve(site, 'out');
 for (const dir of [generatedDir, resolve(site, '.next'), exported]) {

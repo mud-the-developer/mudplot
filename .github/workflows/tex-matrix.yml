@@ -1,7 +1,7 @@
 name: TeX engine matrix
 
-# The push/PR suite and release workflow install XeLaTeX for Matplotlib PGF
-# measurement and the other engines for document tests. This separate nightly
+# Qualification and release install XeLaTeX for Matplotlib PGF measurement
+# and the other engines for document tests. This separate nightly
 # and on-demand job explicitly checks the pdfLaTeX/LuaLaTeX document matrix
 # with classic BibTeX and biblatex/biber.
 
