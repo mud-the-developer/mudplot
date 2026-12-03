@@ -41,7 +41,15 @@ def test_repair_only_one_of_two_identical_labels(tmp_path):
         report = mp.lint_figure(spec, visual=True, bib=bib)
         # Both public interfaces identify the same source; font metrics may
         # legitimately vary across independent renderer processes.
-        fields = "code panel layer group legend_entry level measured".split()
+        fields = (
+            "code",
+            "panel",
+            "layer",
+            "group",
+            "legend_entry",
+            "level",
+            "measured",
+        )
         assert [tuple(i[k] for k in fields) for i in payload["issues"]] == [
             tuple(getattr(i, k) for k in fields) for i in report
         ]

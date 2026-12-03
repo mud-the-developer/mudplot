@@ -99,9 +99,9 @@ def test_duplicate_label_finding_repair_download_and_reopen(editor, tmp_path):
     assert _spec(url) == expected
 
 
-def test_stale_report_does_not_locate_a_replaced_figure(editor):
+def test_stale_report_does_not_locate_a_replaced_figure(editor, browser):
     page, url = editor
-    other = page.context.new_page()
+    other = browser.new_page()
     try:
         _preflight(page)
         other.goto(url)
