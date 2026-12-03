@@ -41,6 +41,7 @@ pub struct PaletteChoice {
     pub label: String,
     pub colors: Option<Vec<String>>,
     pub redundant_encoding: bool,
+    pub defaults: Option<Map<String, Value>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

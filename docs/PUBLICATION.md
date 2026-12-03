@@ -228,9 +228,9 @@ p.palette(profile="mono-pattern").save("patterns.pdf", layout_policy="smart-prin
 p.palette(profile="mono-lightstep").save("tones.pdf")
 ```
 
-Use `group=` to cycle cues for raw series. For semantic scatter use `hue="method", style="method"`: hue alone changes colour, **not** shape. Separately added lines need explicit `marker=` or `line_style=`; for separately authored fills use grouped bars or the stepped greys. Profiles leave explicit layer colours, annotations and continuous colourmaps alone. The fixed six-colour cycles repeat from the seventh slot; use labels where a pattern or tone repeats.
+`mono-pattern` cycles markers on raw grouped `line`/`scatter` series, dashes on lines, and hatches on grouped `bar` fills. On semantic scatter use `hue="method", style="method"`; hue alone does not change shape. On a swarmplot use `semantics={"hue": "method", "style": "method"}` instead of `group=` alone. Pie wedges do not acquire hatches: **use `mono-lightstep` for a pie**. Separately added lines need explicit `marker=` or `line_style=`. Profiles leave explicit colours and continuous colourmaps alone; label any series that reuse a tone or pattern.
 
-Both editors offer **Categorical palette**. To make a separate edition from a saved file, save `{"type":"SetPalette","profile":"mono-pattern"}` in `palette.json`, then run `mudplot apply figure.mplot.json palette.json -o print.mplot.json`. Profiles are stored as ordinary FigureSpec `0.1` colours and encoding settings, so older files do not change. Use `profile="legacy"` to return to the count-dependent generator. The `publication` theme still selects `soft`; apply the theme before selecting a palette.
+Both editors offer **Categorical palette**. To make a separate edition from a saved file, save `{"type":"SetPalette","profile":"mono-pattern"}` in `palette.json`, then run `mudplot apply figure.mplot.json palette.json -o print.mplot.json`. Profiles use ordinary FigureSpec `0.1` fields. `profile="legacy"` restores the original generator **and its default settings**; use `.palette(colors=None)` to keep your tuned generator parameters instead. The `publication` theme still selects `soft`; apply the theme before selecting a palette.
 
 ```python
 pal = mp.color_palette(5, "qualitative")   # lightness jitter + hue contrast

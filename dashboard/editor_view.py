@@ -27,7 +27,7 @@ from mudplot.actions import (
     action_to_dict,
 )
 from mudplot.capabilities import COORDINATE_PIPELINE, LAYER_TYPES, PROJECTIONS
-from mudplot.spec import FigureSpec
+from mudplot.spec import FigureSpec, PaletteSpec
 from mudplot.theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES, CATEGORICAL_PROFILES
 
 from .samples import FIGURE_SAMPLES, SAMPLES
@@ -283,6 +283,7 @@ def _palette_panel(spec: FigureSpec) -> str:
             if p.kind == "qualitative"
             and p.preset is None
             and cycle == profile.colors
+            and (cycle is not None or p == PaletteSpec())
             and spec.theme.redundant_encoding == profile.redundant
         ),
         "",

@@ -150,6 +150,16 @@ def test_palette_choice_is_atomic_and_preserves_authored_styles():
     assert mp.from_json(p.to_json(), strict_fields=True) == p.spec
 
 
+def test_legacy_profile_resets_generator_but_clearing_swatches_keeps_tuning():
+    p = mp.plot({}).palette(lightness=40, chroma=35, hue_start=90, cvd_safe=False)
+    tuned = p.spec.theme.palette
+    p.palette(profile="lightstep").palette(colors=None)
+    assert p.spec.theme.palette == tuned
+    p.palette(profile="legacy")
+    assert p.spec.theme.palette == mp.FigureSpec.from_dict({}).theme.palette
+    assert p.spec.theme.palette != tuned
+
+
 def test_capabilities_and_docs_expose_presets_consistently():
     caps = mp.capabilities()
     assert set(caps["palette_presets"]) == set(PALETTE_PRESETS)
