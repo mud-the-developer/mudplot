@@ -40,7 +40,7 @@ assert mp.apply(log).to_dict() == p.spec.to_dict()   # reproducible
 
 ## CLI (for agent/shell automation)
 
-The local 2.2 development CLI can start from a table without Python code. Given `runs.csv` with columns `step,method,latency_ms`:
+The v2.2 CLI can create a figure from a table without Python code. Given `runs.csv` with columns `step,method,latency_ms`:
 
 ```sh
 mudplot capabilities --section cli
@@ -68,7 +68,7 @@ Run `mudplot apply figure.mplot.json edits.json -o print.mplot.json --json`. A s
 
 **For automation:** in `--json` mode, `inspect`, `create`, `apply`, `validate`, `render` and `migrate` emit one stdout object with `schema: "mudplot.cli-result/1"` and `status`: `ok` (exit 0), `invalid` with `findings` (1), or `error` with `error.code` and `error.message` (2). No JSON is expected from `--help`. `lint --json` keeps its native `{ok, issues, measurements}` report on exits 0/1; exit 2 means it could not produce a lint report. A missing bibliography *file* is an execution failure; a missing *key in that file* is a `bib-missing` finding. No command interprets an unmeasured result as evidence of accessibility. For a submission, validate and lint the saved spec, then render each requested format from that same file.
 
-The published v2.1.0 already provides the existing-file workflow below (except `--strict-fields`), not `inspect`, `create`, array `apply` or the new machine results. Check the installed CLI before assuming a feature exists.
+v2.1.0 supports the existing-file commands below except `--strict-fields`. Table inspection and creation, action arrays, and the new machine results require v2.2.0. Check `mudplot capabilities --section cli` when automating across versions.
 
 ```bash
 python -m mudplot capabilities                    # print engine capabilities as JSON

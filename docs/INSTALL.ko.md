@@ -1,12 +1,12 @@
 # 설치와 첫 그림
 
-**Python 3.11 이상**이 필요합니다. 소스 checkout이나 압축을 푼 소스 아카이브에서 엔진과 Matplotlib 렌더러를 설치합니다.
+**Python 3.11 이상**에서 [v2.2.0 GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v2.2.0)의 엔진과 Matplotlib 렌더러를 설치합니다.
 
 ```sh
-python -m pip install '.[render]'
+python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.2.0/mudplot-2.2.0-py3-none-any.whl'
 ```
 
-필수 의존성이 없는 JSON/spec·action 코어만 필요하면 `python -m pip install .`을 사용하세요. **v2.2.0은 아직 배포되지 않았습니다.** 새 출판 전 검사를 쓰려면 릴리스 URL이 아니라 현재 소스에서 설치하세요. 게시된 파일은 [v2.1.0 GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0)에 있습니다. GitHub에만 배포하며 PyPI trusted publishing은 활성화하지 않았습니다. Wheel에는 Python 엔진만 있습니다. 대시보드·예제·Rust 편집기는 같은 버전의 소스에서 실행하세요.
+필수 의존성이 없는 JSON/spec·action 코어만 필요하면 `[render]`를 빼세요. 같은 버전의 소스나 압축을 푼 소스 아카이브에서는 `python -m pip install '.[render]'`로 설치합니다(코어만 설치하려면 `python -m pip install .`). GitHub에만 배포하며 PyPI trusted publishing은 활성화하지 않았습니다. Wheel에는 Python 엔진만 있습니다. 대시보드·예제·Rust 편집기는 같은 버전의 소스에서 실행하세요.
 
 | Extra | 용도 및 최소 의존성 버전 |
 | --- | --- |

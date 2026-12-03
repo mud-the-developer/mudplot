@@ -4,7 +4,7 @@
 
 ## Current direction: publication preflight
 
-The previous release, v2.1.0, already supported 66 layer types and FigureSpec `0.1`. The local v2.2.0 work focuses on what authors can check and repair on a saved figure; see the [changelog](CHANGELOG.md) and the [runnable example](examples/preflight_sources.py). It is not a published release.
+v2.1.0 supported 66 layer types and FigureSpec `0.1`. v2.2.0 keeps that format and adds checks that locate publication issues on a saved figure; see the [changelog](CHANGELOG.md) and the [runnable citation-repair example](examples/preflight_sources.py).
 
 The [v3 proposal](docs/V3_PLAN.md) sets decision criteria, not release dates. In particular, changing the default for unknown model fields remains a proposal; strict checking is opt-in in 2.x.
 

@@ -28,4 +28,4 @@ Fluent 빌더는 `Store`에 action을 전달합니다. Reducer는 입력을 변�
 
 ## 버전과 호환성
 
-**v2.2.0**은 아직 배포하지 않은 소스 버전입니다. 저장 형식은 FigureSpec **0.1**, 표준 렌더러는 Matplotlib을 유지합니다. [두 패널의 인용 키 수정 예제](../examples/preflight_sources.py)에서 범례 이름이 같아도 빠진 키의 위치를 찾는 방법을 확인하세요. [필드 엄격 검사](COMPATIBILITY.ko.md)는 선택 사항입니다. [변경 기록](../CHANGELOG.md), [로드맵](../ROADMAP.ko.md), [보안 정책](../SECURITY.ko.md)도 참고하세요.
+**v2.2.0**의 저장 형식은 FigureSpec **0.1**이며 표준 렌더러는 Matplotlib입니다. [두 패널의 인용 키 수정 예제](../examples/preflight_sources.py)에서 범례 이름이 같아도 빠진 키의 위치를 찾는 방법을 확인하세요. [필드 엄격 검사](COMPATIBILITY.ko.md)는 선택 사항입니다. [변경 기록](../CHANGELOG.md), [로드맵](../ROADMAP.ko.md), [보안 정책](../SECURITY.ko.md)도 참고하세요.

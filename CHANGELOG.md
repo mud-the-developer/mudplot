@@ -2,17 +2,13 @@
 
 All notable changes to this project are documented here.
 
-## Unreleased
+## [2.2.0]
 
 - Ordinary CI selects affected checks and can reuse a proven PR merge tree.
   Release candidates run the full suite once on the exact `main` SHA via
   `qualify.yml`; tags still check browser/TeX and build from clean sources.
   일반 CI는 변경분과 영향받는 기존 테스트를 검사하고, 동일한 병합 트리의 성공 결과를
   재사용합니다. 릴리스 후보만 정확한 `main` SHA로 전체 검사를 수행하며 태그 검증은 유지합니다.
-
-## [2.2.0]
-
-Local source only; not tagged or published. 로컬 소스 버전이며 태그·배포 파일은 없습니다.
 
 - Start a figure from CSV, TSV or JSON with `inspect` and `create`. Look up one layer, action or palette profile with `capabilities --section ... --name ...`. `apply` accepts ordered action arrays and writes only after every edit succeeds. Operational `--json` responses distinguish findings from execution failures; successful lint reports keep their existing fields.
   `inspect`로 CSV·TSV·JSON 표를 조사하고 `create`로 편집 가능한 첫 그림을 만듭니다. 필요한 도형·작업·팔레트만 조회하고, 작업 목록을 `apply` 한 번에 적용할 수 있습니다. 실패한 묶음은 저장하지 않으며, `--json`은 검사 결과와 실행 실패를 구분합니다.
