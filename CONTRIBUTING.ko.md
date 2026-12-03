@@ -46,22 +46,29 @@ PR 검사는 Pages 설정을 조회하지 않고 저장소 접두사가 있는 �
 
 ## 필수 CI 경로와 skip 증거
 
-PR을 열거나 갱신하면 전체 검사를 한 번 실행합니다. 같은 작업 브랜치의 push는
-검사를 중복 실행하지 않습니다. PR이 없는 브랜치는 Actions의 **CI → Run workflow**
-또는 `gh workflow run ci.yml --ref BRANCH`로 검사할 수 있습니다. `main`은 push된
-각 SHA를 다시 검증합니다. 지난 PR 실행만 취소하며, 수동 실행은 릴리스 근거가 아닙니다.
-PR은 `gh pr checks NUMBER --watch` 한 번으로, 병합 뒤에는 Actions에서 확인한
-`main` push의 SHA와 실행 번호로 `gh run watch RUN_ID --exit-status`를 사용하세요.
-새 실행은 검색 결과보다 Actions 목록에 먼저 나타날 수 있습니다. Pages 배포는
-별도 작업이며 릴리스 조건이 아닙니다.
+일반 PR은 병합 예정 트리와 기준 커밋의 차이를 보고 변경분과 기존 소비자 테스트를
+선택합니다. 작업 브랜치 push가 전체 검사를 한 번 더 시작하지 않습니다. 로컬에서는
+검사할 커밋을 체크아웃한 뒤 선택 결과를 볼 수 있습니다.
 
-Localoptionaltest는도구가없으면skip할수있지만실행성공은아닙니다. Workflow는skip사유포함
-JUnit을보관하고 `scripts/check_required_test_paths.py`로필수case의missing/skip/xfail/failure/
-중복을거절합니다. 무관한test통과로필수경로를대체하지않습니다. Report는64MiB/UTF-8(BOM허용)/
-NUL·DTD·entity선언금지이며pytestJUnit용이지일반XML/entity처리service가아닙니다.
+```bash
+python -m scripts.select_ci --base "$(git merge-base origin/main HEAD)" --head "$(git rev-parse HEAD)"
+```
+
+`Affected checks`는 선택된 작업이 모두 통과해야 성공합니다. `main`은 PR에서 실제로
+검사한 트리·PR 헤드·원래 기준 커밋이 같고 PR 검사가 성공한 경우에만 결과를 재사용합니다.
+직접 push하거나 병합 결과가 달라지면 push 범위의 영향을 다시 검사합니다. 근거를 확인할
+수 없거나 공통 런타임·설정이 바뀐 경우 단일 Python 환경에서 검사 범위를 넓힐 수 있습니다.
+`CI` 수동 실행도 변경분 검사입니다. Pages는 문서 입력을 따로 확인해 `main`에서만 배포합니다.
+부분 검사나 재사용 결과로 릴리스 전체 검사를 대신하지 않습니다.
+
+로컬에서는 도구가 없어 선택 검사를 건너뛸 수 있지만 이는 실행 성공이 아닙니다.
+릴리스 후보 검사와 태그 검사는 JUnit 보고서를 보관합니다. `scripts/check_required_test_paths.py`는
+필수 사례가 누락·중복되거나 skip·xfail·실패하면 거부합니다. 다른 테스트의 성공으로
+대신할 수 없습니다. 이 판독기는 64 MiB 이하의 UTF-8 pytest JUnit 전용입니다.
 
 | Profile | 필수 경로 |
 | --- | --- |
+| `browser` | 브라우저 테스트 파일을 선택했을 때 실제 범례 드래그 |
 | `ci` | 실제browserlegenddrag/nativePGF참조/Tectonic논문compile |
 | `minimum` | 격리floor의PGF/Tectonic, browser요구없음 |
 | `tex` | pdflatex+BibTeX/LuaLaTeX+BibTeX/LuaLaTeX+biber논문compile |
@@ -101,13 +108,16 @@ canvas는수치slack이필요없습니다. 이를다른font/OS/backend의포괄�
 승인사유를기록합니다. Test는tmp결과만쓰며repo baseline을갱신하지않습니다. 새대표baseline은작성자검토이지
 독립사람AT/미관평가가아니고기존baseline을교체하지않았습니다.
 
-## Pull request 전 확인
+## 변경 영역별 로컬 검사
+
+위의 변경분 선택 결과를 먼저 확인하고 해당 영역의 명령만 실행하세요. 전체 환경
+조합은 릴리스 후보 검사에서 실행합니다.
 
 ```bash
 uv run ruff check .
 uv run ruff format --check .
 uv run pyright
-uv run pytest -q --ignore=tests/test_editor_browser.py
+uv run pytest -q tests/test_bib.py tests/test_lint.py  # 예: 참고문헌 사전 검사
 uv run --python 3.11 --locked --script scripts/check_minimum_versions.py
 uv run --locked --script scripts/audit_dependencies.py
 uv run python scripts/check_schema_sync.py
@@ -249,18 +259,27 @@ Rust source asset까지 설치한다는 뜻은 아닙니다.
 해당 커밋을 직접 가리키는 주석 태그(annotated tag)가 필요합니다. SSH나 GPG
 서명 키는 필요하지 않습니다. 서명할 경우에는 GitHub가 서명을 검증해야 합니다.
 
-PR 병합 후 **릴리스 커밋과 SHA가 같은 공식 `main` push의 `ci.yml`**에서
-Python 두 버전, 최소 렌더 환경, Linux·Windows Rust 작업이 모두 성공해야 합니다.
-PR·태그·수동 실행이나 다른 커밋의 성공으로 대체할 수 없습니다. 태그에서는 전체
-Python 테스트, 최소 의존성 검사, Rust 행렬을 반복하지 않습니다. 새 러너에서 태그·버전과
-최신 의존성 권고를 확인하고, 브라우저·PGF·TeX 필수 사례 6개를 실행합니다.
-`test-results-release-<sha>`는 이 6개의 보고서이며, 전체 JUnit 보고서는 해당 `main`
-실행에서 받습니다. 태그 커밋을 `git archive`로 두 번 독립 추출해 배포 파일이 동일한지
+병합한 뒤 릴리스할 정확한 `main` 커밋을 체크아웃하고 **Release qualification**을 한 번
+실행합니다. 요청한 SHA가 실행 시점의 `main`과 다르거나 다른 브랜치면 전체 검사를 시작하지 않습니다.
+
+```bash
+gh workflow run qualify.yml --ref main -f candidate_sha="$(git rev-parse HEAD)"
+gh run list --workflow qualify.yml --branch main --json databaseId,headSha,status,conclusion
+```
+
+SHA가 일치하는 실행을 `gh run watch RUN_ID --exit-status`로 확인하세요. Python 두 버전,
+최소 의존성, Linux·Windows Rust가 모두 성공해야 합니다. 일반 `ci.yml`, 태그, 다른 커밋의
+성공은 릴리스 근거가 아닙니다. 이미 통과한 후보는 다시 실행하지 않습니다. 태그에서는 전체
+검사를 반복하지 않습니다. 새 러너에서 태그·버전과 최신 의존성 권고를 확인하고
+브라우저·PGF·TeX 필수 사례 6개를 실행합니다.
+`test-results-release-<sha>`는 이 6개의 보고서이며, 전체 JUnit 보고서는 해당 후보의
+qualification 실행에서 받습니다. 태그 커밋을 `git archive`로 두 번 독립 추출해 배포 파일이 동일한지
 비교하고, 설치한 wheel로 실제 렌더링을 확인합니다. PR 산출물과 작업 폴더의 테스트
 보고서는 배포 파일에 넣지 않습니다. 검증된 커밋을 체크아웃하고 릴리스 노트를
 체크아웃 밖에 저장한 뒤 실행하세요.
 
 ```bash
+python -m scripts.check_release_source --check-qualification mud-the-developer/mudplot
 uv run --locked python -m scripts.check_release_version vX.Y.Z
 git -c tag.gpgSign=false tag --no-sign -a vX.Y.Z -F /tmp/mudplot-tag-message.txt
 git push origin refs/tags/vX.Y.Z

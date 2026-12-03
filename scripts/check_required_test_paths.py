@@ -18,6 +18,7 @@ TEX_MATRIX = tuple(
     for engine in ("pdflatex+bibtex", "lualatex+bibtex", "lualatex+biblatex")
 )
 REQUIRED = {
+    "browser": (BROWSER,),
     "ci": (BROWSER, PGF, TECTONIC),
     "minimum": (PGF, TECTONIC),
     "tex": TEX_MATRIX,

@@ -22,9 +22,11 @@ Starting with v2.0.2, a release tag may be an unsigned annotated tag. The
 workflow requires it to point directly to the exact build commit, which must
 be reachable from the official `main` branch. If a tag is signed, GitHub must
 verify its signature. Earlier releases and tags are unchanged.
-Since v2.1.0 the build and publisher also require a successful official
-`ci.yml` push on `refs/heads/main` at this exact SHA, including all five required
-jobs. A green tag or PR check is not evidence of a green `main` build.
+v2.1.0 used full push CI on `main`. For new releases, before building and again
+before publishing, the workflow requires the **full** `qualify.yml` dispatch
+on `refs/heads/main` at the exact release SHA, with both Python jobs, the
+dependency floor, and both Rust jobs successful. Ordinary PR, push and manual
+`ci.yml` runs are impact checks; none of them authorizes a release.
 
 Since v0.6.0, releases include `SHA256SUMS` and GitHub-hosted build provenance for
 the wheel, sdist and checksum file. After downloading the assets, verify

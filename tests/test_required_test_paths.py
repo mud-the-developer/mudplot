@@ -125,7 +125,7 @@ def test_required_identities_reference_real_tests_and_matrix_ids():
 
 def test_ci_artifact_names_and_caches_are_distinct_per_environment():
     ci = " ".join(
-        (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8").split()
+        (ROOT / ".github/workflows/qualify.yml").read_text(encoding="utf-8").split()
     )
     assert "test-results-python-${{ matrix.python-version }}-${{ github.sha }}" in ci
     assert "cache-suffix: python-${{ matrix.python-version }}" in ci

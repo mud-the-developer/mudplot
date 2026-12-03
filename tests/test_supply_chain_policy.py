@@ -16,7 +16,7 @@ def workflow(name):
 
 
 def test_review_jobs_are_read_only_and_do_not_run_privileged_pr_events():
-    for name in ("ci.yml", "tex-matrix.yml"):
+    for name in ("ci.yml", "qualify.yml", "tex-matrix.yml"):
         text = workflow(name)
         assert "permissions:\n  contents: read" in text
         assert "contents: write" not in text and "id-token: write" not in text
@@ -76,11 +76,11 @@ def _ci_api(monkeypatch, sha, *, truncated=None):
         "id": 16,
         "run_number": 4,
         "run_attempt": 1,
-        "event": "push",
+        "event": "workflow_dispatch",
         "head_branch": "main",
         "head_sha": sha,
-        "display_title": f"CI refs/heads/main @ {sha}",
-        "path": ".github/workflows/ci.yml",
+        "display_title": f"Qualify refs/heads/main @ {sha}",
+        "path": ".github/workflows/qualify.yml",
         "repository": {"full_name": repo},
         "head_repository": {"full_name": repo},
         "status": "completed",
@@ -116,7 +116,7 @@ def _ci_api(monkeypatch, sha, *, truncated=None):
         if cmd[0] != "gh":
             return original(cmd, **kwargs)
         path = cmd[-1]
-        if path == f"{api}/workflows/ci.yml/runs?per_page=100":
+        if path == f"{api}/workflows/qualify.yml/runs?per_page=100":
             return pages("workflow_runs", runs, 1)
         if path == f"{api}/runs/16/jobs?filter=all&per_page=100":
             return pages("jobs", jobs, 2)
@@ -134,17 +134,17 @@ def test_main_ci_rejects_green_runs_from_other_sources(monkeypatch):
         run | override
         for override in (
             {"event": "pull_request"},
-            {"event": "workflow_dispatch"},
+            {"event": "push"},
             {"head_sha": "b" * 40},
             {"head_branch": "release/candidate"},
-            {"display_title": f"CI refs/tags/main @ {sha}"},
-            {"path": ".github/workflows/another.yml"},
+            {"display_title": f"Qualify refs/tags/main @ {sha}"},
+            {"path": ".github/workflows/ci.yml"},
             {"head_repository": {"full_name": "fork/mudplot"}},
             {"repository": {"full_name": "fork/mudplot"}},
         )
     ]
-    with pytest.raises(ValueError, match="main push CI"):
-        check_release_source._check_main_ci("example/mudplot", sha)
+    with pytest.raises(ValueError, match="full main qualification"):
+        check_release_source._check_qualification("example/mudplot", sha)
 
 
 @pytest.mark.parametrize("field", ["workflow_runs", "jobs"])
@@ -152,15 +152,15 @@ def test_main_ci_rejects_truncated_pages(monkeypatch, field):
     sha = "a" * 40
     _ci_api(monkeypatch, sha, truncated=field)
     with pytest.raises(ValueError, match=f"incomplete GitHub {field} listing"):
-        check_release_source._check_main_ci("example/mudplot", sha)
+        check_release_source._check_qualification("example/mudplot", sha)
 
 
 def test_main_ci_does_not_fall_back_to_an_older_green_run(monkeypatch):
     sha = "a" * 40
     runs, _, _ = _ci_api(monkeypatch, sha)
     runs.append(runs[0] | {"id": 19, "run_number": 5, "conclusion": "failure"})
-    with pytest.raises(ValueError, match="main push CI"):
-        check_release_source._check_main_ci("example/mudplot", sha)
+    with pytest.raises(ValueError, match="full main qualification"):
+        check_release_source._check_qualification("example/mudplot", sha)
 
 
 @pytest.mark.parametrize("conclusion", ["failure", "skipped", "cancelled"])
@@ -170,7 +170,7 @@ def test_new_unsuccessful_job_supersedes_old_success(monkeypatch, conclusion):
     runs[0]["run_attempt"] = 2
     jobs.insert(0, jobs[-1] | {"run_attempt": 2, "conclusion": conclusion})
     with pytest.raises(ValueError, match="rust-editor \\(windows-latest\\)"):
-        check_release_source._check_main_ci("example/mudplot", sha)
+        check_release_source._check_qualification("example/mudplot", sha)
 
 
 def test_main_ci_rejects_a_rerun_started_during_verification(monkeypatch):
@@ -182,7 +182,7 @@ def test_main_ci_rejects_a_rerun_started_during_verification(monkeypatch):
         "conclusion": None,
     }
     with pytest.raises(ValueError, match="changed during"):
-        check_release_source._check_main_ci("example/mudplot", sha)
+        check_release_source._check_qualification("example/mudplot", sha)
 
 
 @pytest.mark.parametrize(

@@ -79,6 +79,36 @@ renderer, default theme, spec schema or required dependency was changed.
 [Deutan view](images/visual_response_deutan.png). These use linear-sRGB luminance
 and the existing Machado simulation. They are review aids, not certification.
 
+### Red–green colour vision: what v2.1.0 actually renders
+
+We sampled the opaque marks in 23 saved and reloaded examples (61 panels),
+on white, and simulated protanopia and deuteranopia at full severity.
+Values below are the smallest CIEDE2000 difference between two series in
+each simulation. The project's thresholds are ΔE00 ≥ 8 in normal and both
+simulated views, and a separate lightness gap ΔL\* ≥ 3 for greyscale.
+Neither threshold certifies accessibility.
+
+| Palette · series | Protan ΔE00 | Deutan ΔE00 | Greyscale ΔL\* |
+| --- | ---: | ---: | ---: |
+| Implicit default · 6 | 9.36 | 9.53 | **1.10** |
+| `paper` · 6 | 12.10 | 8.52 | 3.52 |
+| `vivid` · 6 | 14.06 | 8.11 | 3.49 |
+| `soft` · 5 | 11.14 | 8.43 | 4.39 |
+
+The implicit default is not the `paper` palette. Adding one more series to
+each named preset took at least one simulated view below 8. With `group=`,
+grouped lines, scatter and bars also distinguished six series by visible
+markers, dash patterns or hatching, matching their legends. At nine series,
+line/scatter shapes repeated after eight and bar hatches after six.
+
+**Do not rely on a clean lint report alone.** v2.1.0 reported a passing
+palette for three identical custom colours and reported redundant encoding
+when all grouped lines were explicitly set to the same marker and dash.
+Separate line layers can also be solid and unmarked. Inspect the actual
+export at its final size, use direct labels or distinct marks, and check
+contrast against the background: the lightest `paper` mark on white at six
+series was only 2.37:1. This was an export audit, not a reader study.
+
 ## Separate the six VisJudgeBench criteria
 
 | Criterion | Evidence / remaining judgement |

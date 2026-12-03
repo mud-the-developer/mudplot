@@ -2,16 +2,6 @@ name: Documentation
 
 on:
   pull_request:
-    paths:
-      - '.github/workflows/docs.yml'
-      - 'site/**'
-      - '*.md'
-      - 'docs/**'
-      - 'examples/**'
-      - 'dashboard/**'
-      - 'mudplot-editor/**'
-      - 'schemas/**'
-      - 'scripts/**'
   push:
     branches: [main]
   workflow_dispatch:
@@ -21,11 +11,50 @@ permissions:
 
 concurrency:
   group: docs-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
+  # A later no-op push must not replace a pending main deployment.
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  select:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      affected: ${{ steps.route.outputs.mode != 'skip' && (steps.route.outputs.mode != 'targets' || steps.links.outputs.referenced != 'false') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          # Need commit/tree history, not historical blobs or plot binaries.
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /site/
+            *.md
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Select documentation inputs
+        id: route
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          mode=$(node site/scripts/affected.mjs "$RUNNER_TEMP/docs-targets.json")
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+      - name: Resolve potential plot or source links in the published pages
+        if: steps.route.outputs.mode == 'targets'
+        id: links
+        working-directory: site
+        run: |
+          npm ci --ignore-scripts
+          referenced=$(node scripts/build.mjs --check-targets "$RUNNER_TEMP/docs-targets.json") || referenced=true
+          echo "referenced=$referenced" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: select
+    if: needs.select.outputs.affected == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -52,6 +81,7 @@ jobs:
           DOCS_BASE_PATH: ${{ github.event_name == 'pull_request' && format('/{0}', github.event.repository.name) || steps.pages.outputs.base_path }}
           NEXT_TELEMETRY_DISABLED: '1'
         run: |
+          node --test scripts/affected*.test.mjs
           npm run build
           python3 scripts/check-export.py
       - name: Upload static Pages artifact
