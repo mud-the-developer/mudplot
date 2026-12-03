@@ -83,6 +83,44 @@ def test_first_figure_and_edits_roundtrip_without_renderer(tmp_path):
     assert draft.read_bytes() == original
 
 
+@pytest.mark.parametrize(
+    ("kind", "roles"),
+    [
+        ("scatter", ("--x", "step", "--y", "ms")),
+        ("line", ("--x", "step", "--y", "ms")),
+        ("bar", ("--x", "step", "--y", "ms")),
+        ("barh", ("--x", "ms", "--y", "step")),
+        ("hist", ("--x", "ms")),
+        ("box", ("--x", "step", "--y", "ms")),
+    ],
+)
+def test_unassigned_group_is_not_a_series_or_a_silently_dropped_row(
+    tmp_path, capsys, kind, roles
+):
+    source = tmp_path / "measurements.csv"
+    raw = b"step,ms,method\n1,20,None\n2,30,B\n3,40,\n4,50,B\n"
+    source.write_bytes(raw)
+    output = tmp_path / "chart.mplot.json"
+    output.write_bytes(b"prior chart")
+    code, report = call(
+        capsys,
+        "create",
+        source,
+        "--kind",
+        kind,
+        *roles,
+        "--group",
+        "method",
+        "-o",
+        output,
+    )
+    assert (code, report["status"]) == (1, "invalid")
+    (finding,) = report["findings"]
+    assert finding["code"] == "missing_group"
+    assert finding["location"] == {"column": "method", "row": 3}
+    assert source.read_bytes() == raw and output.read_bytes() == b"prior chart"
+
+
 def test_failed_second_action_preserves_both_files_and_names_the_operation(
     tmp_path, capsys
 ):
