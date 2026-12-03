@@ -222,9 +222,9 @@ p.palette(profile="mono-pattern").save("patterns.pdf", layout_policy="smart-prin
 p.palette(profile="mono-lightstep").save("tones.pdf")
 ```
 
-원자료 계열에서 무늬를 자동 순환하려면 `group=`을 쓰세요. 산점도의 의미 매핑에서는 `hue="method", style="method"`처럼 모양도 지정해야 합니다. `hue=`만 주면 색만 바뀝니다. 선을 개별 레이어로 추가할 때는 `marker=` 또는 `line_style=`을 직접 지정하세요. 별도 레이어의 막대를 구분하려면 그룹으로 묶거나 명도 단계 방식을 사용하세요. 명시한 레이어 색·주석·연속형 컬러맵은 바뀌지 않습니다. 고정 여섯 색은 일곱 번째부터 반복되므로 무늬나 명도가 겹칠 때는 직접 라벨을 붙이세요.
+`mono-pattern`은 `group=`으로 묶은 기본 `line`·`scatter`에서 마커를, 선에서는 선 모양을, 그룹 막대(`bar`)에서는 빗금을 순환합니다. 의미 매핑 산점도에서는 `hue="method", style="method"`처럼 모양도 지정하세요. 스웜 플롯에서는 `group=`만으로 마커가 바뀌지 않으므로 `semantics={"hue": "method", "style": "method"}`를 쓰세요. 원형 차트 조각에는 빗금이 자동으로 생기지 않습니다. **원형 차트에는 `mono-lightstep`을 권장합니다.** 선을 개별 레이어로 추가한다면 `marker=` 또는 `line_style=`을 직접 지정하세요. 명시한 색과 연속형 컬러맵은 그대로이며, 무늬나 명도가 겹치면 직접 라벨이 유용합니다.
 
-두 편집기의 **Categorical palette**에서도 선택할 수 있습니다. 원본을 남기고 흑백 사본을 만들려면 `palette.json`에 `{"type":"SetPalette","profile":"mono-pattern"}`을 저장하고 `mudplot apply figure.mplot.json palette.json -o print.mplot.json`을 실행하세요. 선택은 기존 FigureSpec `0.1`의 색과 스타일 필드에 저장되며 이전 파일을 다시 열어도 색이 바뀌지 않습니다. 계열 수에 따라 색을 생성하던 방식은 `profile="legacy"`입니다. `publication` 테마의 `soft` 팔레트도 그대로입니다. 다른 팔레트와 조합할 때는 테마부터 적용하세요.
+두 편집기의 **Categorical palette**에서도 선택할 수 있습니다. 원본을 남기고 흑백 사본을 만들려면 `palette.json`에 `{"type":"SetPalette","profile":"mono-pattern"}`을 저장하고 `mudplot apply figure.mplot.json palette.json -o print.mplot.json`을 실행하세요. 기존 FigureSpec `0.1` 필드만 사용합니다. `profile="legacy"`는 예전 팔레트 생성기와 **기본 설정까지** 복원합니다. 직접 조정한 명도·채도 설정을 유지한 채 생성기로 돌아가려면 `.palette(colors=None)`을 쓰세요. `publication` 테마는 기존처럼 `soft`를 선택하므로 테마부터 적용하세요.
 
 ```python
 pal = mp.color_palette(5, "qualitative")   # 명도 jitter·색상 대조

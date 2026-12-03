@@ -159,7 +159,14 @@ fn palette_option(spec: &FigureSpec, choices: &[model::PaletteChoice]) -> usize 
         .position(|choice| {
             choice.redundant_encoding == redundant
                 && match (choice.colors.as_deref(), colors) {
-                    (None, None) => true,
+                    (None, None) => choice.defaults.as_ref().is_some_and(|defaults| {
+                        defaults.iter().all(|(key, default)| {
+                            palette.and_then(|p| p.get(key)).is_none_or(|value| {
+                                value == default
+                                    || (default.is_number() && value.as_f64() == default.as_f64())
+                            })
+                        })
+                    }),
                     (Some(expected), Some(actual)) => actual
                         .iter()
                         .map(Value::as_str)

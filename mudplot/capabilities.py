@@ -88,6 +88,7 @@ from .spec import (
     KDE2DSpec,
     KDESpec,
     LayoutGridSpec,
+    PaletteSpec,
     PanelLayoutSpec,
     PanelPlacementSpec,
     SemanticSpec,
@@ -1592,6 +1593,11 @@ def capabilities() -> dict:
                     "label": profile.label,
                     "colors": list(profile.colors) if profile.colors else None,
                     "redundant_encoding": profile.redundant,
+                    **(
+                        {"defaults": PaletteSpec().to_dict()}
+                        if profile.colors is None
+                        else {}
+                    ),
                 }
                 for key, profile in CATEGORICAL_PROFILES.items()
             ],

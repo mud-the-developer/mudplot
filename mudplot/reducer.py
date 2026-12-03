@@ -19,6 +19,7 @@ from .spec import (
     AxisSpec,
     FigureSpec,
     LayerSpec,
+    PaletteSpec,
     PanelSpec,
     ThemeSpec,
 )
@@ -192,11 +193,15 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
                     f"choose one of {', '.join(CATEGORICAL_PROFILES)}"
                 )
             profile = CATEGORICAL_PROFILES[name]
-            s.theme.palette = replace(
-                s.theme.palette,
-                kind="qualitative",
-                preset=None,
-                colors=list(profile.colors) if profile.colors is not None else None,
+            s.theme.palette = (
+                PaletteSpec()
+                if profile.colors is None
+                else replace(
+                    s.theme.palette,
+                    kind="qualitative",
+                    preset=None,
+                    colors=list(profile.colors),
+                )
             )
             s.theme.redundant_encoding = profile.redundant
             if profile.redundant and not (

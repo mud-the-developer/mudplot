@@ -2032,7 +2032,15 @@
         "id": "legacy",
         "label": "Colour: original generator",
         "colors": null,
-        "redundant_encoding": true
+        "redundant_encoding": true,
+        "defaults": {
+          "kind": "qualitative",
+          "preset": null,
+          "lightness": 65.0,
+          "chroma": 55.0,
+          "hue_start": 20.0,
+          "cvd_safe": true
+        }
       }
     ]
   },
