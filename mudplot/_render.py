@@ -4817,7 +4817,14 @@ def _save_figure(fig, spec: FigureSpec, destination, fmt: str, *, tight=False) -
 def _save_destination(path):
     import pathlib
 
-    import matplotlib as mpl
+    try:
+        import matplotlib as mpl
+    except ModuleNotFoundError as error:
+        if error.name not in ("matplotlib", "numpy"):
+            raise
+        raise ImportError(
+            "rendering requires 'mudplot[render]'; install it first"
+        ) from error
 
     destination = pathlib.Path(path)
     if not destination.suffix:

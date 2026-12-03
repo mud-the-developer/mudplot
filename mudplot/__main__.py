@@ -158,7 +158,8 @@ def _cmd_render(args: argparse.Namespace) -> int:
     from .io import load_spec
     from .validate import assert_valid
 
-    distinct_output(_save_destination(args.out), args.spec)
+    destination = _save_destination(args.out)
+    distinct_output(destination, args.spec)
 
     spec = load_spec(args.spec)
     if args.editor_metadata:
@@ -192,7 +193,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
     import matplotlib.pyplot as plt
 
     plt.close(figure)
-    return _written(args, _save_destination(args.out))
+    return _written(args, destination)
 
 
 def _cmd_lint(args: argparse.Namespace) -> int:
