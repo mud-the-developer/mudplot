@@ -225,6 +225,8 @@ p.palette(profile="mono-lightstep").save("lightstep-print.pdf")
 
 컬러·흑백 Lightstep 샘플에서 마커 순서는 원, 사각형, 위쪽 삼각형, 마름모, 아래쪽 삼각형, 채운 십자입니다. 막대는 민무늬, 빗금, 교차 빗금, 점, 반대 빗금, 고리 순입니다. 그룹 선·산점도·스웜 플롯은 계열별 마커를 쓰고, 그룹 막대(`bar`, `barh`, `barplot`, `countplot`)는 실제 막대와 범례에 같은 무늬를 씁니다. 범주형 `hue`도 이 구분을 지원합니다. 직접 지정한 마커, 독립적인 `style` 매핑, 막대별 무늬가 우선합니다. 2차원 선·산점도·막대를 별도 레이어로 추가해도 각 계열에 라벨이 있으면 구분하고, 단일 계열에는 무늬를 강제하지 않습니다. 주기가 반복되면 계열 이름을 그림에 직접 표시하세요.
 
+Lightstep이 아니어도 무늬 구분을 켜면 그룹 `bar`·`barh`에 설정한 무늬를 적용합니다. `geometry.styles`로 같은 계열 안에서 막대마다 무늬를 달리하면 범례는 처음 그린 막대의 모양을 보여줍니다. 예외인 막대는 직접 라벨로 표시하세요.
+
 같은 회색 하나를 쓰는 `mono-pattern`에서는 의미 매핑 산점도에 `hue="method", style="method"`를, 스웜 플롯에 `semantics={"hue": "method", "style": "method"}`를 지정하세요. 원형 차트는 자동 빗금 대신 서로 다른 명도나 직접 라벨을 쓰세요. 연속형 컬러맵은 바뀌지 않습니다. `redundant_encoding: false`로 저장한 예전 회색 Lightstep 그림은 `mono-tones`로 열리며 파일을 다시 쓰지 않습니다.
 
 두 편집기의 **Categorical palette**에서도 선택할 수 있습니다. 원본을 남기고 흑백 사본을 만들려면 `palette.json`에 `{"type":"SetPalette","profile":"mono-pattern"}`을 저장하고 `mudplot apply figure.mplot.json palette.json -o print.mplot.json`을 실행하세요. 기존 FigureSpec `0.1` 필드만 사용합니다. `profile="legacy"`는 예전 팔레트 생성기와 **기본 설정까지** 복원합니다. 직접 조정한 명도·채도 설정을 유지한 채 생성기로 돌아가려면 `.palette(colors=None)`을 쓰세요. `publication` 테마는 기존처럼 `soft`를 선택하므로 테마부터 적용하세요.

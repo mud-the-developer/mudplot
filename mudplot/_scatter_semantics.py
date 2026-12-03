@@ -248,6 +248,9 @@ def draw_semantic_scatter(
         proxy(_decorate(layer.label, layer.citation, layer.href), marker="None")
     if not config.legend or not guides:
         return
+    base_marker = (
+        layer.marker if config.style is None and layer.marker is not None else "o"
+    )
     for role in ("hue", "size", "style"):
         column = getattr(config, role)
         if column is None:
@@ -262,13 +265,9 @@ def draw_semantic_scatter(
                 if category_key(value) not in observed:
                     continue
                 color = color_lookup[category_key(value)] if role == "hue" else base
-                marker = config.markers[i] if role == "style" else "o"
+                marker = config.markers[i] if role == "style" else base_marker
                 if role == "hue" and auto_hue:
                     marker = theme.markers[i % len(theme.markers)]
-                elif (
-                    role == "hue" and config.style is None and layer.marker is not None
-                ):
-                    marker = layer.marker
                 diameter = 6
                 if role == "size":
                     t = 0.5 if len(selected) == 1 else i / (len(selected) - 1)
@@ -302,6 +301,7 @@ def draw_semantic_scatter(
                 proxy(
                     f"{role}: {column}={value}",
                     color=color,
+                    marker=base_marker,
                     diameter=diameter,
                     role=role,
                     value=value,
