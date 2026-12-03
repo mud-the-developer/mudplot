@@ -127,7 +127,11 @@ def draw_lineplot(
             )
         contexts.append((index, group, grid, x, y, valid, lower, upper, color, style))
     lightstep_markers = (
-        theme.markers if layer.group is not None and _lightstep_cues(theme) else ()
+        theme.markers
+        if layer.group is not None
+        and len(summary.groups) > 1
+        and _lightstep_cues(theme)
+        else ()
     )
     for index, group, grid, x, y, valid, lower, upper, color, style in contexts:
         reference = (layer.references or {}).get(str(group))

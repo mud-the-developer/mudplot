@@ -148,7 +148,7 @@ def draw_semantic_scatter(
     # Use the declared hue domain (including missing levels) for both native
     # markers and guide samples. An independent style role always owns shape.
     auto_hue = (
-        "hue" in role_levels
+        len(role_levels.get("hue", ())) > 1
         and config.style is None
         and layer.marker is None
         and _lightstep_cues(theme)

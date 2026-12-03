@@ -187,7 +187,7 @@ def draw_semantic_curves(
     }
     hue_slots = (
         {category_key(value): i for i, value in enumerate(levels["hue"])}
-        if "hue" in levels
+        if len(levels.get("hue", ())) > 1
         and cfg.style is None
         and (raw or point or bar or layer.type == "lineplot")
         and _lightstep_cues(theme)

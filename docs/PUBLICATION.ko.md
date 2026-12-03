@@ -225,6 +225,8 @@ p.palette(profile="mono-lightstep").save("lightstep-print.pdf")
 
 컬러·흑백 Lightstep 샘플에서 마커 순서는 원, 사각형, 위쪽 삼각형, 마름모, 아래쪽 삼각형, 채운 십자입니다. 막대는 민무늬, 빗금, 교차 빗금, 점, 반대 빗금, 고리 순입니다. 그룹 선·산점도·스웜 플롯은 계열별 마커를 쓰고, 그룹 막대(`bar`, `barh`, `barplot`, `countplot`)는 실제 막대와 범례에 같은 무늬를 씁니다. 범주형 `hue`도 이 구분을 지원합니다. 직접 지정한 마커, 독립적인 `style` 매핑, 막대별 무늬가 우선합니다. 2차원 선·산점도·막대를 별도 레이어로 추가해도 각 계열에 라벨이 있으면 구분하고, 단일 계열에는 무늬를 강제하지 않습니다. 주기가 반복되면 계열 이름을 그림에 직접 표시하세요.
 
+여섯 마커를 크게 비교하려면 [선만 그린 그림](images/lightstep-6.png)이나 [편집용 사양](images/lightstep-6.mplot.json)을 여세요.
+
 Lightstep이 아니어도 무늬 구분을 켜면 그룹 `bar`·`barh`에 설정한 무늬를 적용합니다. `geometry.styles`로 같은 계열 안에서 막대마다 무늬를 달리하면 범례는 처음 그린 막대의 모양을 보여줍니다. 예외인 막대는 직접 라벨로 표시하세요.
 
 같은 회색 하나를 쓰는 `mono-pattern`에서는 의미 매핑 산점도에 `hue="method", style="method"`를, 스웜 플롯에 `semantics={"hue": "method", "style": "method"}`를 지정하세요. 원형 차트는 자동 빗금 대신 서로 다른 명도나 직접 라벨을 쓰세요. 연속형 컬러맵은 바뀌지 않습니다. `redundant_encoding: false`로 저장한 예전 회색 Lightstep 그림은 `mono-tones`로 열리며 파일을 다시 쓰지 않습니다.

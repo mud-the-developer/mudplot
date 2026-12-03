@@ -231,6 +231,8 @@ p.palette(profile="mono-lightstep").save("lightstep-print.pdf")
 
 The colour and grey Lightstep samples use the same six markers: circle, square, up-triangle, diamond, down-triangle and filled plus. Their bar fills are solid, diagonal, crossed, dotted, reverse diagonal and rings. Grouped lines and scatter, including swarmplots, use the series marker; grouped `bar`, `barh`, `barplot` and `countplot` repeat their fill in the legend. A categorical hue can supply these cues too. An explicit marker, independent style mapping or per-bar hatch takes precedence. Multiple separately labelled 2-D line, scatter or bar series also get cues; an individual series stays plain. Use direct labels when a cycle repeats.
 
+For a closer look at the six line markers, see the [line-only chart](images/lightstep-6.png) or [open its spec](images/lightstep-6.mplot.json).
+
 Native grouped `bar`/`barh` also honour an enabled hatch cycle outside Lightstep. When `geometry.styles` deliberately gives individual bars different fills, the group's legend sample shows its first drawn rectangle; use a direct label for a within-group exception.
 
 With `mono-pattern`, use `hue="method", style="method"` on semantic scatter or `semantics={"hue": "method", "style": "method"}` on swarms. Pie wedges do not acquire hatches; use distinct tones or direct labels. Continuous colourmaps are unchanged. Older saved Lightstep greys with `redundant_encoding: false` reopen as `mono-tones`; nothing is rewritten.
