@@ -65,7 +65,11 @@ BARS = (
 # kind and native artist assertions often share *no* direct Python import.
 DOMAINS = (
     ("_cli_table", "cli_table cli_workflow no_deps"),
-    ("_cli_result", "cli_workflow cli_apply cli_migrate lint strict_fields agent"),
+    (
+        "_cli_result",
+        "cli_workflow cli_apply cli_migrate lint strict_fields agent terminal_view",
+    ),
+    ("_terminal_view", "terminal_view review_optional_errors"),
     ("bib", "bib lint references agent review_offline_execution " + PREFLIGHT),
     ("_native_bars", BARS),
     (

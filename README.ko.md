@@ -31,6 +31,8 @@ fig = (
 plt.close(fig)
 ```
 
+이 소스에서는 `mudplot view docs/images/plots/line.mplot.json`으로 [갤러리 그림을 터미널에서 바로 볼 수 있습니다](docs/AUTOMATION.ko.md#터미널에서-저장된-그림-보기). 배포본 v2.2.0에는 없는 명령입니다.
+
 [설치 가이드](docs/INSTALL.ko.md), [실행 가능한 워크플로](examples/README.ko.md), [플롯 갤러리](docs/PLOT_GALLERY.md), [API 레퍼런스(영어)](docs/REFERENCE.md)에서 계속 살펴보세요. 문서 사이트가 배포되기 전에도 GitHub에서 원본 가이드를 볼 수 있습니다.
 
 [기여](CONTRIBUTING.ko.md) · [보안](SECURITY.ko.md) · [MIT 라이선스](LICENSE)

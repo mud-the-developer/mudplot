@@ -1,0 +1,200 @@
+"""One-shot terminal display of the bounded native figure, without a preview file."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+from base64 import b64encode
+from dataclasses import replace
+from io import BytesIO
+from typing import TYPE_CHECKING, cast
+
+from ._layout_render import native_axes, panel_axes, panel_legend
+from ._mpl_context import matplotlib_context
+from .validate import assert_valid
+
+if TYPE_CHECKING:
+    from PIL.Image import Image
+
+    from .spec import FigureSpec
+
+
+def _output_mode(mode: str) -> str:
+    env = os.environ
+    term = env.get("TERM", "")
+    terminal = sys.stdout.isatty() and term != "dumb"
+    multiplexed = term.startswith(("screen", "tmux")) or any(
+        env.get(key) for key in ("TMUX", "STY", "ZELLIJ")
+    )
+    if mode == "kitty":
+        if not terminal or multiplexed:
+            raise ValueError("--mode kitty needs a direct terminal; use --mode text")
+        return "kitty"
+    if mode == "text" or not terminal or env.get("NO_COLOR"):
+        return "text"
+    if not multiplexed and term in {"xterm-kitty", "xterm-ghostty"}:
+        return "kitty"
+    if env.get("COLORTERM", "").lower() in {"truecolor", "24bit"}:
+        try:
+            "▀".encode(sys.stdout.encoding or "ascii")
+        except UnicodeEncodeError:
+            pass
+        else:
+            return "blocks"
+    return "text"
+
+
+def _plain(text: str) -> str:
+    # Data-derived legend labels can contain terminal or bidi control characters.
+    return " ".join("".join(c if c.isprintable() else " " for c in text).split())
+
+
+def _captions(fig, suptitle: str) -> list[str]:
+    from matplotlib.legend import Legend
+
+    lines = [f"Figure: {_plain(suptitle)}"] if suptitle else []
+    seen = set()
+
+    def legend_line(legend):
+        if legend is None or legend in seen or not legend.get_visible():
+            return
+        seen.add(legend)
+        labels = [_plain(t.get_text()) for t in legend.get_texts() if t.get_visible()]
+        title = _plain(legend.get_title().get_text())
+        heading = f"Legend ({title})" if title else "Legend"
+        lines.append(f"{heading}: {', '.join(labels)}")
+
+    for ax in panel_axes(fig):
+        heading = f"Panel {ax.__dict__['_mudplot_panel'] + 1}"
+        title = getattr(ax, "_mudplot_title_artist", None)
+        title = _plain(title.get_text() if title is not None else ax.get_title())
+        parts = [f"{heading}: {title}" if title else heading]
+        for role, axes, name in (
+            ("x", ax, "x"),
+            ("y", ax, "y"),
+            ("z", ax, "z"),
+            ("y2", getattr(ax, "_mudplot_secondary_axis", None), "y"),
+            ("secondary x", getattr(ax, "_mudplot_derived_x", None), "x"),
+            ("secondary y", getattr(ax, "_mudplot_derived_y", None), "y"),
+        ):
+            axis = getattr(axes, name + "axis", None)
+            if axis is not None and (label := _plain(axis.get_label_text())):
+                parts.append(f"{role}: {label}")
+        lines.append(" | ".join(parts))
+        legend_line(panel_legend(ax))
+    for ax in native_axes(fig):
+        bar = getattr(ax, "_colorbar", None)
+        if bar is not None:
+            axis = ax.xaxis if bar.orientation == "horizontal" else ax.yaxis
+            if label := _plain(axis.get_label_text()):
+                lines.append(f"Colour scale: {label}")
+        # Matrix annotation tracks can attach several actual legends to a helper axes.
+        for artist in ax.artists:
+            if isinstance(artist, Legend):
+                legend_line(artist)
+    for legend in fig.legends:
+        legend_line(legend)
+    return lines
+
+
+def _cell_size(size: tuple[int, int], captions: int) -> tuple[int, int]:
+    columns, lines = shutil.get_terminal_size((80, 24))
+    columns = max(1, min(columns - 1, 240))  # leave the right margin to avoid wrapping
+    lines = max(1, min(max(lines // 2, lines - captions - 1), 100))
+    # A text cell is roughly twice as tall as it is wide.
+    aspect = 2 * size[0] / size[1]
+    columns = min(columns, max(1, round(lines * aspect)))
+    return columns, min(lines, max(1, round(columns / aspect)))
+
+
+def _kitty(data: memoryview, columns: int, rows: int) -> None:
+    write = sys.stdout.buffer.write
+    sys.stdout.flush()
+    header = f"a=T,f=100,q=2,c={columns},r={rows},".encode("ascii")
+    # 3072 raw bytes give 4096 base64 characters, Kitty's per-packet limit.
+    for start in range(0, len(data), 3072):
+        end = start + 3072
+        more = b"m=1;" if end < len(data) else b"m=0;"
+        write(b"\x1b_G" + header + more + b64encode(data[start:end]) + b"\x1b\\")
+        header = b""
+    write(b"\n")
+    sys.stdout.buffer.flush()
+
+
+def _characters(image: Image, columns: int, rows: int, *, colour: bool) -> str:
+    from PIL import Image as PilImage
+
+    size = columns, rows * (2 if colour else 1)
+    small = image.resize(size, PilImage.Resampling.BOX)
+    paper = PilImage.new("RGB", size, "white")
+    paper.paste(small, mask=small.getchannel("A"))
+    if not colour:
+        ramp = " .:-=+*#%@"
+        # Emphasise faint, sub-cell strokes without turning white margins into ink.
+        steps = len(ramp) - 1
+        table = [ord(ramp[round((1 - n / 255) ** 0.5 * steps)]) for n in range(256)]
+        cells = paper.convert("L").point(table).tobytes().decode("ascii")
+        return "\n".join(
+            cells[i : i + columns].rstrip() for i in range(0, len(cells), columns)
+        )
+
+    rgb = memoryview(paper.tobytes())
+    lines = []
+    for y in range(0, rows * 2, 2):
+        line = []
+        last = None
+        for x in range(columns):
+            pos = 3 * (y * columns + x)
+            other = pos + 3 * columns
+            pair = (rgb[pos : pos + 3], rgb[other : other + 3])
+            if pair != last:
+                (r, g, b), (br, bg, bb) = pair
+                line.append(f"\x1b[38;2;{r};{g};{b};48;2;{br};{bg};{bb}m")
+                last = pair
+            line.append("▀")
+        lines.append("".join(line) + "\x1b[0m")
+    return "\n".join(lines)
+
+
+@matplotlib_context()
+def show(spec: FigureSpec, mode: str) -> None:
+    output = _output_mode(mode)
+    assert_valid(spec)  # reject invalid original dimensions before capping preview DPI
+    try:
+        import matplotlib
+        import numpy as np
+        from PIL import Image as PilImage
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"numpy", "matplotlib", "PIL"}:
+            raise
+        raise ImportError("terminal viewing requires 'mudplot[render]'") from exc
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    from ._render import _preview_dpi, _save_figure, render
+
+    preview = replace(spec, dpi=_preview_dpi(spec))
+    if min(preview.size) * preview.dpi < 1:
+        raise ValueError("terminal preview is smaller than one pixel on its short side")
+    fig = render(preview, fmt="png")
+    try:
+        canvas = cast(FigureCanvasAgg, fig.canvas)
+        size = canvas.get_width_height()
+        captions = _captions(fig, spec.suptitle)
+        columns, rows = _cell_size(size, len(captions))
+        encoding = sys.stdout.encoding or "utf-8"
+        heading = "\n".join(captions).encode(encoding, "backslashreplace")
+        if output == "kitty":
+            png = BytesIO()
+            _save_figure(fig, preview, png, "png")
+            print(heading.decode(encoding))
+            _kitty(png.getbuffer(), columns, rows)
+        else:
+            canvas.draw()
+            image = PilImage.fromarray(np.asarray(canvas.buffer_rgba()))
+            art = _characters(image, columns, rows, colour=output == "blocks")
+            print(heading.decode(encoding), art, sep="\n")
+    finally:
+        plt.close(fig)

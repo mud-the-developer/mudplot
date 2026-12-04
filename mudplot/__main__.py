@@ -1,8 +1,8 @@
 """Command-line interface for mudplot.
 
 Use ``inspect`` and ``create`` to start from a table, ``apply`` for one or
-more edits, ``validate`` and ``lint`` to check a saved spec, and ``render`` to
-export it. ``capabilities`` describes the installed engine.
+more edits, and ``validate`` and ``lint`` to check a saved spec. ``view`` shows
+it in the terminal; ``render`` exports it. ``capabilities`` describes the engine.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from typing import Any, cast
 
 from ._cli_result import (
     KINDS,
+    VIEW_MODES,
     CliProblem,
     _MachineParser,
     distinct_output,
@@ -194,6 +195,14 @@ def _cmd_render(args: argparse.Namespace) -> int:
 
     plt.close(figure)
     return _written(args, destination)
+
+
+def _cmd_view(args: argparse.Namespace) -> int:
+    from ._terminal_view import show
+    from .io import load_spec
+
+    show(load_spec(args.spec), args.mode)
+    return 0
 
 
 def _cmd_lint(args: argparse.Namespace) -> int:
@@ -397,6 +406,16 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
         help="write renderer-bound panel/handle JSON alongside a PNG preview",
     )
     sp.set_defaults(func=_cmd_render)
+
+    sp = sub.add_parser("view", help="preview a saved figure inline in the terminal")
+    sp.add_argument("spec", help="path to a .mplot.json file (read only)")
+    sp.add_argument(
+        "--mode",
+        choices=VIEW_MODES,
+        default="auto",
+        help="auto detects graphics; text is plain; kitty needs a direct terminal",
+    )
+    sp.set_defaults(func=_cmd_view)
 
     sp = sub.add_parser("lint", help="publication and optional rendered visual QA")
     sp.add_argument("spec", help="path to a .mplot.json spec")

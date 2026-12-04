@@ -31,6 +31,8 @@ fig = (
 plt.close(fig)
 ```
 
+Working from this checkout? Run `mudplot view docs/images/plots/line.mplot.json` to [preview a gallery figure in your terminal](docs/AUTOMATION.md#preview-a-saved-figure-in-the-terminal). This command is not in the v2.2.0 release.
+
 Continue with the [installation guide](docs/INSTALL.md), [executable workflows](examples/README.md), [plot gallery](docs/PLOT_GALLERY.md) or [API reference](docs/REFERENCE.md). The source guides work on GitHub before the documentation site is deployed.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

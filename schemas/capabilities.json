@@ -25,6 +25,11 @@
     "scoped_capabilities": true,
     "apply_array": true,
     "strict_fields": true,
+    "view_modes": [
+      "auto",
+      "text",
+      "kitty"
+    ],
     "json_commands": [
       "inspect",
       "create",

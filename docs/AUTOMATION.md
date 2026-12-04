@@ -84,6 +84,17 @@ For preflight automation, inspect `issues` even when `ok` is true: warnings and 
 
 In the dashboard or Rust editor, **Run preflight** checks the open figure. Paste optional BibTeX **content**, not a server path. Use the reported panel, layer, group key and displayed legend slot where present; identical visible labels may refer to different sources. Edit only that source, save and reopen, then explicitly run the check again. See the [publication guide](PUBLICATION.md#figure-lint--publication-preflight).
 
+### Preview a saved figure in the terminal
+
+```sh
+mudplot view figure.mplot.json               # inline; returns to the prompt
+mudplot view figure.mplot.json --mode text   # plain text, also safe to pipe
+```
+
+`view` reads the spec and uses the same renderer as `render`, without opening a window or writing an image. It requires the `render` extra, but no external image viewer. Direct Kitty and Ghostty terminals show the colour image. Other terminals advertising 24-bit colour use coloured half-blocks; the fallback is a monochrome character image. Figure and panel titles, axis labels (including their units) and legend entries are also printed as text.
+
+Automatic mode always uses plain text when redirected or when `NO_COLOR=1` is set. Inside a terminal multiplexer such as tmux it never sends an image protocol. Use `--mode kitty` on a directly connected compatible terminal that wasn't detected. Text and colour blocks are approximations: similar curves or colours can merge. For a publication or a legibility check, inspect an exported image at its intended size. For automation, look for `view_modes` in `mudplot capabilities --section cli`; `view` is a human preview, not a JSON report. The released v2.2.0 does not include it.
+
 ## Using the reducer / store directly
 
 ```python

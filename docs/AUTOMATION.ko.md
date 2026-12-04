@@ -83,6 +83,17 @@ python -m mudplot apply fig.mplot.json action.json -o next.mplot.json
 
 대시보드나 Rust 편집기에서는 현재 그림을 열고 **Run preflight**를 누릅니다. 선택 입력란에는 서버 경로가 아닌 BibTeX **본문**을 붙여 넣으세요. 같은 범례 이름이 다른 출처일 수 있으므로 진단이 알려 주는 패널·레이어·그룹 키·표시된 범례 위치를 사용합니다. 해당 출처만 고쳐 저장하고 다시 연 뒤, 직접 재검사하세요. [출판 가이드](PUBLICATION.ko.md#figure-lint--출판-preflight)에 예가 있습니다.
 
+### 터미널에서 저장된 그림 보기
+
+```sh
+mudplot view figure.mplot.json               # 그림을 표시하고 프롬프트로 복귀
+mudplot view figure.mplot.json --mode text   # 일반 문자만 출력. 파이프에도 사용 가능
+```
+
+`view`는 `render`와 같은 렌더러로 저장된 그림을 표시합니다. 새 창을 열거나 이미지 파일을 쓰지 않습니다. `render` 설치 옵션은 필요하지만 외부 이미지 뷰어는 필요 없습니다. Kitty와 Ghostty에 직접 연결하면 컬러 이미지가 나오고, 24비트 색상 지원을 알리는 다른 터미널에서는 색 블록, 나머지에서는 흑백 문자가 나옵니다. 그림·패널 제목, 단위를 포함한 축 이름, 범례 항목은 글자로도 표시합니다.
+
+출력을 파일이나 파이프로 보내거나 `NO_COLOR=1`을 설정하면 자동 모드는 일반 문자만 씁니다. tmux처럼 한 터미널을 여러 세션으로 나누는 프로그램 안에서는 이미지 전송을 시도하지 않습니다. 직접 연결한 호환 터미널을 자동 인식하지 못하면 `--mode kitty`를 지정하세요. 문자나 색 블록은 축소된 근사 그림이라 비슷한 선이나 색이 합쳐져 보일 수 있습니다. 출판용 가독성은 내보낸 이미지를 실제 크기로 확인하세요. 에이전트는 `mudplot capabilities --section cli`에 `view_modes`가 있는지 확인할 수 있습니다. `view`는 사람을 위한 미리보기로, JSON 보고서를 출력하지 않습니다. 이미 배포된 v2.2.0에는 없습니다.
+
 ## Reducer / store 직접 사용
 
 ```python

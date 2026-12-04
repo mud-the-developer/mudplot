@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- `mudplot view figure.mplot.json` previews the saved figure in the terminal without
+  writing an image. Direct Kitty terminals display the native image; other terminals
+  use colour blocks or plain text. Axis labels and legend entries remain readable.
+  `mudplot view`로 이미지 파일을 만들지 않고 터미널에서 그림을 볼 수 있습니다.
+  Kitty에서는 원본 렌더링을, 다른 터미널에서는 색 블록이나 문자를 보여주며 축 이름과 범례를 함께 표시합니다.
+
 ## [2.2.0]
 
 - Ordinary CI selects affected checks and can reuse a proven PR merge tree.

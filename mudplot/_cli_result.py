@@ -18,6 +18,7 @@ _CREATE_ROLES = {
     "box": "x: observations; or x: category, y: observations",
 }
 KINDS = tuple(_CREATE_ROLES)
+VIEW_MODES = ("auto", "text", "kitty")
 
 
 def cli_capabilities() -> dict:
@@ -29,6 +30,7 @@ def cli_capabilities() -> dict:
         "scoped_capabilities": True,
         "apply_array": True,
         "strict_fields": True,
+        "view_modes": list(VIEW_MODES),
         "json_commands": [
             "inspect",
             "create",
