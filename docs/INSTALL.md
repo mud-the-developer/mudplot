@@ -1,6 +1,6 @@
 # Installation and first figure
 
-Use **Python 3.11 or later**. Install the engine and its Matplotlib renderer from the [v2.2.0 GitHub release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.2.0):
+Use **Python 3.11 or later**. For the v2.3 terminal viewer install this checkout with `python -m pip install '.[render]'`. For an already published wheel, the [v2.2.0 GitHub release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.2.0) installs as follows; it does not include `mudplot view`.
 
 ```sh
 python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.2.0/mudplot-2.2.0-py3-none-any.whl'

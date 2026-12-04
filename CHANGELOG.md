@@ -4,12 +4,19 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-- `mudplot view figure.mplot.json` shows the native image in direct Kitty and
-  Ghostty terminals. Use `--mode braille` for a character preview: simple lines
-  use the original foreground colours, with matching marker and legend glyphs
-  that work even without colour. Viewing never changes the saved figure.
-  `mudplot view --mode braille`로 터미널에서 선을 원래 글자색으로 볼 수 있습니다.
-  선과 범례는 같은 문자 마커를 써서 흑백에서도 구별되며 저장된 그림은 바뀌지 않습니다.
+## [2.3.0]
+
+- `mudplot view` previews a saved figure without modifying it or writing an
+  image. Direct Kitty and Ghostty terminals can display the native image. In
+  character mode, simple lines and scatter series keep their foreground colours
+  and use matching legend glyphs; scatter observations are never joined.
+  `mudplot view`로 원본이나 출판용 출력물을 바꾸지 않고 그림을 볼 수 있습니다.
+  문자 모드는 선·산점도 계열과 범례를 같은 글자색과 기호로 표시하고 산점도는 잇지 않습니다.
+- Use `view --browse FILE...` to compare saved figures with the keyboard in a
+  POSIX terminal. Use `--width` and `--height` for repeatable one-shot previews
+  in logs or pipes. No new dependency or change to FigureSpec `0.1`.
+  터미널에서는 `--browse`로 여러 그림을 넘겨 보고, 로그나 파이프에서는
+  `--width`·`--height`로 출력 크기를 고정할 수 있습니다. 저장 형식은 그대로입니다.
 
 ## [2.2.0]
 

@@ -318,10 +318,87 @@ def test_pipe_refuses_forced_graphics_and_invalid_spec_has_no_partial_output(
     assert source.read_text(encoding="utf-8") == '{"size":[0,0]}'
 
 
+@pytest.mark.parametrize(
+    "limits",
+    [["--width", "34"], ["--height", "11"], ["--width", "34", "--height", "11"]],
+)
+def test_fixed_snapshot_does_not_depend_on_the_originating_terminal(
+    tmp_path, capsys, monkeypatch, limits
+):
+    source = tmp_path / "fixed.mplot.json"
+    mp.save_spec(curve([0, 1]).spec, source)
+    original = source.read_bytes()
+    results = []
+    for cols, rows, wide in [("22", "6", "2"), ("210", "80", "1")]:
+        monkeypatch.setenv("COLUMNS", cols)
+        monkeypatch.setenv("LINES", rows)
+        monkeypatch.setenv("VTE_CJK_WIDTH", wide)
+        assert main(["view", str(source), *limits]) == 0
+        results.append(capsys.readouterr().out)
+    assert results[0] == results[1] and "\x1b" not in results[0]
+    lines = results[0].splitlines()
+    if "--width" in limits:
+        assert all(len(line) <= 34 for line in lines)
+        assert "Time (ms)" in "".join(lines)
+    if "--height" in limits:
+        start = next(i for i, line in enumerate(lines) if "│" in line or "┤" in line)
+        assert 4 <= len(lines) - start <= 11
+    assert source.read_bytes() == original
+
+
+def test_long_coloured_legend_wraps_without_losing_its_ink_or_text(
+    tmp_path, monkeypatch, direct
+):
+    label = "Reference-" * 7
+    plot = (
+        mp.plot({"x": [0, 1], "y": [1, 2]})
+        .line("x", "y", label=label, color="red")
+        .size(10, 5)
+    )
+    source = tmp_path / "long-label.json"
+    mp.save_spec(plot.spec, source)
+    buf = io.BytesIO()
+    tty = Terminal(buf, encoding="utf-8")
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stdout", tty)
+        assert main(["view", str(source), "--mode", "braille", "--width", "36"]) == 0
+        tty.flush()
+    lines = buf.getvalue().decode().splitlines()
+    plain = [re.sub(r"\x1b\[[0-9;]*m", "", line) for line in lines]
+    assert label in "".join(plain) and all(len(line) <= 36 for line in plain)
+    colour, reset = "\x1b[38;2;255;0;0m", "\x1b[39m"
+    legend = next(i for i, line in enumerate(plain) if "Legend:" in line)
+    assert lines[legend].endswith(reset) and lines[legend + 1].startswith(colour)
+
+
+@pytest.mark.parametrize(
+    "args,hint",
+    [
+        (["a", "b"], "--browse"),
+        (["a", "--width", "19"], "20..240"),
+        (["a", "--height", "101"], "5..100"),
+        (["--browse", "a", "--height", "10"], "--browse uses"),
+        (["--browse", "a", "--mode", "kitty"], "--browse uses"),
+    ],
+)
+def test_invalid_view_options_fail_before_opening_a_file(capsys, args, hint):
+    with pytest.raises(SystemExit) as exc:
+        main(["view", *args])
+    captured = capsys.readouterr()
+    assert exc.value.code == 2 and captured.out == "" and hint in captured.err
+
+
 def test_help_and_discovery_work_without_render_extras(tmp_path):
     env = {**os.environ, "PYTHONPATH": str(ROOT)}
     for args, expected in [
-        (["view", "--help"], ["--mode", "braille", "kitty"]),
+        (
+            ["view", "--help"],
+            ["--browse", "--width", "--height", "--mode", "braille", "kitty"],
+        ),
+        (
+            ["capabilities", "--section", "cli", "--name", "view_options"],
+            ['"browse"', '"posix"', '"width"', '"height"', '"plot rows"'],
+        ),
         (
             ["capabilities", "--section", "cli", "--name", "view_modes"],
             ['"text"', '"braille"', '"kitty"'],

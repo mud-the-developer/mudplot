@@ -34,7 +34,10 @@ CLI_RESULT = "mudplot/_cli_result.py"
 CLI_VIEW = "mudplot/_cli_view.py"
 CLI_PATHS = (CLI_ENTRY, CLI_RESULT, CLI_VIEW)
 CLI_PROCESS = "<mudplot command>"
-CLI_VIEW_TESTS = "terminal_view cli_workflow no_deps review_optional_errors"
+CLI_VIEW_TESTS = (
+    "terminal_view terminal_scatter terminal_browse cli_workflow "
+    "no_deps review_optional_errors"
+)
 POLICY = (
     "select_ci ci_reuse affected_execution required_test_paths review_ci_effects "
     "supply_chain_policy release_preflight"
@@ -76,7 +79,11 @@ DOMAINS = (
         "cli_workflow cli_apply cli_migrate lint strict_fields agent terminal_view",
     ),
     ("_cli_view", CLI_VIEW_TESTS),
-    ("_terminal_view _terminal_ink", "terminal_view review_optional_errors"),
+    (
+        "_terminal_view _terminal_ink _terminal_cells",
+        "terminal_view terminal_scatter terminal_browse review_optional_errors",
+    ),
+    ("_terminal_browse", "terminal_browse"),
     ("bib", "bib lint references agent review_offline_execution " + PREFLIGHT),
     ("_native_bars", BARS),
     (

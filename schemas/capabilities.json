@@ -31,6 +31,22 @@
       "braille",
       "kitty"
     ],
+    "view_options": {
+      "browse": {
+        "platform": "posix",
+        "requires_tty": true
+      },
+      "width": {
+        "unit": "columns",
+        "min": 20,
+        "max": 240
+      },
+      "height": {
+        "unit": "plot rows",
+        "min": 5,
+        "max": 100
+      }
+    },
     "json_commands": [
       "inspect",
       "create",
