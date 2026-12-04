@@ -1,6 +1,6 @@
 # 설치와 첫 그림
 
-**Python 3.11 이상**에서 [v2.2.0 GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v2.2.0)의 엔진과 Matplotlib 렌더러를 설치합니다.
+**Python 3.11 이상**을 사용하세요. v2.3 터미널 뷰어는 이 소스에서 `python -m pip install '.[render]'`로 설치합니다. 이미 게시된 패키지가 필요하면 [v2.2.0 GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v2.2.0)를 아래처럼 설치할 수 있습니다. 이 버전에는 `mudplot view`가 없습니다.
 
 ```sh
 python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.2.0/mudplot-2.2.0-py3-none-any.whl'

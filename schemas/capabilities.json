@@ -25,6 +25,28 @@
     "scoped_capabilities": true,
     "apply_array": true,
     "strict_fields": true,
+    "view_modes": [
+      "auto",
+      "text",
+      "braille",
+      "kitty"
+    ],
+    "view_options": {
+      "browse": {
+        "platform": "posix",
+        "requires_tty": true
+      },
+      "width": {
+        "unit": "columns",
+        "min": 20,
+        "max": 240
+      },
+      "height": {
+        "unit": "plot rows",
+        "min": 5,
+        "max": 100
+      }
+    },
     "json_commands": [
       "inspect",
       "create",

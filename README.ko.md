@@ -6,13 +6,13 @@ mudplot은 Matplotlib 기반 논문용 Python 플로팅 라이브러리입니다
 
 ## 설치
 
-**Python 3.11 이상**에서 **v2.2.0**과 Matplotlib 렌더러를 설치합니다.
+**v2.3.0** 터미널 뷰어는 **Python 3.11 이상**에서 이 소스의 `python -m pip install '.[render]'`로 설치할 수 있습니다. 패키지 파일로 설치하려면 먼저 [GitHub 릴리스 목록](https://github.com/mud-the-developer/mudplot/releases)을 확인하세요. v2.3.0 파일이 게시된 뒤에는 다음 명령으로 설치할 수 있습니다.
 
 ```sh
-python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.2.0/mudplot-2.2.0-py3-none-any.whl'
+python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.3.0/mudplot-2.3.0-py3-none-any.whl'
 ```
 
-mudplot은 PyPI가 아닌 [GitHub Releases](https://github.com/mud-the-developer/mudplot/releases/tag/v2.2.0)에서 배포합니다. 같은 버전의 소스에서 설치할 때는 `python -m pip install '.[render]'`를 사용하세요. 표에서 그림을 만드는 방법은 [CLI 가이드](docs/AUTOMATION.ko.md), 저장한 그림의 인용과 가독성을 점검하는 방법은 [출판 전 검사](docs/PUBLICATION.ko.md#figure-lint--출판-preflight)에 있습니다.
+mudplot은 PyPI가 아닌 GitHub에서 배포합니다. 표에서 그림을 만드는 방법은 [명령줄 가이드](docs/AUTOMATION.ko.md), 저장한 그림의 인용과 가독성을 점검하는 방법은 [출판 전 검사](docs/PUBLICATION.ko.md#figure-lint--출판-preflight)에 있습니다.
 
 ## 빠른 시작
 
@@ -30,6 +30,8 @@ fig = (
 )
 plt.close(fig)
 ```
+
+`mudplot view docs/images/plots/line.mplot.json`으로 저장한 그림을 읽기 전용으로 볼 수 있습니다. Linux나 macOS에서는 `mudplot view --browse docs/images/plots/line.mplot.json docs/images/terminal-scatter.mplot.json`으로 [선 그래프와 그룹별 산점도를 키보드로 넘겨 보세요](docs/AUTOMATION.ko.md#터미널에서-저장된-그림-보기).
 
 [설치 가이드](docs/INSTALL.ko.md), [실행 가능한 워크플로](examples/README.ko.md), [플롯 갤러리](docs/PLOT_GALLERY.md), [API 레퍼런스(영어)](docs/REFERENCE.md)에서 계속 살펴보세요. 문서 사이트가 배포되기 전에도 GitHub에서 원본 가이드를 볼 수 있습니다.
 

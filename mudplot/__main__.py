@@ -435,6 +435,9 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
     )
     sp.set_defaults(func=_cmd_migrate)
 
+    from . import _cli_view
+
+    _cli_view.configure(sub.add_parser("view", help=_cli_view.HELP))
     return p
 
 

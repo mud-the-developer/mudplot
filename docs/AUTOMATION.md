@@ -84,6 +84,30 @@ For preflight automation, inspect `issues` even when `ok` is true: warnings and 
 
 In the dashboard or Rust editor, **Run preflight** checks the open figure. Paste optional BibTeX **content**, not a server path. Use the reported panel, layer, group key and displayed legend slot where present; identical visible labels may refer to different sources. Edit only that source, save and reopen, then explicitly run the check again. See the [publication guide](PUBLICATION.md#figure-lint--publication-preflight).
 
+### Preview a saved figure in the terminal
+
+```sh
+mudplot view figure.mplot.json                 # inline; returns to the prompt
+mudplot view figure.mplot.json --mode braille  # text even in an image-capable terminal
+mudplot view figure.mplot.json --mode text     # the same characters without colour
+mudplot view figure.mplot.json --width 64 --height 18 > preview.txt
+mudplot view --browse docs/images/plots/line.mplot.json docs/images/terminal-scatter.mplot.json
+```
+
+`view` uses the same renderer as `render`. It needs the `render` extra, but does not open a window, change the spec or write an image. Direct Kitty and Ghostty terminals show the native image by default. Elsewhere the preview uses Unicode Braille (eight dots per character) or, for encodings that cannot display it, plain ASCII. Figure and panel titles, axis names with units, and visible legend entries are also printed as text.
+
+Simple line and scatter plots use the original series colours as the **text foreground**. Match a legend glyph such as `○` or `□` to observations in the plot, even without colour. Lines keep their native paths and may show a short label at an unambiguous right endpoint. Scatter points are never connected. Several observations can land in one character cell; where series share a cell it has no series colour. Do not infer a sample count from the number of glyphs. Hidden legend entries stay hidden. For mapped colours or sizes, filled regions, several panels and other drawings that cannot be represented this way, `view` converts the **whole native scene** to dots instead.
+
+In the [synthetic scatter example](images/terminal-scatter.mplot.json) both methods take 6 ms at stage 3. The shared cell is neutral; the other points retain their method glyph. The two input observations remain separate in the editable file.
+
+`--width` (20–240 columns) also wraps long captions; `--height` (5–100 rows) limits the plot, not its captions. Either option makes sizing independent of terminal dimensions, preserving the figure aspect ratio within the bounds. For plain, reproducible logs use `--mode text` or redirect the output. Character modes do not paint the background; `NO_COLOR=1` disables foreground colours. Automatic mode never sends an image through a terminal multiplexer such as tmux. Use `--mode kitty` for a directly connected compatible terminal that wasn't detected.
+
+For keyboard browsing on Linux or macOS, both input and output must be a terminal. `--browse` fits the current window and uses characters even in Kitty. Press **n / →** for the next file, **p / ←** for the previous one, **j / ↓** or **k / ↑** to scroll, and **q** to return to the shell. Resize the window instead of passing `--width` or `--height`; `--mode kitty` is one-shot only. On Windows or in a pipe, view one file at a time.
+
+Each page opens a regular file when you reach it. A read or render error restores the terminal and reports the page and filename. **Ctrl-C** also works while a foreground viewer loads a page. **Ctrl-Z** exits mudplot itself rather than suspending it; a wrapper may handle that key separately. No viewing operation edits a file. For publication, inspect the actual export at its intended size.
+
+Agents can query `mudplot capabilities --section cli --name view_options` for size bounds and browsing requirements, or `--name view_modes` for display modes. `view` is a human preview, not a JSON report.
+
 ## Using the reducer / store directly
 
 ```python

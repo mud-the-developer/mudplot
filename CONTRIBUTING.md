@@ -64,6 +64,12 @@ version, not the release matrix. `CI` manual dispatch is also change-scoped.
 Documentation has its own input check; Pages deploys eligible content only
 from trusted `main`. Do not treat a partial or reused pass as release evidence.
 
+Adding the terminal viewer selects its tests and the existing command-line consumers,
+including subprocesses, test helpers and the Rust editor bridge. This narrower check
+requires the previous entry point to be unchanged apart from registering the new
+command. Changes to common parsing, dispatch or error handling still select all Python
+tests. Other files in the same change can add checks; release qualification is unchanged.
+
 A guide or image consumed by the offline dashboard also selects the relevant
 dashboard or Chromium test functions. An explicit function must run, including
 its parameter cases; a skip is not a pass. Changes to the dependency floor
