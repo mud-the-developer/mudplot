@@ -28,6 +28,7 @@
     "view_modes": [
       "auto",
       "text",
+      "braille",
       "kitty"
     ],
     "json_commands": [

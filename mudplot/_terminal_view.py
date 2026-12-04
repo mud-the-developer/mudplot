@@ -31,18 +31,16 @@ def _output_mode(mode: str) -> str:
         if not terminal or multiplexed:
             raise ValueError("--mode kitty needs a direct terminal; use --mode text")
         return "kitty"
-    if mode == "text" or not terminal or env.get("NO_COLOR"):
-        return "text"
-    if not multiplexed and term in {"xterm-kitty", "xterm-ghostty"}:
+    image_terminal = term in {"xterm-kitty", "xterm-ghostty"}
+    allow_colour = terminal and mode != "text" and not env.get("NO_COLOR")
+    if mode == "auto" and allow_colour and image_terminal and not multiplexed:
         return "kitty"
-    if env.get("COLORTERM", "").lower() in {"truecolor", "24bit"}:
-        try:
-            "▀".encode(sys.stdout.encoding or "ascii")
-        except UnicodeEncodeError:
-            pass
-        else:
-            return "blocks"
-    return "text"
+    try:
+        "⣿○□△◇▽◁▷◦▫▵♢▿│┤└─┬".encode(sys.stdout.encoding or "ascii")
+    except UnicodeEncodeError:
+        return "ascii"
+    truecolour = env.get("COLORTERM", "").lower() in {"truecolor", "24bit"}
+    return "ink" if allow_colour and (truecolour or image_terminal) else "mono"
 
 
 def _plain(text: str) -> str:
@@ -50,7 +48,7 @@ def _plain(text: str) -> str:
     return " ".join("".join(c if c.isprintable() else " " for c in text).split())
 
 
-def _captions(fig, suptitle: str) -> list[str]:
+def _captions(fig, suptitle: str, keys=None) -> list[str]:
     from matplotlib.legend import Legend
 
     lines = [f"Figure: {_plain(suptitle)}"] if suptitle else []
@@ -60,7 +58,11 @@ def _captions(fig, suptitle: str) -> list[str]:
         if legend is None or legend in seen or not legend.get_visible():
             return
         seen.add(legend)
-        labels = [_plain(t.get_text()) for t in legend.get_texts() if t.get_visible()]
+        labels = [
+            keys[t] if keys and t in keys else _plain(t.get_text())
+            for t in legend.get_texts()
+            if t.get_visible()
+        ]
         title = _plain(legend.get_title().get_text())
         heading = f"Legend ({title})" if title else "Legend"
         lines.append(f"{heading}: {', '.join(labels)}")
@@ -122,39 +124,22 @@ def _kitty(data: memoryview, columns: int, rows: int) -> None:
     sys.stdout.buffer.flush()
 
 
-def _characters(image: Image, columns: int, rows: int, *, colour: bool) -> str:
+def _ascii(image: Image, columns: int, rows: int) -> str:
     from PIL import Image as PilImage
 
-    size = columns, rows * (2 if colour else 1)
+    size = columns, rows
     small = image.resize(size, PilImage.Resampling.BOX)
     paper = PilImage.new("RGB", size, "white")
     paper.paste(small, mask=small.getchannel("A"))
-    if not colour:
-        ramp = " .:-=+*#%@"
-        # Emphasise faint, sub-cell strokes without turning white margins into ink.
-        steps = len(ramp) - 1
-        table = [ord(ramp[round((1 - n / 255) ** 0.5 * steps)]) for n in range(256)]
-        cells = paper.convert("L").point(table).tobytes().decode("ascii")
-        return "\n".join(
-            cells[i : i + columns].rstrip() for i in range(0, len(cells), columns)
-        )
-
-    rgb = memoryview(paper.tobytes())
-    lines = []
-    for y in range(0, rows * 2, 2):
-        line = []
-        last = None
-        for x in range(columns):
-            pos = 3 * (y * columns + x)
-            other = pos + 3 * columns
-            pair = (rgb[pos : pos + 3], rgb[other : other + 3])
-            if pair != last:
-                (r, g, b), (br, bg, bb) = pair
-                line.append(f"\x1b[38;2;{r};{g};{b};48;2;{br};{bg};{bb}m")
-                last = pair
-            line.append("▀")
-        lines.append("".join(line) + "\x1b[0m")
-    return "\n".join(lines)
+    # Emphasise faint, sub-cell strokes without turning white margins into ink.
+    ramp = " .:-=+*#%@"
+    table = [
+        ord(ramp[round((1 - n / 255) ** 0.5 * (len(ramp) - 1))]) for n in range(256)
+    ]
+    cells = paper.convert("L").point(table).tobytes().decode("ascii")
+    return "\n".join(
+        cells[i : i + columns].rstrip() for i in range(0, len(cells), columns)
+    )
 
 
 @matplotlib_context()
@@ -185,16 +170,34 @@ def show(spec: FigureSpec, mode: str) -> None:
         captions = _captions(fig, spec.suptitle)
         columns, rows = _cell_size(size, len(captions))
         encoding = sys.stdout.encoding or "utf-8"
-        heading = "\n".join(captions).encode(encoding, "backslashreplace")
+
+        def printable(text):
+            return text.encode(encoding, "backslashreplace").decode(encoding)
+
         if output == "kitty":
             png = BytesIO()
             _save_figure(fig, preview, png, "png")
-            print(heading.decode(encoding))
+            print(printable("\n".join(captions)))
             _kitty(png.getbuffer(), columns, rows)
         else:
             canvas.draw()
-            image = PilImage.fromarray(np.asarray(canvas.buffer_rgba()))
-            art = _characters(image, columns, rows, colour=output == "blocks")
-            print(heading.decode(encoding), art, sep="\n")
+            if output == "ascii":
+                art = _ascii(
+                    PilImage.fromarray(np.asarray(canvas.buffer_rgba())), columns, rows
+                )
+            else:
+                from ._terminal_ink import figure_ink
+
+                art, keys = figure_ink(
+                    fig,
+                    spec,
+                    columns,
+                    rows,
+                    colour=output == "ink",
+                    clean=lambda s: printable(_plain(s)),
+                )
+                if keys:
+                    captions = _captions(fig, spec.suptitle, keys)
+            print(printable("\n".join(captions)), art, sep="\n")
     finally:
         plt.close(fig)

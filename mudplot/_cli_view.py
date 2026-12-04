@@ -3,7 +3,7 @@
 import argparse
 
 HELP = "preview a saved figure inline in the terminal"
-VIEW_MODES = ("auto", "text", "kitty")
+VIEW_MODES = ("auto", "text", "braille", "kitty")
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -12,7 +12,8 @@ def configure(parser: argparse.ArgumentParser) -> None:
         "--mode",
         choices=VIEW_MODES,
         default="auto",
-        help="auto detects graphics; text is plain; kitty needs a direct terminal",
+        help="braille uses coloured text when supported; text never uses colour; "
+        "kitty sends the image to a directly connected terminal",
     )
     parser.set_defaults(func=_run)
 

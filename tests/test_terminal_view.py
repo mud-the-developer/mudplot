@@ -4,6 +4,7 @@ import base64
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -50,7 +51,14 @@ def test_piped_preview_draws_the_direction_of_the_observations(
         header, *rows = out.splitlines()
         assert "Run" in header and "x: Step" in header and "y: Time (ms)" in header
         assert "\x1b" not in out and all(len(row) < 76 for row in rows)
-        samples.append(rows)
+        samples.append(
+            [
+                line.split(part, 1)[1]
+                for line in rows
+                for part in ("│", "┤")
+                if part in line
+            ]
+        )
         assert source.read_bytes() == original
     assert list(tmp_path.iterdir()) == [source] and plt.get_fignums() == old_figures
     # Fixed limits and labels: the changing ink in the plot interior must move
@@ -63,7 +71,12 @@ def test_piped_preview_draws_the_direction_of_the_observations(
     right = range(width // 2, width * 3 // 4)
 
     def ink(rows, xs, ys):
-        return sum(" .:-=+*#%@".index(rows[y].ljust(width)[x]) for y in ys for x in xs)
+        return sum(
+            (ord(c) - 0x2800).bit_count()
+            for y in ys
+            for x in xs
+            if "\u2800" <= (c := rows[y].ljust(width)[x]) <= "\u28ff"
+        )
 
     top = range(height // 5, height // 2)
     bottom = range(height // 2, height * 4 // 5)
@@ -88,7 +101,7 @@ def terminal_run(monkeypatch, source, mode, *, encoding="utf-8"):
 
 @pytest.fixture
 def direct(monkeypatch):
-    for key in ("TMUX", "STY", "ZELLIJ", "NO_COLOR"):
+    for key in ("TMUX", "STY", "ZELLIJ", "NO_COLOR", "VTE_CJK_WIDTH"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("TERM", "xterm-kitty")
     monkeypatch.setenv("COLORTERM", "truecolor")
@@ -122,21 +135,131 @@ def test_kitty_chunks_reconstruct_the_bounded_native_preview(
     assert source.read_bytes() == original
 
 
-def test_multiplexer_uses_colour_blocks_not_an_image_and_plain_is_opt_in(
+def test_multiplexer_uses_foreground_text_not_an_image_and_plain_is_opt_in(
     tmp_path, direct, monkeypatch, capsys
 ):
     source = tmp_path / "figure.json"
     mp.save_spec(curve([0, 1]).spec, source)
     monkeypatch.setenv("TMUX", "active")
     code, data = terminal_run(monkeypatch, source, "auto")
-    assert code == 0 and b"\x1b_G" not in data and b"\x1b[38;2;" in data
-    assert "▀".encode() in data and data.endswith(b"\x1b[0m\n")
+    assert code == 0 and b"\x1b_G" not in data and b"\x1b[38;2;25;35;74m" in data
+    assert b"48;" not in data and any("\u2800" < c <= "\u28ff" for c in data.decode())
     assert terminal_run(monkeypatch, source, "kitty") == (1, b"")
     assert "direct terminal" in capsys.readouterr().err
-    for selector, no_colour in [("text", ""), ("auto", "1")]:
+    for selector, no_colour in [("text", ""), ("auto", "1"), ("braille", "1")]:
         monkeypatch.setenv("NO_COLOR", no_colour)
         code, data = terminal_run(monkeypatch, source, selector)
         assert code == 0 and b"\x1b" not in data
+
+
+def test_gallery_curve_colours_shapes_end_labels_and_plain_geometry(
+    direct, monkeypatch
+):
+    source = ROOT / "docs/images/plots/line.mplot.json"
+    before = source.read_bytes()
+    code, data = terminal_run(monkeypatch, source, "braille")
+    assert code == 0
+    coloured = data.decode()
+    # Reject *every* terminal control other than a source foreground or its reset.
+    plain = re.sub(r"\x1b\[(?:38;2;(?:218;89;102|160;128;25)|39)m", "", coloured)
+    assert "\x1b" not in plain
+    legend = next(line for line in coloured.splitlines() if line.startswith("Legend"))
+    for key, name, rgb in (("○", "sin", "218;89;102"), ("□", "cos", "160;128;25")):
+        assert f"\x1b[38;2;{rgb}m{key} {name}\x1b[39m" in legend
+        marks = [
+            (x, y)
+            for y, row in enumerate(plain.splitlines())
+            if "│" in row or "┤" in row
+            for x, char in enumerate(row)
+            if char == key
+        ]
+        assert 2 <= len(marks) <= 5
+        assert min(marks)[1] == max(marks)[1]  # first and last after a full period
+        if name == "sin":
+            tick = plain.splitlines()[min(marks)[1]].split("┤", 1)[0]
+            assert float(tick) == 0
+        assert any(
+            line.endswith(f"\x1b[38;2;{rgb}m{name}\x1b[39m")
+            for line in coloured.splitlines()
+        )
+    assert terminal_run(monkeypatch, source, "text") == (0, plain.encode())
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert terminal_run(monkeypatch, source, "auto") == (0, plain.encode())
+    monkeypatch.setenv("VTE_CJK_WIDTH", "2")
+    code, wide = terminal_run(monkeypatch, source, "text")
+    assert code == 0 and "◦ sin, ▫ cos" in wide.decode()
+    assert wide.decode().count("◦") == plain.count("○")
+    assert wide.decode().count("▫") == plain.count("□")
+    assert source.read_bytes() == before
+
+
+def test_same_legend_text_keeps_both_series_keys_and_never_labels_a_crossing(
+    tmp_path, direct, monkeypatch
+):
+    plot = (
+        mp.plot({"x": [0, 1, 2], "a": [0, 2, 1], "b": [2, 0, 1]})
+        .line("x", "a", color="red", label="Run")
+        .line("x", "b", color="blue", label="Run")
+    )
+    source = tmp_path / "duplicates.json"
+    mp.save_spec(plot.spec, source)
+    code, data = terminal_run(monkeypatch, source, "braille")
+    assert code == 0
+    out = data.decode()
+    assert "\x1b[38;2;255;0;0m○ Run\x1b[39m" in out
+    assert "\x1b[38;2;0;0;255m□ Run\x1b[39m" in out
+    assert out.count("Run") == 2
+
+
+def test_steps_put_markers_on_observations_not_corners_and_leave_gaps(
+    tmp_path, direct, monkeypatch
+):
+    plot = (
+        mp.plot({"x": [0, 1, 2, 3, 4], "y": [1, 4, None, 2, 3]})
+        .line("x", "y", marker="s", drawstyle="steps-post")
+        .xlim(0, 4)
+        .ylim(0, 5)
+    )
+    source = tmp_path / "steps.json"
+    mp.save_spec(plot.spec, source)
+    code, data = terminal_run(monkeypatch, source, "text")
+    assert code == 0
+    rows = data.decode().splitlines()
+    width = len(next(row.split("└", 1)[1] for row in rows if "└" in row))
+    plot_rows = [
+        re.split("[│┤]", row, maxsplit=1)[1].ljust(width)
+        for row in rows
+        if "│" in row or "┤" in row
+    ]
+    points = [
+        (x, y) for y, row in enumerate(plot_rows) for x, c in enumerate(row) if c == "□"
+    ]
+    assert len(points) == 4
+    for xv, yv in ((0, 1), (1, 4), (3, 2), (4, 3)):
+        assert any(
+            abs(x - xv / 4 * (width - 1)) < 1
+            and abs(y - (1 - yv / 5) * (len(plot_rows) - 1)) < 1
+            for x, y in points
+        )
+    assert all(not row[width // 2 - 1 : width // 2 + 2].strip() for row in plot_rows)
+
+
+def test_log_ticks_and_axis_offsets_are_not_misrepresented(
+    tmp_path, direct, monkeypatch
+):
+    spec = (
+        mp.plot({"x": [1_000_000, 1_000_001, 1_000_002], "y": [1, 10, 100]})
+        .line("x", "y")
+        .spec.to_dict()
+    )
+    spec["panels"][0]["y"]["scale"] = "log"
+    source = tmp_path / "log-offset.json"
+    source.write_text(json.dumps(spec), encoding="utf-8")
+    code, data = terminal_run(monkeypatch, source, "text")
+    assert code == 0
+    out = data.decode()
+    assert "10^2" in out and "x offset: +1e6" in out
+    assert "$" not in out and "\\" not in out
 
 
 def test_captions_keep_group_identity_units_and_an_ascii_terminal_safe(
@@ -180,6 +303,7 @@ def test_each_panel_has_its_own_captions_and_only_visible_legend_entries(
     assert "Legend: Measured" in first
     assert "Reverse" in second and "Time (s)" in second
     assert "Hidden label" not in display
+    assert any("\u2800" < c <= "\u28ff" for c in display)
 
 
 def test_pipe_refuses_forced_graphics_and_invalid_spec_has_no_partial_output(
@@ -197,10 +321,10 @@ def test_pipe_refuses_forced_graphics_and_invalid_spec_has_no_partial_output(
 def test_help_and_discovery_work_without_render_extras(tmp_path):
     env = {**os.environ, "PYTHONPATH": str(ROOT)}
     for args, expected in [
-        (["view", "--help"], ["--mode", "kitty"]),
+        (["view", "--help"], ["--mode", "braille", "kitty"]),
         (
             ["capabilities", "--section", "cli", "--name", "view_modes"],
-            ['"text"', '"kitty"'],
+            ['"text"', '"braille"', '"kitty"'],
         ),
     ]:
         proc = subprocess.run(

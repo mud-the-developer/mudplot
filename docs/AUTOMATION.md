@@ -87,13 +87,16 @@ In the dashboard or Rust editor, **Run preflight** checks the open figure. Paste
 ### Preview a saved figure in the terminal
 
 ```sh
-mudplot view figure.mplot.json               # inline; returns to the prompt
-mudplot view figure.mplot.json --mode text   # plain text, also safe to pipe
+mudplot view figure.mplot.json                 # inline; returns to the prompt
+mudplot view figure.mplot.json --mode braille  # text even in an image-capable terminal
+mudplot view figure.mplot.json --mode text     # the same characters without colour
 ```
 
-`view` reads the spec and uses the same renderer as `render`, without opening a window or writing an image. It requires the `render` extra, but no external image viewer. Direct Kitty and Ghostty terminals show the colour image. Other terminals advertising 24-bit colour use coloured half-blocks; the fallback is a monochrome character image. Figure and panel titles, axis labels (including their units) and legend entries are also printed as text.
+`view` uses the same renderer as `render`. It needs the `render` extra, but does not open a window, change the spec or write an image. Direct Kitty and Ghostty terminals show the native image by default. Elsewhere the preview uses Unicode Braille (eight dots per character) or, for encodings that cannot display it, plain ASCII. Figure and panel titles, axis names with units, and visible legend entries are also printed as text.
 
-Automatic mode always uses plain text when redirected or when `NO_COLOR=1` is set. Inside a terminal multiplexer such as tmux it never sends an image protocol. Use `--mode kitty` on a directly connected compatible terminal that wasn't detected. Text and colour blocks are approximations: similar curves or colours can merge. For a publication or a legibility check, inspect an exported image at its intended size. For automation, look for `view_modes` in `mudplot capabilities --section cli`; `view` is a human preview, not a JSON report. The released v2.2.0 does not include it.
+On a simple line chart, each curve uses its original colour as the **text foreground**. Markers such as `○` and `□` distinguish curves without colour. Each visible legend entry shows the same glyph as its observations; hidden entries stay hidden. Short labels also appear beside unambiguous right endpoints. These marks are preview aids, not edits to the figure. For multiple panels, filled regions or other complex drawings, `view` maps the **whole rendered image** to dots instead of guessing which marks are data.
+
+Foreground colour needs a 24-bit terminal. `--mode text`, redirected output and `NO_COLOR=1` use no colour escapes; no character mode paints the background. If the original colours blend into your terminal background, use `--mode text`. Automatic mode never sends an image through a terminal multiplexer such as tmux. To request the native image in an undetected, directly connected compatible terminal use `--mode kitty`. Character cells can merge close curves; check an exported image at its intended size for publication. For automation, query `mudplot capabilities --section cli --name view_modes`. The released v2.2.0 does not include `view`.
 
 ## Using the reducer / store directly
 

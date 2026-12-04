@@ -76,7 +76,7 @@ DOMAINS = (
         "cli_workflow cli_apply cli_migrate lint strict_fields agent terminal_view",
     ),
     ("_cli_view", CLI_VIEW_TESTS),
-    ("_terminal_view", "terminal_view review_optional_errors"),
+    ("_terminal_view _terminal_ink", "terminal_view review_optional_errors"),
     ("bib", "bib lint references agent review_offline_execution " + PREFLIGHT),
     ("_native_bars", BARS),
     (

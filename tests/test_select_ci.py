@@ -89,6 +89,7 @@ def test_union_preserves_indirect_runtime_consumers_without_public_export_fanout
         ("_swarm", "swarm", "categorical_scales"),
         ("_quality", "lint", "panel_layout"),
         ("_cli_view", "cli_workflow", "terminal_view"),
+        ("_terminal_ink", "terminal_view", "review_optional_errors"),
         ("capabilities", "schema_export", "dashboard dashboard_editor palette_presets"),
     ],
 )

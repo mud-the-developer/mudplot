@@ -4,11 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-- `mudplot view figure.mplot.json` previews the saved figure in the terminal without
-  writing an image. Direct Kitty terminals display the native image; other terminals
-  use colour blocks or plain text. Axis labels and legend entries remain readable.
-  `mudplot view`로 이미지 파일을 만들지 않고 터미널에서 그림을 볼 수 있습니다.
-  Kitty에서는 원본 렌더링을, 다른 터미널에서는 색 블록이나 문자를 보여주며 축 이름과 범례를 함께 표시합니다.
+- `mudplot view figure.mplot.json` shows the native image in direct Kitty and
+  Ghostty terminals. Use `--mode braille` for a character preview: simple lines
+  use the original foreground colours, with matching marker and legend glyphs
+  that work even without colour. Viewing never changes the saved figure.
+  `mudplot view --mode braille`로 터미널에서 선을 원래 글자색으로 볼 수 있습니다.
+  선과 범례는 같은 문자 마커를 써서 흑백에서도 구별되며 저장된 그림은 바뀌지 않습니다.
 
 ## [2.2.0]
 
