@@ -21,6 +21,8 @@ KINDS = tuple(_CREATE_ROLES)
 
 
 def cli_capabilities() -> dict:
+    from ._cli_view import HEIGHT, VIEW_MODES, WIDTH
+
     return {
         "result_schema": RESULT_SCHEMA,
         "table_formats": ["csv", "tsv", "json"],
@@ -29,6 +31,12 @@ def cli_capabilities() -> dict:
         "scoped_capabilities": True,
         "apply_array": True,
         "strict_fields": True,
+        "view_modes": list(VIEW_MODES),
+        "view_options": {
+            "browse": {"platform": "posix", "requires_tty": True},
+            "width": {"unit": "columns", "min": WIDTH[0], "max": WIDTH[1]},
+            "height": {"unit": "plot rows", "min": HEIGHT[0], "max": HEIGHT[1]},
+        },
         "json_commands": [
             "inspect",
             "create",

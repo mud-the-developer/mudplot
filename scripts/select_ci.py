@@ -15,7 +15,7 @@ import os
 import re
 import subprocess
 from collections import defaultdict
-from itertools import chain
+from itertools import chain, pairwise
 from pathlib import PurePosixPath
 
 LANES = (
@@ -28,6 +28,15 @@ LANES = (
     "workflow",
     "floor",
     "editor",
+)
+CLI_ENTRY = "mudplot/__main__.py"
+CLI_RESULT = "mudplot/_cli_result.py"
+CLI_VIEW = "mudplot/_cli_view.py"
+CLI_PATHS = (CLI_ENTRY, CLI_RESULT, CLI_VIEW)
+CLI_PROCESS = "<mudplot command>"
+CLI_VIEW_TESTS = (
+    "terminal_view terminal_scatter terminal_browse cli_workflow "
+    "no_deps review_optional_errors"
 )
 POLICY = (
     "select_ci ci_reuse affected_execution required_test_paths review_ci_effects "
@@ -65,7 +74,16 @@ BARS = (
 # kind and native artist assertions often share *no* direct Python import.
 DOMAINS = (
     ("_cli_table", "cli_table cli_workflow no_deps"),
-    ("_cli_result", "cli_workflow cli_apply cli_migrate lint strict_fields agent"),
+    (
+        "_cli_result",
+        "cli_workflow cli_apply cli_migrate lint strict_fields agent terminal_view",
+    ),
+    ("_cli_view", CLI_VIEW_TESTS),
+    (
+        "_terminal_view _terminal_ink _terminal_cells",
+        "terminal_view terminal_scatter terminal_browse review_optional_errors",
+    ),
+    ("_terminal_browse", "terminal_browse"),
     ("bib", "bib lint references agent review_offline_execution " + PREFLIGHT),
     ("_native_bars", BARS),
     (
@@ -133,8 +151,9 @@ RUST_INPUTS = {
     "examples/regression_modes.py",
     "examples/clustered_profiles.py",
     "mudplot/_editor.py",
-    "mudplot/__main__.py",
-    "mudplot/_cli_result.py",
+    CLI_ENTRY,
+    CLI_RESULT,
+    CLI_VIEW,
     "mudplot/capabilities.py",
     "mudplot/actions.py",
     "mudplot/spec.py",
@@ -288,17 +307,111 @@ def git(*args: str, data: bytes | None = None) -> bytes:
     ).stdout
 
 
-def tree(head: str) -> dict[str, tuple[bytes, bytes]]:
+def tree(head: str, *paths: str) -> dict[str, tuple[bytes, bytes]]:
     files = {}
-    for row in git("ls-tree", "--full-tree", "-rz", head).split(b"\0")[:-1]:
+    listing = git("ls-tree", "--full-tree", "-rz", head, "--", *paths)
+    for row in listing.split(b"\0")[:-1]:
         meta, path = row.split(b"\t", 1)
         mode, _, oid = meta.split()
         files[os.fsdecode(path)] = (mode, oid)
     return files
 
 
+def _local_cli_change(path, before, after) -> bool:
+    """Prove an additive view registration or a capability-only change from Git."""
+    old = before.get(path)
+    new = after.get(path)
+    if not old or not new or old[0] != b"100644" or new[0] != old[0]:
+        return False
+    blobs = [git("cat-file", "blob", entry[1].decode()) for entry in (old, new)]
+    try:
+        modules = [ast.parse(blob, filename=path) for blob in blobs]
+    except (SyntaxError, ValueError):
+        return False
+    name = "build_parser" if path == CLI_ENTRY else "cli_capabilities"
+    functions = []
+    for module in modules:
+        found = [
+            n for n in module.body if isinstance(n, ast.FunctionDef) and n.name == name
+        ]
+        if len(found) != 1:
+            return False
+        functions.append(found[0])
+    if path == CLI_ENTRY:
+        if (
+            CLI_VIEW in before
+            or after.get(CLI_VIEW, (None,))[0] != b"100644"
+            or b"_cli_view" in blobs[0]
+            or any(
+                isinstance(n, ast.Constant) and n.value == "view"
+                for n in ast.walk(modules[0])
+            )
+        ):
+            return False
+        # Only this terminal pair, attached to a *new child*, may disappear.
+        # No import, option, handler, default, or exit path elsewhere is ignored.
+        tail = ast.parse(
+            "from . import _cli_view\n"
+            '_cli_view.configure(sub.add_parser("view", help=_cli_view.HELP))\n'
+            "return p"
+        ).body
+        body = functions[1].body
+        if list(map(ast.dump, body[-3:])) != list(map(ast.dump, tail)):
+            return False
+        del body[-3:-1]
+    else:
+        # The discovery payload is not the shared machine parser or error contract.
+        for function in functions:
+            function.body.clear()
+    return ast.dump(modules[0]) == ast.dump(modules[1])
+
+
+def _cli_process_reference(node: ast.AST, inert: set[ast.Constant]) -> bool:
+    """Recognise process argv and embedded probes, not imports of the whole package."""
+    if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+        # ast.walk visits the parent before its child, including module docstrings.
+        inert.add(node.value)
+    elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+        value = node.value
+        if node in inert or "mudplot" not in value:
+            return False
+        return (
+            value == "mudplot.exe"
+            or "mudplot.__main__" in value
+            or "mudplot import __main__" in value
+            or "-m mudplot" in value
+        )
+    elif isinstance(node, (ast.List, ast.Tuple)):
+        args = node.elts
+        if args and isinstance(args[0], ast.Constant) and args[0].value == "mudplot":
+            return True
+        return any(
+            isinstance(flag, ast.Constant)
+            and flag.value == "-m"
+            and isinstance(module, ast.Constant)
+            and module.value in {"mudplot", "mudplot.__main__"}
+            for flag, module in pairwise(args)
+        )
+    elif isinstance(node, ast.Call) and node.args:
+        arg = node.args[0]
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            if arg.value.partition(" ")[0] not in {"mudplot", "mudplot.exe"}:
+                return False
+            name = getattr(node.func, "attr", None) or getattr(node.func, "id", None)
+            return name in {
+                "Popen",
+                "call",
+                "check_call",
+                "check_output",
+                "run",
+                "system",
+                "which",
+            }
+    return False
+
+
 def import_callers(
-    files: dict[str, tuple[bytes, bytes]], directories: tuple[str, ...]
+    files: dict[str, tuple[bytes, bytes]], directories: tuple[str, ...], *, cli=False
 ) -> dict[str, set[str]]:
     """Index imports from committed sources, without importing their code.
 
@@ -323,7 +436,11 @@ def import_callers(
         _, _, size = blobs.readline().split()
         module = ast.parse(blobs.read(int(size)), filename=path)
         blobs.read(1)  # cat-file batch record delimiter
+        inert: set[ast.Constant] | None = set() if cli else None
         for node in ast.walk(module):
+            if inert is not None and _cli_process_reference(node, inert):
+                callers[CLI_PROCESS].add(path)
+                inert = None  # one edge per module is enough
             if isinstance(node, ast.Import):
                 refs = [a.name for a in node.names]
             elif isinstance(node, ast.ImportFrom):
@@ -440,8 +557,9 @@ def select(base: str, head: str) -> dict:
             for n in ast.walk(manifest)
         )
 
+    cli_changes = changed.intersection(CLI_PATHS) if not broad else set()
     imports = (
-        import_callers(files, ("tests/",))
+        import_callers(files, ("tests/",), cli=bool(cli_changes))
         if not broad and any(p.endswith(".py") for p in changed)
         else {}
     )
@@ -450,11 +568,27 @@ def select(base: str, head: str) -> dict:
         if not broad
         else set()
     )
-    runtime = import_callers(files, RUNTIME_DIRS) if runtime_changes else {}
+    runtime = (
+        import_callers(files, RUNTIME_DIRS, cli=bool(cli_changes))
+        if runtime_changes
+        else {}
+    )
     lanes["editor"] |= bool(changed & EDITOR_INPUTS) or (
         "scripts/editor_smoke_test.py" in consumers(runtime_changes, runtime)
     )
     lanes["floor"] |= bool(changed & FLOOR_INPUTS)
+
+    before_cli = tree(base, *CLI_PATHS) if cli_changes & {CLI_ENTRY, CLI_RESULT} else {}
+    if cli_changes:
+        # All commands build one parser. Include CLI invocations through scripts
+        # as well as direct imports and pytest helper/plugin consumers.
+        keys = {CLI_PROCESS, "mudplot.__main__"}
+        wrappers = {p for key in keys for p in runtime.get(key, ())}
+        keys.update(module_name(p) for p in wrappers)
+        roots = {p for key in keys for p in imports.get(key, ())}
+        tests.update(consumers(roots, imports) & available)
+        tests.update(rust_tests & available)
+        lanes["schema"] = True
 
     for path in changed if not broad else ():
         pp = PurePosixPath(path)
@@ -611,6 +745,19 @@ def select(base: str, head: str) -> dict:
             add("history_profile")
         elif path.startswith("mudplot/color/") and path.endswith(".py"):
             add(COLOR)
+        elif path in {CLI_ENTRY, CLI_RESULT} and not _local_cli_change(
+            path, before_cli, files
+        ):
+            tests.update(available)
+        elif path == CLI_ENTRY:
+            if "tests/test_terminal_view.py" not in available:
+                tests.update(available)
+            else:
+                add(CLI_VIEW_TESTS)
+        elif path == CLI_VIEW and (
+            path not in files or "tests/test_terminal_view.py" not in available
+        ):
+            tests.update(available)
         elif path.startswith("mudplot/") and path.endswith(".py"):
             if stem in {"schema", "docs", "capabilities"}:
                 lanes["schema"] = True

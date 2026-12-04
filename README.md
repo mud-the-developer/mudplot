@@ -6,13 +6,13 @@ mudplot is a Python library for scientific figures built on Matplotlib. Save an 
 
 ## Install
 
-Install **v2.2.0** with its Matplotlib renderer on **Python 3.11 or later**:
+For the **v2.3.0** terminal viewer, use **Python 3.11 or later** and run `python -m pip install '.[render]'` from this checkout. If installing a wheel, check [GitHub Releases](https://github.com/mud-the-developer/mudplot/releases) first. Once the v2.3.0 wheel is published, its install command is:
 
 ```sh
-python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.2.0/mudplot-2.2.0-py3-none-any.whl'
+python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.3.0/mudplot-2.3.0-py3-none-any.whl'
 ```
 
-mudplot is distributed through [GitHub Releases](https://github.com/mud-the-developer/mudplot/releases/tag/v2.2.0), not PyPI. From the matching source checkout, use `python -m pip install '.[render]'` instead. See the [CLI guide](docs/AUTOMATION.md) to create a figure from a table, or the [preflight guide](docs/PUBLICATION.md#figure-lint--publication-preflight) to check a saved figure.
+Releases are distributed through GitHub, not PyPI. See the [CLI guide](docs/AUTOMATION.md) to create a figure from a table, or the [preflight guide](docs/PUBLICATION.md#figure-lint--publication-preflight) to check a saved figure.
 
 ## Quickstart
 
@@ -30,6 +30,8 @@ fig = (
 )
 plt.close(fig)
 ```
+
+Run `mudplot view docs/images/plots/line.mplot.json` for a read-only preview. On Linux or macOS, [compare it with a grouped scatter plot](docs/AUTOMATION.md#preview-a-saved-figure-in-the-terminal): `mudplot view --browse docs/images/plots/line.mplot.json docs/images/terminal-scatter.mplot.json`.
 
 Continue with the [installation guide](docs/INSTALL.md), [executable workflows](examples/README.md), [plot gallery](docs/PLOT_GALLERY.md) or [API reference](docs/REFERENCE.md). The source guides work on GitHub before the documentation site is deployed.
 

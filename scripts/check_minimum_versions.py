@@ -44,6 +44,8 @@ TESTS = (
     "tests/test_review_structure_limits.py",
     "tests/test_review_layer_limits.py",
     "tests/test_review_optional_errors.py",
+    "tests/test_terminal_view.py",
+    "tests/test_terminal_scatter.py",
     "tests/test_review_history_policies.py",
     "tests/test_review_history_checkpoint.py",
     "tests/test_history_immediate_transitions.py",

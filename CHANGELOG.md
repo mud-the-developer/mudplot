@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+## [2.3.0]
+
+- `mudplot view` previews a saved figure without modifying it or writing an
+  image. Direct Kitty and Ghostty terminals can display the native image. In
+  character mode, simple lines and scatter series keep their foreground colours
+  and use matching legend glyphs; scatter observations are never joined.
+  `mudplot view`로 원본이나 출판용 출력물을 바꾸지 않고 그림을 볼 수 있습니다.
+  문자 모드는 선·산점도 계열과 범례를 같은 글자색과 기호로 표시하고 산점도는 잇지 않습니다.
+- Use `view --browse FILE...` to compare saved figures with the keyboard in a
+  POSIX terminal. Use `--width` and `--height` for repeatable one-shot previews
+  in logs or pipes. No new dependency or change to FigureSpec `0.1`.
+  터미널에서는 `--browse`로 여러 그림을 넘겨 보고, 로그나 파이프에서는
+  `--width`·`--height`로 출력 크기를 고정할 수 있습니다. 저장 형식은 그대로입니다.
+
 ## [2.2.0]
 
 - Ordinary CI selects affected checks and can reuse a proven PR merge tree.

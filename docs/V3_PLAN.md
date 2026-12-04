@@ -23,7 +23,7 @@ Extend `mudplot lint SPEC --visual --bib refs.bib --json`, not a second linter. 
 
 **Exit:** Give two series the same legend text but different sources. All interfaces must identify the right entry. Fix its mark or citation, save, and reopen: the finding clears without changing observations. An unmeasured check must not pass. For a reader pilot, ask participants to match curves to labels at final print size; report actual results or say the pilot did not run.
 
-### 2.3 — Hand off a paper’s figures
+### Separate 2.x proposal — Hand off a paper’s figures
 
 Make the existing [provenance recipe](https://github.com/mud-the-developer/mudplot/blob/v2.1.0/docs/OUTPUT_PROVENANCE.md) usable without writing a script. An opt-in manifest names figures, their input specs, an optional shared bibliography and requested outputs. A figure ID identifies a figure; a BibTeX key identifies a cited work. Include editable specs with inline data or a bibliography only by explicit choice. Do not change ordinary `save()`.
 
