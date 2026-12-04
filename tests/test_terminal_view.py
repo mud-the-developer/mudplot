@@ -2,6 +2,7 @@
 
 import base64
 import io
+import json
 import os
 import subprocess
 import sys
@@ -212,3 +213,25 @@ def test_help_and_discovery_work_without_render_extras(tmp_path):
         )
         assert proc.returncode == 0, proc.stderr
         assert all(token in proc.stdout for token in expected)
+
+
+def test_unrelated_commands_still_start_without_importing_view_effects(tmp_path):
+    probe = """\
+import sys
+from mudplot.__main__ import main
+assert main(["validate", "figure.json"]) == 0
+assert main(["validate", "figure.json", "--json"]) == 0
+assert not {"mudplot._terminal_view", "numpy", "matplotlib", "PIL"} & sys.modules.keys()
+"""
+    (tmp_path / "figure.json").write_text("{}", encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, "-S", "-c", probe],
+        cwd=tmp_path,
+        env={**os.environ, "PYTHONPATH": str(ROOT)},
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert result.returncode == 0, result.stderr
+    message, report = result.stdout.splitlines()
+    assert message == "OK: no issues found" and json.loads(report)["status"] == "ok"

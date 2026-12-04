@@ -88,7 +88,7 @@ def test_union_preserves_indirect_runtime_consumers_without_public_export_fanout
     [
         ("_swarm", "swarm", "categorical_scales"),
         ("_quality", "lint", "panel_layout"),
-        ("_cli_result", "cli_workflow", "terminal_view"),
+        ("_cli_view", "cli_workflow", "terminal_view"),
         ("capabilities", "schema_export", "dashboard dashboard_editor palette_presets"),
     ],
 )
@@ -101,6 +101,147 @@ def test_mapped_module_keeps_real_importers(repo, module, own, callers):
     put(f"mudplot/{module}.py")
     plan = select(start, snapshot())
     assert set(plan["tests"]) == domain(f"{own} {callers} via_plugin")
+
+
+_ENTRY = "mudplot/__main__.py"
+_VIEW = "mudplot/_cli_view.py"
+_RESULT = "mudplot/_cli_result.py"
+_BASE_PARSER = """\
+import argparse
+def build_parser():
+    p = argparse.ArgumentParser()
+    sub = p.add_subparsers(required=True)
+    sub.add_parser("render")
+    return p
+def main():
+    return build_parser().parse_args()
+"""
+_REGISTER = """\
+    from . import _cli_view
+    _cli_view.configure(sub.add_parser("view", help=_cli_view.HELP))
+"""
+_CONTRACT = "def cli_capabilities(): return {}\ndef exit_code(): return 0\n"
+
+
+def _with_view(source):
+    return source.replace("    return p\n", _REGISTER + "    return p\n")
+
+
+@pytest.mark.parametrize("discovery", [False, True])
+def test_standalone_view_keeps_cli_consumers_but_not_library_users(repo, discovery):
+    put(_ENTRY, _BASE_PARSER)
+    put(_RESULT, _CONTRACT)
+    for path in domain("terminal_view cli_workflow rust_editor_preflight bib"):
+        put(path)
+    put("tests/test_library.py", "import mudplot as mp\n")
+    put("tests/test_direct.py", "from mudplot.__main__ import main\n")
+    put("tests/test_embedded.py", "probe = 'from mudplot.__main__ import main'\n")
+    put("tests/launcher.py", "argv = ('python', '-m', 'mudplot', 'render')\n")
+    put("tests/plugin.py", "from launcher import argv\n")
+    put("tests/test_plugin_user.py", 'pytest_plugins = ["plugin"]\n')
+    put("scripts/probe.py", "argv = ['mudplot', '--help']\n")
+    put("tests/test_script_user.py", "from scripts.probe import argv\n")
+    base = snapshot()
+    put(_ENTRY, _with_view(_BASE_PARSER))
+    copy_source(_VIEW)
+    if discovery:
+        put(_RESULT, _CONTRACT.replace("return {}", 'return {"view_modes": []}'))
+    head = snapshot()
+    put(_ENTRY, "raise RuntimeError('not the committed parser')\n")
+    plan = select(base, head)
+    expected = domain(
+        "terminal_view cli_workflow rust_editor_preflight direct embedded "
+        "plugin_user script_user"
+    )
+    assert set(plan["tests"]) == expected
+    assert plan["rust"] and plan["package"] and plan["schema"] and plan["browser"]
+    assert not plan["floor"] and not plan["audit"]
+    # A second, independently mapped change keeps every one of its existing checks.
+    put(_ENTRY, _with_view(_BASE_PARSER))
+    put("mudplot/bib.py")
+    assert set(select(base, snapshot())["tests"]) == expected | domain("bib")
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "common-parser",
+        "dispatch",
+        "shared-result",
+        "command-alias",
+        "extra-option",
+        "relocated",
+        "delete-entry",
+        "entry-not-at-base",
+        "existing-view-module",
+        "missing-view-module",
+        "missing-view-test",
+        "unknown-runtime",
+    ],
+)
+def test_unproven_or_mixed_view_registration_keeps_all_tests(repo, case):
+    old = _BASE_PARSER
+    if case == "command-alias":
+        old = old.replace('"render")', '"render", aliases=["view"])')
+    if case == "relocated":
+        render = '    sub.add_parser("render")'
+        old = old.replace(render, _REGISTER + render)
+    if case != "entry-not-at-base":
+        put(_ENTRY, old)
+    if case == "existing-view-module":
+        copy_source(_VIEW)
+    if case != "missing-view-test":
+        put("tests/test_terminal_view.py")
+    put("tests/test_cli_workflow.py")
+    put(_RESULT, _CONTRACT)
+    base = snapshot()
+    new = _with_view(old if case != "relocated" else _BASE_PARSER)
+    if case == "common-parser":
+        new = new.replace("required=True", "required=False")
+    if case == "dispatch":
+        new = new.replace("parse_args()", "parse_known_args()")
+    if case == "extra-option":
+        new = new.replace("help=_cli_view.HELP", 'help="preview", aliases=["show"]')
+    if case == "shared-result":
+        put(_RESULT, _CONTRACT.replace("return 0", "return 1"))
+    if case == "unknown-runtime":
+        put("mudplot/unknown_backend.py")
+    if case == "delete-entry":
+        Path(_ENTRY).unlink()
+    else:
+        put(_ENTRY, new)
+    if case != "missing-view-module":
+        copy_source(_VIEW)
+    plan = select(base, snapshot())
+    assert set(plan["tests"]) == {p.as_posix() for p in Path("tests").glob("test_*.py")}
+    assert plan["rust"] and plan["schema"] and plan["package"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Git executable bit on POSIX")
+def test_view_registration_with_an_entrypoint_mode_change_is_not_scoped(repo):
+    put(_ENTRY, _BASE_PARSER)
+    put("tests/test_terminal_view.py")
+    base = snapshot()
+    put(_ENTRY, _with_view(_BASE_PARSER))
+    Path(_ENTRY).chmod(0o755)
+    copy_source(_VIEW)
+    assert set(select(base, snapshot())["tests"]) == domain("unrelated terminal_view")
+
+
+def test_capability_metadata_and_shared_command_results_are_distinct(repo):
+    put(_RESULT, _CONTRACT)
+    put("tests/test_cli_workflow.py")
+    put("tests/test_terminal_view.py")
+    put("tests/helper.py", "from mudplot._cli_result import cli_capabilities\n")
+    put("tests/test_contract.py", "from helper import cli_capabilities\n")
+    base = snapshot()
+    metadata = _CONTRACT.replace("return {}", 'return {"modes": ["text"]}')
+    put(_RESULT, metadata)
+    head = snapshot()
+    scoped = domain("terminal_view cli_workflow contract")
+    assert set(select(base, head)["tests"]) == scoped
+    put(_RESULT, metadata.replace("return 0", "return 1"))
+    assert set(select(head, snapshot())["tests"]) == scoped | domain("unrelated")
 
 
 def test_removed_test_helper_selects_transitive_importers_and_pytest_plugins(repo):

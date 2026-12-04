@@ -18,10 +18,11 @@ _CREATE_ROLES = {
     "box": "x: observations; or x: category, y: observations",
 }
 KINDS = tuple(_CREATE_ROLES)
-VIEW_MODES = ("auto", "text", "kitty")
 
 
 def cli_capabilities() -> dict:
+    from ._cli_view import VIEW_MODES
+
     return {
         "result_schema": RESULT_SCHEMA,
         "table_formats": ["csv", "tsv", "json"],
