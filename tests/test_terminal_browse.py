@@ -1,5 +1,6 @@
 """Exercise the source CLI against real terminal input, output and window sizes."""
 
+import json
 import os
 import re
 import select
@@ -116,13 +117,23 @@ class _Browser:
 
 
 @contextmanager
-def _browse(paths, *, mode="text", rows=14, cols=70, no_color=False):
+def _browse(paths, *, mode="text", rows=14, cols=70, no_color=False, controlling=False):
+    argv = _argv(paths, mode)
+    if controlling:
+        # Acquire the slave after setsid(), then exec the same source CLI.
+        attach = (
+            "import fcntl, os, sys, termios;"
+            "fcntl.ioctl(0, termios.TIOCSCTTY, 0);"
+            "os.tcsetpgrp(0, os.getpgrp());"
+            "os.execv(sys.argv[1], sys.argv[1:])"
+        )
+        argv = [sys.executable, "-c", attach, *argv]
     master, slave = pty.openpty()
     try:
         termios.tcsetwinsize(slave, (rows, cols))
         original = termios.tcgetattr(slave)
         with subprocess.Popen(
-            _argv(paths, mode),
+            argv,
             cwd=ROOT,
             env=_env(no_color=no_color),
             stdin=slave,
@@ -223,10 +234,44 @@ def test_browse_restores_the_terminal_on_interrupt(tmp_path, signum):
         assert code != 0 and LEAVE in tail
 
 
-@pytest.mark.parametrize("later", [False, True], ids=["first", "later"])
-def test_browse_bad_figure_exits_with_diagnostic_on_restored_terminal(tmp_path, later):
-    bad = tmp_path / "bad.mplot.json"
-    bad.write_text("not JSON", encoding="utf-8")
+@pytest.mark.skipif(not hasattr(termios, "TIOCSCTTY"), reason="needs a controlling PTY")
+@pytest.mark.parametrize(
+    ("key", "signum"), [(b"\x03", signal.SIGINT), (b"\x1a", signal.SIGTSTP)]
+)
+def test_browse_signals_from_foreground_terminal(tmp_path, key, signum):
+    source = _figure(tmp_path / "only.mplot.json", "One figure")
+    with _browse([source], controlling=True) as browser:
+        browser.frame(b"One figure")
+        # These keys must generate signals even while load or render is active.
+        assert termios.tcgetattr(browser.slave)[3] & termios.ISIG
+        browser.send(key)
+        code, tail = browser.finish()
+        assert code == 128 + signum and LEAVE in tail
+
+
+@pytest.mark.parametrize(
+    ("problem", "later", "message"),
+    [
+        ("json", False, b"invalid FigureSpec JSON"),
+        ("json", True, b"invalid FigureSpec JSON"),
+        ("size", True, b"size must contain two positive finite numbers"),
+        ("fifo", True, b"expected a regular saved figure file"),
+    ],
+    ids=["first", "later", "invalid-size", "fifo"],
+)
+def test_browse_bad_figure_exits_with_diagnostic_on_restored_terminal(
+    tmp_path, problem, later, message
+):
+    bad = tmp_path / "bad-\x1b[2J.mplot.json"
+    if problem == "size":
+        _figure(bad, "Bad size")
+        data = json.loads(bad.read_text(encoding="utf-8"))
+        data["size"] = [0, 3]
+        bad.write_text(json.dumps(data), encoding="utf-8")
+    elif problem == "fifo":
+        os.mkfifo(bad)
+    else:
+        bad.write_text("not JSON", encoding="utf-8")
     paths = (
         [_figure(tmp_path / "good.mplot.json", "Good figure"), bad] if later else [bad]
     )
@@ -236,9 +281,12 @@ def test_browse_bad_figure_exits_with_diagnostic_on_restored_terminal(tmp_path, 
             browser.send(b"n")
         code, tail = browser.finish()
         assert code != 0
-        assert b"invalid FigureSpec JSON" in tail and b"bad.mplot.json" in tail
+        note = b"note: [2/2] bad- " if later else b"note: [1/1] bad- "
+        assert message in tail and note + b"[2J.mplot.json" in tail
+        diagnostic = tail.split(LEAVE, 1)[-1]
+        assert b"\x1b" not in diagnostic
         if later or ENTER in tail:
-            assert 0 <= tail.index(LEAVE) < tail.index(b"invalid FigureSpec JSON")
+            assert LEAVE in tail and message in diagnostic
 
 
 @pytest.mark.parametrize("reason", ["stdin", "stdout", "dumb", "kitty"])

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import select
 import signal
+import stat
 import sys
 from contextlib import ExitStack, contextmanager
 from itertools import chain
@@ -12,12 +14,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Iterator
+    from collections.abc import Callable, Generator, Iterator
 
 _ESC = 0x1B
 _ARROWS = {ord("A"): "k", ord("B"): "j", ord("C"): "n", ord("D"): "p"}
 _PASTE_END = b"\x1b[201~"
-_HELP = "q Quit  n/p or Right/Left Page  j/k or Down/Up Scroll"
+_HELP = "q Quit  n/p or Right/Left Page  j/k or Down/Up Scroll  Ctrl-Z Exit"
 _SHORT_HELP = "q Quit  n/p Page  j/k Scroll"
 
 
@@ -41,8 +43,10 @@ def _keys(fd: int) -> Iterator[str]:
     for code in _input(fd):
         if code is None:
             yield ""
-        elif code == 3:  # Ctrl-C in raw mode, even without a controlling TTY.
-            raise SystemExit(130)
+        elif code == 3:  # Detached PTYs cannot deliver a terminal-generated SIGINT.
+            raise SystemExit(128 + signal.SIGINT)
+        elif code == 0x1A and not state:  # Ctrl-Z exits rather than suspends.
+            raise SystemExit(128 + signal.SIGTSTP)
         elif state == "paste":
             if code == _PASTE_END[past_end]:
                 past_end += 1
@@ -110,15 +114,43 @@ def _exit_on_signal(signum: int, _frame) -> None:
 @contextmanager
 def _screen(fd: int) -> Generator[None]:
     import termios
-    import tty
+
+    try:
+        foreground_group = os.tcgetpgrp(fd)
+    except OSError as exc:
+        if exc.errno != errno.ENOTTY:
+            raise
+        controlling = False
+    else:
+        if foreground_group != os.getpgrp():
+            raise RuntimeError("--browse must run in the terminal's foreground")
+        controlling = True
 
     original = termios.tcgetattr(fd)
+    active = original.copy()
+    active[0] &= ~termios.IXON
+    active[3] &= ~(termios.ECHO | termios.ICANON | termios.IEXTEN | termios.ISIG)
+    controls = active[6] = original[6].copy()
+    controls[termios.VMIN] = 1
+    controls[termios.VTIME] = 0
+    if controlling:
+        # Kernel-delivered interrupts must also work during load and render.
+        active[3] |= termios.ISIG
+        controls[termios.VINTR] = b"\x03"
+        controls[termios.VSUSP] = b"\x1a"
+
     with ExitStack() as restore:
-        for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT):
+        for signum in (
+            signal.SIGINT,
+            signal.SIGTERM,
+            signal.SIGHUP,
+            signal.SIGQUIT,
+            signal.SIGTSTP,
+        ):
             restore.callback(signal.signal, signum, signal.getsignal(signum))
             signal.signal(signum, _exit_on_signal)
         restore.callback(termios.tcsetattr, fd, termios.TCSAFLUSH, original)
-        tty.setraw(fd)
+        termios.tcsetattr(fd, termios.TCSAFLUSH, active)
         restore.callback(_write, "\x1b[?1049l")
         _write("\x1b[?1049h")
         yield
@@ -140,27 +172,46 @@ def _frame(
     _write("".join(screen))
 
 
+@contextmanager
+def _open_page(
+    path: Path, mode: str, heading: str
+) -> Generator[Callable[[int, int], list[str]]]:
+    from ._terminal_view import character_page
+    from .io import load_spec
+
+    try:
+        if not stat.S_ISREG(path.stat().st_mode):
+            raise ValueError("expected a regular saved figure file")
+        with character_page(load_spec(path), mode) as draw:
+            yield draw
+    except (
+        ImportError,
+        OSError,
+        OverflowError,
+        RuntimeError,
+        TypeError,
+        ValueError,
+    ) as exc:
+        exc.add_note(heading)
+        raise
+
+
 def _page(
     path: str, index: int, total: int, mode: str, output_fd: int, keys: Iterator[str]
 ) -> int | None:
     from ._terminal_cells import wide_terminal, wrap_cells
-    from ._terminal_view import _plain, character_page
-    from .io import load_spec
+    from ._terminal_view import _plain
 
-    name = _plain(Path(path).name)
+    source = Path(path)
+    name = _plain(source.name)
     if encoding := sys.stdout.encoding:
         name = name.encode(encoding, errors="backslashreplace").decode(encoding)
     heading = f"[{index + 1}/{total}] {name}"
-    try:
-        spec = load_spec(path)
-    except (OSError, ValueError) as exc:
-        exc.add_note(heading)
-        raise
 
     wide = wide_terminal()
     size = None
     offset = 0
-    with character_page(spec, mode) as draw:
+    with _open_page(source, mode, heading) as draw:
         for key in chain(("",), keys):
             if key == "q":
                 return None
