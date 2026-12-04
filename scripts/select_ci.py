@@ -15,7 +15,7 @@ import os
 import re
 import subprocess
 from collections import defaultdict
-from itertools import chain
+from itertools import chain, pairwise
 from pathlib import PurePosixPath
 
 LANES = (
@@ -359,6 +359,50 @@ def _local_cli_change(path, before, after) -> bool:
     return ast.dump(modules[0]) == ast.dump(modules[1])
 
 
+def _cli_process_reference(node: ast.AST, inert: set[ast.Constant]) -> bool:
+    """Recognise process argv and embedded probes, not imports of the whole package."""
+    if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+        # ast.walk visits the parent before its child, including module docstrings.
+        inert.add(node.value)
+    elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+        value = node.value
+        if node in inert or "mudplot" not in value:
+            return False
+        return (
+            value == "mudplot.exe"
+            or "mudplot.__main__" in value
+            or "mudplot import __main__" in value
+            or "-m mudplot" in value
+        )
+    elif isinstance(node, (ast.List, ast.Tuple)):
+        args = node.elts
+        if args and isinstance(args[0], ast.Constant) and args[0].value == "mudplot":
+            return True
+        return any(
+            isinstance(flag, ast.Constant)
+            and flag.value == "-m"
+            and isinstance(module, ast.Constant)
+            and module.value in {"mudplot", "mudplot.__main__"}
+            for flag, module in pairwise(args)
+        )
+    elif isinstance(node, ast.Call) and node.args:
+        arg = node.args[0]
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            if arg.value.partition(" ")[0] not in {"mudplot", "mudplot.exe"}:
+                return False
+            name = getattr(node.func, "attr", None) or getattr(node.func, "id", None)
+            return name in {
+                "Popen",
+                "call",
+                "check_call",
+                "check_output",
+                "run",
+                "system",
+                "which",
+            }
+    return False
+
+
 def import_callers(
     files: dict[str, tuple[bytes, bytes]], directories: tuple[str, ...], *, cli=False
 ) -> dict[str, set[str]]:
@@ -385,7 +429,11 @@ def import_callers(
         _, _, size = blobs.readline().split()
         module = ast.parse(blobs.read(int(size)), filename=path)
         blobs.read(1)  # cat-file batch record delimiter
+        inert: set[ast.Constant] | None = set() if cli else None
         for node in ast.walk(module):
+            if inert is not None and _cli_process_reference(node, inert):
+                callers[CLI_PROCESS].add(path)
+                inert = None  # one edge per module is enough
             if isinstance(node, ast.Import):
                 refs = [a.name for a in node.names]
             elif isinstance(node, ast.ImportFrom):
@@ -403,18 +451,7 @@ def import_callers(
                         callers[part.value.rsplit(".", 1)[-1]].add(path)
                 continue
             elif isinstance(node, ast.Constant) and isinstance(node.value, str):
-                value = node.value
-                refs = [value]
-                # Keep console scripts, python -m argv and embedded Python probes
-                # separate from an ordinary `import mudplot` by a library test.
-                if cli and (
-                    value in {"mudplot", "mudplot.exe"}
-                    or "mudplot.__main__" in value
-                    or "mudplot import __main__" in value
-                    or "-m mudplot" in value
-                    or value.startswith("mudplot ")
-                ):
-                    callers[CLI_PROCESS].add(path)
+                refs = [node.value]  # also pytest_plugins and python -m
             else:
                 continue
             for ref in refs:

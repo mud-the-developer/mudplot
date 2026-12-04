@@ -133,6 +133,9 @@ def test_standalone_view_keeps_cli_consumers_but_not_library_users(repo, discove
     put(_RESULT, _CONTRACT)
     for path in domain("terminal_view cli_workflow rust_editor_preflight bib"):
         put(path)
+    put("mudplot/__init__.py", '"""mudplot guide: python -m mudplot --help."""\n')
+    put("dashboard/editor.py", 'BANNER = "mudplot editor running"\nPACKAGE = "mudplot"')
+    put("tests/test_banner.py", "from dashboard.editor import BANNER\n")
     put("tests/test_library.py", "import mudplot as mp\n")
     put("tests/test_direct.py", "from mudplot.__main__ import main\n")
     put("tests/test_embedded.py", "probe = 'from mudplot.__main__ import main'\n")
@@ -141,6 +144,10 @@ def test_standalone_view_keeps_cli_consumers_but_not_library_users(repo, discove
     put("tests/test_plugin_user.py", 'pytest_plugins = ["plugin"]\n')
     put("scripts/probe.py", "argv = ['mudplot', '--help']\n")
     put("tests/test_script_user.py", "from scripts.probe import argv\n")
+    put(
+        "tests/test_shell.py",
+        'import subprocess\nsubprocess.run("mudplot --help", shell=True)\n',
+    )
     base = snapshot()
     put(_ENTRY, _with_view(_BASE_PARSER))
     copy_source(_VIEW)
@@ -151,7 +158,7 @@ def test_standalone_view_keeps_cli_consumers_but_not_library_users(repo, discove
     plan = select(base, head)
     expected = domain(
         "terminal_view cli_workflow rust_editor_preflight direct embedded "
-        "plugin_user script_user"
+        "plugin_user script_user shell"
     )
     assert set(plan["tests"]) == expected
     assert plan["rust"] and plan["package"] and plan["schema"] and plan["browser"]
