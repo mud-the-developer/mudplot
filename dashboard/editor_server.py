@@ -17,7 +17,6 @@ import io
 import ipaddress
 import socket
 import threading
-from dataclasses import fields as dataclass_fields
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -178,10 +177,10 @@ class EditorSession:
         except Exception as e:
             self.error = f"{type(e).__name__}: {e}"
 
-    def load_spec(self, text: str, *, strict_fields: bool = False) -> None:
+    def load_spec(self, text: str) -> None:
         """Open a saved .mplot.json atomically after validation and rendering."""
         try:
-            spec = mp.from_json(text, strict_fields=strict_fields)
+            spec = mp.from_json(text)
             self._commit_store(Store(spec), 0)
         except Exception as e:
             raise ValueError(f"invalid figure spec: {e}") from e
@@ -305,10 +304,6 @@ def _layer_from_json(fields: dict) -> LayerSpec:
     if not isinstance(values, dict):
         raise ValueError("layer fields must be a JSON object")
 
-    allowed = {f.name for f in dataclass_fields(LayerSpec)}
-    unknown = set(values) - allowed
-    if unknown:
-        raise ValueError(f"unknown LayerSpec field(s): {sorted(unknown)}")
     missing = [
         name
         for name in LAYER_TYPES[layer_type]["required"]
@@ -576,14 +571,14 @@ class _Handler(BaseHTTPRequestHandler):
         self,
         session: EditorSession,
         *,
-        draft_json: str = "",
-        strict_fields: bool = False,
+        draft_json: str | None = None,
+        action_draft: str | None = None,
     ) -> None:
-        """htmx requests get the updated fragment back in-place (no full
-        navigation); ordinary form posts redirect. Failed imports instead
-        retain their draft in a full page so submitted edits are not lost.
+        """htmx requests get a fragment; ordinary form posts redirect unless
+        a rejected draft needs to be displayed for correction.
         """
-        session._view_generation += 1
+        if session.error is None:
+            session._view_generation += 1
         if self.headers.get("HX-Request") == "true":
             fragment = render_app_body(
                 session.store.state,
@@ -593,10 +588,10 @@ class _Handler(BaseHTTPRequestHandler):
                 active_panel=session._clamp_panel(),
                 view_generation=session._view_generation,
                 draft_json=draft_json,
-                strict_fields=strict_fields,
+                action_draft=action_draft,
             )
             self._send_html(fragment, view_generation=session._view_generation)
-        elif draft_json:
+        elif draft_json is not None or action_draft is not None:
             self._send_html(
                 render_page(
                     session.store.state,
@@ -606,7 +601,7 @@ class _Handler(BaseHTTPRequestHandler):
                     active_panel=session._clamp_panel(),
                     view_generation=session._view_generation,
                     draft_json=draft_json,
-                    strict_fields=strict_fields,
+                    action_draft=action_draft,
                 )
             )
         else:
@@ -630,7 +625,7 @@ class _Handler(BaseHTTPRequestHandler):
                 names = query.get("example", [])
                 if len(names) > 1:
                     raise ValueError("ambiguous figure example")
-                draft = mp.to_json(sample_figure(names[0])) if names else ""
+                draft = mp.to_json(sample_figure(names[0])) if names else None
             except ValueError:
                 self._send_html("<p>Invalid figure example request.</p>", status=400)
                 return
@@ -798,6 +793,7 @@ class _Handler(BaseHTTPRequestHandler):
                 self._respond_after_action(session)
         elif path == "/action/raw":
             with session.lock:
+                draft = fields.get("json", "{}")
                 try:
                     if "view_generation" in fields and fields["view_generation"] != str(
                         session._view_generation
@@ -805,12 +801,13 @@ class _Handler(BaseHTTPRequestHandler):
                         raise ValueError(
                             "Figure changed; reopen the layer before editing."
                         )
-                    data = _loads_json(fields.get("json", "{}"))
+                    data = _loads_json(draft)
                     action = A.action_from_dict(data)
                     session.dispatch_safe(action)
                 except Exception as e:
                     session.error = f"{type(e).__name__}: {e}"
-                self._respond_after_action(session)
+                action_draft = draft if session.error and "advanced" in fields else None
+                self._respond_after_action(session, action_draft=action_draft)
         elif path == "/undo":
             with session.lock:
                 session.undo()
@@ -822,15 +819,13 @@ class _Handler(BaseHTTPRequestHandler):
         elif path == "/open":
             with session.lock:
                 draft = fields.get("json", "")
-                strict = fields.get("strict_fields") == "1"
                 try:
-                    session.load_spec(draft, strict_fields=strict)
+                    session.load_spec(draft)
                 except Exception as e:
                     session.error = f"{type(e).__name__}: {e}"
                 self._respond_after_action(
                     session,
-                    draft_json=draft if session.error else "",
-                    strict_fields=strict,
+                    draft_json=draft if session.error else None,
                 )
         elif path == "/select-panel":
             with session.lock:

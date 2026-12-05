@@ -378,8 +378,10 @@ impl Session {
         Ok(())
     }
 
-    fn open(&mut self, bridge: &PythonBridge, spec: FigureSpec) -> Result<(), String> {
-        let (png, layouts) = bridge.preview(&spec).map_err(|e| e.to_string())?;
+    fn open(&mut self, bridge: &PythonBridge, draft: &str) -> Result<(), String> {
+        let spec = model::from_json_strict::<FigureSpec>(draft)
+            .map_err(|e| format!("invalid FigureSpec JSON: {e}"))?;
+        let (png, layouts) = bridge.preview_draft(draft).map_err(|e| e.to_string())?;
         self.history.push(std::mem::replace(&mut self.spec, spec));
         self.future.clear();
         self.png = png.into();
@@ -548,7 +550,8 @@ fn layout_actions(spec: &FigureSpec, active: usize, layouts: &Value) -> Vec<(Str
 struct PageTemplate<'a> {
     version: &'static str,
     spec_json: &'a str,
-    open_draft: Option<&'a OpenSpecForm>,
+    open_draft: Option<&'a str>,
+    action_draft: Option<&'a str>,
     preflight: &'a preflight::State,
     target: Option<&'a preflight::Issue>,
     error: &'a str,
@@ -562,7 +565,8 @@ struct PageTemplate<'a> {
 #[template(path = "fragment.html", escape = "html")]
 struct FragmentTemplate<'a> {
     spec_json: &'a str,
-    open_draft: Option<&'a OpenSpecForm>,
+    open_draft: Option<&'a str>,
+    action_draft: Option<&'a str>,
     preflight: &'a preflight::State,
     target: Option<&'a preflight::Issue>,
     error: &'a str,
@@ -576,6 +580,8 @@ struct FragmentTemplate<'a> {
 struct RawActionForm {
     json: String,
     revision: Option<u64>,
+    #[serde(default)]
+    advanced: bool,
 }
 
 #[derive(Deserialize)]
@@ -629,8 +635,6 @@ struct LayerForm {
 #[derive(Deserialize)]
 struct OpenSpecForm {
     json: String,
-    #[serde(default)]
-    strict_fields: bool,
 }
 
 type WebError = (StatusCode, String);
@@ -838,6 +842,7 @@ fn page(
         version: env!("CARGO_PKG_VERSION"),
         spec_json: &spec_json,
         open_draft: None,
+        action_draft: None,
         preflight: &session.preflight,
         target,
         error: session.error.as_deref().unwrap_or(""),
@@ -986,10 +991,14 @@ async fn action_raw(
                 .map_err(|e| format!("invalid action JSON: {e}"))
         })
         .and_then(|action| session.apply(&state.bridge, &action));
-    if let Err(message) = result {
-        session.error = Some(message);
-    }
-    fragment(&session, &state.controls)
+    let action_draft = match result {
+        Ok(()) => None,
+        Err(message) => {
+            session.error = Some(message);
+            form.advanced.then_some(form.json.as_str())
+        }
+    };
+    fragment_with_drafts(&session, &state.controls, None, action_draft)
 }
 
 async fn set_title(
@@ -1184,27 +1193,15 @@ async fn open_spec(
     State(state): State<AppState>,
     Form(form): Form<OpenSpecForm>,
 ) -> Result<Response, WebError> {
-    let validation = if form.strict_fields {
-        state
-            .bridge
-            .validate_strict(&form.json)
-            .map_err(|e| format!("Strict field validation failed: {e}"))
-    } else {
-        Ok(())
-    };
-    let result = validation.and_then(|()| {
-        model::from_json_strict::<FigureSpec>(&form.json)
-            .map_err(|e| format!("invalid FigureSpec JSON: {e}"))
-    });
     let mut session = lock(&state);
-    let open_draft = match result.and_then(|spec| session.open(&state.bridge, spec)) {
+    let open_draft = match session.open(&state.bridge, &form.json) {
         Ok(()) => None,
         Err(message) => {
             session.error = Some(message);
-            Some(&form)
+            Some(form.json.as_str())
         }
     };
-    fragment_with_draft(&session, &state.controls, open_draft)
+    fragment_with_drafts(&session, &state.controls, open_draft, None)
 }
 
 async fn undo(State(state): State<AppState>) -> Result<Response, WebError> {
@@ -1266,13 +1263,14 @@ fn mutate(
 }
 
 fn fragment(session: &Session, controls: &Controls) -> Result<Response, WebError> {
-    fragment_with_draft(session, controls, None)
+    fragment_with_drafts(session, controls, None, None)
 }
 
-fn fragment_with_draft(
+fn fragment_with_drafts(
     session: &Session,
     controls: &Controls,
-    open_draft: Option<&OpenSpecForm>,
+    open_draft: Option<&str>,
+    action_draft: Option<&str>,
 ) -> Result<Response, WebError> {
     let spec_json = pretty_spec(session)?;
     let current = CurrentControls::from_spec(
@@ -1284,6 +1282,7 @@ fn fragment_with_draft(
     let html = FragmentTemplate {
         spec_json: &spec_json,
         open_draft,
+        action_draft,
         preflight: &session.preflight,
         target: None,
         error: session.error.as_deref().unwrap_or(""),
@@ -1399,7 +1398,7 @@ mod tests {
         let action: Action = serde_json::from_str(r#"{"type":"SetTitle","text":"new"}"#).unwrap();
         assert!(session.apply(&bridge, &action).is_err());
         assert_eq!(snapshot(&session), before);
-        assert!(session.open(&bridge, original).is_err());
+        assert!(session.open(&bridge, model::DEFAULT_SPEC).is_err());
         assert_eq!(snapshot(&session), before);
         assert!(session.undo(&bridge).is_err());
         assert_eq!(snapshot(&session), before);

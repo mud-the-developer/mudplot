@@ -119,26 +119,78 @@ def test_stale_report_does_not_locate_a_replaced_figure(editor, browser):
         other.close()
 
 
-def test_strict_open_preserves_figure_and_draft_until_author_accepts(editor):
+def test_strict_open_preserves_figure_and_draft_until_corrected(editor):
     page, url = editor
     previous = _spec(url)
+    preview_src = page.locator(".preview-wrap img").get_attribute("src")
+    preview = page.request.get(url + preview_src).body()
     raw = _figure().to_dict()
-    raw["panels"][1]["layers"][1]["lable"] = "not a label"
-    text = json.dumps(raw)
+    raw.pop("version")
+    layer = raw["panels"][1]["layers"][1]
+    layer["lable"] = "not a label"
+    text = "\n" + json.dumps(raw, indent=2)
     section = _open_details(page, "open")
-    check = section.get_by_label("Reject unknown model fields")
-    expect(check).not_to_be_checked()
-    check.check()
-    section.locator("#spec-json").fill(text)
+    expect(section.get_by_role("checkbox")).to_have_count(0)
+    expect(section).to_contain_text("Unknown model fields are rejected.")
+    box = section.locator("#spec-json")
+    box.fill(text)
     section.get_by_role("button", name="Open figure").press("Enter")
     _settle(page)
-    expect(
-        page.get_by_text("unknown field: panels[1].layers[1].lable", exact=False)
-    ).to_be_visible()
-    expect(check).to_be_checked()
-    expect(section.locator("#spec-json")).to_have_value(text)
+    expect(page.get_by_role("alert")).to_contain_text(
+        "unknown field: panels[1].layers[1].lable"
+    )
+    expect(box).to_have_value(text)
     assert _spec(url) == previous
-    check.uncheck()
+    expect(page.locator(".preview-wrap img")).to_have_attribute("src", preview_src)
+    assert page.request.get(url + preview_src).body() == preview
+    page.get_by_role("button", name="Undo", exact=True).press("Enter")
+    _settle(page)
+    assert not _spec(url)["panels"][0]["layers"]
+    page.get_by_role("button", name="Redo", exact=True).press("Enter")
+    _settle(page)
+    assert _spec(url) == previous
+    del layer["lable"]
+    box.fill(json.dumps(raw))
     section.get_by_role("button", name="Open figure").press("Enter")
     _settle(page)
+    expect(page.get_by_role("alert")).to_have_count(0)
     assert _spec(url) == _figure().to_dict()
+
+
+def test_advanced_raw_action_keeps_rejected_draft_and_undo(editor):
+    page, url = editor
+    before = _spec(url)
+    section = _open_details(page, "advanced")
+    box = section.locator("textarea")
+    submit = section.get_by_role("button", name="Dispatch JSON action")
+    columns = {
+        **before["data"]["columns"],
+        "free-form / diagnostics": [1] * len(before["data"]["columns"]["x"]),
+    }
+    box.fill(json.dumps({"type": "SetData", "columns": columns}))
+    submit.press("Enter")
+    _settle(page)
+    expect(page.get_by_role("alert")).to_have_count(0)
+    changed = _spec(url)
+    assert changed["data"]["columns"] == columns
+    src = page.locator(".preview-wrap img").get_attribute("src")
+    preview = page.request.get(url + src).body()
+
+    draft = json.dumps(
+        {
+            "type": "AddLayer",
+            "layer": {"type": "line", "x": "x", "y": "y", "lable": "bad"},
+        },
+        indent=2,
+    )
+    box.fill(draft)
+    submit.press("Enter")
+    _settle(page)
+    expect(page.get_by_role("alert")).to_contain_text("unknown field: layer.lable")
+    expect(box).to_have_value(draft)
+    assert _spec(url) == changed
+    expect(page.locator(".preview-wrap img")).to_have_attribute("src", src)
+    assert page.request.get(url + src).body() == preview
+    page.get_by_role("button", name="Undo", exact=True).press("Enter")
+    _settle(page)
+    assert _spec(url) == before

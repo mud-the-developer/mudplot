@@ -183,7 +183,56 @@ def test_group_location_mark_and_reference_repair_export_reopen(rust_browser):
         page.close()
 
 
-def test_opt_in_strict_open_checks_draft_before_normalization(rust_browser):
+def test_strict_open_rejects_raw_fields_until_corrected(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        before = page.request.get(url + "/spec.json").json()
+        opened(page, publication_document())
+        saved = page.request.get(url + "/spec.json").json()
+        image = page.locator(".preview-wrap img")
+        src = image.get_attribute("src")
+        preview = page.request.get(url + src).body()
+        form = page.locator('form[hx-post="/open"]')
+        expect(form.get_by_role("checkbox")).to_have_count(0)
+        expect(form).to_contain_text("Unknown model fields are rejected.")
+        box = form.get_by_label("FigureSpec JSON")
+        doc = publication_document()
+        doc.pop("version")
+        doc["suptitle"] = "Corrected local copy"
+        layer = doc["panels"][1]["layers"][1]
+        layer["colour_typo"] = "blue"
+        for draft, error in (
+            ('{"version":"0.1", "version":"0.1"}', 'duplicate JSON object key "version"'),
+            ('{"provennce":"example"}', "unknown field: provennce"),
+            (json.dumps(doc, indent=1), "unknown field: panels[1].layers[1].colour_typo"),
+        ):
+            box.fill(draft)
+            form.get_by_role("button").press("Enter")
+            settle(page)
+            expect(page.get_by_role("alert")).to_contain_text(error)
+            expect(box).to_have_value(draft)
+            assert page.request.get(url + "/spec.json").json() == saved
+            expect(image).to_have_attribute("src", src)
+            assert page.request.get(url + src).body() == preview
+        history(page, "Undo")
+        assert page.request.get(url + "/spec.json").json() == before
+        history(page, "Redo")
+        assert page.request.get(url + "/spec.json").json() == saved
+        del layer["colour_typo"]
+        box.fill(json.dumps(doc))
+        form.get_by_role("button").press("Enter")
+        settle(page)
+        expect(page.get_by_role("alert")).to_have_count(0)
+        assert page.request.get(url + "/spec.json").json() == {"version": "0.1", **doc}
+    finally:
+        page.close()
+
+
+def test_advanced_raw_action_keeps_rejected_draft_and_undo(rust_browser):
     from playwright.sync_api import expect
 
     browser, url, _ = rust_browser
@@ -191,38 +240,38 @@ def test_opt_in_strict_open_checks_draft_before_normalization(rust_browser):
     try:
         page.goto(url)
         opened(page, publication_document())
-        saved = page.request.get(url + "/spec.json").body()
-        form = page.locator('form[hx-post="/open"]')
-        checkbox = form.get_by_role("checkbox")
-        expect(checkbox).not_to_be_checked()
-        box = form.get_by_label("FigureSpec JSON")
-        doc = json.loads(saved)
-        doc["panels"][1]["layers"][1]["colour_typo"] = "blue"
-        draft = json.dumps(doc, indent=1)
-        box.fill(draft)
-        checkbox.check()
-        form.get_by_role("button").press("Enter")
+        before = page.request.get(url + "/spec.json").json()
+        section = page.locator('details[data-key="raw-action"]')
+        section.locator("summary").press("Enter")
+        box = section.locator("textarea")
+        submit = section.get_by_role("button", name="Apply action")
+        columns = {**before["data"]["columns"], "free-form / diagnostics": [1, 2, 3]}
+        box.fill(json.dumps({"type": "SetData", "columns": columns}))
+        submit.press("Enter")
         settle(page)
-        expect(page.get_by_role("alert")).to_contain_text("colour_typo")
-        expect(box).to_have_value(draft)
-        expect(checkbox).to_be_checked()
-        assert page.request.get(url + "/spec.json").body() == saved
-        box.fill('{"version":"0.1", "version":"0.1"}')
-        form.get_by_role("button").press("Enter")
-        settle(page)
-        expect(page.get_by_role("alert")).to_contain_text(
-            "Strict field validation failed"
+        expect(page.get_by_role("alert")).to_have_count(0)
+        changed = page.request.get(url + "/spec.json").json()
+        assert changed["data"]["columns"] == columns
+        image = page.locator(".preview-wrap img")
+        src = image.get_attribute("src")
+        preview = page.request.get(url + src).body()
+
+        draft = json.dumps(
+            {
+                "type": "AddLayer",
+                "layer": {"type": "line", "x": "x", "y": "y", "lable": "bad"},
+            },
+            indent=2,
         )
-        assert page.request.get(url + "/spec.json").body() == saved
-        box.fill(saved.decode())
-        form.get_by_role("button").press("Enter")
-        settle(page)
-        expect(page.get_by_role("alert")).to_have_count(0)
-        expect(checkbox).not_to_be_checked()
         box.fill(draft)
-        form.get_by_role("button").press("Enter")
+        submit.press("Enter")
         settle(page)
-        expect(page.get_by_role("alert")).to_have_count(0)
-        assert page.request.get(url + "/spec.json").json() == doc
+        expect(page.get_by_role("alert")).to_contain_text("unknown field: layer.lable")
+        expect(box).to_have_value(draft)
+        assert page.request.get(url + "/spec.json").json() == changed
+        expect(image).to_have_attribute("src", src)
+        assert page.request.get(url + src).body() == preview
+        history(page, "Undo")
+        assert page.request.get(url + "/spec.json").json() == before
     finally:
         page.close()

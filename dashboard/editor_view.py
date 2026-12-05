@@ -1008,19 +1008,19 @@ def _history_panel() -> str:
     )
 
 
-def _advanced_panel() -> str:
+def _advanced_panel(draft: str | None) -> str:
     example = (
         "{&quot;type&quot;: &quot;SetTitle&quot;, &quot;text&quot;: &quot;t&quot;}"
     )
     body = _field(
         f"Raw JSON action (agent-facing) &mdash; e.g. <code>{example}</code>",
-        '<textarea name="json"></textarea>',
+        f'<textarea name="json">\n{_esc(draft or "")}</textarea>',
     )
-    form = _hx_form("/action/raw", {}, body, "Dispatch JSON action")
+    form = _hx_form("/action/raw", {"advanced": "1"}, body, "Dispatch JSON action")
     return f'<div class="panel"><h2>Advanced</h2>{form}</div>'
 
 
-def _open_panel(draft_json: str = "", strict_fields: bool = False) -> str:
+def _open_panel(draft_json: str | None) -> str:
     """Open a saved .mplot.json (the same file the Export card writes)."""
     body = _field(
         "Spec file",
@@ -1029,12 +1029,7 @@ def _open_panel(draft_json: str = "", strict_fields: bool = False) -> str:
     ) + _field(
         "Spec JSON",
         '<textarea name="json" id="spec-json" placeholder="...or paste the '
-        f'spec JSON here">{_esc(draft_json)}</textarea>',
-    )
-    checked = " checked" if strict_fields else ""
-    body += (
-        '<label class="check"><input type="checkbox" name="strict_fields" '
-        f'value="1"{checked}>Reject unknown model fields</label>'
+        f'spec JSON here">\n{_esc(draft_json or "")}</textarea>',
     )
     form = _hx_form("/open", {}, body, "Open figure").replace(
         "<form ", '<form hx-replace-url="/" ', 1
@@ -1044,10 +1039,11 @@ def _open_panel(draft_json: str = "", strict_fields: bool = False) -> str:
         + form
         + (
             '<p class="hint" role="status">Draft not applied yet.</p>'
-            if draft_json
+            if draft_json is not None
             else ""
         )
-        + '<div class="hint">Replaces the current figure. Undo history starts '
+        + '<div class="hint">Unknown model fields are rejected. '
+        "Replaces the current figure. Undo history starts "
         "fresh, so export first if the current one matters.</div></div>"
     )
 
@@ -1233,8 +1229,8 @@ def render_app_body(
     *,
     error: str | None = None,
     active_panel: int = 0,
-    draft_json: str = "",
-    strict_fields: bool = False,
+    draft_json: str | None = None,
+    action_draft: str | None = None,
     view_generation: int = 0,
     focus: FindingLocation | None = None,
 ) -> str:
@@ -1249,7 +1245,8 @@ def render_app_body(
     active = min(active_panel, max(len(spec.panels) - 1, 0))
     panel_fields = {"panel": active, "view_generation": view_generation}
     error_html = f'<div class="error" role="alert">{_esc(error)}</div>' if error else ""
-    open_attr = " open" if draft_json else ""
+    open_attr = " open" if draft_json is not None else ""
+    advanced_attr = " open" if action_draft is not None else ""
     left = (
         '<details data-key="samples"><summary>Start from a sample</summary>'
         + _samples_panel()
@@ -1270,13 +1267,13 @@ def render_app_body(
         + _cluster_cut_panel(layout, panel_fields)
         + _position_panel(spec, active, panel_fields)
         + _history_panel()
-        + '<details data-key="advanced"><summary>Advanced · JSON actions</summary>'
-        + _advanced_panel()
+        + f'<details data-key="advanced"{advanced_attr}><summary>Advanced · JSON actions</summary>'
+        + _advanced_panel(action_draft)
         + "</details>"
         + _export_panel()
         + f'<details id="open-figure" data-key="open"{open_attr}>'
         "<summary>Open a saved figure</summary>"
-        + _open_panel(draft_json, strict_fields)
+        + _open_panel(draft_json)
         + "</details>"
     )
     handles_html = _preview_handles_html(spec, layout, active, view_generation)
@@ -1311,8 +1308,8 @@ def render_page(
     *,
     error: str | None = None,
     active_panel: int = 0,
-    draft_json: str = "",
-    strict_fields: bool = False,
+    draft_json: str | None = None,
+    action_draft: str | None = None,
     view_generation: int = 0,
     focus: FindingLocation | None = None,
 ) -> str:
@@ -1324,7 +1321,7 @@ def render_page(
         error=error,
         active_panel=active_panel,
         draft_json=draft_json,
-        strict_fields=strict_fields,
+        action_draft=action_draft,
         view_generation=view_generation,
         focus=focus,
     )

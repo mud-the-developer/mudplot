@@ -267,17 +267,19 @@
       <form hx-post="/open" hx-target="#app" hx-swap="outerHTML">
         <label>FigureSpec JSON
           <textarea name="json" rows="10" spellcheck="false">
-{% if let Some(draft) = open_draft %}{{ draft.json }}{% else %}{{ spec_json }}{% endif %}</textarea>
+{% if let Some(draft) = open_draft %}{{ draft }}{% else %}{{ spec_json }}{% endif %}</textarea>
         </label>
-        <label><input name="strict_fields" type="checkbox" value="true"{% if let Some(draft) = open_draft %}{% if draft.strict_fields %} checked{% endif %}{% endif %}> Strict field validation (reject unknown fields)</label>
+        <p class="hint">Unknown model fields are rejected.</p>
         <button type="submit">Open spec</button>
       </form>
     </details>
-    <details>
+    <details data-key="raw-action"{% if action_draft.is_some() %} open{% endif %}>
       <summary>Raw JSON action</summary>
       <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="advanced" value="true">
         <label>Action from the mudplot action vocabulary
-          <textarea name="json" rows="5" spellcheck="false">{"type":"SetTitle","text":"Edited from Rust","panel":0}</textarea>
+          <textarea name="json" rows="5" spellcheck="false">
+{% if let Some(draft) = action_draft %}{{ draft }}{% else %}{"type":"SetTitle","text":"Edited from Rust","panel":0}{% endif %}</textarea>
         </label>
         <button type="submit">Apply action</button>
       </form>
