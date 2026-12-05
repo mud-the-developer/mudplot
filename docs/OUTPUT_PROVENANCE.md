@@ -25,6 +25,8 @@ pdflatex -no-shell-escape paper.tex && bibtex paper && pdflatex -no-shell-escape
 
 Keep `figures/ID/` together. In LaTeX use `\usepackage{import}` and `\import{figures/field/}{field.pgf}` so embedded bitmap paths still resolve after moving the directory. `manifest.json` records file sizes and SHA-256 hashes, spec and data hashes, physical sizes, rendering versions and the primary font hash. Verification needs only the core Python package: it reads the archive without extracting, executing TeX, or rendering. It checks internal consistency, **not authorship**; anyone who can replace the archive can replace its manifest. Only compile TeX from a trusted source. Byte-identical output across different fonts, operating systems or renderer versions is not guaranteed.
 
+Bundle limits are on **uncompressed** content: 32 MiB per editable spec, 256 MiB per other payload, and 2 GiB total. A ZIP holds at most 4,096 entries including the manifest; the manifest and ZIP directory are each limited to 2 MiB. For a larger submission, split the plan or omit the editable data. Keep the recorded mudplot version when reproducing a handoff.
+
 ## Standalone Python recipe
 
 To customize the provenance record instead, use a fresh output directory:
