@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import platform
 import re
@@ -13,9 +14,21 @@ from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
-from typing import Any, cast
+from typing import Any, BinaryIO, cast
 
-from ._bundle_format import check_formats, check_id, spec_record, write_archive
+from ._bundle_format import (
+    _BIBLIOGRAPHY,
+    _CHUNK,
+    _check_count,
+    _check_size,
+    _check_total,
+    _source_read_bound,
+    _spec_member_name,
+    check_formats,
+    check_id,
+    spec_record,
+    write_archive,
+)
 from ._cli_result import MANIFEST_SCHEMA, PLAN_SCHEMA, CliProblem, distinct_output
 from ._lint import LintIssue, _check_bib
 from ._mpl_context import matplotlib_context
@@ -27,13 +40,20 @@ from .validate import assert_valid
 
 _PREAMBLE_COMMENT = b"%% Matplotlib used the following preamble"
 _ABSOLUTE_PATH = re.compile(rb"[{\[= \t](?:/[^\s}\]]|[A-Za-z]:[/\\]|\\\\[^\s\\]+\\)")
+_MIN_MANIFEST_SIZE = 1  # The required JSON manifest cannot be empty.
+
+
+@dataclass(frozen=True)
+class _SourceInput:
+    path: Path
+    size: int
 
 
 @dataclass(frozen=True)
 class _FigureInput:
     id: str
     formats: list[str]
-    path: Path
+    spec: _SourceInput
 
 
 def _invalid_plan(message: str, **location: str | int) -> CliProblem:
@@ -52,7 +72,7 @@ def _io_problem(exc: OSError, message: str, **location: str) -> CliProblem:
 
 def _add_source(
     path: Path, seen: dict[tuple[int, int], str], label: str, **location: str
-) -> None:
+) -> int:
     try:
         info = path.stat()
     except OSError as exc:
@@ -63,6 +83,7 @@ def _add_source(
     if identity in seen:
         raise _invalid_plan(f"{label} aliases {seen[identity]}", **location)
     seen[identity] = label
+    return info.st_size
 
 
 def _source_path(root: Path, value: object, label: str, **location: str) -> Path:
@@ -119,7 +140,7 @@ def _source_path(root: Path, value: object, label: str, **location: str) -> Path
     return source
 
 
-def _load_plan(plan: Path) -> tuple[list[_FigureInput], Path | None]:
+def _load_plan(plan: Path) -> tuple[list[_FigureInput], _SourceInput | None]:
     seen: dict[tuple[int, int], str] = {}
     root = plan.parent.resolve()
     _add_source(plan, seen, "bundle plan")
@@ -166,27 +187,93 @@ def _load_plan(plan: Path) -> tuple[list[_FigureInput], Path | None]:
             raise _invalid_plan(f"figure {ident!r}: {exc}", figure_id=ident) from exc
         label = f"figure {ident!r} spec"
         path = _source_path(root, row["spec"], label, figure_id=ident)
-        _add_source(path, seen, label, figure_id=ident)
-        figures.append(_FigureInput(ident, formats, path))
+        size = _add_source(path, seen, label, figure_id=ident)
+        figures.append(_FigureInput(ident, formats, _SourceInput(path, size)))
 
     bibliography = None
     if "bibliography" in value:
-        bibliography = _source_path(root, value["bibliography"], "bibliography")
-        _add_source(bibliography, seen, "bibliography")
+        path = _source_path(root, value["bibliography"], "bibliography")
+        bibliography = _SourceInput(path, _add_source(path, seen, "bibliography"))
     return figures, bibliography
 
 
-def _snapshot(path: Path, label: str, **location: str) -> bytes:
+def _check_minimum_archive(
+    figures: list[_FigureInput], bibliography: _SourceInput | None, include_specs: bool
+) -> None:
+    _check_count(
+        1
+        + sum(len(figure.formats) for figure in figures)
+        + (len(figures) if include_specs else 0)
+        + (bibliography is not None)
+    )
+    total = _MIN_MANIFEST_SIZE
+    if include_specs:
+        for figure in figures:
+            _check_size(_spec_member_name(figure.id), figure.spec.size)
+            total += figure.spec.size
+    if bibliography is not None:
+        _check_size(_BIBLIOGRAPHY, bibliography.size)
+        total += bibliography.size
+    _check_total(total)
+
+
+def _read_bounded(source: BinaryIO, bound: int, size_hint: int) -> bytes:
+    raw = source.read(min(bound, _CHUNK, size_hint + 1))
+    if not raw or len(raw) == bound or not (extra := source.read(1)):
+        return raw
+    with io.BytesIO() as buffer:
+        buffer.write(raw)
+        buffer.write(extra)
+        while (remaining := bound - buffer.tell()) and (
+            chunk := source.read(min(_CHUNK, remaining))
+        ):
+            buffer.write(chunk)
+        return buffer.getvalue()
+
+
+def _snapshot(
+    path: Path,
+    label: str,
+    *,
+    bound: int | None = None,
+    size_hint: int = 0,
+    **location: str,
+) -> bytes:
     try:
-        return path.read_bytes()
+        if bound is None:
+            return path.read_bytes()
+        with path.open("rb", buffering=0) as source:
+            return _read_bounded(source, bound, size_hint)
     except OSError as exc:
         raise _io_problem(exc, label, **location) from exc
 
 
-def _read_bibliography(path: Path) -> tuple[bytes, ReferenceCatalog]:
-    raw = _snapshot(path, "bibliography")
+@dataclass
+class _SourceBudget:
+    # Only count bytes actually read, not the plan's earlier metadata sizes.
+    total: int = _MIN_MANIFEST_SIZE
+
+    def snapshot(
+        self, source: _SourceInput, label: str, member: str | None, **location: str
+    ) -> bytes:
+        if member is None:
+            return _snapshot(source.path, label, **location)
+        raw = _snapshot(
+            source.path,
+            label,
+            bound=_source_read_bound(member, self.total),
+            size_hint=source.size,
+            **location,
+        )
+        _check_size(member, len(raw))
+        self.total += len(raw)
+        _check_total(self.total)
+        return raw
+
+
+def _parse_bibliography(raw: bytes) -> ReferenceCatalog:
     try:
-        return raw, ReferenceCatalog.from_bib_text(raw.decode("utf-8"))
+        return ReferenceCatalog.from_bib_text(raw.decode("utf-8"))
     except ValueError as exc:
         raise CliProblem(
             "invalid-bibliography", f"invalid bibliography: {exc}", invalid=True
@@ -214,12 +301,16 @@ def _preflight(
     root: Path,
     include_specs: bool,
     roles: dict[str, str],
+    budget: _SourceBudget,
 ) -> list[tuple[FigureSpec, dict]]:
     prepared = []
     unlocated_bib_issue = None
     for source in figures:
         ident = source.id
-        raw = _snapshot(source.path, f"figure {ident!r} spec", figure_id=ident)
+        member = _spec_member_name(ident) if include_specs else None
+        raw = budget.snapshot(
+            source.spec, f"figure {ident!r} spec", member, figure_id=ident
+        )
         try:
             spec = from_json(raw.decode("utf-8"), strict_fields=True)
             assert_valid(spec)
@@ -249,10 +340,9 @@ def _preflight(
                     unlocated_bib_issue = issue
         figure_dir = root / "figures" / ident
         figure_dir.mkdir(parents=True)
-        if include_specs:
-            member = figure_dir / f"{ident}.mplot.json"
-            member.write_bytes(raw)
-            roles[member.relative_to(root).as_posix()] = "spec"
+        if member is not None:
+            (root / member).write_bytes(raw)
+            roles[member] = "spec"
         prepared.append((spec, {"id": ident, "formats": source.formats, **record}))
     if unlocated_bib_issue is not None:
         raise _bib_problem(unlocated_bib_issue)
@@ -399,10 +489,14 @@ def build_bundle(
     figures, bibliography = _load_plan(plan)
     if include_bib and bibliography is None:
         raise _invalid_plan("--include-bib requires a bibliography in the bundle plan")
-    inputs = [plan, *(source.path for source in figures)]
+    inputs = [plan, *(figure.spec.path for figure in figures)]
     if bibliography is not None:
-        inputs.append(bibliography)
+        inputs.append(bibliography.path)
     distinct_output(output, *inputs)
+    _check_minimum_archive(
+        figures, bibliography if include_bib else None, include_specs
+    )
+    budget = _SourceBudget()
 
     # Clean all scratch files before committing the output replacement.
     with (
@@ -413,16 +507,18 @@ def build_bundle(
         roles: dict[str, str] = {}
         catalog = bib_record = None
         if bibliography is not None:
-            raw, catalog = _read_bibliography(bibliography)
+            member = _BIBLIOGRAPHY if include_bib else None
+            raw = budget.snapshot(bibliography, "bibliography", member)
+            catalog = _parse_bibliography(raw)
             bib_record = {
                 "sha256": hashlib.sha256(raw).hexdigest(),
                 "included": include_bib,
             }
-            if include_bib:
-                (root / "references.bib").write_bytes(raw)
-                roles["references.bib"] = "bibliography"
+            if member is not None:
+                (root / member).write_bytes(raw)
+                roles[member] = "bibliography"
             del raw
-        prepared = _preflight(figures, catalog, root, include_specs, roles)
+        prepared = _preflight(figures, catalog, root, include_specs, roles, budget)
         environment = _environment()
         digests: dict[str, str] = {}
         manifest = {

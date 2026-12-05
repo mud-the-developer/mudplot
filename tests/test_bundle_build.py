@@ -10,6 +10,7 @@ import mudplot as mp
 import pytest
 from matplotlib import pyplot as plt
 from matplotlib.font_manager import FontProperties, findfont
+from mudplot import _bundle_build, _bundle_format
 from mudplot._bundle_build import _strip_pgf_preamble, build_bundle
 from mudplot._bundle_format import verify_archive
 from mudplot._cli_result import PLAN_SCHEMA, CliProblem
@@ -85,6 +86,185 @@ def test_independent_spec_and_bib_opt_ins(tmp_path, include_specs, include_bib):
             assert archive.read("references.bib") == _BIB
         assert set(archive.namelist()) == names
         assert str(tmp_path).encode() not in archive.read("manifest.json")
+
+
+@pytest.mark.parametrize("limit", [7, 6], ids=["exact", "one-over"])
+def test_minimum_member_count_includes_all_outputs_and_opt_ins(
+    tmp_path, monkeypatch, limit
+):
+    source = _spec(tmp_path)
+    later = _spec(tmp_path, "later")
+    bib = tmp_path / "sources.bib"
+    bib.write_bytes(_BIB)
+    plan = _plan(
+        tmp_path,
+        _entry(source, formats=("png", "svg")),
+        _entry(later, "later"),
+        bibliography=bib.name,
+    )
+    output = tmp_path / "handoff.zip"
+    monkeypatch.setattr(_bundle_format, "_MAX_MEMBERS", limit)
+
+    if limit == 7:
+        manifest = build_bundle(plan, output, include_specs=True, include_bib=True)
+        assert manifest == verify_archive(output)
+        assert set(manifest["files"]) == {
+            _SPEC_MEMBER,
+            "figures/chart/chart.png",
+            "figures/chart/chart.svg",
+            "figures/later/later.mplot.json",
+            "figures/later/later.png",
+            "references.bib",
+        }
+    else:
+        monkeypatch.setattr(
+            _bundle_build, "_environment", lambda: pytest.fail("renderer was loaded")
+        )
+        with pytest.raises(CliProblem, match="exceeds the 6-member limit") as error:
+            build_bundle(plan, output, include_specs=True, include_bib=True)
+        assert error.value.invalid and error.value.code == "invalid-bundle"
+        assert not output.exists()
+
+
+@pytest.mark.parametrize("shared", ["spec", "bib"])
+def test_shared_source_byte_limit_uses_archive_name_and_is_inclusive(
+    tmp_path, monkeypatch, shared
+):
+    # Source filenames do not determine the archived member's limit.
+    spec = _spec(tmp_path).rename(tmp_path / "source.json")
+    bib = tmp_path / "sources.mplot.json"
+    bib.write_bytes(_BIB.ljust(16 * 1024))
+    plan = _plan(tmp_path, _entry(spec), bibliography=bib.name)
+    output = tmp_path / "handoff.zip"
+    if shared == "spec":
+        source, member, limit = spec, _SPEC_MEMBER, "_MAX_SPEC"
+    else:
+        source, member, limit = bib, "references.bib", "_MAX_MEMBER"
+        monkeypatch.setattr(_bundle_format, "_MAX_SPEC", 1)
+    raw = source.read_bytes()
+    monkeypatch.setattr(_bundle_format, limit, len(raw))
+    options = {"include_specs": shared == "spec", "include_bib": shared == "bib"}
+
+    manifest = build_bundle(plan, output, **options)
+    assert manifest == verify_archive(output)
+    with ZipFile(output) as archive:
+        assert archive.read(member) == raw
+
+    prior = output.read_bytes()
+    source.write_bytes(raw + b" ")
+    monkeypatch.setattr(
+        _bundle_build, "_environment", lambda: pytest.fail("renderer was loaded")
+    )
+    with pytest.raises(CliProblem, match="Invalid size for member") as error:
+        build_bundle(plan, output, **options)
+    assert error.value.invalid and error.value.code == "invalid-bundle"
+    assert repr(member) in str(error.value)
+    assert output.read_bytes() == prior
+
+
+def test_shared_source_total_reserves_space_for_manifest(tmp_path, monkeypatch):
+    source = _spec(tmp_path)
+    bib = tmp_path / "sources.bib"
+    bib.write_bytes(_BIB)
+    plan = _plan(tmp_path, _entry(source), bibliography=bib.name)
+    output = tmp_path / "handoff.zip"
+    limit = source.stat().st_size + len(_BIB)
+    monkeypatch.setattr(_bundle_format, "_MAX_TOTAL", limit)
+    monkeypatch.setattr(
+        _bundle_build, "_environment", lambda: pytest.fail("renderer was loaded")
+    )
+
+    with pytest.raises(CliProblem, match=f"exceeds the {limit}-byte") as error:
+        build_bundle(plan, output, include_specs=True, include_bib=True)
+    assert error.value.invalid and error.value.code == "invalid-bundle"
+    assert not output.exists()
+
+
+def test_unshared_sources_do_not_consume_archive_limits(tmp_path, monkeypatch):
+    source = _spec(tmp_path, cited=True)
+    bib = tmp_path / "sources.bib"
+    bib.write_bytes(_BIB.ljust(64 * 1024))
+    plan = _plan(tmp_path, _entry(source), bibliography=bib.name)
+    output = tmp_path / "handoff.zip"
+    monkeypatch.setattr(_bundle_format, "_MAX_MEMBERS", 2)
+    monkeypatch.setattr(_bundle_format, "_MAX_SPEC", 1)
+    monkeypatch.setattr(_bundle_format, "_MAX_MEMBER", 16 * 1024)
+    monkeypatch.setattr(_bundle_format, "_MAX_TOTAL", 32 * 1024)
+
+    manifest = build_bundle(plan, output)
+    assert manifest == verify_archive(output)
+    assert (
+        manifest["bibliography"]["sha256"]
+        == hashlib.sha256(bib.read_bytes()).hexdigest()
+    )
+    assert (
+        manifest["figures"][0]["source_sha256"]
+        == hashlib.sha256(source.read_bytes()).hexdigest()
+    )
+    assert set(manifest["files"]) == {"figures/chart/chart.png"}
+
+
+@pytest.mark.parametrize("earlier", ["invalid-spec", "missing-bib-key", "render"])
+def test_later_oversized_shared_source_wins_before_preflight(
+    tmp_path, monkeypatch, earlier
+):
+    first = _spec(tmp_path, oversized=True, cited=earlier == "missing-bib-key")
+    if earlier == "invalid-spec":
+        first.write_bytes(b"invalid")
+    later = _spec(tmp_path, "later")
+    limit = max(first.stat().st_size, later.stat().st_size)
+    later.write_bytes(later.read_bytes().ljust(limit + 1))
+    bib = tmp_path / "sources.bib"
+    bib.write_bytes(b"@article{other,title={Other}}")
+    plan = _plan(tmp_path, _entry(first), _entry(later, "later"), bibliography=bib.name)
+    output = tmp_path / "handoff.zip"
+    with ZipFile(output, "w") as archive:
+        archive.writestr("prior", b"intact")
+    prior = output.read_bytes()
+    monkeypatch.setattr(_bundle_format, "_MAX_SPEC", limit)
+    monkeypatch.setattr(
+        _bundle_build,
+        "TemporaryDirectory",
+        lambda *args, **kwargs: pytest.fail("staging was created"),
+    )
+
+    with pytest.raises(CliProblem, match=r"figures/later/later\.mplot\.json") as error:
+        build_bundle(plan, output, include_specs=True)
+    assert error.value.invalid and error.value.code == "invalid-bundle"
+    assert output.read_bytes() == prior
+
+
+@pytest.mark.parametrize("limit_kind", ["member", "total"])
+def test_growing_shared_source_is_rechecked_before_parse(
+    tmp_path, monkeypatch, limit_kind
+):
+    source = _spec(tmp_path)
+    size = source.stat().st_size
+    plan = _plan(tmp_path, _entry(source))
+    output = tmp_path / "handoff.zip"
+    if limit_kind == "member":
+        monkeypatch.setattr(_bundle_format, "_MAX_SPEC", size)
+        match = r"figures/chart/chart\.mplot\.json"
+    else:
+        monkeypatch.setattr(_bundle_format, "_MAX_TOTAL", size + 1)
+        match = f"exceeds the {size + 1}-byte"
+    original_open = Path.open
+
+    def grow_on_snapshot(path, mode="r", *args, **kwargs):
+        if path == source and mode == "rb":
+            with original_open(path, "ab") as growing:
+                growing.write(b"\xff")
+        return original_open(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", grow_on_snapshot)
+    monkeypatch.setattr(
+        _bundle_build, "_environment", lambda: pytest.fail("renderer was loaded")
+    )
+
+    with pytest.raises(CliProblem, match=match) as error:
+        build_bundle(plan, output, include_specs=True)
+    assert error.value.invalid and error.value.code == "invalid-bundle"
+    assert not output.exists()
 
 
 def test_include_bib_requires_plan_bibliography(tmp_path):

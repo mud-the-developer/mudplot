@@ -114,6 +114,10 @@ def _check_digest(value: object, label: str) -> None:
         raise _invalid(f"Invalid SHA-256 in {label}.")
 
 
+def _spec_member_name(figure_id: str) -> str:
+    return f"figures/{figure_id}/{figure_id}.mplot.json"
+
+
 def _manifest_members(manifest: dict) -> tuple[dict[str, str], dict[str, dict]]:
     _fields(
         manifest,
@@ -174,7 +178,7 @@ def _manifest_members(manifest: dict) -> tuple[dict[str, str], dict[str, dict]]:
         stem = f"figures/{figure_id}/{figure_id}"
         expected.update({f"{stem}.{fmt}": "output" for fmt in formats})
         if manifest["include_specs"]:
-            name = f"{stem}.mplot.json"
+            name = _spec_member_name(figure_id)
             expected[name] = "spec"
             specs[name] = figure
     bibliography = manifest["bibliography"]
@@ -217,15 +221,23 @@ def _check_roles(roles: dict, expected: dict, *, exact: bool = False) -> None:
             raise _invalid(f"Unexpected role for member {name!r}; expected {role}.")
 
 
-def _check_size(name: str, size: int) -> None:
+def _member_size_limit(name: str) -> int:
     if name == _MANIFEST:
-        limit = _MAX_MANIFEST
-    elif name.endswith(".mplot.json"):
-        limit = _MAX_SPEC
-    else:
-        limit = _MAX_MEMBER
+        return _MAX_MANIFEST
+    if name.endswith(".mplot.json"):
+        return _MAX_SPEC
+    return _MAX_MEMBER
+
+
+def _check_size(name: str, size: int) -> None:
+    limit = _member_size_limit(name)
     if type(size) is not int or not 0 <= size <= limit:
         raise _invalid(f"Invalid size for member {name!r}; limit is {limit} bytes.")
+
+
+def _source_read_bound(name: str, total: int) -> int:
+    # Allow one sentinel byte to distinguish an exact fit from a growing source.
+    return min(_member_size_limit(name), _MAX_TOTAL - total) + 1
 
 
 def _check_total(size: int) -> None:
