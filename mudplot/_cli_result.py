@@ -9,6 +9,10 @@ from pathlib import Path
 from typing import NoReturn
 
 RESULT_SCHEMA = "mudplot.cli-result/1"
+# Capability discovery describes archives without importing their reader or writer.
+PLAN_SCHEMA = "mudplot.bundle-plan/1"
+MANIFEST_SCHEMA = "mudplot.bundle-manifest/1"
+FORMATS = ("png", "pdf", "svg", "pgf")
 _CREATE_ROLES = {
     "line": "x: predictor, y: response",
     "scatter": "x: horizontal position, y: vertical position",
@@ -31,6 +35,15 @@ def cli_capabilities() -> dict:
         "scoped_capabilities": True,
         "apply_array": True,
         "strict_fields": True,
+        "strict_fields_default": True,
+        "figure_bundle": {
+            "plan_schema": PLAN_SCHEMA,
+            "manifest_schema": MANIFEST_SCHEMA,
+            "formats": list(FORMATS),
+            "operations": ["build", "verify"],
+            "editable_sources_default": False,
+            "bibliography_included_default": False,
+        },
         "view_modes": list(VIEW_MODES),
         "view_options": {
             "browse": {"platform": "posix", "requires_tty": True},
@@ -45,6 +58,7 @@ def cli_capabilities() -> dict:
             "lint",
             "render",
             "migrate",
+            "bundle",
         ],
         "machine_exit": {"ok": 0, "invalid": 1, "error": 2},
         "lint_report": (
@@ -98,8 +112,15 @@ def distinct_output(output: str | Path, *inputs: str | Path) -> None:
 
 
 def machine_failure(command: str, exc: Exception) -> int:
+    from .io import _InvalidSpecError
+    from .spec import _UnknownFieldError
+
     if isinstance(exc, CliProblem):
         code, invalid, location = exc.code, exc.invalid, exc.location
+    elif isinstance(exc, _UnknownFieldError):
+        code, invalid, location = "unknown-field", True, {"field": exc.path}
+    elif isinstance(exc, _InvalidSpecError):
+        code, invalid, location = "invalid-spec", True, {}
     elif isinstance(exc, FileNotFoundError):
         code, invalid, location = "file-not-found", False, {}
     elif isinstance(exc, PermissionError):

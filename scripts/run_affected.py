@@ -46,7 +46,7 @@ def required_profiles(plan: dict) -> list[str]:
     if plan["browser"]:
         profiles.append("browser")
     if plan["tex"]:
-        profiles.extend(("minimum", "tex"))
+        profiles.extend(("minimum", "tex", "bundle"))
     return [
         profile
         for profile in profiles

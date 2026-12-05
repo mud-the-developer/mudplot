@@ -80,9 +80,15 @@ python -m mudplot render fig.mplot.json out.pdf    # render PNG/PDF/SVG/PGF by s
 python -m mudplot apply fig.mplot.json action.json -o next.mplot.json
 ```
 
-For preflight automation, inspect `issues` even when `ok` is true: warnings and unmeasured checks are not errors. With `--strict-fields`, an unknown model field yields exit 1 and code `unknown-field` with its input path. `mp.load_spec(path, strict_fields=True)` performs the same opt-in field check before decoding. Neither checking a file nor inspecting the report modifies it; `apply` is a separate operation.
+For preflight automation, inspect `issues` even when `ok` is true: warnings and unmeasured checks are not errors. Unknown model fields now yield exit 1 and an `unknown-field` finding with its input path. `mp.load_spec(path)` checks fields by default too. `--strict-fields` remains accepted for scripts shared with 2.x. `apply` is a separate operation; neither validation nor lint rewrites the file.
 
 In the dashboard or Rust editor, **Run preflight** checks the open figure. Paste optional BibTeX **content**, not a server path. Use the reported panel, layer, group key and displayed legend slot where present; identical visible labels may refer to different sources. Edit only that source, save and reopen, then explicitly run the check again. See the [publication guide](PUBLICATION.md#figure-lint--publication-preflight).
+
+### Hand off figures to a coauthor
+
+Run `mudplot bundle build examples/paper_handoff/paper.json -o paper.zip`. The plan names the editable input and requested formats for each figure. The archive includes outputs and a manifest, but no editable data or bibliography unless you pass `--include-specs` or `--include-bib`, respectively. A supplied bibliography is checked even when not shared. A failed build leaves the previous archive alone.
+
+Run `mudplot bundle verify paper.zip --json` after receiving it. The core package checks the inventory and hashes without extracting files or invoking a renderer. This detects changed or missing files; it does not authenticate the sender. See the [worked example, including how to compile PGF with its images](OUTPUT_PROVENANCE.md).
 
 ### Preview a saved figure in the terminal
 

@@ -1,0 +1,8 @@
+{
+  "schema": "mudplot.bundle-plan/1",
+  "figures": [
+    {"id": "curves", "spec": "measurements.mplot.json", "formats": ["pgf", "pdf", "svg", "png"]},
+    {"id": "field", "spec": "field.mplot.json", "formats": ["pgf", "pdf", "svg", "png"]}
+  ],
+  "bibliography": "sources.bib"
+}

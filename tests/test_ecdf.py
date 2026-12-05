@@ -415,7 +415,10 @@ def test_typed_defaults_json_actions_schema_legacy_specs_and_strict_nested_confi
     assert mp.json_schema()["$defs"]["ECDFSpec"]["additionalProperties"] is False
     raw = p.spec.to_dict()
     raw["panels"][0]["layers"][0]["ecdf"]["interpolation"] = "linear"
-    with pytest.raises(ValueError, match="unknown ECDFSpec field"):
+    with pytest.raises(
+        ValueError,
+        match=r"unknown field: panels\[0\]\.layers\[0\]\.ecdf\.interpolation",
+    ):
         mp.FigureSpec.from_dict(raw)
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate(raw, mp.json_schema())
@@ -493,7 +496,7 @@ def test_editor_json_actions_export_and_reject_unknown_ecdf_options():
     session.dispatch_safe(action)
     assert session.error is None and session.png.startswith(b"\x89PNG")
     assert b"<svg" in session.export("svg")
-    with pytest.raises(ValueError, match="unknown ECDFSpec"):
+    with pytest.raises(ValueError, match=r"unknown field: ecdf\.censor"):
         _build_action(
             "add_layer_json",
             {

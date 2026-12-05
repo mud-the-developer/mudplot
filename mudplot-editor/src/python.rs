@@ -67,11 +67,26 @@ impl PythonBridge {
 
     /// Render the preview and native handle metadata from the same figure draw.
     pub fn preview(&self, spec: &FigureSpec) -> Result<(Vec<u8>, serde_json::Value), BridgeError> {
+        self.preview_with(|path| write_json(path, spec))
+    }
+
+    /// Send the unnormalized draft through the same strict reader as CLI rendering.
+    pub(super) fn preview_draft(
+        &self,
+        draft: &str,
+    ) -> Result<(Vec<u8>, serde_json::Value), BridgeError> {
+        self.preview_with(|path| fs::write(path, draft).map_err(error("write draft spec")))
+    }
+
+    fn preview_with(
+        &self,
+        write_spec: impl FnOnce(&Path) -> Result<(), BridgeError>,
+    ) -> Result<(Vec<u8>, serde_json::Value), BridgeError> {
         let dir = tempfile::tempdir().map_err(error("create temporary directory"))?;
         let spec_path = dir.path().join("spec.json");
         let output_path = dir.path().join("figure.png");
         let metadata_path = dir.path().join("layout.json");
-        write_json(&spec_path, spec)?;
+        write_spec(&spec_path)?;
         self.run([
             "-m",
             "mudplot",
@@ -123,20 +138,6 @@ impl PythonBridge {
             return Err(BridgeError("empty rendered figure".into()));
         }
         Ok(bytes)
-    }
-
-    pub(super) fn validate_strict(&self, json: &str) -> Result<(), BridgeError> {
-        let mut spec = tempfile::NamedTempFile::new().map_err(error("create private spec"))?;
-        spec.write_all(json.as_bytes())
-            .map_err(error("write spec"))?;
-        self.run([
-            "-m",
-            "mudplot",
-            "validate",
-            path(spec.path())?,
-            "--strict-fields",
-        ])?;
-        Ok(())
     }
 
     pub(super) fn preflight(

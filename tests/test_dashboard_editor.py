@@ -414,16 +414,27 @@ def test_build_action_reset_legend_position_clears_bbox_only():
 # --------------------------------------------------------------------------
 
 
-def test_build_action_rejects_unknown_json_layer_field():
-    with pytest.raises(ValueError, match="unknown LayerSpec field"):
+@pytest.mark.parametrize(
+    "extra, path",
+    [
+        ({"typo": 1}, "typo"),
+        (
+            {"references": {"Example group": {"citaiton": "test"}}},
+            'references["Example group"].citaiton',
+        ),
+    ],
+)
+def test_build_action_rejects_unknown_json_layer_field(extra, path):
+    with pytest.raises(ValueError) as exc:
         _build_action(
             "add_layer_json",
             {
                 "layer_type": "line",
-                "layer_json": json.dumps({"x": "x", "y": "y", "typo": 1}),
+                "layer_json": json.dumps({"x": "x", "y": "y", **extra}),
             },
             FigureSpec(),
         )
+    assert str(exc.value) == f"unknown field: {path}"
 
 
 def test_build_action_reports_invalid_numeric_field():
@@ -1167,6 +1178,14 @@ def test_invalid_open_keeps_the_submitted_draft_for_correction(running_server, h
     assert 'class="error"' in page and "Draft not applied yet" in page
     with urllib.request.urlopen(running_server + "/spec.json") as response:
         assert response.read() == before
+
+
+def test_open_rejects_unknown_fields_even_with_legacy_form_opt_out(running_server):
+    body = _hx_post(
+        running_server + "/open",
+        {"json": '{"theme":{"font":{"famliy":"serif"}}}', "strict_fields": "0"},
+    )
+    assert b"unknown field: theme.font.famliy" in body
 
 
 def test_open_invalid_spec_reports_error_and_keeps_current_figure(running_server):

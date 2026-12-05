@@ -65,6 +65,8 @@ def migrate_spec_dict(data: dict) -> dict:
     version = data.get("version", SPEC_VERSION)
     seen = set()
     while version != SPEC_VERSION:
+        if not isinstance(version, str):
+            raise TypeError("spec version must be a string")
         if version in seen:
             raise ValueError(f"circular spec migration detected at version {version!r}")
         seen.add(version)
@@ -90,8 +92,11 @@ class SpecBase:
         return _to_dict(self)
 
     @classmethod
-    def from_dict(cls, data: dict) -> typing.Self:
-        return typing.cast(typing.Self, _from_dict(cls, data))
+    def from_dict(cls, data: dict, *, strict_fields: bool = True) -> typing.Self:
+        """Decode model fields, or use ``strict_fields=False`` for legacy rules."""
+        return typing.cast(
+            typing.Self, _from_dict(cls, data, strict_fields is not False)
+        )
 
 
 def _to_dict(obj: Any) -> Any:
@@ -116,16 +121,26 @@ class _UnknownFieldError(ValueError):
         field = f".{key}" if key.isascii() and key.isidentifier() else None
         self.parts = [field or f"[{json.dumps(key)}]"]
 
+    @property
+    def path(self) -> str:
+        return "".join(reversed(self.parts)).removeprefix(".")
+
     def __str__(self) -> str:
-        return "unknown field: " + "".join(reversed(self.parts)).removeprefix(".")
+        return f"unknown field: {self.path}"
 
 
-def _from_dict(cls, data: Any, strict_fields: bool = False):
+def _from_dict(cls, data: Any, strict_fields: bool):
     origin = get_origin(cls)
     if origin in _UNION_ORIGINS:
         choices = get_args(cls)
-        if data is None and type(None) in choices:
-            return None
+        if type(None) in choices:
+            if data is None:
+                return None
+            if strict_fields and len(choices) == 2:
+                # Optional[T] has no other non-null alternative. Preserve T's
+                # field-specific error without echoing the submitted value.
+                inner = choices[1] if choices[0] is type(None) else choices[0]
+                return _from_dict(inner, data, strict_fields)
         for choice in choices:
             if choice is type(None):
                 continue
@@ -1697,14 +1712,17 @@ class FigureSpec(SpecBase):
     )
 
     @classmethod
-    def from_dict(cls, data: dict, *, strict_fields: bool = False) -> FigureSpec:
+    def from_dict(cls, data: dict, *, strict_fields: bool = True) -> FigureSpec:
         """Like ``SpecBase.from_dict``, but upgrades an older on-disk
         ``version`` first (see ``migrate_spec_dict``). This is the one
         entry point (``.mplot.json`` load, ``Plot.from_json``, the
         dashboard editor's "open a spec" action) that ever sees a spec's
         raw ``version`` field, since nested sub-specs don't carry one.
-        Set ``strict_fields`` to reject unknown model fields at their raw
-        input paths. Keys in data and other dictionaries are not model fields.
+        Unknown model fields are rejected at their raw input paths. Keys in
+        data and other dictionaries are not model fields. Use
+        ``strict_fields=False`` to inspect files with the legacy reader rules.
         """
         data = migrate_spec_dict(data)
-        return typing.cast("FigureSpec", _from_dict(cls, data, strict_fields))
+        return typing.cast(
+            "FigureSpec", _from_dict(cls, data, strict_fields is not False)
+        )

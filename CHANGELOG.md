@@ -4,6 +4,23 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.0.0]
+
+- **Breaking:** opening a figure or applying a nested model edit rejects unknown
+  model fields and reports their input path. Valid FigureSpec `0.1` files, user
+  column names, and group keys keep their meaning. `migrate` writes to a distinct
+  path; it no longer silently drops unrecognized fields. Both editors retain
+  the active figure and rejected draft, including JSON entered in the add-
+  and replace-layer forms. See [recovery](docs/COMPATIBILITY.md).
+  모르는 모델 필드는 위치를 표시하고 거부합니다. 유효한 그림은 변환 없이 열립니다.
+- `mudplot bundle build PLAN -o paper.zip` renders a paper's figures together.
+  Check a received archive with `mudplot bundle verify paper.zip`; no renderer
+  or external input is needed. Share editable data and bibliography separately
+  with `--include-specs` and `--include-bib`. Builds reject plans whose shared
+  sources or requested file count already exceed the archive limits before
+  rendering any figure. Ordinary exports are unchanged.
+  여러 그림과 검증 목록을 한 파일로 전달하고, 편집 원본·참고문헌은 따로 선택합니다.
+
 ## [2.3.0]
 
 - `mudplot view` previews a saved figure without modifying it or writing an
