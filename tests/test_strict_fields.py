@@ -142,6 +142,36 @@ def test_strict_cli_unknowns_stop_before_bib_or_visual_work(
     assert issue["suggestion"] and path.read_bytes() == original
 
 
+@pytest.mark.parametrize(
+    ("contents", "code", "detail"),
+    [
+        (b"{", "invalid-spec", "invalid JSON"),
+        (b'{"suptitle":"\xff"}', "invalid-spec", "expected UTF-8"),
+        (b"null", "invalid-spec", "must be a JSON object"),
+        (b'{"typo":true,"version":"99.0"}', "invalid-spec", "spec version"),
+        (None, "file-not-found", None),
+    ],
+    ids=["malformed-json", "non-utf8", "null", "unsupported-version", "missing"],
+)
+def test_lint_decode_failure_is_an_operational_error(
+    tmp_path, capsys, contents, code, detail
+):
+    path = tmp_path / "figure.mplot.json"
+    if contents is not None:
+        path.write_bytes(contents)
+
+    assert main(["lint", str(path), "--json"]) == 2
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "error"
+    assert result["error"]["code"] == code
+    if detail is not None:
+        assert detail in result["error"]["message"]
+    if contents is None:
+        assert not path.exists()
+    else:
+        assert path.read_bytes() == contents
+
+
 def test_render_reports_unknown_fields_without_optional_packages(tmp_path):
     source, output = (tmp_path / name for name in ("in.json", "out.png"))
     source.write_text('{"panels":[{"y":{"lable":"private"}}]}', encoding="utf-8")

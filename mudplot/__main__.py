@@ -188,7 +188,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
 
 def _cmd_lint(args: argparse.Namespace) -> int:
     from ._lint import LintIssue, LintReport, lint_figure
-    from .io import load_spec
+    from .io import _InvalidSpecError, load_spec
     from .spec import _UnknownFieldError
 
     field = None
@@ -200,6 +200,8 @@ def _cmd_lint(args: argparse.Namespace) -> int:
             "error", str(error), "unknown-field", "Rename or remove this field."
         )
         report = LintReport((issue,))
+    except _InvalidSpecError as error:
+        raise CliProblem("invalid-spec", str(error)) from error
     else:
         report = lint_figure(
             spec,
