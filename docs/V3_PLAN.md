@@ -2,7 +2,7 @@
 
 [한국어](V3_PLAN.ko.md)
 
-**Proposal, not a release schedule.** The goal is for another researcher to reopen a paper’s figures, tell what was checked, and reproduce the submission without guessing about colours, citations or lost settings. Ship useful additions in 2.x. Reserve 3.0 for a justified change to a public default.
+**Decision for v3 development.** The v2.3.0 `migrate` command accepts a misspelled `panels[0].layers[0].lable` and omits it from its output; only the optional checker catches it. V3 rejects such input on open, including in both editors, without changing the `0.1` file format. The [compatibility guide](COMPATIBILITY.md) gives the recovery procedure. The [figure bundle](OUTPUT_PROVENANCE.md) delivers the separate paper-handoff milestone. The original proposal and acceptance criteria below are retained for context; no external reader study is claimed.
 
 ## Starting point
 

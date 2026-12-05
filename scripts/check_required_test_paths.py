@@ -12,6 +12,10 @@ MAX_JUNIT_BYTES = 64 * 1024 * 1024
 PGF = ("test_references", "test_pgf_export_emits_figcite_and_href_macros")
 BROWSER = ("test_editor_browser", "test_dragging_the_legend_moves_it_and_persists")
 PAPER = "test_exported_pgf_compiles_into_a_real_paper"
+HANDOFF = (
+    "test_bundle_handoff",
+    "test_relocated_pgf_handoff_compiles_with_citation_and_bitmap",
+)
 TECTONIC = ("test_references", f"{PAPER}[tectonic]")
 TEX_MATRIX = tuple(
     ("test_references", f"{PAPER}[{engine}]")
@@ -19,10 +23,11 @@ TEX_MATRIX = tuple(
 )
 REQUIRED = {
     "browser": (BROWSER,),
-    "ci": (BROWSER, PGF, TECTONIC),
+    "bundle": (HANDOFF,),
+    "ci": (BROWSER, PGF, TECTONIC, HANDOFF),
     "minimum": (PGF, TECTONIC),
     "tex": TEX_MATRIX,
-    "release": (BROWSER, PGF, TECTONIC, *TEX_MATRIX),
+    "release": (BROWSER, PGF, TECTONIC, *TEX_MATRIX, HANDOFF),
 }
 
 

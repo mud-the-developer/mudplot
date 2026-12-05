@@ -140,7 +140,7 @@ arrow keys, right on the preview) — see [dashboard documentation](../dashboard
 `validate()` checks the model. Preflight asks a different question: at the intended print size, can a reader match a mark to the correct legend entry and citation? Start from the saved spec and pass the same bibliography as the paper:
 
 ```python
-spec = mp.load_spec("figure.mplot.json", strict_fields=True)
+spec = mp.load_spec("figure.mplot.json")
 report = mp.lint_figure(spec, visual=True, bib="references.bib")
 for issue in report:
     if issue.level != "ok":
@@ -157,6 +157,8 @@ Without `visual=True`, lint can reason from explicit styles and known cycles, bu
 A `Configured` finding measures the resolved settings; a `Rendered` finding measures the drawn figure. `measured: true` does not by itself mean the output was inspected.
 
 Use `panel` and `layer` (zero-based indices), `group` (the actual group key, not an index) and `legend_entry` (zero-based displayed slot when known). Not every issue has all four. Never search by display label or assume the slot equals the layer index. The [two-panel example](../examples/preflight_sources.py) keeps both entries named “Model” while repairing only the second source.
+
+When the figures are ready, [bundle them for a coauthor](OUTPUT_PROVENANCE.md). The bundle checks citation keys when given a bibliography; it does not substitute for visual preflight.
 
 To check citation keys before compiling the paper, supply the same bibliography
 the paper uses. `bib=` accepts a UTF-8 `.bib` path or an existing catalog:

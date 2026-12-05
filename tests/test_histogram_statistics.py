@@ -850,7 +850,10 @@ def test_typed_json_actions_schema_strict_config_alias_and_wrong_layer_guard():
     assert mp.json_schema()["$defs"]["HistogramSpec"]["additionalProperties"] is False
     raw = p.spec.to_dict()
     raw["panels"][0]["layers"][0]["histogram"]["fill_policy"] = True
-    with pytest.raises(ValueError, match="unknown HistogramSpec"):
+    with pytest.raises(
+        ValueError,
+        match=r"unknown field: panels\[0\]\.layers\[0\]\.histogram\.fill_policy",
+    ):
         mp.FigureSpec.from_dict(raw)
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate(raw, mp.json_schema())
@@ -914,7 +917,7 @@ def test_editor_json_weighted_histogram_path_and_unknown_nested_keys(element, mu
     )
     assert session.error is None and session.png.startswith(b"\x89PNG")
     assert b"<svg" in session.export("svg")
-    with pytest.raises(ValueError, match="unknown HistogramSpec"):
+    with pytest.raises(ValueError, match=r"unknown field: histogram\.kde"):
         _build_action(
             "add_layer_json",
             {"layer_type": "hist", "layer_json": '{"x":"x","histogram":{"kde":true}}'},

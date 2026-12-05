@@ -183,7 +183,77 @@ def test_group_location_mark_and_reference_repair_export_reopen(rust_browser):
         page.close()
 
 
-def test_opt_in_strict_open_checks_draft_before_normalization(rust_browser):
+def test_reopen_released_terminal_figure_preserves_observations_and_axes(rust_browser):
+    browser, url, _ = rust_browser
+    path = (
+        Path(__file__).resolve().parents[1] / "docs/images/terminal-scatter.mplot.json"
+    )
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        opened(page, json.loads(path.read_bytes()))
+        downloaded = page.request.get(url + "/spec.json").body()
+        assert mp.from_json(downloaded.decode()) == mp.load_spec(path)
+    finally:
+        page.close()
+
+
+def test_strict_open_rejects_raw_fields_until_corrected(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        before = page.request.get(url + "/spec.json").json()
+        opened(page, publication_document())
+        saved = page.request.get(url + "/spec.json").json()
+        image = page.locator(".preview-wrap img")
+        src = image.get_attribute("src")
+        preview = page.request.get(url + src).body()
+        form = page.locator('form[hx-post="/open"]')
+        expect(form.get_by_role("checkbox")).to_have_count(0)
+        expect(form).to_contain_text("Unknown model fields are rejected.")
+        box = form.get_by_label("FigureSpec JSON")
+        doc = publication_document()
+        doc.pop("version")
+        doc["suptitle"] = "Corrected local copy"
+        layer = doc["panels"][1]["layers"][1]
+        layer["colour_typo"] = "blue"
+        for draft, error in (
+            (
+                '{"version":"0.1", "version":"0.1"}',
+                'duplicate JSON object key "version"',
+            ),
+            ('{"provennce":"example"}', "unknown field: provennce"),
+            (
+                json.dumps(doc, indent=1),
+                "unknown field: panels[1].layers[1].colour_typo",
+            ),
+        ):
+            box.fill(draft)
+            form.get_by_role("button").press("Enter")
+            settle(page)
+            expect(page.get_by_role("alert")).to_contain_text(error)
+            expect(box).to_have_value(draft)
+            assert page.request.get(url + "/spec.json").json() == saved
+            expect(image).to_have_attribute("src", src)
+            assert page.request.get(url + src).body() == preview
+        history(page, "Undo")
+        assert page.request.get(url + "/spec.json").json() == before
+        history(page, "Redo")
+        assert page.request.get(url + "/spec.json").json() == saved
+        del layer["colour_typo"]
+        box.fill(json.dumps(doc))
+        form.get_by_role("button").press("Enter")
+        settle(page)
+        expect(page.get_by_role("alert")).to_have_count(0)
+        assert page.request.get(url + "/spec.json").json() == {"version": "0.1", **doc}
+    finally:
+        page.close()
+
+
+def test_advanced_raw_action_keeps_rejected_draft_and_undo(rust_browser):
     from playwright.sync_api import expect
 
     browser, url, _ = rust_browser
@@ -191,38 +261,284 @@ def test_opt_in_strict_open_checks_draft_before_normalization(rust_browser):
     try:
         page.goto(url)
         opened(page, publication_document())
-        saved = page.request.get(url + "/spec.json").body()
-        form = page.locator('form[hx-post="/open"]')
-        checkbox = form.get_by_role("checkbox")
-        expect(checkbox).not_to_be_checked()
-        box = form.get_by_label("FigureSpec JSON")
-        doc = json.loads(saved)
-        doc["panels"][1]["layers"][1]["colour_typo"] = "blue"
-        draft = json.dumps(doc, indent=1)
-        box.fill(draft)
-        checkbox.check()
-        form.get_by_role("button").press("Enter")
+        before = page.request.get(url + "/spec.json").json()
+        section = page.locator('details[data-key="raw-action"]')
+        section.locator("summary").press("Enter")
+        box = section.locator("textarea")
+        submit = section.get_by_role("button", name="Apply action")
+        columns = {**before["data"]["columns"], "free-form / diagnostics": [1, 2, 3]}
+        box.fill(json.dumps({"type": "SetData", "columns": columns}))
+        submit.press("Enter")
         settle(page)
-        expect(page.get_by_role("alert")).to_contain_text("colour_typo")
-        expect(box).to_have_value(draft)
-        expect(checkbox).to_be_checked()
-        assert page.request.get(url + "/spec.json").body() == saved
-        box.fill('{"version":"0.1", "version":"0.1"}')
-        form.get_by_role("button").press("Enter")
-        settle(page)
-        expect(page.get_by_role("alert")).to_contain_text(
-            "Strict field validation failed"
+        expect(page.get_by_role("alert")).to_have_count(0)
+        changed = page.request.get(url + "/spec.json").json()
+        assert changed["data"]["columns"] == columns
+        image = page.locator(".preview-wrap img")
+        src = image.get_attribute("src")
+        preview = page.request.get(url + src).body()
+
+        draft = json.dumps(
+            {
+                "type": "AddLayer",
+                "layer": {"type": "line", "x": "x", "y": "y", "lable": "bad"},
+            },
+            indent=2,
         )
-        assert page.request.get(url + "/spec.json").body() == saved
-        box.fill(saved.decode())
-        form.get_by_role("button").press("Enter")
-        settle(page)
-        expect(page.get_by_role("alert")).to_have_count(0)
-        expect(checkbox).not_to_be_checked()
         box.fill(draft)
-        form.get_by_role("button").press("Enter")
+        submit.press("Enter")
+        settle(page)
+        expect(page.get_by_role("alert")).to_contain_text("unknown field: layer.lable")
+        expect(box).to_have_value(draft)
+        assert page.request.get(url + "/spec.json").json() == changed
+        expect(image).to_have_attribute("src", src)
+        assert page.request.get(url + src).body() == preview
+        history(page, "Undo")
+        assert page.request.get(url + "/spec.json").json() == before
+    finally:
+        page.close()
+
+
+def test_replace_layer_restores_only_originating_draft_and_undo(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        before = page.request.get(url + "/spec.json").body()
+        opened(page, publication_document())
+        selected(page, 1)
+        saved = page.request.get(url + "/spec.json").body()
+        image = page.locator(".preview-wrap img")
+        src = image.get_attribute("src")
+        preview = page.request.get(url + src).body()
+        editor = page.locator('details[data-key="replace-layer-1-0"]')
+        editor.locator("summary").press("Enter")
+        box = editor.locator("textarea")
+        submit = editor.get_by_role("button", name="Replace layer", exact=True)
+        canonical = json.loads(box.input_value())
+        other = page.locator('details[data-key="replace-layer-1-1"] textarea')
+        other_text = other.input_value()
+        advanced = page.locator('details[data-key="raw-action"] textarea')
+        advanced_text = advanced.input_value()
+        malformed = '\n</textarea><input value="&">  \n'
+        invalid = {
+            **canonical,
+            "layer_index": 1,  # Draft routing must not follow edited action text.
+            "layer": {**canonical["layer"], "lable": "Wrong & field"},
+        }
+        for draft, error in (
+            ("", "invalid action JSON"),
+            (malformed, "invalid action JSON"),
+            ("\n" + json.dumps(invalid, indent=2), "unknown field: layer.lable"),
+        ):
+            box.fill(draft)
+            submit.press("Enter")
+            settle(page)
+            expect(page.get_by_role("alert")).to_contain_text(error)
+            expect(box).to_be_visible()
+            expect(box).to_have_value(draft)
+            expect(other).to_have_value(other_text)
+            expect(advanced).to_have_value(advanced_text)
+            assert page.request.get(url + "/spec.json").body() == saved
+            expect(image).to_have_attribute("src", src)
+            assert page.request.get(url + src).body() == preview
+
+        canonical["layer"]["label"] = "Corrected first layer"
+        box.fill(json.dumps(canonical))
+        submit.press("Enter")
         settle(page)
         expect(page.get_by_role("alert")).to_have_count(0)
-        assert page.request.get(url + "/spec.json").json() == doc
+        layers = page.request.get(url + "/spec.json").json()["panels"][1]["layers"]
+        assert layers[0]["label"] == "Corrected first layer"
+        assert layers[1] == mp.from_json(saved.decode()).panels[1].layers[1].to_dict()
+        assert image.get_attribute("src") != src
+        history(page, "Undo")
+        assert page.request.get(url + "/spec.json").body() == saved
+        history(page, "Undo")
+        assert page.request.get(url + "/spec.json").body() == before
     finally:
+        page.close()
+
+
+def test_add_layer_restores_kind_fields_panel_and_undo(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        before = page.request.get(url + "/spec.json").body()
+        doc = (
+            mp.plot({"x": [0, 1, 2], "y": [3, 2, 4]})
+            .line("x", "y")
+            .mosaic([["main"]])
+            .spec.to_dict()
+        )
+        opened(page, doc)
+        examine = page.locator('details[data-key="replace-layer-0-0"] textarea')
+        original = examine.input_value()
+        saved = page.request.get(url + "/spec.json").body()
+        image = page.locator(".preview-wrap img")
+        src = image.get_attribute("src")
+        preview = page.request.get(url + src).body()
+        form = page.locator('form[hx-post="/layers"]')
+        kind = form.get_by_label("Layer type")
+        panel = form.get_by_label("Panel", exact=True)
+        box = form.locator("textarea")
+        submit = form.get_by_role("button", name="Add layer")
+        kind.select_option("scatter")
+        panel.fill("9")
+        fields = "\n" + json.dumps({"x": "x", "y": "y", "label": "</textarea>&"})
+        for draft, error in (
+            ("", "invalid layer JSON"),
+            (fields, "explicit layout expansion"),
+        ):
+            box.fill(draft)
+            submit.press("Enter")
+            settle(page)
+            expect(page.get_by_role("alert")).to_contain_text(error)
+            expect(kind).to_have_value("scatter")
+            expect(panel).to_have_value("9")
+            expect(box).to_have_value(draft)
+            expect(examine).to_have_value(original)
+            assert page.request.get(url + "/spec.json").body() == saved
+            expect(image).to_have_attribute("src", src)
+            assert page.request.get(url + src).body() == preview
+
+        panel.fill("0")
+        submit.press("Enter")
+        settle(page)
+        expect(page.get_by_role("alert")).to_have_count(0)
+        layers = page.request.get(url + "/spec.json").json()["panels"][0]["layers"]
+        assert [layer["type"] for layer in layers] == ["line", "scatter"]
+        assert layers[1]["label"] == "</textarea>&"
+        assert image.get_attribute("src") != src
+        history(page, "Undo")
+        assert page.request.get(url + "/spec.json").body() == saved
+        history(page, "Undo")
+        assert page.request.get(url + "/spec.json").body() == before
+    finally:
+        page.close()
+
+
+def test_add_layer_unrepresentable_values_cannot_retarget_submission(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        form = page.locator('form[hx-post="/layers"]')
+        active = form.locator('[name="origin_panel"]').input_value()
+        revision = form.locator('[name="origin_revision"]').input_value()
+        before = page.request.get(url + "/spec.json").body()
+        fields = '\n{"x":"x", "y":"y", "label":"Saved draft & </textarea>"} '
+        for kind, panel, error in (
+            ('unknown </option>&"', active, "unknown layer type"),
+            ("scatter", " \tabc ", "panel must be a nonnegative integer"),
+        ):
+            response = page.request.post(
+                url + "/layers",
+                form={
+                    "origin_panel": active,
+                    "origin_revision": revision,
+                    "layer_type": kind,
+                    "panel": panel,
+                    "fields": fields,
+                },
+            )
+            assert response.ok, response.text()
+            page.set_content(response.text())
+            expect(page.get_by_role("alert")).to_contain_text(error)
+            rejected = page.get_by_role("region", name="Rejected layer draft")
+            assert rejected.locator("p").text_content() == (
+                f"Add layer · {kind} · target panel {panel} · "
+                f"active panel {active} · revision {revision}"
+            )
+            copy = rejected.locator("textarea[readonly]:not([name])")
+            expect(copy).to_have_value(fields)
+            assert copy.evaluate("textarea => textarea.form === null")
+            expect(form.locator("textarea")).to_have_value('{"x":"x","y":"y"}')
+            assert page.request.get(url + "/spec.json").body() == before
+    finally:
+        page.close()
+
+
+def test_stale_or_malformed_layer_origins_keep_readonly_drafts(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page()
+    add_page = browser.new_page()
+    try:
+        page.goto(url)
+        opened(page, publication_document())
+        selected(page, 1)
+        add_page.goto(url)
+        add = add_page.locator('form[hx-post="/layers"]')
+        add_fields = '\n{"x":"x", "y":"y", "label":"Old add & </textarea>"}  '
+        add.get_by_label("Layer type").select_option("scatter")
+        add.get_by_label("Panel", exact=True).fill("0")
+        add.locator("textarea").fill(add_fields)
+
+        editor = page.locator('details[data-key="replace-layer-1-0"]')
+        editor.locator("summary").press("Enter")
+        box = editor.locator("textarea")
+        submit = editor.get_by_role("button", name="Replace layer", exact=True)
+        wrap = page.locator(".preview-wrap")
+        original_revision = int(wrap.get_attribute("data-revision"))
+        action = json.loads(box.input_value())
+        action["layer"]["label"] = "Old replace & </textarea>"
+        draft = "\n" + json.dumps(action, indent=2) + "\n"
+        box.fill(draft)
+
+        action["layer"]["label"] = "Current authoritative layer"
+        result = page.request.post(url + "/action", data=action)
+        assert result.ok, result.text()
+        current = page.request.get(url + "/spec.json").body()
+        src = f"/fig.png?revision={original_revision + 1}"
+        preview = page.request.get(url + src).body()
+
+        submit.press("Enter")
+        settle(page)
+        expect(page.get_by_role("alert")).to_contain_text("Figure changed")
+        region = page.get_by_role("region", name="Rejected layer draft")
+        expect(region).to_contain_text("Replace layer · panel 1 · layer 0")
+        recovery = region.locator("textarea[readonly]:not([name])")
+        expect(recovery).to_have_value(draft)
+        assert recovery.evaluate("textarea => textarea.form === null")
+        assert (
+            json.loads(box.input_value())["layer"]["label"] == action["layer"]["label"]
+        )
+        expect(page.locator(".preview-wrap img")).to_have_attribute("src", src)
+
+        add.get_by_role("button", name="Add layer").press("Enter")
+        settle(add_page)
+        expect(add_page.get_by_role("alert")).to_contain_text("Figure changed")
+        region = add_page.get_by_role("region", name="Rejected layer draft")
+        expect(region).to_contain_text(
+            "Add layer · scatter · target panel 0 · active panel 1"
+        )
+        recovery = region.locator("textarea[readonly]:not([name])")
+        expect(recovery).to_have_value(add_fields)
+        assert recovery.evaluate("textarea => textarea.form === null")
+        expect(add.locator("textarea")).to_have_value('{"x":"x","y":"y"}')
+        expect(add.get_by_label("Panel", exact=True)).to_have_value("1")
+        expect(add_page.locator(".preview-wrap img")).to_have_attribute("src", src)
+
+        editor.locator('[name="origin_layer"]').evaluate('input => input.value = "bad"')
+        box.fill(draft)
+        submit.press("Enter")
+        settle(page)
+        expect(page.get_by_role("alert")).to_contain_text("Invalid layer form origin")
+        region = page.get_by_role("region", name="Rejected layer draft")
+        expect(region.locator("textarea[readonly]:not([name])")).to_have_value(draft)
+        assert (
+            json.loads(box.input_value())["layer"]["label"] == action["layer"]["label"]
+        )
+        assert page.request.get(url + "/spec.json").body() == current
+        assert page.request.get(url + src).body() == preview
+    finally:
+        add_page.close()
         page.close()

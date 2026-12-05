@@ -85,4 +85,4 @@ export const pages = languages.flatMap((lang, i) => [
 // Local URL policy shared by the exporter and the pre-install change selector.
 export const plot = /^docs\/images\/(?:[\w-]+\/)*[\w-]+(?:\.(?:png|svg|pdf)|\.mplot\.json)$/;
 export const internal = /(?:^|\/)(?:review_evidence|REVIEW_[^/]+|review-map\.md|WORK_SNAPSHOT[^/]*|V[12]_[^/]*|mudplot_review_checklist[^/]*|scientific_quality\/report\.json|visual_quality\.json)(?:\/|$)/i;
-export const source = /^(?:README(?:\.ko)?\.md|LICENSE|(?:CONTRIBUTING|ROADMAP)(?:\.ko)?\.md|docs\/VISUAL_REVIEW\.html|(?:dashboard|mudplot-editor)\/README(?:\.ko)?\.md|(?:examples|mudplot|scripts)\/(?:[\w.-]+\/)*[\w.-]+\.py|schemas\/[\w.-]+\.json)$/;
+export const source = /^(?:README(?:\.ko)?\.md|LICENSE|(?:CONTRIBUTING|ROADMAP)(?:\.ko)?\.md|docs\/VISUAL_REVIEW\.html|(?:dashboard|mudplot-editor)\/README(?:\.ko)?\.md|(?:examples|mudplot|scripts)\/(?:[\w.-]+\/)*[\w.-]+\.py|examples\/(?:[\w.-]+\/)*[\w.-]+\.(?:json|tex|bib)|schemas\/[\w.-]+\.json)$/;

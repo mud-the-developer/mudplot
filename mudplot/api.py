@@ -3556,7 +3556,8 @@ class Plot:
         return to_json(self.spec, **kw)
 
     @classmethod
-    def from_json(cls, text: str, *, strict_fields: bool = False) -> Plot:
+    def from_json(cls, text: str, *, strict_fields: bool = True) -> Plot:
+        """Reopen a saved plot; ``strict_fields=False`` uses legacy reader rules."""
         from .io import from_json
 
         obj = cls.__new__(cls)

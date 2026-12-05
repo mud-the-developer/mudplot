@@ -1,0 +1,13 @@
+{
+  "version": "0.1",
+  "size": [3.486924, 2.2],
+  "dpi": 120,
+  "data": {"columns": {"t": [0, 1, 2, 3], "a": [2, 4, 5, 7], "b": [3, 4, 4, 5]}},
+  "panels": [{
+    "x": {"label": "Time (s)"}, "y": {"label": "Amplitude (mV)"},
+    "layers": [
+      {"type": "line", "x": "t", "y": "a", "label": "Model", "citation": "methodA", "href": "https://example.org/method-a", "marker": "o", "color": "#005A79"},
+      {"type": "line", "x": "t", "y": "b", "label": "Model", "citation": "methodB", "href": "https://example.org/method-b", "marker": "s", "color": "#974568", "line_style": "--"}
+    ]
+  }]
+}

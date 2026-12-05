@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from scripts.run_affected import flags
 from scripts.select_ci import select
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -501,6 +502,33 @@ def test_publication_inputs_select_existing_cases(repo, path, modules, cases):
     )
     assert not plan["tests"] and not plan["editor"] and not plan["floor"]
     assert plan["browser"] == ("editor_browser" in modules)
+
+
+@pytest.mark.parametrize("change", ["add", "edit", "delete"])
+def test_terminal_scatter_selects_only_reopen_and_schema_cases(repo, change):
+    asset = "docs/images/terminal-scatter.mplot.json"
+    for test in domain("preflight_editor_browser rust_editor_preflight schema_export"):
+        copy_source(test)
+    if change != "add":
+        put(asset)
+    base = snapshot()
+    if change == "delete":
+        Path(asset).unlink()
+    else:
+        put(asset, "{}")
+    plan = select(base, snapshot())
+    case = "test_reopen_released_terminal_figure_preserves_observations_and_axes"
+    assert plan["nodes"] == [
+        f"tests/test_preflight_editor_browser.py::{case}",
+        f"tests/test_rust_editor_preflight.py::{case}",
+        "tests/test_schema_export.py::test_demo_specs_are_current",
+    ]
+    assert not any(
+        plan[key] for key in ("tests", "lint", "editor", "floor", "rust", "tex")
+    )
+    assert plan["package"] == (change == "delete")
+    checks = flags(plan)
+    assert checks["browser"] and checks["bridge"] and not checks["rust_controls"]
 
 
 def test_full_file_subsumes_nodes_and_a_moved_case_falls_back_to_suite(repo):

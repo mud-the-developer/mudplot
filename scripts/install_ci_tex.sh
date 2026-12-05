@@ -3,7 +3,7 @@
 set -euo pipefail
 sudo apt-get update
 sudo apt-get install -y \
-  texlive-latex-base texlive-latex-recommended texlive-pictures \
+  texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-pictures \
   texlive-xetex texlive-luatex texlive-bibtex-extra biber ghostscript
 
 version=0.15.0

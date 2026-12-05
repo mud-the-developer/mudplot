@@ -147,6 +147,44 @@ def test_failed_second_action_preserves_both_files_and_names_the_operation(
     assert src.read_bytes() == orig and dst.read_bytes() == b"previous result"
 
 
+@pytest.mark.parametrize(
+    ("raw", "path"),
+    [
+        ({"type": "SetTitle", "text": "title", "colour": "file-canary"}, "colour"),
+        (
+            {
+                "type": "AddLayer",
+                "layer": {"references": {"g.1": {"htref": "file-canary"}}},
+            },
+            'layer.references["g.1"].htref',
+        ),
+    ],
+)
+def test_cli_rejects_unknown_action_fields_with_index_type_and_raw_path(
+    tmp_path, capsys, raw, path
+):
+    src, actions, dst = [
+        tmp_path / name for name in ("in.json", "actions.json", "out.json")
+    ]
+    orig = b"{}"
+    src.write_bytes(orig)
+    batch = json.dumps([{"type": "SetTitle", "text": "Never persisted"}, raw]).encode()
+    actions.write_bytes(batch)
+    dst.write_bytes(b"previous result")
+    code, data = call(capsys, "apply", src, actions, "-o", dst)
+    assert (code, data["status"]) == (1, "invalid")
+    (finding,) = data["findings"]
+    assert finding["code"] == "unknown-field"
+    assert finding["location"] == {
+        "action_index": 1,
+        "action_type": raw["type"],
+        "field": path,
+    }
+    assert "file-canary" not in json.dumps(data)
+    assert src.read_bytes() == orig and actions.read_bytes() == batch
+    assert dst.read_bytes() == b"previous result"
+
+
 @pytest.mark.parametrize("source", ["action", "spec"])
 def test_operational_output_cannot_alias_an_input(tmp_path, capsys, source):
     spec = tmp_path / "figure.json"
@@ -219,7 +257,7 @@ def test_invalid_cli_arguments_and_strict_fields_have_different_statuses(
     assert code == 2 and result["error"]["code"] == "usage"
     spec = tmp_path / "fig.json"
     spec.write_text('{"panels":[{"titel":"credential-canary"}]}')
-    code, result = call(capsys, "validate", spec, "--strict-fields")
+    code, result = call(capsys, "validate", spec)
     assert code == 1 and result["status"] == "invalid"
     (finding,) = result["findings"]
     assert (
@@ -227,3 +265,38 @@ def test_invalid_cli_arguments_and_strict_fields_have_different_statuses(
         and finding["location"]["field"] == "panels[0].titel"
     )
     assert "credential-canary" not in json.dumps(result)
+
+
+@pytest.mark.parametrize(
+    ("original", "error_code", "location"),
+    [
+        (
+            b'{"panels":[{"titel":{"confidential":"file-canary"}}]}',
+            "unknown-field",
+            {"field": "panels[0].titel"},
+        ),
+        (b'{"typo":0,"version":["file-canary"]}', "invalid-spec", {}),
+    ],
+)
+@pytest.mark.parametrize("command", ["render", "apply", "migrate"])
+def test_cli_refuses_to_write_outputs_for_invalid_source(
+    tmp_path, capsys, command, original, error_code, location
+):
+    src, actions, dst = [
+        tmp_path / name for name in ("in.json", "actions.json", "out.png")
+    ]
+    src.write_bytes(original)
+    actions.write_text('{"type":"SetTitle","text":"Never persisted"}')
+    dst.write_bytes(b"previous result")
+    tail = {
+        "render": (dst,),
+        "apply": (actions, "-o", dst),
+        "migrate": ("-o", dst),
+    }
+    code, data = call(capsys, command, src, *tail[command])
+    assert (code, data["status"]) == (1, "invalid")
+    (finding,) = data["findings"]
+    assert finding["code"] == error_code
+    assert finding["location"] == location
+    assert "file-canary" not in json.dumps(data)
+    assert src.read_bytes() == original and dst.read_bytes() == b"previous result"

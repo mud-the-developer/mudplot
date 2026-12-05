@@ -2,6 +2,15 @@
   {% if has_error %}
   <p class="error" role="alert">{{ error }}</p>
   {% endif %}
+  {% if let Some(rejected) = drafts.rejected_layer %}
+  <section class="controls rejected-layer-draft" aria-label="Rejected layer draft">
+    <p>{{ rejected.context }}</p>
+    <label>Rejected layer JSON · copy into the current editor after reviewing it
+      <textarea rows="6" readonly spellcheck="false">
+{{ rejected.text }}</textarea>
+    </label>
+  </section>
+  {% endif %}
   <section class="canvas" aria-label="Figure preview">
     <div class="preview-wrap" data-layout="{{ current.layout }}" data-revision="{{ revision }}" data-target="#app">
       <img src="/fig.png?revision={{ revision }}" alt="Current mudplot figure preview">
@@ -163,15 +172,18 @@
     <details open>
       <summary>Add any registered layer</summary>
       <form hx-post="/layers" hx-target="#app" hx-swap="outerHTML">
+        <input name="origin_panel" type="hidden" value="{{ current.active }}">
+        <input name="origin_revision" type="hidden" value="{{ revision }}">
         <label>Layer type
           <select name="layer_type">
-            {% for layer in controls.layers %}<option value="{{ layer.name }}">{{ layer.name }}</option>{% endfor %}
+            {% for layer in controls.layers %}<option value="{{ layer.name }}"{% if let Some(add) = drafts.add_layer %}{% if layer.name.as_str() == add.layer_type.as_str() %} selected{% endif %}{% endif %}>{{ layer.name }}</option>{% endfor %}
           </select>
         </label>
         <label>LayerSpec fields (JSON object, without <code>type</code>)
-          <textarea name="fields" rows="4" spellcheck="false">{"x":"x","y":"y"}</textarea>
+          <textarea name="fields" rows="4" spellcheck="false">
+{% if let Some(add) = drafts.add_layer %}{{ add.fields }}{% else %}{"x":"x","y":"y"}{% endif %}</textarea>
         </label>
-        <label>Panel <input name="panel" type="number" min="0" value="{{ current.active }}"></label>
+        <label>Panel <input name="panel" type="number" min="0" value="{% if let Some(add) = drafts.add_layer %}{{ add.panel }}{% else %}{{ current.active }}{% endif %}"></label>
         <button type="submit">Add layer</button>
       </form>
       <details data-key="coordinate-pipeline">
@@ -198,15 +210,19 @@
     </details>
 
     {% for action in current.layer_actions %}
-    <details data-key="replace-layer-{{ current.active }}-{{ action.0 }}"{% if let Some(issue) = target %}{% if issue.at_layer(action.0) %} open{% endif %}{% endif %}>
+    {% let replacement = drafts.replacement(action.0) %}
+    <details data-key="replace-layer-{{ current.active }}-{{ action.0 }}"{% if replacement.is_some() %} open{% else if let Some(issue) = target %}{% if issue.at_layer(action.0) %} open{% endif %}{% endif %}>
       <summary>Edit panel {{ current.active }}, layer {{ action.0 }}</summary>
       {% if let Some(issue) = target %}{% if issue.at_layer(action.0) %}
       <p class="hint">Selected finding: {{ issue.code }} · {% include "preflight-location.html" %}</p>
       {% endif %}{% endif %}
       <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
-        <input name="revision" type="hidden" value="{{ revision }}">
+        <input name="origin_panel" type="hidden" value="{{ current.active }}">
+        <input name="origin_layer" type="hidden" value="{{ action.0 }}">
+        <input name="origin_revision" type="hidden" value="{{ revision }}">
         <label>Replace layer {{ action.0 }} · full typed action JSON
-          <textarea name="json" rows="8" spellcheck="false"{% if let Some(issue) = target %}{% if issue.at_layer(action.0) %} id="preflight-target" autofocus{% endif %}{% endif %}>{{ action.1 }}</textarea>
+          <textarea name="json" rows="8" spellcheck="false"{% if let Some(issue) = target %}{% if issue.at_layer(action.0) %} id="preflight-target" autofocus{% endif %}{% endif %}>
+{% if let Some(text) = replacement %}{{ text }}{% else %}{{ action.1 }}{% endif %}</textarea>
         </label>
         <p class="hint">Coordinate pipeline: edit the ordered <code>transforms</code> list in this layer,
           or set it to null to clear. This does not edit the whole facet template.</p>
@@ -262,22 +278,24 @@
       <button type="button" hx-post="/reset" hx-target="#app" hx-swap="outerHTML">Reset</button>
     </div>
 
-    <details data-key="open-spec"{% if open_draft.is_some() %} open{% endif %}>
+    <details data-key="open-spec"{% if drafts.open.is_some() %} open{% endif %}>
       <summary>Open or replace a FigureSpec</summary>
       <form hx-post="/open" hx-target="#app" hx-swap="outerHTML">
         <label>FigureSpec JSON
           <textarea name="json" rows="10" spellcheck="false">
-{% if let Some(draft) = open_draft %}{{ draft.json }}{% else %}{{ spec_json }}{% endif %}</textarea>
+{% if let Some(draft) = drafts.open %}{{ draft }}{% else %}{{ spec_json }}{% endif %}</textarea>
         </label>
-        <label><input name="strict_fields" type="checkbox" value="true"{% if let Some(draft) = open_draft %}{% if draft.strict_fields %} checked{% endif %}{% endif %}> Strict field validation (reject unknown fields)</label>
+        <p class="hint">Unknown model fields are rejected.</p>
         <button type="submit">Open spec</button>
       </form>
     </details>
-    <details>
+    <details data-key="raw-action"{% if drafts.action.is_some() %} open{% endif %}>
       <summary>Raw JSON action</summary>
       <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="advanced" value="true">
         <label>Action from the mudplot action vocabulary
-          <textarea name="json" rows="5" spellcheck="false">{"type":"SetTitle","text":"Edited from Rust","panel":0}</textarea>
+          <textarea name="json" rows="5" spellcheck="false">
+{% if let Some(draft) = drafts.action %}{{ draft }}{% else %}{"type":"SetTitle","text":"Edited from Rust","panel":0}{% endif %}</textarea>
         </label>
         <button type="submit">Apply action</button>
       </form>

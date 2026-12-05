@@ -308,8 +308,8 @@ Neither a partial `ci.yml` run, a tag, nor a success on a different commit can
 qualify. Leave an existing successful qualification in place; do not redispatch
 for the tag. The tag does not repeat those jobs. On a fresh runner, Release
 rechecks tag identity, package versions and dependency advisories. It runs
-the six required browser/PGF/TeX cases and
-retains `test-results-release-<sha>`; the **full** JUnit reports belong to the
+the required browser, PGF and bibliography cases, including compilation of the
+relocated example paper, and retains `test-results-release-<sha>`. The **full** JUnit reports belong to the
 matching qualification run. Two clean `git archive` extractions of the tagged commit
 must produce identical distributions, with an installed-wheel render check.
 No PR artifacts or workspace test reports enter the published packages.

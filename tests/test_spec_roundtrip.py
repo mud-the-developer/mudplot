@@ -197,13 +197,11 @@ def test_categorical_column_values_remain_valid_plain_data():
     assert restored.data.columns["group"] == ["control", "treated"]
 
 
-def test_unknown_future_fields_ignored_without_crashing():
+def test_explicit_legacy_inspection_ignores_future_fields():
     d = FigureSpec().to_dict()
     d["some_unrecognized_future_feature"] = {"nested": True}
     d["panels"][0]["future_panel_knob"] = 42
-    restored = FigureSpec.from_dict(d)
-    assert restored.version == SPEC_VERSION
-    assert mp.validate(restored) == []
+    assert FigureSpec.from_dict(d, strict_fields=False) == FigureSpec()
 
 
 def test_builder_mutates_spec_only():

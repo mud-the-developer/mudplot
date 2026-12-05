@@ -146,6 +146,7 @@
       "default": null
     }
   },
+  "additionalProperties": false,
   "$defs": {
     "ThemeSpec": {
       "type": "object",
@@ -207,7 +208,8 @@
           ],
           "default": null
         }
-      }
+      },
+      "additionalProperties": false
     },
     "FontSpec": {
       "type": "object",
@@ -236,7 +238,8 @@
           "type": "boolean",
           "default": false
         }
-      }
+      },
+      "additionalProperties": false
     },
     "AxesSpec": {
       "type": "object",
@@ -253,7 +256,8 @@
           "type": "number",
           "default": 0.0
         }
-      }
+      },
+      "additionalProperties": false
     },
     "GridSpec": {
       "type": "object",
@@ -274,7 +278,8 @@
           "type": "number",
           "default": 0.5
         }
-      }
+      },
+      "additionalProperties": false
     },
     "TicksSpec": {
       "type": "object",
@@ -307,7 +312,8 @@
           "type": "boolean",
           "default": false
         }
-      }
+      },
+      "additionalProperties": false
     },
     "PaletteSpec": {
       "type": "object",
@@ -359,7 +365,8 @@
           ],
           "default": null
         }
-      }
+      },
+      "additionalProperties": false
     },
     "DataSpec": {
       "type": "object",
@@ -390,7 +397,8 @@
             }
           }
         }
-      }
+      },
+      "additionalProperties": false
     },
     "PanelSpec": {
       "type": "object",
@@ -565,7 +573,8 @@
           ],
           "default": null
         }
-      }
+      },
+      "additionalProperties": false
     },
     "LayerSpec": {
       "type": "object",
@@ -1884,7 +1893,8 @@
           ],
           "default": null
         }
-      }
+      },
+      "additionalProperties": false
     },
     "SemanticSpec": {
       "type": "object",
@@ -2063,7 +2073,8 @@
           ],
           "default": null
         }
-      }
+      },
+      "additionalProperties": false
     },
     "StatSpec": {
       "type": "object",
@@ -5997,7 +6008,8 @@
           ],
           "default": null
         }
-      }
+      },
+      "additionalProperties": false
     },
     "TemporalSpec": {
       "type": "object",
@@ -6568,7 +6580,8 @@
           ],
           "default": null
         }
-      }
+      },
+      "additionalProperties": false
     },
     "SecondaryAxisSpec": {
       "type": "object",

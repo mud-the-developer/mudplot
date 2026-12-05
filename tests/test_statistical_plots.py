@@ -248,7 +248,9 @@ def test_unknown_nested_statistics_options_are_not_silently_discarded():
     p = mp.plot(_data()).barplot("x", "y")
     raw = json.loads(p.to_json())
     raw["panels"][0]["layers"][0]["stat"]["callable"] = "custom"
-    with pytest.raises(ValueError, match="unknown StatSpec field"):
+    with pytest.raises(
+        ValueError, match=r"unknown field: panels\[0\]\.layers\[0\]\.stat\.callable"
+    ):
         mp.Plot.from_json(json.dumps(raw))
 
 
@@ -298,7 +300,7 @@ def test_editor_json_path_accepts_statistical_layers_and_rejects_unknown_options
     )
     assert session.error is None and session.png.startswith(b"\x89PNG")
     assert b"<svg" in session.export("svg")
-    with pytest.raises(ValueError, match="unknown StatSpec"):
+    with pytest.raises(ValueError, match=r"unknown field: stat\.callable"):
         _build_action(
             "add_layer_json",
             {

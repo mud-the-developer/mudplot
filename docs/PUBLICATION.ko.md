@@ -135,7 +135,7 @@ p.set_layer_at(layer_index, [3, 0.5])  # text/annotate 레이어 위치 이동(�
 `validate()`는 그림 모델의 구조를 검사합니다. 출판 전 검사는 다른 질문을 다룹니다. 최종 인쇄 크기에서 표식을 올바른 범례 항목·인용과 짝지을 수 있나요? 저장한 그림을 다시 열고 논문과 같은 참고문헌을 지정하세요.
 
 ```python
-spec = mp.load_spec("figure.mplot.json", strict_fields=True)
+spec = mp.load_spec("figure.mplot.json")
 report = mp.lint_figure(spec, visual=True, bib="references.bib")
 for issue in report:
     if issue.level != "ok":
@@ -152,6 +152,8 @@ for issue in report:
 `Configured`는 결정된 설정값을, `Rendered`는 실제로 그린 그림을 측정한 결과입니다. `measured: true`만으로 출력까지 확인했다는 뜻은 아닙니다.
 
 `panel`·`layer`는 0부터 세는 인덱스, `group`은 인덱스가 아닌 실제 그룹 키, `legend_entry`는 확인된 경우에만 표시하는 0부터 센 범례 위치입니다. 모든 진단에 네 값이 다 있는 것은 아닙니다. 표시 이름으로 찾거나 범례 위치를 레이어 인덱스로 해석하지 마세요. [두 패널 예제](../examples/preflight_sources.py)는 두 항목의 이름을 모두 “Model”로 둔 채 두 번째 출처만 수정합니다.
+
+검토를 마치면 [공저자용 그림 묶음](AUTOMATION.ko.md#공저자에게-그림-묶음-전달하기)을 만드세요. 참고문헌을 지정하면 묶음을 만들 때도 인용 키를 대조하지만 그림의 시각 검사를 대신하지는 않습니다.
 
 논문을 컴파일하기 전에 인용 키를 점검하려면 논문에서 사용하는 참고문헌을
 지정하세요. `bib=`에는 UTF-8 `.bib` 파일 경로나 이미 읽어 둔 카탈로그를 넣습니다.

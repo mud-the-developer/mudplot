@@ -25,6 +25,8 @@ const EDITOR_JS: &[u8] = include_bytes!("../../dashboard/static/editor.js");
 // ponytail: bounded inline data keeps a local mistake from exhausting memory;
 // raise this ceiling only when real embedded datasets need more than 16 MiB.
 const MAX_BODY_BYTES: usize = 16 * 1024 * 1024;
+const INVALID_LAYER_ORIGIN: &str =
+    "Invalid layer form origin. Review the current editor before saving.";
 
 #[derive(Clone)]
 struct AppState {
@@ -378,8 +380,10 @@ impl Session {
         Ok(())
     }
 
-    fn open(&mut self, bridge: &PythonBridge, spec: FigureSpec) -> Result<(), String> {
-        let (png, layouts) = bridge.preview(&spec).map_err(|e| e.to_string())?;
+    fn open(&mut self, bridge: &PythonBridge, draft: &str) -> Result<(), String> {
+        let spec = model::from_json_strict::<FigureSpec>(draft)
+            .map_err(|e| format!("invalid FigureSpec JSON: {e}"))?;
+        let (png, layouts) = bridge.preview_draft(draft).map_err(|e| e.to_string())?;
         self.history.push(std::mem::replace(&mut self.spec, spec));
         self.future.clear();
         self.png = png.into();
@@ -435,6 +439,21 @@ impl Session {
             return Err("Figure changed. Review the current editor before saving.".into());
         }
         Ok(())
+    }
+
+    fn check_layer_origin(
+        &self,
+        revision: Option<&str>,
+        panel: Option<&str>,
+    ) -> Result<usize, String> {
+        let revision = revision
+            .and_then(|text| text.parse().ok())
+            .ok_or(INVALID_LAYER_ORIGIN)?;
+        self.check_editor_revision(Some(revision))?;
+        panel
+            .and_then(|text| text.parse().ok())
+            .filter(|&index| index == self.active_panel)
+            .ok_or_else(|| INVALID_LAYER_ORIGIN.into())
     }
 
     fn set_layouts(&mut self, layouts: Value) {
@@ -543,12 +562,34 @@ fn layout_actions(spec: &FigureSpec, active: usize, layouts: &Value) -> Vec<(Str
         .collect()
 }
 
+#[derive(Default)]
+struct Drafts<'a> {
+    open: Option<&'a str>,
+    action: Option<&'a str>,
+    replace_layer: Option<(usize, &'a str)>,
+    add_layer: Option<&'a LayerForm>,
+    rejected_layer: Option<RejectedLayerDraft<'a>>,
+}
+
+impl<'a> Drafts<'a> {
+    fn replacement(&self, index: &usize) -> Option<&'a str> {
+        self.replace_layer
+            .filter(|(layer, _)| layer == index)
+            .map(|(_, text)| text)
+    }
+}
+
+struct RejectedLayerDraft<'a> {
+    context: String,
+    text: &'a str,
+}
+
 #[derive(Template)]
 #[template(path = "page.html", escape = "html")]
 struct PageTemplate<'a> {
     version: &'static str,
     spec_json: &'a str,
-    open_draft: Option<&'a OpenSpecForm>,
+    drafts: Drafts<'a>,
     preflight: &'a preflight::State,
     target: Option<&'a preflight::Issue>,
     error: &'a str,
@@ -562,7 +603,7 @@ struct PageTemplate<'a> {
 #[template(path = "fragment.html", escape = "html")]
 struct FragmentTemplate<'a> {
     spec_json: &'a str,
-    open_draft: Option<&'a OpenSpecForm>,
+    drafts: Drafts<'a>,
     preflight: &'a preflight::State,
     target: Option<&'a preflight::Issue>,
     error: &'a str,
@@ -576,6 +617,49 @@ struct FragmentTemplate<'a> {
 struct RawActionForm {
     json: String,
     revision: Option<u64>,
+    #[serde(default)]
+    advanced: bool,
+    origin_panel: Option<String>,
+    origin_layer: Option<String>,
+    origin_revision: Option<String>,
+}
+
+impl RawActionForm {
+    fn has_layer_origin(&self) -> bool {
+        self.origin_panel.is_some() || self.origin_layer.is_some() || self.origin_revision.is_some()
+    }
+
+    fn layer_origin(&self, session: &Session) -> Result<usize, String> {
+        let panel = session.check_layer_origin(
+            self.origin_revision.as_deref(),
+            self.origin_panel.as_deref(),
+        )?;
+        let layers = session
+            .spec
+            .fields
+            .get("panels")
+            .and_then(|panels| panels.get(panel))
+            .and_then(|panel| panel.get("layers"))
+            .and_then(Value::as_array)
+            .ok_or(INVALID_LAYER_ORIGIN)?;
+        self.origin_layer
+            .as_deref()
+            .and_then(|text| text.parse().ok())
+            .filter(|&index| index < layers.len())
+            .ok_or_else(|| INVALID_LAYER_ORIGIN.into())
+    }
+
+    fn rejected_layer(&self) -> RejectedLayerDraft<'_> {
+        RejectedLayerDraft {
+            context: format!(
+                "Replace layer · panel {} · layer {} · revision {}",
+                self.origin_panel.as_deref().unwrap_or("unknown"),
+                self.origin_layer.as_deref().unwrap_or("unknown"),
+                self.origin_revision.as_deref().unwrap_or("unknown"),
+            ),
+            text: &self.json,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -624,13 +708,13 @@ struct LayerForm {
     fields: String,
     #[serde(default)]
     panel: String,
+    origin_panel: Option<String>,
+    origin_revision: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct OpenSpecForm {
     json: String,
-    #[serde(default)]
-    strict_fields: bool,
 }
 
 type WebError = (StatusCode, String);
@@ -837,7 +921,7 @@ fn page(
     PageTemplate {
         version: env!("CARGO_PKG_VERSION"),
         spec_json: &spec_json,
-        open_draft: None,
+        drafts: Drafts::default(),
         preflight: &session.preflight,
         target,
         error: session.error.as_deref().unwrap_or(""),
@@ -979,17 +1063,34 @@ async fn action_raw(
     Form(form): Form<RawActionForm>,
 ) -> Result<Response, WebError> {
     let mut session = lock(&state);
-    let result = session
-        .check_editor_revision(form.revision)
-        .and_then(|()| {
+    let mut drafts = Drafts::default();
+    let has_origin = form.has_layer_origin();
+    let origin = session.check_editor_revision(form.revision).and_then(|()| {
+        if has_origin {
+            form.layer_origin(&session).map(Some)
+        } else {
+            Ok(None)
+        }
+    });
+    let recover_only = has_origin && origin.is_err();
+    let layer = origin.as_ref().ok().copied().flatten();
+    let result = origin
+        .and_then(|_| {
             model::from_json_strict::<Action>(&form.json)
                 .map_err(|e| format!("invalid action JSON: {e}"))
         })
         .and_then(|action| session.apply(&state.bridge, &action));
     if let Err(message) = result {
         session.error = Some(message);
+        if recover_only {
+            drafts.rejected_layer = Some(form.rejected_layer());
+        } else if let Some(index) = layer {
+            drafts.replace_layer = Some((index, &form.json));
+        } else if form.advanced {
+            drafts.action = Some(&form.json);
+        }
     }
-    fragment(&session, &state.controls)
+    fragment_with_drafts(&session, &state.controls, drafts)
 }
 
 async fn set_title(
@@ -1097,13 +1198,17 @@ async fn add_layer(
     State(state): State<AppState>,
     Form(form): Form<LayerForm>,
 ) -> Result<Response, WebError> {
+    let registered = state
+        .controls
+        .layers
+        .iter()
+        .any(|layer| layer.name == form.layer_type);
+    let panel = parse_panel(&form.panel);
+    // A select cannot represent an unknown kind, and the number input drops
+    // invalid values and explicit leading plus signs.
+    let unrepresentable = !registered || panel.is_err() || form.panel.starts_with('+');
     let result = (|| {
-        if !state
-            .controls
-            .layers
-            .iter()
-            .any(|layer| layer.name == form.layer_type)
-        {
+        if !registered {
             return Err(format!("unknown layer type {:?}", form.layer_type));
         }
         let Value::Object(mut layer) = model::from_json_strict::<Value>(&form.fields)
@@ -1111,16 +1216,50 @@ async fn add_layer(
         else {
             return Err("layer fields must be a JSON object".into());
         };
-        layer.insert("type".into(), Value::from(form.layer_type));
+        layer.insert("type".into(), Value::from(form.layer_type.as_str()));
         Ok(action(
             "AddLayer",
             [
                 ("layer", Value::Object(layer)),
-                ("panel", Value::from(parse_panel(&form.panel)?)),
+                ("panel", Value::from(panel?)),
             ],
         ))
     })();
-    apply_form(&state, result)
+    let mut session = lock(&state);
+    let mut drafts = Drafts::default();
+    let has_origin = form.origin_panel.is_some() || form.origin_revision.is_some();
+    let origin = if has_origin {
+        session
+            .check_layer_origin(
+                form.origin_revision.as_deref(),
+                form.origin_panel.as_deref(),
+            )
+            .map(|_| ())
+    } else {
+        Ok(())
+    };
+    let recover_only = origin.is_err() || unrepresentable;
+    if let Err(message) = origin
+        .and(result)
+        .and_then(|action| session.apply(&state.bridge, &action))
+    {
+        session.error = Some(message);
+        if has_origin && recover_only {
+            drafts.rejected_layer = Some(RejectedLayerDraft {
+                context: format!(
+                    "Add layer · {} · target panel {} · active panel {} · revision {}",
+                    form.layer_type,
+                    form.panel,
+                    form.origin_panel.as_deref().unwrap_or("unknown"),
+                    form.origin_revision.as_deref().unwrap_or("unknown"),
+                ),
+                text: &form.fields,
+            });
+        } else {
+            drafts.add_layer = has_origin.then_some(&form);
+        }
+    }
+    fragment_with_drafts(&session, &state.controls, drafts)
 }
 
 async fn set_cluster_cut(
@@ -1184,27 +1323,22 @@ async fn open_spec(
     State(state): State<AppState>,
     Form(form): Form<OpenSpecForm>,
 ) -> Result<Response, WebError> {
-    let validation = if form.strict_fields {
-        state
-            .bridge
-            .validate_strict(&form.json)
-            .map_err(|e| format!("Strict field validation failed: {e}"))
-    } else {
-        Ok(())
-    };
-    let result = validation.and_then(|()| {
-        model::from_json_strict::<FigureSpec>(&form.json)
-            .map_err(|e| format!("invalid FigureSpec JSON: {e}"))
-    });
     let mut session = lock(&state);
-    let open_draft = match result.and_then(|spec| session.open(&state.bridge, spec)) {
+    let open_draft = match session.open(&state.bridge, &form.json) {
         Ok(()) => None,
         Err(message) => {
             session.error = Some(message);
-            Some(&form)
+            Some(form.json.as_str())
         }
     };
-    fragment_with_draft(&session, &state.controls, open_draft)
+    fragment_with_drafts(
+        &session,
+        &state.controls,
+        Drafts {
+            open: open_draft,
+            ..Drafts::default()
+        },
+    )
 }
 
 async fn undo(State(state): State<AppState>) -> Result<Response, WebError> {
@@ -1266,13 +1400,13 @@ fn mutate(
 }
 
 fn fragment(session: &Session, controls: &Controls) -> Result<Response, WebError> {
-    fragment_with_draft(session, controls, None)
+    fragment_with_drafts(session, controls, Drafts::default())
 }
 
-fn fragment_with_draft(
+fn fragment_with_drafts(
     session: &Session,
     controls: &Controls,
-    open_draft: Option<&OpenSpecForm>,
+    drafts: Drafts<'_>,
 ) -> Result<Response, WebError> {
     let spec_json = pretty_spec(session)?;
     let current = CurrentControls::from_spec(
@@ -1283,7 +1417,7 @@ fn fragment_with_draft(
     );
     let html = FragmentTemplate {
         spec_json: &spec_json,
-        open_draft,
+        drafts,
         preflight: &session.preflight,
         target: None,
         error: session.error.as_deref().unwrap_or(""),
@@ -1399,7 +1533,7 @@ mod tests {
         let action: Action = serde_json::from_str(r#"{"type":"SetTitle","text":"new"}"#).unwrap();
         assert!(session.apply(&bridge, &action).is_err());
         assert_eq!(snapshot(&session), before);
-        assert!(session.open(&bridge, original).is_err());
+        assert!(session.open(&bridge, model::DEFAULT_SPEC).is_err());
         assert_eq!(snapshot(&session), before);
         assert!(session.undo(&bridge).is_err());
         assert_eq!(snapshot(&session), before);

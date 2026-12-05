@@ -21,6 +21,8 @@ python -m mudplot render /tmp/mudplot-example/scalar-display.mplot.json /tmp/mud
 
 출판 전 검사는 `python examples/preflight_sources.py /tmp/mudplot-example`로 실행하세요. 두 패널 초안과 합성 `refs.bib`를 저장하고, 이름이 모두 “Model”인 두 범례 항목 중 어느 것의 인용 키가 빠졌는지 찾습니다. 데이터는 그대로 두고 수정본을 저장해 다시 엽니다.
 
+공저자에게 보낼 예제 묶음은 `mudplot bundle build examples/paper_handoff/paper.json -o paper.zip`으로 만드세요. [가이드](../docs/AUTOMATION.ko.md#공저자에게-그림-묶음-전달하기)에서 편집 원본 공유·묶음 검사와 [예제 논문 소스](paper_handoff/paper.tex)를 확인할 수 있습니다.
+
 ## 워크플로 고르기
 
 | 작업 | 실행 가능한 소스 |
