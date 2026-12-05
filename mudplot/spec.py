@@ -133,8 +133,14 @@ def _from_dict(cls, data: Any, strict_fields: bool):
     origin = get_origin(cls)
     if origin in _UNION_ORIGINS:
         choices = get_args(cls)
-        if data is None and type(None) in choices:
-            return None
+        if type(None) in choices:
+            if data is None:
+                return None
+            if strict_fields and len(choices) == 2:
+                # Optional[T] has no other non-null alternative. Preserve T's
+                # field-specific error without echoing the submitted value.
+                inner = choices[1] if choices[0] is type(None) else choices[0]
+                return _from_dict(inner, data, strict_fields)
         for choice in choices:
             if choice is type(None):
                 continue

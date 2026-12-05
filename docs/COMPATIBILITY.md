@@ -141,6 +141,9 @@ carry an additive `X-Mudplot-View-Generation` for UI delivery ordering; a page
 ignores fragments older than the latest generation it has already displayed.
 Requests/actions are not dropped or turned into a new reducer/spec revision API.
 Undo/reset/open/errors retain increasing reply order, not history-cursor order.
+The image URL and the edit forms identify the last successful figure or panel
+change. An error gets a new reply number, but keeps the same preview and form
+token so the draft can be corrected without reloading.
 
 Generation is ephemeral local view state, not authorization, persistence or live
 cross-tab collaboration. Reload the page after restarting the server. Replies

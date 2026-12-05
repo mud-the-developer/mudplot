@@ -101,8 +101,15 @@ class EditorSession:
         # UI state, not figure state, so it lives here rather than in the
         # spec (the spec must stay exactly what a script would produce).
         self.active_panel = 0
+        self._response_generation = 0
         self._view_generation = 0
         self.refresh()
+
+    def _advance_response(self, *, view_changed: bool) -> None:
+        # Order every action reply, but expire forms and images only on success.
+        self._response_generation += 1
+        if view_changed:
+            self._view_generation = self._response_generation
 
     def select_panel(self, index: int) -> None:
         spec = self.store.state
@@ -601,8 +608,7 @@ class _Handler(BaseHTTPRequestHandler):
         """htmx requests get a fragment; ordinary form posts redirect unless
         a rejected draft needs to be displayed for correction.
         """
-        if session.error is None:
-            session._view_generation += 1
+        session._advance_response(view_changed=session.error is None)
         if self.headers.get("HX-Request") == "true":
             fragment = render_app_body(
                 session.store.state,
@@ -615,7 +621,7 @@ class _Handler(BaseHTTPRequestHandler):
                 action_draft=action_draft,
                 layer_draft=layer_draft,
             )
-            self._send_html(fragment, view_generation=session._view_generation)
+            self._send_html(fragment, view_generation=session._response_generation)
         elif (
             draft_json is not None
             or action_draft is not None
@@ -771,7 +777,7 @@ class _Handler(BaseHTTPRequestHandler):
                     session.select_panel(panel)
                     if session.error:
                         raise ValueError(session.error)
-                    session._view_generation += 1
+                    session._advance_response(view_changed=True)
                 page = render_page(
                     spec,
                     session.action_log(),

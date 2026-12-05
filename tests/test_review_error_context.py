@@ -34,6 +34,15 @@ def test_nested_spec_error_reports_field_chain_and_keeps_type_and_inputs():
     assert "SYNTHETIC-NUMERIC-CANARY" not in message and data == before
 
 
+def test_optional_model_names_the_invalid_child_field_without_echoing_its_value():
+    value = "SYNTHETIC-FILL-CANARY"
+    with pytest.raises(TypeError) as error:
+        LayerSpec.from_dict({"type": "hist", "histogram": {"fill": value}})
+    message = str(error.value)
+    assert "LayerSpec.histogram" in message and "HistogramSpec.fill" in message
+    assert "expected bool, got str" in message and value not in message
+
+
 @pytest.mark.parametrize("field", ["width", "height"])
 def test_cli_numeric_field_context_has_nonzero_exit_and_no_stdout(
     tmp_path, capsys, field

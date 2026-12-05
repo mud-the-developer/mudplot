@@ -126,6 +126,8 @@ previewgeometry한계는별개이며axes/figureannotationmode나nativeUI동등�
 X-Mudplot-View-Generation은UI전달순서이며page는이미표시한최신generation보다오래된
 fragment를무시합니다. 요청/action을버리거나새reducer/spec revisionAPI를만들지않습니다.
 Undo/reset/open/오류뒤에도historycursor가아닌reply순서는증가합니다.
+이미지 주소와 편집 양식의 번호는 마지막으로 성공한 그림 변경이나 패널 선택을 가리킵니다.
+오류 응답에는 새 순번을 붙이되 미리보기와 양식 번호는 유지하므로, 새로고침 없이 초안을 고칠 수 있습니다.
 
 이는일시적인로컬viewstate이지권한·영속성·실시간cross-tab협업토큰이아닙니다. Server재시작
 뒤에는page를새로고침하세요. Header없는응답은기존처리이고JSON/spec/content-type계약은
