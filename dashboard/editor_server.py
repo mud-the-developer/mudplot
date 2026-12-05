@@ -32,8 +32,8 @@ from mudplot.store import Store
 from mudplot.validate import assert_valid
 
 from .editor_view import (
-    LAYER_FORM_TYPES,
     _DRAG_JS,
+    LAYER_FORM_TYPES,
     FindingLocation,
     LayerDraft,
     render_app_body,

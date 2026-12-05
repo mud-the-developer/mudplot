@@ -256,18 +256,18 @@ class _SourceBudget:
     def snapshot(
         self, source: _SourceInput, label: str, member: str | None, **location: str
     ) -> bytes:
-        if member is None:
-            return _snapshot(source.path, label, **location)
+        bound = _source_read_bound(member, self.total) if member is not None else None
         raw = _snapshot(
             source.path,
             label,
-            bound=_source_read_bound(member, self.total),
+            bound=bound,
             size_hint=source.size,
             **location,
         )
-        _check_size(member, len(raw))
-        self.total += len(raw)
-        _check_total(self.total)
+        if member is not None:
+            _check_size(member, len(raw))
+            self.total += len(raw)
+            _check_total(self.total)
         return raw
 
 
