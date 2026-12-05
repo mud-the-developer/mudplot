@@ -357,6 +357,20 @@ def test_rejects_forged_bibliography_digest(bundle):
         verify_archive(path)
 
 
+@pytest.mark.parametrize(
+    "bibliography", [None, {"included": False, "sha256": "0" * 64}]
+)
+def test_rejects_listed_bibliography_without_inclusion_consent(bundle, bibliography):
+    path, payloads, manifest = bundle
+    manifest["bibliography"] = bibliography
+    _repack(path, payloads, manifest)
+    message = r"Unexpected bundle member 'references\.bib'"
+    with pytest.raises(CliProblem, match=message) as exc:
+        verify_archive(path)
+    assert exc.value.invalid
+    assert exc.value.code == "invalid-bundle"
+
+
 @pytest.mark.parametrize("value", ["Duplicate figure ID", "Duplicate figure format"])
 def test_rejects_duplicate_figure_ids_and_formats(bundle, value):
     path, payloads, manifest = bundle

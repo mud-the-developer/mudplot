@@ -295,8 +295,11 @@ def _check_source_digests(manifest: dict, files: dict, specs: dict[str, dict]) -
     for name, figure in specs.items():
         if files[name]["sha256"] != figure["source_sha256"]:
             raise _invalid(f"Source SHA-256 mismatch for {name!r}.")
-    if _BIBLIOGRAPHY in files and (
-        files[_BIBLIOGRAPHY]["sha256"] != manifest["bibliography"]["sha256"]
+    bibliography = manifest["bibliography"]
+    if (
+        bibliography is not None
+        and bibliography["included"]
+        and files[_BIBLIOGRAPHY]["sha256"] != bibliography["sha256"]
     ):
         raise _invalid("Bibliography SHA-256 does not match the included bibliography.")
 
