@@ -441,7 +441,11 @@ impl Session {
         Ok(())
     }
 
-    fn check_layer_origin(&self, revision: Option<&str>, panel: Option<&str>) -> Result<usize, String> {
+    fn check_layer_origin(
+        &self,
+        revision: Option<&str>,
+        panel: Option<&str>,
+    ) -> Result<usize, String> {
         let revision = revision
             .and_then(|text| text.parse().ok())
             .ok_or(INVALID_LAYER_ORIGIN)?;
@@ -1222,7 +1226,10 @@ async fn add_layer(
     let has_origin = form.origin_panel.is_some() || form.origin_revision.is_some();
     let origin = if has_origin {
         session
-            .check_layer_origin(form.origin_revision.as_deref(), form.origin_panel.as_deref())
+            .check_layer_origin(
+                form.origin_revision.as_deref(),
+                form.origin_panel.as_deref(),
+            )
             .map(|_| ())
     } else {
         Ok(())

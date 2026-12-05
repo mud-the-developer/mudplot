@@ -465,7 +465,9 @@ def test_stale_or_malformed_layer_origins_keep_readonly_drafts(rust_browser):
         recovery = region.locator("textarea[readonly]:not([name])")
         expect(recovery).to_have_value(draft)
         assert recovery.evaluate("textarea => textarea.form === null")
-        assert json.loads(box.input_value())["layer"]["label"] == action["layer"]["label"]
+        assert (
+            json.loads(box.input_value())["layer"]["label"] == action["layer"]["label"]
+        )
         expect(page.locator(".preview-wrap img")).to_have_attribute("src", src)
 
         add.get_by_role("button", name="Add layer").press("Enter")
@@ -489,7 +491,9 @@ def test_stale_or_malformed_layer_origins_keep_readonly_drafts(rust_browser):
         expect(page.get_by_role("alert")).to_contain_text("Invalid layer form origin")
         region = page.get_by_role("region", name="Rejected layer draft")
         expect(region.locator("textarea[readonly]:not([name])")).to_have_value(draft)
-        assert json.loads(box.input_value())["layer"]["label"] == action["layer"]["label"]
+        assert (
+            json.loads(box.input_value())["layer"]["label"] == action["layer"]["label"]
+        )
         assert page.request.get(url + "/spec.json").body() == current
         assert page.request.get(url + src).body() == preview
     finally:
