@@ -422,6 +422,49 @@ def test_add_layer_restores_kind_fields_panel_and_undo(rust_browser):
         page.close()
 
 
+def test_add_layer_unrepresentable_values_cannot_retarget_submission(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        form = page.locator('form[hx-post="/layers"]')
+        active = form.locator('[name="origin_panel"]').input_value()
+        revision = form.locator('[name="origin_revision"]').input_value()
+        before = page.request.get(url + "/spec.json").body()
+        fields = '\n{"x":"x", "y":"y", "label":"Saved draft & </textarea>"} '
+        for kind, panel, error in (
+            ('unknown </option>&"', active, "unknown layer type"),
+            ("scatter", " \tabc ", "panel must be a nonnegative integer"),
+        ):
+            response = page.request.post(
+                url + "/layers",
+                form={
+                    "origin_panel": active,
+                    "origin_revision": revision,
+                    "layer_type": kind,
+                    "panel": panel,
+                    "fields": fields,
+                },
+            )
+            assert response.ok, response.text()
+            page.set_content(response.text())
+            expect(page.get_by_role("alert")).to_contain_text(error)
+            rejected = page.get_by_role("region", name="Rejected layer draft")
+            assert rejected.locator("p").text_content() == (
+                f"Add layer · {kind} · target panel {panel} · "
+                f"active panel {active} · revision {revision}"
+            )
+            copy = rejected.locator("textarea[readonly]:not([name])")
+            expect(copy).to_have_value(fields)
+            assert copy.evaluate("textarea => textarea.form === null")
+            expect(form.locator("textarea")).to_have_value('{"x":"x","y":"y"}')
+            assert page.request.get(url + "/spec.json").body() == before
+    finally:
+        page.close()
+
+
 def test_stale_or_malformed_layer_origins_keep_readonly_drafts(rust_browser):
     from playwright.sync_api import expect
 

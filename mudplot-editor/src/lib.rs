@@ -1198,13 +1198,17 @@ async fn add_layer(
     State(state): State<AppState>,
     Form(form): Form<LayerForm>,
 ) -> Result<Response, WebError> {
+    let registered = state
+        .controls
+        .layers
+        .iter()
+        .any(|layer| layer.name == form.layer_type);
+    let panel = parse_panel(&form.panel);
+    // A select cannot represent an unknown kind, and the number input drops
+    // invalid values and explicit leading plus signs.
+    let unrepresentable = !registered || panel.is_err() || form.panel.starts_with('+');
     let result = (|| {
-        if !state
-            .controls
-            .layers
-            .iter()
-            .any(|layer| layer.name == form.layer_type)
-        {
+        if !registered {
             return Err(format!("unknown layer type {:?}", form.layer_type));
         }
         let Value::Object(mut layer) = model::from_json_strict::<Value>(&form.fields)
@@ -1217,7 +1221,7 @@ async fn add_layer(
             "AddLayer",
             [
                 ("layer", Value::Object(layer)),
-                ("panel", Value::from(parse_panel(&form.panel)?)),
+                ("panel", Value::from(panel?)),
             ],
         ))
     })();
@@ -1234,21 +1238,26 @@ async fn add_layer(
     } else {
         Ok(())
     };
-    if let Err(message) = origin {
+    let recover_only = origin.is_err() || unrepresentable;
+    if let Err(message) = origin
+        .and(result)
+        .and_then(|action| session.apply(&state.bridge, &action))
+    {
         session.error = Some(message);
-        drafts.rejected_layer = Some(RejectedLayerDraft {
-            context: format!(
-                "Add layer · {} · target panel {} · active panel {} · revision {}",
-                form.layer_type,
-                form.panel,
-                form.origin_panel.as_deref().unwrap_or("unknown"),
-                form.origin_revision.as_deref().unwrap_or("unknown"),
-            ),
-            text: &form.fields,
-        });
-    } else if let Err(message) = result.and_then(|action| session.apply(&state.bridge, &action)) {
-        session.error = Some(message);
-        drafts.add_layer = has_origin.then_some(&form);
+        if has_origin && recover_only {
+            drafts.rejected_layer = Some(RejectedLayerDraft {
+                context: format!(
+                    "Add layer · {} · target panel {} · active panel {} · revision {}",
+                    form.layer_type,
+                    form.panel,
+                    form.origin_panel.as_deref().unwrap_or("unknown"),
+                    form.origin_revision.as_deref().unwrap_or("unknown"),
+                ),
+                text: &form.fields,
+            });
+        } else {
+            drafts.add_layer = has_origin.then_some(&form);
+        }
     }
     fragment_with_drafts(&session, &state.controls, drafts)
 }
