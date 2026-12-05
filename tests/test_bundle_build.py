@@ -6,15 +6,14 @@ import tempfile
 from pathlib import Path
 from zipfile import ZipFile
 
+import mudplot as mp
 import pytest
 from matplotlib import pyplot as plt
 from matplotlib.font_manager import FontProperties, findfont
-from PIL import Image
-
-import mudplot as mp
 from mudplot._bundle_build import _strip_pgf_preamble, build_bundle
 from mudplot._bundle_format import PLAN_SCHEMA, verify_archive
 from mudplot._cli_result import CliProblem
+from PIL import Image
 
 _BIB = b"@article{study, title={An example study}}\r\n"
 _SPEC_MEMBER = "figures/chart/chart.mplot.json"

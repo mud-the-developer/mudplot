@@ -66,10 +66,8 @@ def _run(args: argparse.Namespace) -> int:
             figures=figures,
             files=count,
         )
-    if args.operation == "build":
-        print(f"Built {args.out}: {len(figures)} figures, {count} files plus manifest.")
-    else:
-        print(
-            f"Verified {args.archive}: {len(figures)} figures, {count} files plus manifest."
-        )
+    verb, path = (
+        ("Built", args.out) if args.operation == "build" else ("Verified", args.archive)
+    )
+    print(f"{verb} {path}: {len(figures)} figures, {count} files plus manifest.")
     return 0

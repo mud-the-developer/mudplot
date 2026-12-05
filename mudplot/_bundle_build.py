@@ -338,6 +338,11 @@ def _stage_render(
         target = stage / f"{ident}.{fmt}"
         label = f"figure {ident!r} ({fmt})"
         location = {"figure_id": ident, "format": fmt}
+        tex_errors: tuple[type[Exception], ...] = ()
+        if fmt == "pgf":
+            from matplotlib.backends.backend_pgf import LatexError
+
+            tex_errors = (LatexError,)
         try:
             with matplotlib_context():
                 fig = save(spec, str(target))
@@ -347,6 +352,15 @@ def _stage_render(
         except ImportError as exc:
             raise CliProblem(
                 "dependency-missing", f"{label}: {exc}", location=location
+            ) from exc
+        except tex_errors as exc:
+            # The full XeLaTeX transcript contains a local font preamble.
+            reason = next(
+                (line[2:] for line in str(exc).splitlines() if line.startswith("! ")),
+                "TeX could not process the figure; check its packages and fonts.",
+            )
+            raise CliProblem(
+                "render-failed", f"{label}: {reason}", location=location
             ) from exc
         except (RuntimeError, ValueError) as exc:
             raise CliProblem(

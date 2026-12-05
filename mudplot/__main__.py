@@ -489,8 +489,7 @@ def main(argv: list[str] | None = None) -> int:
 
             if not (
                 isinstance(e, (_InvalidSpecError, _UnknownFieldError))
-                or isinstance(e, CliProblem)
-                and e.invalid
+                or (isinstance(e, CliProblem) and e.invalid)
             ):
                 print(f"error: {e}", file=sys.stderr)
             return machine_failure(command, e)

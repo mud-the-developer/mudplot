@@ -99,6 +99,33 @@ def test_recipient_can_verify_and_reopen_at_print_size(tmp_path, capsys):
     assert sorted(received.iterdir()) == [archive]
 
 
+@pytest.mark.skipif(shutil.which("xelatex") is None, reason="needs XeLaTeX")
+def test_failed_tex_build_names_the_figure_and_preserves_the_archive(tmp_path, capsys):
+    import matplotlib as mpl
+
+    figure = "field.mplot.json"
+    shutil.copyfile(EXAMPLE / figure, tmp_path / figure)
+    plan = tmp_path / "plan.json"
+    plan.write_text(
+        json.dumps(
+            {
+                "schema": "mudplot.bundle-plan/1",
+                "figures": [{"id": "field", "spec": figure, "formats": ["pgf"]}],
+            }
+        )
+    )
+    archive = tmp_path / "submission.zip"
+    archive.write_bytes(b"previous submission")
+    with mpl.rc_context({"pgf.preamble": r"\usepackage{mudplot-absent-test-package}"}):
+        code = main(["bundle", "build", str(plan), "-o", str(archive), "--json"])
+    assert code == 2
+    problem = json.loads(capsys.readouterr().out)["error"]
+    assert problem["code"] == "render-failed"
+    assert problem["location"] == {"figure_id": "field", "format": "pgf"}
+    assert "mudplot-absent-test-package" in problem["message"]
+    assert archive.read_bytes() == b"previous submission"
+
+
 @pytest.mark.skipif(
     any(shutil.which(name) is None for name in ("pdflatex", "bibtex", "xelatex")),
     reason="real PGF handoff needs XeLaTeX, pdfLaTeX and BibTeX",

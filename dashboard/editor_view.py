@@ -1267,7 +1267,8 @@ def render_app_body(
         + _cluster_cut_panel(layout, panel_fields)
         + _position_panel(spec, active, panel_fields)
         + _history_panel()
-        + f'<details data-key="advanced"{advanced_attr}><summary>Advanced · JSON actions</summary>'
+        + f'<details data-key="advanced"{advanced_attr}>'
+        "<summary>Advanced · JSON actions</summary>"
         + _advanced_panel(action_draft)
         + "</details>"
         + _export_panel()

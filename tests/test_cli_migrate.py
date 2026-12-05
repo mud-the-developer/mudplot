@@ -23,7 +23,9 @@ def test_migrate_writes_the_current_version(tmp_path, capsys):
 
 
 def test_migrate_is_idempotent(tmp_path):
-    src, out, second = (tmp_path / name for name in ("in.json", "out.json", "again.json"))
+    src, out, second = (
+        tmp_path / name for name in ("in.json", "out.json", "again.json")
+    )
     _write_spec(src)
     assert main(["migrate", str(src), "-o", str(out)]) == 0
     assert main(["migrate", str(out), "-o", str(second)]) == 0
