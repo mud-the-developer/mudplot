@@ -232,11 +232,10 @@ def _preflight(
             assert_valid(spec)
             record = spec_record(spec, raw)
         except _UnknownFieldError as exc:
-            field = "".join(reversed(exc.parts)).removeprefix(".")
             raise CliProblem(
                 "unknown-field",
                 f"figure {ident!r}: {exc}",
-                location={"figure_id": ident, "field": field},
+                location={"figure_id": ident, "field": exc.path},
                 invalid=True,
             ) from exc
         except (TypeError, ValueError, OverflowError, RecursionError) as exc:
@@ -399,7 +398,10 @@ def build_bundle(
     distinct_output(output, *inputs)
 
     # Clean all scratch files before committing the output replacement.
-    with ExitStack() as commit, TemporaryDirectory(prefix="mudplot-bundle-") as directory:
+    with (
+        ExitStack() as commit,
+        TemporaryDirectory(prefix="mudplot-bundle-") as directory,
+    ):
         root = Path(directory)
         roles: dict[str, str] = {}
         catalog = bib_record = None

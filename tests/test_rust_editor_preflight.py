@@ -183,6 +183,21 @@ def test_group_location_mark_and_reference_repair_export_reopen(rust_browser):
         page.close()
 
 
+def test_reopen_released_terminal_figure_preserves_observations_and_axes(rust_browser):
+    browser, url, _ = rust_browser
+    path = (
+        Path(__file__).resolve().parents[1] / "docs/images/terminal-scatter.mplot.json"
+    )
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        opened(page, json.loads(path.read_bytes()))
+        downloaded = page.request.get(url + "/spec.json").body()
+        assert mp.from_json(downloaded.decode()) == mp.load_spec(path)
+    finally:
+        page.close()
+
+
 def test_strict_open_rejects_raw_fields_until_corrected(rust_browser):
     from playwright.sync_api import expect
 
@@ -206,9 +221,15 @@ def test_strict_open_rejects_raw_fields_until_corrected(rust_browser):
         layer = doc["panels"][1]["layers"][1]
         layer["colour_typo"] = "blue"
         for draft, error in (
-            ('{"version":"0.1", "version":"0.1"}', 'duplicate JSON object key "version"'),
+            (
+                '{"version":"0.1", "version":"0.1"}',
+                'duplicate JSON object key "version"',
+            ),
             ('{"provennce":"example"}', "unknown field: provennce"),
-            (json.dumps(doc, indent=1), "unknown field: panels[1].layers[1].colour_typo"),
+            (
+                json.dumps(doc, indent=1),
+                "unknown field: panels[1].layers[1].colour_typo",
+            ),
         ):
             box.fill(draft)
             form.get_by_role("button").press("Enter")

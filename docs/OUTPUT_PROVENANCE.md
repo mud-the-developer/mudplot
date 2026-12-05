@@ -1,9 +1,33 @@
 # Optional output provenance
 
-This is an opt-in **separate manifest recipe**, not a new save option or automatic
-sidecar. It never adds a timestamp, machine path, or history to PNG/PDF/SVG. Use a
-fresh output directory: the example refuses to reuse one rather than overwrite
-someone's files.
+## Build a portable submission
+
+`mudplot bundle build` renders each figure at its saved physical size. It publishes one ZIP file only after the inputs, citations (if a bibliography was supplied), and all requested outputs succeed. Ordinary `save()` does not create a manifest or change behaviour.
+
+```sh
+mudplot bundle build examples/paper_handoff/paper.json -o submission.zip
+mudplot bundle verify submission.zip
+```
+
+The [example plan](../examples/paper_handoff/paper.json) names two figures. Paths are relative to the plan file, not the working directory. Choose a distinct lowercase ASCII identifier such as `figure-1` for each figure. It names an archive directory, not a BibTeX entry. Supported outputs are `png`, `pdf`, `svg` and `pgf`; building PGF needs a TeX installation. An optional `bibliography` is checked even when it is not shared.
+
+To let a coauthor reopen the editable figures, add `--include-specs`. This shares the saved files **with their inline data**. To send the **whole** supplied bibliography, including unused entries, independently add `--include-bib`. Both are off by default. Inspect the rendered figures too: omitting the editable sources does not anonymize a plot.
+
+```sh
+mudplot bundle build examples/paper_handoff/paper.json -o editable.zip --include-specs --include-bib
+mudplot bundle verify editable.zip --json
+python -m zipfile -e editable.zip recipient
+cp examples/paper_handoff/paper.tex recipient/
+cd recipient
+mudplot validate figures/curves/curves.mplot.json
+pdflatex -no-shell-escape paper.tex && bibtex paper && pdflatex -no-shell-escape paper.tex && pdflatex -no-shell-escape paper.tex
+```
+
+Keep `figures/ID/` together. In LaTeX use `\usepackage{import}` and `\import{figures/field/}{field.pgf}` so embedded bitmap paths still resolve after moving the directory. `manifest.json` records file sizes and SHA-256 hashes, spec and data hashes, physical sizes, rendering versions and the primary font hash. Verification needs only the core Python package: it reads the archive without extracting, executing TeX, or rendering. It checks internal consistency, **not authorship**; anyone who can replace the archive can replace its manifest. Only compile TeX from a trusted source. Byte-identical output across different fonts, operating systems or renderer versions is not guaranteed.
+
+## Standalone Python recipe
+
+To customize the provenance record instead, use a fresh output directory:
 
 ```python
 import hashlib

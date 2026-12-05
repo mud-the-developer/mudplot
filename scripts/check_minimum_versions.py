@@ -55,6 +55,8 @@ TESTS = (
     "tests/test_review_concurrent_render.py",
     "tests/test_review_output_contracts.py",
     "tests/test_output_atomicity.py",
+    "tests/test_bundle_format.py",
+    "tests/test_bundle_handoff.py",
     "tests/test_review_provenance_recipe.py",
     "tests/test_review_effect_budget.py",
     "tests/test_review_output_lifecycle.py",

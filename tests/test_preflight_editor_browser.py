@@ -1,6 +1,7 @@
 """Publication findings must lead to the right editable item, not its label."""
 
 import json
+from pathlib import Path
 
 import mudplot as mp
 import pytest
@@ -117,6 +118,15 @@ def test_stale_report_does_not_locate_a_replaced_figure(editor, browser):
         assert _spec(url) == mp.FigureSpec().to_dict()
     finally:
         other.close()
+
+
+def test_reopen_released_terminal_figure_preserves_observations_and_axes(editor):
+    page, url = editor
+    path = (
+        Path(__file__).resolve().parents[1] / "docs/images/terminal-scatter.mplot.json"
+    )
+    _open_file(page, path)
+    assert _spec(url) == mp.load_spec(path).to_dict()
 
 
 def test_strict_open_preserves_figure_and_draft_until_corrected(editor):

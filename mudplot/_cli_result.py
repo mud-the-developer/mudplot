@@ -21,6 +21,7 @@ KINDS = tuple(_CREATE_ROLES)
 
 
 def cli_capabilities() -> dict:
+    from ._bundle_format import FORMATS, MANIFEST_SCHEMA, PLAN_SCHEMA
     from ._cli_view import HEIGHT, VIEW_MODES, WIDTH
 
     return {
@@ -31,6 +32,15 @@ def cli_capabilities() -> dict:
         "scoped_capabilities": True,
         "apply_array": True,
         "strict_fields": True,
+        "strict_fields_default": True,
+        "figure_bundle": {
+            "plan_schema": PLAN_SCHEMA,
+            "manifest_schema": MANIFEST_SCHEMA,
+            "formats": list(FORMATS),
+            "operations": ["build", "verify"],
+            "editable_sources_default": False,
+            "bibliography_included_default": False,
+        },
         "view_modes": list(VIEW_MODES),
         "view_options": {
             "browse": {"platform": "posix", "requires_tty": True},
@@ -45,6 +55,7 @@ def cli_capabilities() -> dict:
             "lint",
             "render",
             "migrate",
+            "bundle",
         ],
         "machine_exit": {"ok": 0, "invalid": 1, "error": 2},
         "lint_report": (

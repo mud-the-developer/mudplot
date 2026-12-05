@@ -6,9 +6,9 @@
 
 v2.1.0 supported 66 layer types and FigureSpec `0.1`. v2.2.0 keeps that format and adds checks that locate publication issues on a saved figure; see the [changelog](CHANGELOG.md) and the [runnable citation-repair example](examples/preflight_sources.py).
 
-The v2.3.0 development target is the [read-only terminal viewer](docs/AUTOMATION.md#preview-a-saved-figure-in-the-terminal): inspect lines and scatter points, compare files with the keyboard, or capture a fixed-size character preview. The paper-figure handoff in the v3 proposal is a separate candidate, not part of v2.3.0.
+v2.3.0 ships the [read-only terminal viewer](docs/AUTOMATION.md#preview-a-saved-figure-in-the-terminal). In v3.0.0 development the [paper handoff](docs/OUTPUT_PROVENANCE.md) builds portable, verifiable figure archives; editable sources remain opt-in.
 
-The [v3 proposal](docs/V3_PLAN.md) sets decision criteria, not release dates. In particular, changing the default for unknown model fields remains a proposal; strict checking is opt-in in 2.x.
+The [v3 decision](docs/V3_PLAN.md) changes the default **reader**, not the file format. Unknown model fields now fail before an edit can lose them; valid `0.1` figures need no conversion. See [how to correct a rejected file](docs/COMPATIBILITY.md).
 
 ## Historical plans and acceptance records
 

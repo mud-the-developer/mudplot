@@ -2,7 +2,8 @@
 
 Use ``inspect`` and ``create`` to start from a table, ``apply`` for one or
 more edits, ``validate`` and ``lint`` to check a saved spec, and ``render`` to
-export it. ``capabilities`` describes the installed engine.
+export it. ``bundle build`` and ``bundle verify`` hand off a paper's figures.
+``capabilities`` describes the installed engine.
 """
 
 from __future__ import annotations
@@ -443,8 +444,11 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
     )
     sp.set_defaults(func=_cmd_migrate)
 
-    from . import _cli_view
+    from . import _cli_bundle, _cli_view
 
+    _cli_bundle.configure(
+        sub.add_parser("bundle", help="build or verify a portable figure archive")
+    )
     _cli_view.configure(sub.add_parser("view", help=_cli_view.HELP))
     return p
 
@@ -485,7 +489,8 @@ def main(argv: list[str] | None = None) -> int:
 
             if not (
                 isinstance(e, (_InvalidSpecError, _UnknownFieldError))
-                or isinstance(e, CliProblem) and e.invalid
+                or isinstance(e, CliProblem)
+                and e.invalid
             ):
                 print(f"error: {e}", file=sys.stderr)
             return machine_failure(command, e)

@@ -28,4 +28,4 @@ The fluent builder dispatches actions to a `Store`. The reducer does not mutate 
 
 ## Version and compatibility
 
-In **v2.2.0**, FigureSpec remains **0.1** and Matplotlib remains the renderer. Try the [two-panel citation repair](../examples/preflight_sources.py) to locate a missing key when legend labels match. [Strict field checking](COMPATIBILITY.md) is opt-in. See the [changelog](../CHANGELOG.md), [roadmap](../ROADMAP.md), and [security policy](../SECURITY.md).
+In **v3.0.0**, FigureSpec remains **0.1** and Matplotlib remains the renderer. [Field checks](COMPATIBILITY.md) now run before reopening a figure. Try the [two-panel citation repair](../examples/preflight_sources.py), then [build a coauthor handoff](OUTPUT_PROVENANCE.md). See the [changelog](../CHANGELOG.md), [roadmap](../ROADMAP.md), and [security policy](../SECURITY.md).

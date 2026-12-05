@@ -79,9 +79,20 @@ python -m mudplot render fig.mplot.json out.pdf    # suffix에 따라 PNG/PDF/SV
 python -m mudplot apply fig.mplot.json action.json -o next.mplot.json
 ```
 
-자동화할 때는 `ok`가 참이어도 `issues`를 읽으세요. 경고와 미측정은 오류가 아닙니다. `--strict-fields`에서 모르는 모델 필드를 만나면 종료 코드 1, 진단 코드 `unknown-field`와 입력 경로가 나옵니다. `mp.load_spec(path, strict_fields=True)`로 같은 검사를 선택할 수 있습니다. 파일 검사와 보고서 조회는 읽기 전용이며, 수정은 별도의 `apply` 작업입니다.
+자동화할 때는 `ok`가 참이어도 `issues`를 읽으세요. 경고와 미측정은 오류가 아닙니다. 모르는 모델 필드를 만나면 종료 코드 1과 `unknown-field` 진단에 입력 경로가 나옵니다. `mp.load_spec(path)`도 기본으로 검사합니다. 2.x 스크립트에서 쓰던 `--strict-fields`는 계속 받습니다. 검사와 보고서 조회는 읽기 전용이며 수정은 별도의 `apply` 작업입니다.
 
 대시보드나 Rust 편집기에서는 현재 그림을 열고 **Run preflight**를 누릅니다. 선택 입력란에는 서버 경로가 아닌 BibTeX **본문**을 붙여 넣으세요. 같은 범례 이름이 다른 출처일 수 있으므로 진단이 알려 주는 패널·레이어·그룹 키·표시된 범례 위치를 사용합니다. 해당 출처만 고쳐 저장하고 다시 연 뒤, 직접 재검사하세요. [출판 가이드](PUBLICATION.ko.md#figure-lint--출판-preflight)에 예가 있습니다.
+
+### 공저자에게 그림 묶음 전달하기
+
+```sh
+mudplot bundle build examples/paper_handoff/paper.json -o paper.zip
+mudplot bundle verify paper.zip --json
+```
+
+[예제 계획 파일](../examples/paper_handoff/paper.json)에는 그림별 식별자·입력 파일·출력 형식을 씁니다. 입력 경로는 계획 파일을 기준으로 합니다. 식별자는 압축 파일 안의 그림 이름이지 인용 키가 아닙니다. 기본 묶음은 그려진 파일과 검증 목록만 담습니다. `--include-specs`는 **데이터가 들어 있는 원본**, `--include-bib`는 **쓰지 않은 항목을 포함한 참고문헌 전체**를 각각 추가합니다. 참고문헌을 지정하면 공유 여부와 관계없이 인용 키를 검사합니다. 실패해도 이전 묶음은 보존합니다.
+
+받는 사람은 렌더러 없이 `verify`로 누락·변경된 파일을 확인할 수 있습니다. 발신자의 신원까지 증명하지는 않습니다. 편집본을 받았다면 압축을 푼 뒤 `mudplot validate figures/curves/curves.mplot.json`으로 다시 여세요. LaTeX 출력은 `figures/field/` 아래 그림과 부속 이미지를 함께 두고 `\usepackage{import}`와 `\import{figures/field/}{field.pgf}`로 불러옵니다. [컴파일 가능한 논문 예제](../examples/paper_handoff/paper.tex)도 있습니다.
 
 ### 터미널에서 저장된 그림 보기
 

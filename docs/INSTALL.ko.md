@@ -1,9 +1,9 @@
 # 설치와 첫 그림
 
-**Python 3.11 이상**을 사용하세요. v2.3 터미널 뷰어는 이 소스에서 `python -m pip install '.[render]'`로 설치합니다. 이미 게시된 패키지가 필요하면 [v2.2.0 GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v2.2.0)를 아래처럼 설치할 수 있습니다. 이 버전에는 `mudplot view`가 없습니다.
+**Python 3.11 이상**을 사용하세요. v3 그림 묶음과 기본 필드 검사는 이 소스에서 `python -m pip install '.[render]'`로 설치합니다. 배포된 v2.3 터미널 뷰어는 [v2.3.0 GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v2.3.0)를 사용하세요.
 
 ```sh
-python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.2.0/mudplot-2.2.0-py3-none-any.whl'
+python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.3.0/mudplot-2.3.0-py3-none-any.whl'
 ```
 
 필수 의존성이 없는 JSON/spec·action 코어만 필요하면 `[render]`를 빼세요. 같은 버전의 소스나 압축을 푼 소스 아카이브에서는 `python -m pip install '.[render]'`로 설치합니다(코어만 설치하려면 `python -m pip install .`). GitHub에만 배포하며 PyPI trusted publishing은 활성화하지 않았습니다. Wheel에는 Python 엔진만 있습니다. 대시보드·예제·Rust 편집기는 같은 버전의 소스에서 실행하세요.

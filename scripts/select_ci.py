@@ -49,7 +49,7 @@ RUST_TESTS = (
 )
 TEX_TESTS = (
     "references review_pgf_bundle review_string_boundaries signal_spectra "
-    "box_workflow violin_workflow"
+    "box_workflow violin_workflow bundle_handoff"
 )
 SCHEMA_TESTS = (
     "schema_export capabilities_consistency json_schema_compat review_generated_drift"
@@ -74,6 +74,10 @@ BARS = (
 # kind and native artist assertions often share *no* direct Python import.
 DOMAINS = (
     ("_cli_table", "cli_table cli_workflow no_deps"),
+    (
+        "_bundle_build _bundle_format _cli_bundle",
+        "bundle_build bundle_format bundle_handoff",
+    ),
     (
         "_cli_result",
         "cli_workflow cli_apply cli_migrate lint strict_fields agent terminal_view",
@@ -735,6 +739,9 @@ def select(base: str, head: str) -> dict:
                 add(RUST_TESTS)
         elif path in RUST_INPUTS and path.startswith("scripts/"):
             add(RUST_TESTS + " review_ci_effects memory_probe")
+        elif path.startswith("examples/paper_handoff/"):
+            add("bundle_handoff")
+            lanes["package"] = True
         elif path.startswith("examples/plots/"):
             lanes["schema"] = lanes["package"] = True
             add("dashboard schema_export review_generated_drift")

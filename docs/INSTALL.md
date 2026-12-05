@@ -1,9 +1,9 @@
 # Installation and first figure
 
-Use **Python 3.11 or later**. For the v2.3 terminal viewer install this checkout with `python -m pip install '.[render]'`. For an already published wheel, the [v2.2.0 GitHub release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.2.0) installs as follows; it does not include `mudplot view`.
+Use **Python 3.11 or later**. For v3 figure bundles and strict reopening install this checkout with `python -m pip install '.[render]'`. For the published v2.3 terminal viewer, install the [v2.3.0 GitHub release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.3.0):
 
 ```sh
-python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.2.0/mudplot-2.2.0-py3-none-any.whl'
+python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v2.3.0/mudplot-2.3.0-py3-none-any.whl'
 ```
 
 Omit `[render]` for the dependency-free JSON/spec and action core. From the matching source checkout or extracted archive, use `python -m pip install '.[render]'` (or `python -m pip install .` for just the core). Releases are GitHub-only; PyPI trusted publishing is not enabled. The wheel contains the Python engine, not the dashboard, example sources or Rust editor. Run those tools from the matching source.

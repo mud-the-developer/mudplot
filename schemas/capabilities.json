@@ -25,6 +25,23 @@
     "scoped_capabilities": true,
     "apply_array": true,
     "strict_fields": true,
+    "strict_fields_default": true,
+    "figure_bundle": {
+      "plan_schema": "mudplot.bundle-plan/1",
+      "manifest_schema": "mudplot.bundle-manifest/1",
+      "formats": [
+        "png",
+        "pdf",
+        "svg",
+        "pgf"
+      ],
+      "operations": [
+        "build",
+        "verify"
+      ],
+      "editable_sources_default": false,
+      "bibliography_included_default": false
+    },
     "view_modes": [
       "auto",
       "text",
@@ -54,7 +71,8 @@
       "validate",
       "lint",
       "render",
-      "migrate"
+      "migrate",
+      "bundle"
     ],
     "machine_exit": {
       "ok": 0,

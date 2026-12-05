@@ -2,13 +2,13 @@
 
 *[English docs: COMPATIBILITY.md](COMPATIBILITY.md)*
 
-## 2.x: 파일을 다시 열거나 변환하기 전에 모르는 필드 찾기
+## 3.0: 모르는 모델 필드가 있으면 열지 않습니다
 
-저장 형식은 FigureSpec **0.1**을 유지합니다. v2.2.0 소스에서는 `mp.from_json(text, strict_fields=True)`, `mp.Plot.from_json(text, strict_fields=True)`, `mp.load_spec(path, strict_fields=True)`, `FigureSpec.from_dict(raw, strict_fields=True)`로 디코더가 필드를 버리기 전에 검사할 수 있습니다. 파일은 `mudplot validate SPEC --strict-fields`로 검사하세요. `mudplot lint SPEC --strict-fields --json`은 `unknown-field` 오류를 보고합니다. 두 명령 모두 파일을 다시 쓰지 않습니다.
+유효한 FigureSpec **0.1**은 변환 없이 열립니다. `version`을 생략한 파일도 마찬가지입니다. Python, 명령줄 도구, 두 편집기는 모르는 **모델 필드**를 발견하면 그림을 사용하기 전에 거부합니다. 사용자가 지은 열·행렬 이름과 참조의 그룹 이름은 자유롭게 쓸 수 있습니다. 버전을 명시적으로 null로 쓰거나 지원하지 않는 값을 넣은 것은 생략과 다릅니다.
 
-예를 들어 `panels[0].layers[0].lable`은 **복사본에서** `label`로 고치세요. 열·행렬의 이름과 레이어 `references`의 그룹 키는 사용자가 정합니다. 각 참조 객체 *안의 필드*는 모델에 맞아야 합니다. 필드 생략·명시적 null·미지원 버전·action·기존의 엄격한 하위 모델 규칙은 그대로입니다.
+예를 들어 v2.3.0의 `migrate`는 `panels[0].layers[0].lable`이 있어도 성공하고 결과에서 이 필드를 뺐습니다. v3의 `mudplot validate SPEC`은 그 위치를 알려주고 `mudplot lint SPEC --json`은 `unknown-field` 오류를 냅니다. **복사본에서** `lable`을 `label`로 고치세요. 다른 도구 전용 메타데이터는 별도 파일로 옮기세요. `mudplot migrate SPEC -o NEW`는 지원하는 입력만 정규화하며, 모르는 필드를 삭제하거나 입력 파일을 덮어쓰지 않습니다. 편집기는 잘못된 초안을 거절해도 열려 있던 그림을 유지합니다.
 
-엄격 검사는 **선택 사항**입니다. 기본 로더는 기존 모델에서 모르는 필드를 여전히 무시합니다. 열었다 저장하거나 `migrate`를 실행하면 출력에서 해당 필드가 빠질 수 있으므로 자동 복구 수단으로 쓰지 마세요. 원본을 보관하고, 엄격 검사로 찾은 항목을 직접 확인해 고친 뒤 새 경로에 저장하세요. [v3 제안](V3_PLAN.ko.md)은 다른 도구와의 호환성을 평가한 뒤 기본값을 바꾸자는 것이지, 변환 중 모르는 필드를 자동 삭제하자는 뜻이 아닙니다.
+2.x와 같은 스크립트를 쓰도록 `validate`와 `lint`의 `--strict-fields`도 계속 받습니다. **조사할 때만** Python의 `mp.from_json`, `mp.Plot.from_json`, `mp.load_spec`, `FigureSpec.from_dict`에 `strict_fields=False`를 지정해 예전 디코더를 사용할 수 있습니다. 이 경로는 모르는 기존 필드를 생략하므로 원본 위에 저장하면 안 됩니다. 원래부터 엄격했던 하위 모델은 여전히 모르는 옵션을 거부합니다.
 
 ## v1.1 보안 지원 예외 (Unreleased)
 
@@ -365,11 +365,9 @@ render 도중 fork나 mutable Figure 공유의 안전성으로 확대하지 마�
 
 패키지·편집기 버전과 FigureSpec 저장 버전은 별개입니다. 패키지를 출시할 때마다 저장 버전을 올릴 필요는 없습니다.
 
-- 지원 필드·JSON 값은 무손실 왕복합니다. 인식하는 spec version의 기존
-  dataclass에 있는 알 수 없는 필드는 기본 Python 로더가 무시하므로 **왕복 보존을
-  보장하지 않습니다**. 사용자 metadata는 별도로 보관하세요. 새 `StatSpec`은
-  임의 callable operation 같은 알 수 없는 옵션을 거부하여 요청한 계산을
-  조용히 바꾸지 않습니다. 가중치·단위 재표본화는 문서화한 범위만 지원합니다.
+- 지원 필드와 JSON 값은 손실 없이 왕복합니다. 기본 로더는 모르는 모델 필드를 거부합니다.
+  사용자 전용 메타데이터는 별도로 보관하세요. `StatSpec`도 지원하지 않는 연산을 거부하며
+  가중치·단위 재표본화는 문서화된 범위만 지원합니다.
 - Optional 값은 모두 같은 뜻이 아닙니다. 생략은 model default를 선택하고 nullable의
   명시 null은 유지합니다. `StatSpec.errorbar` 기본 `"ci"`, `LayerSpec.inner` 기본 `"legacy"`는
   명시 null과 다릅니다. Marker size0도 자동 점 크기로 바꾸지 않고0으로 전달하며 생략/null
