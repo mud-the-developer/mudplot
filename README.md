@@ -6,7 +6,7 @@ mudplot is a Python library for scientific figures built on Matplotlib. Save an 
 
 ## Install
 
-For **v3.0.0** development, use **Python 3.11 or later** and run `python -m pip install '.[render]'` from this checkout. For an already published version see [GitHub Releases](https://github.com/mud-the-developer/mudplot/releases). After the v3.0.0 wheel is published, its install command is:
+Install **v3.0.0** from [GitHub Releases](https://github.com/mud-the-developer/mudplot/releases/tag/v3.0.0) with **Python 3.11 or later**:
 
 ```sh
 python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v3.0.0/mudplot-3.0.0-py3-none-any.whl'

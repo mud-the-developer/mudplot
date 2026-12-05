@@ -6,7 +6,7 @@ mudplot은 Matplotlib 기반 논문용 Python 플로팅 라이브러리입니다
 
 ## 설치
 
-**v3.0.0** 개발본은 **Python 3.11 이상**에서 이 소스의 `python -m pip install '.[render]'`로 설치하세요. 이미 배포된 버전은 [GitHub 릴리스 목록](https://github.com/mud-the-developer/mudplot/releases)에 있습니다. v3.0.0 패키지가 게시된 뒤에는 다음 명령으로 설치할 수 있습니다.
+**Python 3.11 이상**에서 [GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v3.0.0)의 **v3.0.0** 패키지를 설치하세요.
 
 ```sh
 python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v3.0.0/mudplot-3.0.0-py3-none-any.whl'

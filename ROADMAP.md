@@ -6,7 +6,7 @@
 
 v2.1.0 supported 66 layer types and FigureSpec `0.1`. v2.2.0 keeps that format and adds checks that locate publication issues on a saved figure; see the [changelog](CHANGELOG.md) and the [runnable citation-repair example](examples/preflight_sources.py).
 
-v2.3.0 ships the [read-only terminal viewer](docs/AUTOMATION.md#preview-a-saved-figure-in-the-terminal). In v3.0.0 development the [paper handoff](docs/OUTPUT_PROVENANCE.md) builds portable, verifiable figure archives; editable sources remain opt-in.
+v2.3.0 introduced the [read-only terminal viewer](docs/AUTOMATION.md#preview-a-saved-figure-in-the-terminal). In v3.0.0 the [paper handoff](docs/OUTPUT_PROVENANCE.md) builds portable, verifiable figure archives; editable sources remain opt-in.
 
 The [v3 decision](docs/V3_PLAN.md) changes the default **reader**, not the file format. Unknown model fields now fail before an edit can lose them; valid `0.1` figures need no conversion. See [how to correct a rejected file](docs/COMPATIBILITY.md).
 
