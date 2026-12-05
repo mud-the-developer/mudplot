@@ -34,6 +34,7 @@ from mudplot.validate import assert_valid
 from .editor_view import (
     _DRAG_JS,
     FindingLocation,
+    LayerDraft,
     render_app_body,
     render_docs_page,
     render_page,
@@ -482,8 +483,29 @@ def _build_action(action_type: str, fields: dict, spec: FigureSpec) -> A.Action:
 
 
 def _parse_form(body: bytes) -> dict:
-    parsed = parse_qs(body.decode("utf-8"), max_num_fields=1_000)
+    parsed = parse_qs(
+        body.decode("utf-8"), keep_blank_values=True, max_num_fields=1_000
+    )
     return {k: v[0] for k, v in parsed.items()}
+
+
+_ADD_LAYER_FORMS = {
+    "series": "add_layer",
+    "annotation": "add_layer",
+    "any-layer": "add_layer_json",
+}
+
+
+def _layer_form_origin(
+    session: EditorSession, fields: dict[str, str]
+) -> tuple[FigureSpec, int]:
+    if fields.get("view_generation") != str(session._view_generation):
+        raise ValueError("Figure changed; reopen the layer form before editing.")
+    panel = _int_field(fields, "panel")
+    spec = session.store.state
+    if panel != session.active_panel or not 0 <= panel < len(spec.panels):
+        raise ValueError("Layer form no longer names the current panel.")
+    return spec, panel
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -573,6 +595,7 @@ class _Handler(BaseHTTPRequestHandler):
         *,
         draft_json: str | None = None,
         action_draft: str | None = None,
+        layer_draft: LayerDraft | None = None,
     ) -> None:
         """htmx requests get a fragment; ordinary form posts redirect unless
         a rejected draft needs to be displayed for correction.
@@ -589,9 +612,14 @@ class _Handler(BaseHTTPRequestHandler):
                 view_generation=session._view_generation,
                 draft_json=draft_json,
                 action_draft=action_draft,
+                layer_draft=layer_draft,
             )
             self._send_html(fragment, view_generation=session._view_generation)
-        elif draft_json is not None or action_draft is not None:
+        elif (
+            draft_json is not None
+            or action_draft is not None
+            or layer_draft is not None
+        ):
             self._send_html(
                 render_page(
                     session.store.state,
@@ -602,6 +630,7 @@ class _Handler(BaseHTTPRequestHandler):
                     view_generation=session._view_generation,
                     draft_json=draft_json,
                     action_draft=action_draft,
+                    layer_draft=layer_draft,
                 )
             )
         else:
@@ -774,8 +803,14 @@ class _Handler(BaseHTTPRequestHandler):
         if path == "/action":
             action_type = fields.pop("type", "")
             with session.lock:
+                origin = fields.get("layer_origin", "")
+                is_layer_form = _ADD_LAYER_FORMS.get(origin) == action_type
+                editable = False
                 try:
-                    if (
+                    if is_layer_form:
+                        spec, _ = _layer_form_origin(session, fields)
+                        editable = True
+                    elif (
                         "view_generation" in fields
                         and _int_field(fields, "view_generation")
                         != session._view_generation
@@ -783,21 +818,39 @@ class _Handler(BaseHTTPRequestHandler):
                         raise ValueError(
                             "preview changed; use the current loaded handle"
                         )
+                    else:
+                        spec = session.store.state
                     # Unbound clients can still omit the panel. Rendered
                     # controls submit their own panel and view generation.
                     fields.setdefault("panel", str(session.active_panel))
-                    action = _build_action(action_type, fields, session.store.state)
+                    action = _build_action(action_type, fields, spec)
                     session.dispatch_safe(action)
                 except Exception as e:
                     session.error = f"{type(e).__name__}: {e}"
-                self._respond_after_action(session)
+                layer_draft = (
+                    LayerDraft(origin, fields, editable)
+                    if session.error and is_layer_form
+                    else None
+                )
+                self._respond_after_action(session, layer_draft=layer_draft)
         elif path == "/action/raw":
             with session.lock:
                 draft = fields.get("json", "{}")
+                from_layer = fields.get("layer_origin") == "replace-layer"
+                origin_layer = None
                 try:
-                    if "view_generation" in fields and fields["view_generation"] != str(
-                        session._view_generation
-                    ):
+                    # The form origin binds recovery, not the editable action target.
+                    if from_layer:
+                        spec, panel = _layer_form_origin(session, fields)
+                        index = _int_field(fields, "origin_layer")
+                        if not 0 <= index < len(spec.panels[panel].layers):
+                            raise ValueError(
+                                "Layer form no longer names an existing layer."
+                            )
+                        origin_layer = index
+                    elif "view_generation" in fields and fields[
+                        "view_generation"
+                    ] != str(session._view_generation):
                         raise ValueError(
                             "Figure changed; reopen the layer before editing."
                         )
@@ -806,8 +859,21 @@ class _Handler(BaseHTTPRequestHandler):
                     session.dispatch_safe(action)
                 except Exception as e:
                     session.error = f"{type(e).__name__}: {e}"
-                action_draft = draft if session.error and "advanced" in fields else None
-                self._respond_after_action(session, action_draft=action_draft)
+                layer_draft = (
+                    LayerDraft(
+                        "replace-layer", fields, origin_layer is not None, origin_layer
+                    )
+                    if session.error and from_layer
+                    else None
+                )
+                action_draft = (
+                    draft
+                    if session.error and not from_layer and "advanced" in fields
+                    else None
+                )
+                self._respond_after_action(
+                    session, action_draft=action_draft, layer_draft=layer_draft
+                )
         elif path == "/undo":
             with session.lock:
                 session.undo()

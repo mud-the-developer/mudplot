@@ -204,6 +204,52 @@ def _field(label: str, control: str) -> str:
     return f"<label>{label}{control}</label>"
 
 
+@dataclass(frozen=True)
+class LayerDraft:
+    origin: str
+    fields: dict[str, str]
+    editable: bool
+    layer: int | None = None
+
+    def for_form(self, origin: str) -> dict[str, str]:
+        return self.fields if self.editable and self.origin == origin else {}
+
+
+def _textarea_value(text: str) -> str:
+    # HTML discards the first literal LF after the opening textarea tag.
+    return "\n" + _esc(text)
+
+
+def _rejected_layer_draft(draft: LayerDraft) -> str:
+    fields = draft.fields
+    if draft.origin == "replace-layer":
+        text = fields.get("json", "")
+    elif draft.origin == "any-layer":
+        text = fields.get("layer_json", "")
+    else:
+        names = ("layer_type", "x", "y", "group", "label", "citation", "href", "text")
+        text = json.dumps(
+            {key: fields[key] for key in names if key in fields},
+            ensure_ascii=False,
+            indent=2,
+        )
+    kind = fields.get("layer_type")
+    return (
+        '<div class="panel">'
+        + _field(
+            "Rejected layer draft (read-only)",
+            f'<textarea readonly spellcheck="false">{_textarea_value(text)}</textarea>',
+        )
+        + (f'<p class="hint">Submitted layer type: {_esc(kind)}</p>' if kind else "")
+        + '<p class="hint">Open the current layer form before making another edit.</p>'
+        + "</div>"
+    )
+
+
+def _draft_value(fields: dict[str, str], name: str, default: str = "") -> str:
+    return f'value="{_esc(fields.get(name, default))}"'
+
+
 def _hx_form(action: str, hidden: dict, body: str, button: str = "Apply") -> str:
     hidden_inputs = "".join(
         f'<input type="hidden" name="{_esc(k)}" value="{_esc(v)}">'
@@ -483,67 +529,110 @@ def _layout_panel(spec: FigureSpec, active: int) -> str:
     )
 
 
-def _layer_panel(spec: FigureSpec, panel_fields: dict[str, int]) -> str:
-    type_select = _select("layer_type", _SERIES_LAYER_TYPES, "line")
+def _layer_panel(
+    spec: FigureSpec, panel_fields: dict[str, int], fields: dict[str, str]
+) -> str:
+    type_select = _select(
+        "layer_type", _SERIES_LAYER_TYPES, fields.get("layer_type", "line")
+    )
     dl = _column_datalist(spec, "cols")
     available = _esc(", ".join(spec.data.columns)) or "(none — load sample data first)"
     body = (
         _field("Layer type", type_select)
-        + _field("x column", '<input name="x" list="cols" placeholder="x">')
-        + _field("y column", '<input name="y" list="cols" placeholder="y">')
+        + _field(
+            "x column",
+            f'<input name="x" list="cols" placeholder="x" {_draft_value(fields, "x")}>',
+        )
+        + _field(
+            "y column",
+            f'<input name="y" list="cols" placeholder="y" {_draft_value(fields, "y")}>',
+        )
         + _field(
             "group column (optional)",
-            '<input name="group" list="cols" placeholder="">',
+            '<input name="group" list="cols" placeholder="" '
+            f"{_draft_value(fields, 'group')}>",
         )
-        + _field("Legend label (optional)", '<input name="label" placeholder="">')
-        + _reference_fields()
+        + _field(
+            "Legend label (optional)",
+            f'<input name="label" placeholder="" {_draft_value(fields, "label")}>',
+        )
+        + _reference_fields(fields)
         + f"{dl}"
         f'<div class="hint">Available columns: {available}</div>'
     )
-    form = _hx_form("/action", {"type": "add_layer", **panel_fields}, body, "Add layer")
+    form = _hx_form(
+        "/action",
+        {"type": "add_layer", "layer_origin": "series", **panel_fields},
+        body,
+        "Add layer",
+    )
     return f'<div class="panel"><h2>Add layer</h2>{form}</div>'
 
 
-def _reference_fields() -> str:
+def _reference_fields(fields: dict[str, str]) -> str:
     """Citation/link metadata, rendered per output format (see mudplot.PREAMBLE)."""
     return (
         _field(
             "Citation key (optional)",
-            '<input name="citation" placeholder="fischler1981">',
+            '<input name="citation" placeholder="fischler1981" '
+            f"{_draft_value(fields, 'citation')}>",
         )
         + _field(
-            "Link (optional)", '<input name="href" placeholder="https://doi.org/...">'
+            "Link (optional)",
+            '<input name="href" placeholder="https://doi.org/..." '
+            f"{_draft_value(fields, 'href')}>",
         )
         + '<div class="hint">PGF export turns these into \\figcite{}/\\href{} for '
         "the paper to resolve; SVG makes a clickable link; PNG/PDF ignore them.</div>"
     )
 
 
-def _annotation_panel(panel_fields: dict[str, int]) -> str:
+def _annotation_panel(panel_fields: dict[str, int], fields: dict[str, str]) -> str:
     body = (
-        _field("Kind", _select("layer_type", ("text", "annotate"), "text"))
-        + _field("Text", '<input name="text" placeholder="label">')
+        _field(
+            "Kind",
+            _select(
+                "layer_type", ("text", "annotate"), fields.get("layer_type", "text")
+            ),
+        )
+        + _field(
+            "Text",
+            f'<input name="text" placeholder="label" {_draft_value(fields, "text")}>',
+        )
         + '<div class="row">'
         + "<div>"
-        + _field("x", '<input type="number" step="any" name="x" value="0">')
+        + _field(
+            "x",
+            '<input type="number" step="any" name="x" '
+            f"{_draft_value(fields, 'x', '0')}>",
+        )
         + "</div><div>"
-        + _field("y", '<input type="number" step="any" name="y" value="0">')
+        + _field(
+            "y",
+            '<input type="number" step="any" name="y" '
+            f"{_draft_value(fields, 'y', '0')}>",
+        )
         + "</div></div>"
         + '<div class="hint">Data coordinates -- drag it into place afterwards on '
         + "the preview.</div>"
     )
     form = _hx_form(
-        "/action", {"type": "add_layer", **panel_fields}, body, "Add annotation"
+        "/action",
+        {"type": "add_layer", "layer_origin": "annotation", **panel_fields},
+        body,
+        "Add annotation",
     )
     return f'<div class="panel"><h2>Add text / annotation</h2>{form}</div>'
 
 
-def _all_layers_panel(panel_fields: dict[str, int]) -> str:
+def _all_layers_panel(panel_fields: dict[str, int], fields: dict[str, str]) -> str:
+    selected = fields.get("layer_type")
     options = "".join(
-        f'<option value="{_esc(name)}">{_esc(name)} — required: '
-        f"{_esc(', '.join(meta['required']) or 'none')}</option>"
+        f'<option value="{_esc(name)}"{" selected" if name == selected else ""}>'
+        f"{_esc(name)} — required: "
         for name, meta in LAYER_TYPES.items()
     )
+    text = fields.get("layer_json", '{\n  "x": "x",\n  "y": "y"\n}')
     field_reference = "".join(
         '<div class="layer-field-reference">'
         f"<code>{_esc(name)}</code><br>"
@@ -557,8 +646,7 @@ def _all_layers_panel(panel_fields: dict[str, int]) -> str:
         + _field(
             "Layer fields (JSON object)",
             '<textarea name="layer_json" spellcheck="false">'
-            "{\n  &quot;x&quot;: &quot;x&quot;,\n  &quot;y&quot;: &quot;y&quot;\n}"
-            "</textarea>",
+            f"{_textarea_value(text)}</textarea>",
         )
         + '<div class="hint">The selected type is authoritative. Any '
         "<code>LayerSpec</code> field is accepted, including citation/href and "
@@ -584,7 +672,10 @@ def _all_layers_panel(panel_fields: dict[str, int]) -> str:
         + "</details>"
     )
     form = _hx_form(
-        "/action", {"type": "add_layer_json", **panel_fields}, body, "Add layer"
+        "/action",
+        {"type": "add_layer_json", "layer_origin": "any-layer", **panel_fields},
+        body,
+        "Add layer",
     )
     return f'<div class="panel"><h2>Any layer · advanced</h2>{form}</div>'
 
@@ -657,6 +748,7 @@ def _layers_panel(
     active: int,
     panel_fields: dict[str, int],
     focus: FindingLocation | None,
+    draft: LayerDraft | None,
 ) -> str:
     layers = spec.panels[active].layers if spec.panels else []
     if not layers:
@@ -683,26 +775,39 @@ def _layers_panel(
                 ).replace("<button", '<button class="danger"')
                 + "</div>"
             )
-            replacement = json.dumps(
-                action_to_dict(ReplaceLayer(i, layer, panel=active)),
-                ensure_ascii=False,
-                indent=2,
+            draft_text = (
+                draft.fields.get("json", "")
+                if draft is not None and draft.editable and draft.layer == i
+                else None
+            )
+            replacement = (
+                draft_text
+                if draft_text is not None
+                else json.dumps(
+                    action_to_dict(ReplaceLayer(i, layer, panel=active)),
+                    ensure_ascii=False,
+                    indent=2,
+                )
             )
             focused = focus is not None and focus.layer == i
             hint = f'<p class="hint">Preflight: {_esc(focus)}</p>' if focused else ""
-            open_attr = " open" if focused else ""
+            open_attr = " open" if focused or draft_text is not None else ""
             autofocus = " autofocus" if focused else ""
             parts.append(
                 f'<details data-key="replace-layer-{active}-{i}"{open_attr}>'
                 f"<summary>Edit panel {active}, layer {i}</summary>{hint}"
                 + _hx_form(
                     "/action/raw",
-                    {"view_generation": panel_fields["view_generation"]},
+                    {
+                        "layer_origin": "replace-layer",
+                        "origin_layer": i,
+                        **panel_fields,
+                    },
                     _field(
                         f"Replace layer {i} · full typed action JSON",
                         f'<textarea id="edit-layer-{active}-{i}" name="json" '
                         f'rows="8" spellcheck="false"{autofocus}>'
-                        f"{_esc(replacement)}</textarea>",
+                        f"{_textarea_value(replacement)}</textarea>",
                     )
                     + '<div class="hint">Authoritative existing-layer replacement; '
                     "indices and order stay fixed. Regression uses one confidence "
@@ -1231,6 +1336,7 @@ def render_app_body(
     active_panel: int = 0,
     draft_json: str | None = None,
     action_draft: str | None = None,
+    layer_draft: LayerDraft | None = None,
     view_generation: int = 0,
     focus: FindingLocation | None = None,
 ) -> str:
@@ -1247,6 +1353,15 @@ def render_app_body(
     error_html = f'<div class="error" role="alert">{_esc(error)}</div>' if error else ""
     open_attr = " open" if draft_json is not None else ""
     advanced_attr = " open" if action_draft is not None else ""
+    series = layer_draft.for_form("series") if layer_draft is not None else {}
+    annotation = layer_draft.for_form("annotation") if layer_draft is not None else {}
+    any_layer = layer_draft.for_form("any-layer") if layer_draft is not None else {}
+    any_layer_attr = " open" if any_layer else ""
+    rejected_html = (
+        _rejected_layer_draft(layer_draft)
+        if layer_draft is not None and not layer_draft.editable
+        else ""
+    )
     left = (
         '<details data-key="samples"><summary>Start from a sample</summary>'
         + _samples_panel()
@@ -1258,12 +1373,12 @@ def render_app_body(
         + _axis_controls_panel(spec, active, panel_fields)
         + _theme_panel(spec)
         + _palette_panel(spec)
-        + _layer_panel(spec, panel_fields)
-        + _annotation_panel(panel_fields)
-        + '<details data-key="all-layers"><summary>Add any layer</summary>'
-        + _all_layers_panel(panel_fields)
+        + _layer_panel(spec, panel_fields, series)
+        + _annotation_panel(panel_fields, annotation)
+        + f'<details data-key="all-layers"{any_layer_attr}><summary>Add any layer</summary>'
+        + _all_layers_panel(panel_fields, any_layer)
         + "</details>"
-        + _layers_panel(spec, active, panel_fields, focus)
+        + _layers_panel(spec, active, panel_fields, focus, layer_draft)
         + _cluster_cut_panel(layout, panel_fields)
         + _position_panel(spec, active, panel_fields)
         + _history_panel()
@@ -1297,7 +1412,7 @@ def render_app_body(
     )
     return (
         '<aside class="inspector" aria-label="Figure properties">'
-        f"{error_html}{left}</aside>"
+        f"{error_html}{rejected_html}{left}</aside>"
         f'<section class="workspace" aria-label="Figure canvas">{right}</section>'
     )
 
@@ -1311,6 +1426,7 @@ def render_page(
     active_panel: int = 0,
     draft_json: str | None = None,
     action_draft: str | None = None,
+    layer_draft: LayerDraft | None = None,
     view_generation: int = 0,
     focus: FindingLocation | None = None,
 ) -> str:
@@ -1323,6 +1439,7 @@ def render_page(
         active_panel=active_panel,
         draft_json=draft_json,
         action_draft=action_draft,
+        layer_draft=layer_draft,
         view_generation=view_generation,
         focus=focus,
     )
