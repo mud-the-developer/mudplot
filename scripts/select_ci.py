@@ -271,6 +271,16 @@ DOC_NODES = {
         for kind in ("response", "endpoint")
         for size in ("", "_mobile")
     },
+    "docs/images/terminal-scatter.mplot.json": (
+        (
+            "preflight_editor_browser",
+            "test_reopen_released_terminal_figure_preserves_observations_and_axes",
+        ),
+        (
+            "rust_editor_preflight",
+            "test_reopen_released_terminal_figure_preserves_observations_and_axes",
+        ),
+    ),
     "docs/images/heatmap_controls.mplot.json": (
         (
             "matrix_options_v2",
