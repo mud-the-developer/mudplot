@@ -13,13 +13,8 @@ from pathlib import Path
 
 import pytest
 from mudplot import plot, to_json
-from mudplot._bundle_format import (
-    MANIFEST_SCHEMA,
-    spec_record,
-    verify_archive,
-    write_archive,
-)
-from mudplot._cli_result import CliProblem
+from mudplot._bundle_format import spec_record, verify_archive, write_archive
+from mudplot._cli_result import MANIFEST_SCHEMA, CliProblem
 
 PNG = "figures/trend/trend.png"
 PGF = "figures/trend/trend.pgf"

@@ -9,6 +9,10 @@ from pathlib import Path
 from typing import NoReturn
 
 RESULT_SCHEMA = "mudplot.cli-result/1"
+# Capability discovery describes archives without importing their reader or writer.
+PLAN_SCHEMA = "mudplot.bundle-plan/1"
+MANIFEST_SCHEMA = "mudplot.bundle-manifest/1"
+FORMATS = ("png", "pdf", "svg", "pgf")
 _CREATE_ROLES = {
     "line": "x: predictor, y: response",
     "scatter": "x: horizontal position, y: vertical position",
@@ -21,7 +25,6 @@ KINDS = tuple(_CREATE_ROLES)
 
 
 def cli_capabilities() -> dict:
-    from ._bundle_format import FORMATS, MANIFEST_SCHEMA, PLAN_SCHEMA
     from ._cli_view import HEIGHT, VIEW_MODES, WIDTH
 
     return {

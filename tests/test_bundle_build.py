@@ -11,8 +11,8 @@ import pytest
 from matplotlib import pyplot as plt
 from matplotlib.font_manager import FontProperties, findfont
 from mudplot._bundle_build import _strip_pgf_preamble, build_bundle
-from mudplot._bundle_format import PLAN_SCHEMA, verify_archive
-from mudplot._cli_result import CliProblem
+from mudplot._bundle_format import verify_archive
+from mudplot._cli_result import PLAN_SCHEMA, CliProblem
 from PIL import Image
 
 _BIB = b"@article{study, title={An example study}}\r\n"

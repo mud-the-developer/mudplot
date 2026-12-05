@@ -15,15 +15,8 @@ from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from typing import Any, cast
 
-from ._bundle_format import (
-    MANIFEST_SCHEMA,
-    PLAN_SCHEMA,
-    check_formats,
-    check_id,
-    spec_record,
-    write_archive,
-)
-from ._cli_result import CliProblem, distinct_output
+from ._bundle_format import check_formats, check_id, spec_record, write_archive
+from ._cli_result import MANIFEST_SCHEMA, PLAN_SCHEMA, CliProblem, distinct_output
 from ._lint import LintIssue, _check_bib
 from ._mpl_context import matplotlib_context
 from .bib import ReferenceCatalog

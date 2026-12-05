@@ -14,13 +14,9 @@ import zlib
 from collections.abc import Callable
 from pathlib import Path
 
-from ._cli_result import CliProblem
+from ._cli_result import FORMATS, MANIFEST_SCHEMA, CliProblem
 from .io import _loads_json, from_json, to_json
 from .spec import SPEC_VERSION, FigureSpec
-
-PLAN_SCHEMA = "mudplot.bundle-plan/1"
-MANIFEST_SCHEMA = "mudplot.bundle-manifest/1"
-FORMATS = ("png", "pdf", "svg", "pgf")
 
 _MANIFEST = "manifest.json"
 _BIBLIOGRAPHY = "references.bib"
