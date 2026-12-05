@@ -32,6 +32,7 @@ from mudplot.store import Store
 from mudplot.validate import assert_valid
 
 from .editor_view import (
+    LAYER_FORM_TYPES,
     _DRAG_JS,
     FindingLocation,
     LayerDraft,
@@ -803,12 +804,19 @@ class _Handler(BaseHTTPRequestHandler):
         if path == "/action":
             action_type = fields.pop("type", "")
             with session.lock:
-                origin = fields.get("layer_origin", "")
-                is_layer_form = _ADD_LAYER_FORMS.get(origin) == action_type
+                origin = fields.get("layer_origin")
+                valid_origin = _ADD_LAYER_FORMS.get(origin or "") == action_type
                 editable = False
                 try:
-                    if is_layer_form:
+                    if origin is not None:
+                        if not valid_origin:
+                            raise ValueError("Unknown layer form origin.")
                         spec, _ = _layer_form_origin(session, fields)
+                        kind = fields.get("layer_type", "")
+                        if kind not in LAYER_FORM_TYPES[origin]:
+                            raise ValueError(
+                                f"Unknown layer type {kind!r} for this form."
+                            )
                         editable = True
                     elif (
                         "view_generation" in fields
@@ -827,20 +835,29 @@ class _Handler(BaseHTTPRequestHandler):
                     session.dispatch_safe(action)
                 except Exception as e:
                     session.error = f"{type(e).__name__}: {e}"
-                layer_draft = (
-                    LayerDraft(origin, fields, editable)
-                    if session.error and is_layer_form
-                    else None
-                )
+                layer_draft = None
+                if session.error and origin is not None:
+                    draft_origin = (
+                        origin
+                        if valid_origin
+                        else {
+                            "add_layer": "add-layer",
+                            "add_layer_json": "any-layer",
+                        }.get(action_type)
+                    )
+                    if draft_origin is not None:
+                        layer_draft = LayerDraft(draft_origin, fields, editable)
                 self._respond_after_action(session, layer_draft=layer_draft)
         elif path == "/action/raw":
             with session.lock:
                 draft = fields.get("json", "{}")
-                from_layer = fields.get("layer_origin") == "replace-layer"
+                origin = fields.get("layer_origin")
                 origin_layer = None
                 try:
                     # The form origin binds recovery, not the editable action target.
-                    if from_layer:
+                    if origin is not None:
+                        if origin != "replace-layer":
+                            raise ValueError("Unknown layer form origin.")
                         spec, panel = _layer_form_origin(session, fields)
                         index = _int_field(fields, "origin_layer")
                         if not 0 <= index < len(spec.panels[panel].layers):
@@ -863,12 +880,12 @@ class _Handler(BaseHTTPRequestHandler):
                     LayerDraft(
                         "replace-layer", fields, origin_layer is not None, origin_layer
                     )
-                    if session.error and from_layer
+                    if session.error and origin is not None
                     else None
                 )
                 action_draft = (
                     draft
-                    if session.error and not from_layer and "advanced" in fields
+                    if session.error and origin is None and "advanced" in fields
                     else None
                 )
                 self._respond_after_action(

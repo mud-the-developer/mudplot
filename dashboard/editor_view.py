@@ -35,7 +35,11 @@ from .samples import FIGURE_SAMPLES, SAMPLES
 __all__ = ["render_app_body", "render_docs_page", "render_page"]
 
 _PALETTE_KINDS = ("qualitative", "sequential", "diverging")
-_SERIES_LAYER_TYPES = ("line", "scatter", "bar", "errorbar", "band")
+LAYER_FORM_TYPES = {
+    "series": ("line", "scatter", "bar", "errorbar", "band"),
+    "annotation": ("text", "annotate"),
+    "any-layer": LAYER_TYPES,
+}
 # focus-scroll:false: htmx otherwise scrolls the refocused element into
 # view after a swap, yanking the sidebar away from where the user was.
 _SWAP = "innerHTML focus-scroll:false"
@@ -240,7 +244,11 @@ def _rejected_layer_draft(draft: LayerDraft) -> str:
             "Rejected layer draft (read-only)",
             f'<textarea readonly spellcheck="false">{_textarea_value(text)}</textarea>',
         )
-        + (f'<p class="hint">Submitted layer type: {_esc(kind)}</p>' if kind else "")
+        + (
+            f'<p class="hint">Submitted layer type: {_esc(kind or "(empty)")}</p>'
+            if kind is not None
+            else ""
+        )
         + '<p class="hint">Open the current layer form before making another edit.</p>'
         + "</div>"
     )
@@ -533,7 +541,7 @@ def _layer_panel(
     spec: FigureSpec, panel_fields: dict[str, int], fields: dict[str, str]
 ) -> str:
     type_select = _select(
-        "layer_type", _SERIES_LAYER_TYPES, fields.get("layer_type", "line")
+        "layer_type", LAYER_FORM_TYPES["series"], fields.get("layer_type", "line")
     )
     dl = _column_datalist(spec, "cols")
     available = _esc(", ".join(spec.data.columns)) or "(none — load sample data first)"
@@ -592,7 +600,9 @@ def _annotation_panel(panel_fields: dict[str, int], fields: dict[str, str]) -> s
         _field(
             "Kind",
             _select(
-                "layer_type", ("text", "annotate"), fields.get("layer_type", "text")
+                "layer_type",
+                LAYER_FORM_TYPES["annotation"],
+                fields.get("layer_type", "text"),
             ),
         )
         + _field(
@@ -630,6 +640,7 @@ def _all_layers_panel(panel_fields: dict[str, int], fields: dict[str, str]) -> s
     options = "".join(
         f'<option value="{_esc(name)}"{" selected" if name == selected else ""}>'
         f"{_esc(name)} — required: "
+        f"{_esc(', '.join(meta['required']) or 'none')}</option>"
         for name, meta in LAYER_TYPES.items()
     )
     text = fields.get("layer_json", '{\n  "x": "x",\n  "y": "y"\n}')
@@ -1375,7 +1386,8 @@ def render_app_body(
         + _palette_panel(spec)
         + _layer_panel(spec, panel_fields, series)
         + _annotation_panel(panel_fields, annotation)
-        + f'<details data-key="all-layers"{any_layer_attr}><summary>Add any layer</summary>'
+        + f'<details data-key="all-layers"{any_layer_attr}>'
+        "<summary>Add any layer</summary>"
         + _all_layers_panel(panel_fields, any_layer)
         + "</details>"
         + _layers_panel(spec, active, panel_fields, focus, layer_draft)

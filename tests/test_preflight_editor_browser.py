@@ -40,7 +40,7 @@ def _figure():
 def _open_details(page, key):
     section = page.locator(f'details[data-key="{key}"]')
     if section.get_attribute("open") is None:
-        section.locator("summary").press("Enter")
+        section.locator(":scope > summary").press("Enter")
     return section
 
 
@@ -297,6 +297,9 @@ def test_add_any_layer_keeps_kind_and_exact_draft_and_can_repair(editor, tmp_pat
     box = section.locator("textarea")
     kind = section.get_by_role("combobox", name="Layer type")
     submit = section.get_by_role("button", name="Add layer")
+    expect(kind.locator('option[value="hline"]')).to_have_text(
+        "hline — required: value"
+    )
     kind.select_option("hline")
     for draft, error in (
         ("", "must be valid JSON"),
@@ -400,7 +403,9 @@ def test_failed_simple_add_forms_keep_only_submitted_fields(editor):
     annotation = page.locator(".panel").filter(
         has=page.get_by_role("heading", name="Add text / annotation", exact=True)
     )
-    series.get_by_role("combobox", name="Layer type").select_option("scatter")
+    series_kind = series.get_by_role("combobox", name="Layer type")
+    annotation_kind = annotation.get_by_role("combobox", name="Kind")
+    series_kind.select_option("scatter")
     label = '</textarea> <& "series"'
     fields = {
         "x column": "missing",
@@ -415,26 +420,26 @@ def test_failed_simple_add_forms_keep_only_submitted_fields(editor):
     series.get_by_role("button", name="Add layer").press("Enter")
     _settle(page)
     expect(page.get_by_role("alert")).to_contain_text("missing")
-    expect(series.get_by_role("combobox")).to_have_value("scatter")
+    expect(series_kind).to_have_value("scatter")
     for name, value in fields.items():
         expect(series.get_by_label(name, exact=True)).to_have_value(value)
-    expect(annotation.get_by_role("combobox")).to_have_value("text")
+    expect(annotation_kind).to_have_value("text")
     expect(annotation.get_by_label("Text", exact=True)).to_have_value("")
     expect(annotation.get_by_label("x", exact=True)).to_have_value("0")
     _expect_history(page, 2)
 
-    annotation.get_by_role("combobox").select_option("annotate")
+    annotation_kind.select_option("annotate")
     annotation.get_by_label("Text", exact=True).fill("Recover <& this")
     annotation.get_by_label("x", exact=True).fill("")
     annotation.get_by_label("y", exact=True).fill("0.5")
     annotation.get_by_role("button", name="Add annotation").press("Enter")
     _settle(page)
     expect(page.get_by_role("alert")).to_contain_text("x must be a number")
-    expect(annotation.get_by_role("combobox")).to_have_value("annotate")
+    expect(annotation_kind).to_have_value("annotate")
     expect(annotation.get_by_label("Text", exact=True)).to_have_value("Recover <& this")
     expect(annotation.get_by_label("x", exact=True)).to_have_value("")
     expect(annotation.get_by_label("y", exact=True)).to_have_value("0.5")
-    expect(series.get_by_role("combobox")).to_have_value("line")
+    expect(series_kind).to_have_value("line")
     expect(series.get_by_label("Legend label (optional)")).to_have_value("")
     assert _spec(url) == before
     assert _preview(page, url) == preview
@@ -478,3 +483,83 @@ def test_native_layer_posts_reopen_the_rejected_form(
         _expect_history(page, 2)
     finally:
         context.close()
+
+
+@pytest.mark.parametrize(
+    ("path", "fields", "error"),
+    [
+        pytest.param(
+            "/action",
+            {
+                "type": "add_layer_json",
+                "layer_origin": "any-layer",
+                "layer_type": 'unknown<&"',
+                "layer_json": '\n{"x": "x", "y": "y"}',
+            },
+            "Unknown layer type",
+            id="unregistered-any-kind",
+        ),
+        pytest.param(
+            "/action",
+            {"type": "add_layer", "layer_origin": "series", "layer_type": "unknown"},
+            "Unknown layer type",
+            id="unregistered-series-kind",
+        ),
+        pytest.param(
+            "/action",
+            {"type": "add_layer", "layer_origin": "annotation", "layer_type": "line"},
+            "Unknown layer type",
+            id="kind-unavailable-in-annotation-form",
+        ),
+        pytest.param(
+            "/action",
+            {
+                "type": "add_layer_json",
+                "layer_origin": "series",
+                "layer_type": "hline",
+                "layer_json": '\n{"value": 1}',
+            },
+            "Unknown layer form origin",
+            id="mismatched-add-origin",
+        ),
+        pytest.param(
+            "/action/raw",
+            {
+                "layer_origin": "",
+                "json": '\n{"type": "SetSuptitle", "text": "Must not apply"}',
+            },
+            "Unknown layer form origin",
+            id="empty-raw-origin",
+        ),
+    ],
+)
+def test_rejected_layer_form_post_does_not_bind_draft(editor, path, fields, error):
+    page, url = editor
+    before = _spec(url)
+    preview = _preview(page, url)
+    form = page.locator("#edit-layer-0-0").locator("xpath=ancestor::form")
+    generation = form.locator('input[name="view_generation"]').input_value()
+    response = page.request.post(
+        url + path,
+        form={"panel": "0", "view_generation": generation, **fields},
+        max_redirects=0,
+    )
+    assert response.status == 200
+    page.set_content(response.text(), wait_until="domcontentloaded")
+
+    expect(page.get_by_role("alert")).to_contain_text(error)
+    rejected = page.get_by_label("Rejected layer draft (read-only)")
+    expect(rejected).to_have_count(1)
+    expect(rejected).not_to_be_editable()
+    assert rejected.evaluate("(element) => element.form === null")
+    if "layer_type" in fields:
+        expect(
+            page.get_by_text("Submitted layer type: " + fields["layer_type"])
+        ).to_be_visible()
+    if "json" in fields or "layer_json" in fields:
+        expect(rejected).to_have_value(fields.get("json") or fields["layer_json"])
+    else:
+        assert json.loads(rejected.input_value())["layer_type"] == fields["layer_type"]
+    assert _spec(url) == before
+    assert _preview(page, url) == preview
+    _expect_history(page, 2)
