@@ -8,6 +8,8 @@ A valid FigureSpec **0.1** opens without conversion, including one with no `vers
 
 For example, v2.3.0 `migrate` could succeed with `panels[0].layers[0].lable` and omit the field. In v3 `mudplot validate SPEC` reports the path; `mudplot lint SPEC --json` returns an `unknown-field` finding. Correct `lable` to `label` **in a copy**, or move private application metadata to a separate file. `mudplot migrate SPEC -o NEW` normalizes supported input, never removes unknown fields to make it valid, and refuses to replace its source. Editors keep the open figure when they reject a draft.
 
+If the editor rejects JSON while adding or replacing a layer, correct it in the same form and submit again. If another tab changed the figure first, the rejected text is shown separately for copying. Check the current panel and layer before reusing it; the editor does not reapply it.
+
 `--strict-fields` remains accepted by `validate` and `lint` for scripts shared with 2.x. For **inspection only**, Python readers (`mp.from_json`, `mp.Plot.from_json`, `mp.load_spec`, `FigureSpec.from_dict`) accept `strict_fields=False` to request the old decoder. It omits unknown legacy fields: never save that object over the original. Already-strict child models still reject unknown options.
 
 ## v1.1 security support exception (Unreleased)

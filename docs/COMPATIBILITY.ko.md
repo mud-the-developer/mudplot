@@ -8,6 +8,8 @@
 
 예를 들어 v2.3.0의 `migrate`는 `panels[0].layers[0].lable`이 있어도 성공하고 결과에서 이 필드를 뺐습니다. v3의 `mudplot validate SPEC`은 그 위치를 알려주고 `mudplot lint SPEC --json`은 `unknown-field` 오류를 냅니다. **복사본에서** `lable`을 `label`로 고치세요. 다른 도구 전용 메타데이터는 별도 파일로 옮기세요. `mudplot migrate SPEC -o NEW`는 지원하는 입력만 정규화하며, 모르는 필드를 삭제하거나 입력 파일을 덮어쓰지 않습니다. 편집기는 잘못된 초안을 거절해도 열려 있던 그림을 유지합니다.
 
+레이어를 추가하거나 바꿀 때 입력한 JSON이 거부되면 같은 입력란에서 고쳐 다시 제출하세요. 다른 탭에서 그림을 먼저 변경했다면 거부된 텍스트가 복사용으로 따로 표시됩니다. 현재 패널과 레이어를 확인한 뒤 옮기세요. 편집기가 그 초안을 새 그림에 다시 적용하지는 않습니다.
+
 2.x와 같은 스크립트를 쓰도록 `validate`와 `lint`의 `--strict-fields`도 계속 받습니다. **조사할 때만** Python의 `mp.from_json`, `mp.Plot.from_json`, `mp.load_spec`, `FigureSpec.from_dict`에 `strict_fields=False`를 지정해 예전 디코더를 사용할 수 있습니다. 이 경로는 모르는 기존 필드를 생략하므로 원본 위에 저장하면 안 됩니다. 원래부터 엄격했던 하위 모델은 여전히 모르는 옵션을 거부합니다.
 
 ## v1.1 보안 지원 예외 (Unreleased)
