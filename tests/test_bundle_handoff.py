@@ -30,7 +30,8 @@ def test_recipient_can_verify_and_reopen_at_print_size(tmp_path, capsys):
     shutil.copytree(EXAMPLE, author)
     plan_path = author / "paper.json"
     plan = json.loads(plan_path.read_text())
-    plan["figures"][1]["formats"].remove("pgf")
+    for figure in plan["figures"]:
+        figure["formats"].remove("pgf")
     plan_path.write_text(json.dumps(plan))
     archive = tmp_path / "submission.zip"
     result = _machine(capsys, "build", plan_path, "-o", archive, "--include-specs")
@@ -145,6 +146,8 @@ def test_relocated_pgf_handoff_compiles_with_citation_and_bitmap(tmp_path, capsy
     recipient = tmp_path / "other researcher"
     with ZipFile(archive) as z:
         z.extractall(recipient)
+    curves = (recipient / "figures/curves/curves.pgf").read_text()
+    assert re.findall(r"\\figcite\{([^}]+)\}", curves) == ["methodA", "methodB"]
     shutil.copyfile(EXAMPLE / "paper.tex", recipient / "paper.tex")
     latex = [
         "pdflatex",
@@ -156,8 +159,13 @@ def test_relocated_pgf_handoff_compiles_with_citation_and_bitmap(tmp_path, capsy
     for command in (latex, ["bibtex", "paper"], latex, latex):
         run = subprocess.run(command, cwd=recipient, capture_output=True, timeout=60)
         assert run.returncode == 0, (run.stdout + run.stderr).decode(errors="replace")
-    assert r"\citation{field2026}" in (recipient / "paper.aux").read_text()
-    assert r"\bibitem{field2026}" in (recipient / "paper.bbl").read_text()
+    expected = {"methodA", "methodB", "field2026"}
+    citations = re.findall(
+        r"\\citation\{([^}]+)\}", (recipient / "paper.aux").read_text()
+    )
+    assert {key for group in citations for key in group.split(",")} == expected
+    items = re.findall(r"\\bibitem\{([^}]+)\}", (recipient / "paper.bbl").read_text())
+    assert set(items) == expected
     assert (
         "undefined" not in (recipient / "paper.log").read_text(errors="replace").lower()
     )

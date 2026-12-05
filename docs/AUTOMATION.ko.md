@@ -94,6 +94,8 @@ mudplot bundle verify paper.zip --json
 
 받는 사람은 렌더러 없이 `verify`로 누락·변경된 파일을 확인할 수 있습니다. 발신자의 신원까지 증명하지는 않습니다. 편집본을 받았다면 압축을 푼 뒤 `mudplot validate figures/curves/curves.mplot.json`으로 다시 여세요. LaTeX 출력은 `figures/field/` 아래 그림과 부속 이미지를 함께 두고 `\usepackage{import}`와 `\import{figures/field/}{field.pgf}`로 불러옵니다. [컴파일 가능한 논문 예제](../examples/paper_handoff/paper.tex)도 있습니다.
 
+예제 논문은 두 그림 모두 PGF로 불러옵니다. 이름이 같은 두 `Model` 범례에는 각각 `methodA`와 `methodB`의 인용 번호가, 열지도 제목에는 `field2026`의 인용 번호가 붙습니다. 정적 PDF를 삽입하는 것만으로는 이 출처들이 논문 참고문헌에 들어가지 않습니다.
+
 용량 제한은 **압축하기 전** 기준입니다. 편집 원본 한 개는 32 MiB, 그 밖의 내용 파일은 각각 256 MiB, 묶음 전체는 2 GiB까지입니다. 파일 검증 목록을 포함해 최대 4,096개 항목을 담을 수 있고, 검증 목록과 압축 파일의 중앙 디렉터리는 각각 2 MiB까지입니다. 이를 넘으면 계획을 나누거나 편집 원본을 빼세요. 나중에 재현하려면 검증 목록에 기록된 mudplot 버전도 보관하세요.
 
 ### 터미널에서 저장된 그림 보기
