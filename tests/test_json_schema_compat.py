@@ -133,16 +133,19 @@ def test_typed_map_values_validate_columns_references_and_free_form_values():
     doc["data"]["columns"]["x"] = "not an array"
     assert not validator.is_valid(doc)
     doc["data"]["columns"]["x"] = []
-    for invalid in (123, {"citation": ["not a string"]}):
+    for invalid in (123, {"citation": ["not a string"]}, {"extra": True}):
         layer["references"]["group"] = invalid
         assert not validator.is_valid(doc)
 
 
-def test_unknown_top_level_field_type_mismatch_is_rejected():
-    d = FigureSpec().to_dict()
-    d["dpi"] = "not-a-number"
-    with pytest.raises(jsonschema.ValidationError):
-        _validator().validate(d)
+def test_unknown_fields_are_rejected_at_model_objects():
+    validator = _validator()
+    for raw in (
+        {"extra": True},
+        {"panels": [{"layers": [{"lable": "Observed"}]}]},
+    ):
+        with pytest.raises(jsonschema.ValidationError, match="Additional properties"):
+            validator.validate(raw)
 
 
 def test_a_minimal_layer_dict_is_schema_valid_despite_missing_xy():

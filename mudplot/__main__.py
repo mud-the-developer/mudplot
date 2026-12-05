@@ -122,22 +122,9 @@ def _written(args: argparse.Namespace, path, **fields) -> int:
 
 def _cmd_validate(args: argparse.Namespace) -> int:
     from .io import load_spec
-    from .spec import _UnknownFieldError
     from .validate import validate
 
-    try:
-        spec = load_spec(args.spec, strict_fields=args.strict_fields)
-    except _UnknownFieldError as exc:
-        if not args.json:
-            raise
-        path = "".join(reversed(exc.parts)).removeprefix(".")
-        raise CliProblem(
-            "unknown-field", str(exc), location={"field": path}, invalid=True
-        ) from exc
-    except (TypeError, ValueError) as exc:
-        if not args.json:
-            raise
-        raise CliProblem("invalid-spec", str(exc), invalid=True) from exc
+    spec = load_spec(args.spec)
     issues = validate(spec)
     if args.json:
         return json_result(
@@ -154,14 +141,16 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 
 
 def _cmd_render(args: argparse.Namespace) -> int:
-    from ._render import _preview_dpi, _save_destination, save
     from .io import load_spec
+
+    spec = load_spec(args.spec)
+
+    from ._render import _preview_dpi, _save_destination, save
     from .validate import assert_valid
 
     destination = _save_destination(args.out)
     distinct_output(destination, args.spec)
 
-    spec = load_spec(args.spec)
     if args.editor_metadata:
         if Path(args.out).suffix.lower() != ".png" or args.layout_policy:
             raise ValueError(
@@ -201,9 +190,11 @@ def _cmd_lint(args: argparse.Namespace) -> int:
     from .io import load_spec
     from .spec import _UnknownFieldError
 
+    field = None
     try:
-        spec = load_spec(args.spec, strict_fields=args.strict_fields)
+        spec = load_spec(args.spec)
     except _UnknownFieldError as error:
+        field = error.path
         issue = LintIssue(
             "error", str(error), "unknown-field", "Rename or remove this field."
         )
@@ -216,7 +207,13 @@ def _cmd_lint(args: argparse.Namespace) -> int:
             visual=args.visual or args.layout_policy is not None,
             layout_policy=args.layout_policy,
         )
-    print(json.dumps(report.to_dict(), ensure_ascii=False) if args.json else report)
+    if args.json:
+        result = report.to_dict()
+        if field is not None:
+            result["issues"][0]["location"] = {"field": field}
+        print(json.dumps(result, ensure_ascii=False))
+    else:
+        print(report)
     return 0 if report.ok else 1
 
 
@@ -224,12 +221,17 @@ def _cmd_apply(args: argparse.Namespace) -> int:
     from .actions import action_from_dict
     from .io import _loads_json, load_spec, save_spec
     from .reducer import reduce
+    from .spec import _UnknownFieldError
     from .validate import assert_valid
 
     distinct_output(args.out, args.spec, args.action)
-    text = Path(args.action).read_text(encoding="utf-8")
+    spec = load_spec(args.spec)
     try:
-        payload = _loads_json(text)
+        payload = _loads_json(Path(args.action).read_text(encoding="utf-8"))
+    except UnicodeDecodeError as exc:
+        raise CliProblem(
+            "invalid-action-json", "invalid action JSON: expected UTF-8", invalid=True
+        ) from exc
     except (ValueError, RecursionError) as exc:
         raise CliProblem(
             "invalid-action-json", f"invalid action JSON: {exc}", invalid=True
@@ -241,7 +243,6 @@ def _cmd_apply(args: argparse.Namespace) -> int:
             "expected an action or a non-empty array of actions",
             invalid=True,
         )
-    spec = load_spec(args.spec)
     for index, raw in enumerate(batch):
         try:
             action = action_from_dict(raw)
@@ -257,11 +258,17 @@ def _cmd_apply(args: argparse.Namespace) -> int:
         ) as exc:
             name = raw.get("type") if isinstance(raw, dict) else None
             location: dict[str, str | int] = {"action_index": index}
+            label = f"action[{index}]"
             if isinstance(name, str):
                 location["action_type"] = name
+                label += f" ({name!r})"
+            code = "invalid-action"
+            if isinstance(exc, _UnknownFieldError):
+                code = "unknown-field"
+                location["field"] = exc.path
             raise CliProblem(
-                "invalid-action",
-                f"action[{index}]: {exc}",
+                code,
+                f"{label}: {exc}",
                 location=location,
                 invalid=True,
             ) from exc
@@ -273,10 +280,7 @@ def _cmd_migrate(args: argparse.Namespace) -> int:
     from .io import load_spec, save_spec
     from .spec import SPEC_VERSION
 
-    # load_spec() already upgrades an older "version" via
-    # FigureSpec.from_dict() -> migrate_spec_dict(); this command exists to
-    # write the upgraded spec back out (an unknown/future version still
-    # raises, same one-line error as any other command).
+    distinct_output(args.out, args.spec)
     spec = load_spec(args.spec)
     save_spec(spec, args.out)
     if args.json:
@@ -375,7 +379,9 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
         "--json", action="store_true", help="write a machine-readable result"
     )
     sp.add_argument(
-        "--strict-fields", action="store_true", help="reject unknown model fields"
+        "--strict-fields",
+        action="store_true",
+        help="reject unknown model fields (default)",
     )
     sp.set_defaults(func=_cmd_validate)
 
@@ -401,7 +407,9 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
     sp = sub.add_parser("lint", help="publication and optional rendered visual QA")
     sp.add_argument("spec", help="path to a .mplot.json spec")
     sp.add_argument(
-        "--strict-fields", action="store_true", help="reject unknown model fields"
+        "--strict-fields",
+        action="store_true",
+        help="reject unknown model fields (default)",
     )
     sp.add_argument("--journal")
     sp.add_argument(
@@ -472,7 +480,13 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except _USER_ERRORS as e:
         if machine:
-            if not isinstance(e, CliProblem) or not e.invalid:
+            from .io import _InvalidSpecError
+            from .spec import _UnknownFieldError
+
+            if not (
+                isinstance(e, (_InvalidSpecError, _UnknownFieldError))
+                or isinstance(e, CliProblem) and e.invalid
+            ):
                 print(f"error: {e}", file=sys.stderr)
             return machine_failure(command, e)
         print(f"error: {e}", file=sys.stderr)

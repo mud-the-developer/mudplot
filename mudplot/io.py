@@ -24,6 +24,10 @@ __all__ = ["from_json", "load_spec", "save_spec", "to_json"]
 _RESERVED_JSON_KEY = "$serde_json::private::Number"
 
 
+class _InvalidSpecError(ValueError):
+    """The submitted bytes could not be decoded as a FigureSpec."""
+
+
 def _reject_json_constant(value: str) -> None:
     raise ValueError(f"non-standard JSON constant {value!r}")
 
@@ -95,14 +99,14 @@ def to_json(
     )
 
 
-def from_json(text: str, *, strict_fields: bool = False) -> FigureSpec:
-    """Decode a saved spec, optionally rejecting unknown model fields."""
+def from_json(text: str, *, strict_fields: bool = True) -> FigureSpec:
+    """Decode a saved spec; ``strict_fields=False`` uses legacy reader rules."""
     try:
         return FigureSpec.from_dict(_loads_json(text), strict_fields=strict_fields)
     except _UnknownFieldError:
         raise
-    except (json.JSONDecodeError, TypeError, ValueError, RecursionError) as e:
-        raise ValueError(f"invalid FigureSpec JSON: {e}") from e
+    except (TypeError, ValueError, RecursionError) as e:
+        raise _InvalidSpecError(f"invalid FigureSpec JSON: {e}") from e
 
 
 @contextlib.contextmanager
@@ -194,6 +198,10 @@ def save_spec(spec: FigureSpec, path: str | Path) -> None:
     _atomic_write_text(path, to_json(spec))
 
 
-def load_spec(path: str | Path, *, strict_fields: bool = False) -> FigureSpec:
-    text = Path(path).read_text(encoding="utf-8")
+def load_spec(path: str | Path, *, strict_fields: bool = True) -> FigureSpec:
+    """Read a saved spec; ``strict_fields=False`` uses legacy reader rules."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except UnicodeDecodeError as e:
+        raise _InvalidSpecError("invalid FigureSpec JSON: expected UTF-8") from e
     return from_json(text, strict_fields=strict_fields)

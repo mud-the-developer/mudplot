@@ -1,8 +1,10 @@
 """The ``mudplot migrate`` CLI subcommand."""
 
 import json
+import os
 
 import mudplot as mp
+import pytest
 from mudplot.__main__ import main
 
 
@@ -21,12 +23,30 @@ def test_migrate_writes_the_current_version(tmp_path, capsys):
 
 
 def test_migrate_is_idempotent(tmp_path):
-    src, out = tmp_path / "in.json", tmp_path / "out.json"
+    src, out, second = (tmp_path / name for name in ("in.json", "out.json", "again.json"))
     _write_spec(src)
     assert main(["migrate", str(src), "-o", str(out)]) == 0
-    before = out.read_text()
-    assert main(["migrate", str(out), "-o", str(out)]) == 0
-    assert out.read_text() == before
+    assert main(["migrate", str(out), "-o", str(second)]) == 0
+    assert second.read_bytes() == out.read_bytes()
+
+
+@pytest.mark.parametrize("alias", ["same", "symlink", "hardlink"])
+def test_migrate_refuses_destinations_that_alias_source(tmp_path, capsys, alias):
+    src, dst = tmp_path / "figure.json", tmp_path / "alias.json"
+    original = b'{"suptitle":"unchanged"}'
+    src.write_bytes(original)
+    if alias == "same":
+        dst = src
+    elif alias == "symlink":
+        dst.symlink_to(src)
+    else:
+        os.link(src, dst)
+    argv = ["migrate", str(src), "-o", str(dst), "--json"]
+    assert main(argv) == 2
+    result = json.loads(capsys.readouterr().out)
+    assert result["error"]["code"] == "output-is-input"
+    assert src.read_bytes() == dst.read_bytes() == original
+    assert os.path.samefile(src, dst)
 
 
 def test_migrate_rejects_unknown_future_version(tmp_path, capsys):

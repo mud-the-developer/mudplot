@@ -56,12 +56,10 @@ def test_cli_numeric_field_context_has_nonzero_exit_and_no_stdout(
     assert output.read_bytes() == b"previous complete output"
 
 
-def test_strict_nested_field_error_keeps_valueerror_and_context():
+def test_direct_model_decode_reports_unknown_nested_field_at_raw_path():
     with pytest.raises(ValueError) as error:
         LayerSpec.from_dict({"type": "heatmap", "heatmap": {"unexpected": True}})
-    assert "LayerSpec.heatmap" in str(error.value)
-    assert "unknown HeatmapSpec field" in str(error.value)
-    assert isinstance(error.value.__cause__, ValueError)
+    assert str(error.value) == "unknown field: heatmap.unexpected"
 
 
 @pytest.mark.parametrize("value", [1.5, [0, 100], None])

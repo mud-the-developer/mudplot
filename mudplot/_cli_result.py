@@ -98,8 +98,15 @@ def distinct_output(output: str | Path, *inputs: str | Path) -> None:
 
 
 def machine_failure(command: str, exc: Exception) -> int:
+    from .io import _InvalidSpecError
+    from .spec import _UnknownFieldError
+
     if isinstance(exc, CliProblem):
         code, invalid, location = exc.code, exc.invalid, exc.location
+    elif isinstance(exc, _UnknownFieldError):
+        code, invalid, location = "unknown-field", True, {"field": exc.path}
+    elif isinstance(exc, _InvalidSpecError):
+        code, invalid, location = "invalid-spec", True, {}
     elif isinstance(exc, FileNotFoundError):
         code, invalid, location = "file-not-found", False, {}
     elif isinstance(exc, PermissionError):
