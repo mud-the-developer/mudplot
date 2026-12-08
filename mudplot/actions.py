@@ -7,7 +7,7 @@ fluent API today and by a Rust/htmx editor later.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field
 from typing import cast
 
 from .spec import (
@@ -125,6 +125,7 @@ class SetJournal:
 class SetPalette:
     kind: str | None = None
     params: dict = field(default_factory=dict)
+    profile: str | None = field(default=None, metadata={"omit_none": True})
 
 
 @dataclass(frozen=True)
@@ -613,13 +614,10 @@ def action_to_dict(action) -> dict:
 
 
 def action_from_dict(data: dict) -> Action:
-    """Build an action from a ``{"type": ..., ...}`` dict (agent-facing)."""
+    """Decode a tagged action, rejecting unknown fields even in nested models."""
     if not isinstance(data, dict):
         raise TypeError("action must be a JSON object")
-    if not all(isinstance(key, str) for key in data):
-        raise TypeError("action object keys must be strings")
-    d = dict(data)
-    name = d.pop("type", None)
+    name = data.get("type")
     if not isinstance(name, str):
         raise TypeError("action type must be a string")
     cls = ACTION_REGISTRY.get(name)
@@ -627,11 +625,5 @@ def action_from_dict(data: dict) -> Action:
         raise ValueError(
             f"unknown action type {name!r}; valid: {sorted(ACTION_REGISTRY)}"
         )
-    valid = {f.name for f in fields(cls)}
-    unknown = set(d) - valid
-    if unknown:
-        raise ValueError(
-            f"unknown field(s) {sorted(unknown)} for action {name!r}; "
-            f"valid fields: {sorted(valid)}"
-        )
-    return cast(Action, _from_dict(cls, d))
+    fields = {key: value for key, value in data.items() if key != "type"}
+    return cast(Action, _from_dict(cls, fields, strict_fields=True))

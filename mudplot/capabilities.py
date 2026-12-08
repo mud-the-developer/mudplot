@@ -65,6 +65,7 @@ from ._temporal_data import TEMPORAL_LAYER_TYPES
 from ._transforms import CHAINS, NAMES, ROLE_SUPPORT
 from ._violin_options import MAX_INNER_OBSERVATIONS, MAX_VIOLIN_PROFILES
 from .spec import (
+    EQUAL_LIGHTNESS_6,
     MAX_FIGURE_LAYERS,
     MAX_FIGURE_PANELS,
     MAX_LAYOUT_CELLS,
@@ -87,6 +88,7 @@ from .spec import (
     KDE2DSpec,
     KDESpec,
     LayoutGridSpec,
+    PaletteSpec,
     PanelLayoutSpec,
     PanelPlacementSpec,
     SemanticSpec,
@@ -99,7 +101,7 @@ from .spec import (
     ViolinHueComponentsSpec,
     ViolinSpec,
 )
-from .theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES
+from .theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES, CATEGORICAL_PROFILES
 
 __all__ = [
     "BACKEND_CAPABILITIES",
@@ -1124,8 +1126,7 @@ PALETTE_KINDS = ["qualitative", "sequential", "diverging"]
 # so this plain data stays reachable without importing numpy -- capabilities()
 # is part of the dependency-free declarative core (see tests/test_no_deps.py).
 PALETTE_PRESETS: dict[str, dict] = {
-    # General-purpose default: verified CVD-safe + true-greyscale-safe for
-    # n=3..6 categories (see tests/test_palette_presets.py).
+    # Generated preset, not the new-figure cycle. Verified for 2 to 6 colours.
     "paper": {
         "params": {
             "lightness": 60.0,
@@ -1134,7 +1135,7 @@ PALETTE_PRESETS: dict[str, dict] = {
             "lightness_jitter": 18.0,
         },
         "max_verified_n": 6,
-        "description": "Balanced default; safe for up to 6 categories.",
+        "description": "Balanced generated preset; measured for 2 to 6 categories.",
     },
     # Higher chroma for slides/posters; also verified for n=3..6.
     "vivid": {
@@ -1256,6 +1257,7 @@ def capabilities() -> dict:
         SCALES,
         TRANSFORMS,
     )
+    from ._cli_result import cli_capabilities
     from ._cluster import CLUSTER_METHODS, CLUSTER_METRICS, MAX_CLUSTER_DIMENSION
     from ._facet_builders import FACET_BUILDERS
     from ._heatmap import COLORBAR_LOCATIONS, HEATMAP_NORMS, MAX_HEATMAP_ANNOTATIONS
@@ -1304,6 +1306,7 @@ def capabilities() -> dict:
     from .theme import CONTEXT_SCALES
 
     return {
+        "cli": cli_capabilities(),
         "live_facet_templates": {
             "opt_in": "Plot.facet(live=True) / SetLiveFacets",
             "field": (
@@ -1579,7 +1582,28 @@ def capabilities() -> dict:
         "projections": list(PROJECTIONS),
         "themes": list(AVAILABLE_THEMES),
         "contexts": {"action": "SetContext", "font_factors": CONTEXT_SCALES},
-        "custom_categorical_palette": {"field": "PaletteSpec.colors", "max_colors": 64},
+        "custom_categorical_palette": {
+            "field": "PaletteSpec.colors",
+            "max_colors": 64,
+            "new_figure_default": {
+                "name": "Equal lightness",
+                "colors": list(EQUAL_LIGHTNESS_6),
+            },
+            "profiles": [
+                {
+                    "id": key,
+                    "label": profile.label,
+                    "colors": list(profile.colors) if profile.colors else None,
+                    "redundant_encoding": profile.redundant,
+                    **(
+                        {"defaults": PaletteSpec().to_dict()}
+                        if profile.colors is None
+                        else {}
+                    ),
+                }
+                for key, profile in CATEGORICAL_PROFILES.items()
+            ],
+        },
         "legend_display": {"ncols_max": 8, "handlers": list(HANDLERS)},
         "facets": {
             "builders": FACET_BUILDERS,

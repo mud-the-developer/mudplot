@@ -13,15 +13,19 @@ import os
 import secrets
 import shutil
 import stat
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
-from .spec import FigureSpec
+from .spec import FigureSpec, _UnknownFieldError
 
 __all__ = ["from_json", "load_spec", "save_spec", "to_json"]
 
 _RESERVED_JSON_KEY = "$serde_json::private::Number"
+
+
+class _InvalidSpecError(ValueError):
+    """The submitted bytes could not be decoded as a FigureSpec."""
 
 
 def _reject_json_constant(value: str) -> None:
@@ -67,10 +71,11 @@ def _validate_json_value(value: Any) -> None:
     raise ValueError(f"{type(value).__name__} is not a JSON value")
 
 
-def _loads_json(text: str) -> Any:
+def _loads_json(text: str, *, parse_float: Callable[[str], float] | None = None) -> Any:
     try:
         value = json.loads(
             text,
+            parse_float=parse_float,
             parse_constant=_reject_json_constant,
             object_pairs_hook=_reject_duplicate_keys,
         )
@@ -94,11 +99,14 @@ def to_json(
     )
 
 
-def from_json(text: str) -> FigureSpec:
+def from_json(text: str, *, strict_fields: bool = True) -> FigureSpec:
+    """Decode a saved spec; ``strict_fields=False`` uses legacy reader rules."""
     try:
-        return FigureSpec.from_dict(_loads_json(text))
-    except (json.JSONDecodeError, TypeError, ValueError, RecursionError) as e:
-        raise ValueError(f"invalid FigureSpec JSON: {e}") from e
+        return FigureSpec.from_dict(_loads_json(text), strict_fields=strict_fields)
+    except _UnknownFieldError:
+        raise
+    except (TypeError, ValueError, RecursionError) as e:
+        raise _InvalidSpecError(f"invalid FigureSpec JSON: {e}") from e
 
 
 @contextlib.contextmanager
@@ -190,5 +198,10 @@ def save_spec(spec: FigureSpec, path: str | Path) -> None:
     _atomic_write_text(path, to_json(spec))
 
 
-def load_spec(path: str | Path) -> FigureSpec:
-    return from_json(Path(path).read_text(encoding="utf-8"))
+def load_spec(path: str | Path, *, strict_fields: bool = True) -> FigureSpec:
+    """Read a saved spec; ``strict_fields=False`` uses legacy reader rules."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except UnicodeDecodeError as e:
+        raise _InvalidSpecError("invalid FigureSpec JSON: expected UTF-8") from e
+    return from_json(text, strict_fields=strict_fields)

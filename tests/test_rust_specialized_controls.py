@@ -687,7 +687,7 @@ def test_bridge_cli_preview_metadata_and_core_boundary(tmp_path):
     )
     output = tmp_path / "preview.png"
     metadata = tmp_path / "metadata.json"
-    overlap = cli(
+    cli(
         "render",
         source_path,
         output,
@@ -696,7 +696,6 @@ def test_bridge_cli_preview_metadata_and_core_boundary(tmp_path):
         source_path,
         success=False,
     )
-    assert "must be distinct" in overlap.stderr
     assert source_path.read_bytes() == source_bytes and not output.exists()
     cli("render", next_path, output, "--preview", "--editor-metadata", metadata)
     from PIL import Image

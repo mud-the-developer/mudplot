@@ -297,9 +297,10 @@ line/count는 각자 별도 target 범위입니다. 자동 비선형 통계·cal
 
 ### 첫 swarm 범위
 
-`swarmplot(category, value, group=hue)`는 seeded jitter가 아니라 매 draw
-원형 marker의 화면 좌표를 배치합니다. marker/선 두께, DPI, 현재 limits/
-layout, 가로 방향·양수 log 값축 변환을 검증했습니다. 값은 그대로 유지하며
+`swarmplot(category, value, group=hue)`는 임의로 점을 흩뿌리지 않고 그릴 때마다
+화면 좌표에서 배치합니다. 기본 마커는 원이며, 무늬를 켠 Lightstep에서는 여러
+그룹을 각기 다른 마커로 표시합니다. 마커 크기·선 두께·DPI·현재 축 범위와 레이아웃,
+가로 방향·양수 로그 값축 변환을 검증했습니다. 값은 그대로 유지하며
 순서의 빈 자리 보존·non-dodged hue 공동 배치를 지원합니다. 결정론적
 greedy O(n^2 log n)이며 레이어당 유효 행 2000개로 제한합니다. 최적 배치나
 최적해 보장은 아닙니다. 명시 호환 `pack_scope` member는 axes draw마다 한 번 함께

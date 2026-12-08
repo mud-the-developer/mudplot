@@ -1,0 +1,11 @@
+{
+  "version": "0.1",
+  "size": [7.14, 2.6],
+  "dpi": 120,
+  "data": {"matrices": {"signal": [[0,1,2,3,2,1], [1,3,5,7,5,3], [2,4,7,9,7,4], [1,2,4,6,4,2]]}},
+  "panels": [{
+    "title": "Signal intensity", "title_citation": "field2026",
+    "x": {"label": "Column"}, "y": {"label": "Row"},
+    "layers": [{"type": "heatmap", "matrix": "signal"}]
+  }]
+}

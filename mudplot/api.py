@@ -3425,8 +3425,19 @@ class Plot:
         jname = getattr(name, "name", name)
         return self.dispatch(A.SetJournal(jname))
 
-    def palette(self, kind: str | None = None, **params) -> Plot:
-        return self.dispatch(A.SetPalette(kind=kind, params=params))
+    def palette(
+        self, kind: str | None = None, *, profile: str | None = None, **params
+    ) -> Plot:
+        """Choose categorical inks and, for print, non-colour cues.
+
+        New figures use ``equal-lightness``. Pass ``profile="mono-pattern"``
+        for one grey with patterns. ``"lightstep"`` (colour) and
+        ``"mono-lightstep"`` (six greys) pair grouped marks with markers and
+        bar hatches. ``"mono-tones"`` uses the same greys without automatic
+        cues. ``"legacy"`` restores the original generator and settings.
+        Pass a profile on its own, not with generator controls.
+        """
+        return self.dispatch(A.SetPalette(kind=kind, params=params, profile=profile))
 
     def font(self, **params) -> Plot:
         return self.dispatch(A.SetFont(params=params))
@@ -3545,11 +3556,12 @@ class Plot:
         return to_json(self.spec, **kw)
 
     @classmethod
-    def from_json(cls, text: str) -> Plot:
+    def from_json(cls, text: str, *, strict_fields: bool = True) -> Plot:
+        """Reopen a saved plot; ``strict_fields=False`` uses legacy reader rules."""
         from .io import from_json
 
         obj = cls.__new__(cls)
-        obj._store = Store(from_json(text))
+        obj._store = Store(from_json(text, strict_fields=strict_fields))
         return obj
 
 
@@ -3599,6 +3611,7 @@ def color_palette(
     n: int, kind: str = "qualitative", *, preset: str | None = None, **params
 ) -> Palette:
     """Generate a palette (thin wrapper over :mod:`mudplot.color.palette`).
+    This generator is independent of the fixed equal-lightness figure default.
 
     ``preset`` (``qualitative`` only) selects a named, pre-verified parameter
     set (see ``mudplot.capabilities()["palette_presets"]``); it overrides

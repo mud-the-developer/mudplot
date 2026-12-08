@@ -42,7 +42,7 @@ jobs:
           tag_sha=$(python3 -m scripts.check_release_source)
           printf 'tag_sha=%s\n' "${tag_sha}" >> "${GITHUB_OUTPUT}"
       - name: Install uv
-        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
         with:
           python-version: "3.12"
           enable-cache: false
@@ -62,6 +62,7 @@ jobs:
           tests/test_editor_browser.py::test_dragging_the_legend_moves_it_and_persists
           tests/test_references.py::test_pgf_export_emits_figcite_and_href_macros
           tests/test_references.py::test_exported_pgf_compiles_into_a_real_paper
+          tests/test_bundle_handoff.py::test_relocated_pgf_handoff_compiles_with_citation_and_bitmap
           --junitxml="$RUNNER_TEMP/release-results.xml"
       - name: Required release browser and TeX paths executed
         if: always()
@@ -70,7 +71,7 @@ jobs:
           scripts/check_required_test_paths.py release "$RUNNER_TEMP/release-results.xml"
       - name: Retain the tag's required-path report including skips
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: test-results-release-${{ github.sha }}
           path: ${{ runner.temp }}/release-results.xml
@@ -98,7 +99,7 @@ jobs:
             dist/*.whl
             dist/*.tar.gz
             dist/SHA256SUMS
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: dist
           path: dist/
@@ -117,7 +118,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: dist
           path: dist/

@@ -17,6 +17,8 @@ before=p.spec
 path=pathlib.Path('preserved.png');path.write_bytes(b'previous output')
 operations={
  'color':lambda:mp.color,
+ 'lint':lambda:p.lint(),
+ 'visual-lint':lambda:p.lint(visual=True),
  'render':lambda:mp.render(p.spec),
  'plot-render':lambda:p.render(),
  'save':lambda:mp.save(p.spec,str(path)),
@@ -26,7 +28,7 @@ operations={
 try:
     operations[sys.argv[1]]()
 except ImportError as error:
-    extra='color' if sys.argv[1]=='color' else 'render'
+    extra='color' if sys.argv[1] in ('color','lint') else 'render'
     assert 'mudplot['+extra+']' in str(error), str(error)
     assert 'install' in str(error).lower(), str(error)
     assert isinstance(error.__cause__,ModuleNotFoundError)
@@ -40,7 +42,17 @@ assert mp.from_json(p.to_json())==before
 
 
 @pytest.mark.parametrize(
-    "operation", ["color", "render", "plot-render", "save", "plot-save", "preview"]
+    "operation",
+    [
+        "color",
+        "lint",
+        "visual-lint",
+        "render",
+        "plot-render",
+        "save",
+        "plot-save",
+        "preview",
+    ],
 )
 def test_missing_optional_effects_explain_the_install_extra_without_changing_state(
     tmp_path, operation
@@ -56,14 +68,14 @@ def test_missing_optional_effects_explain_the_install_extra_without_changing_sta
     assert result.returncode == 0, result.stderr
 
 
-@pytest.mark.parametrize("surface", ["cli", "cmap", "cycler"])
+@pytest.mark.parametrize("surface", ["cli", "view", "cmap", "cycler"])
 def test_color_only_mpl_adapters_and_cli_explain_the_render_extra(tmp_path, surface):
     script = r"""
 import builtins,contextlib,io,pathlib,sys
 import mudplot as mp
 from mudplot.__main__ import main
 p=mp.plot({'x':[1,2],'y':[2,3]}).line('x','y')
-palette=mp.color.sequential(3) if sys.argv[1]!='cli' else None
+palette=mp.color.sequential(3) if sys.argv[1] in {'cmap','cycler'} else None
 pathlib.Path('input.json').write_text(p.to_json(),encoding='utf-8')
 pathlib.Path('preserved.png').write_bytes(b'previous output')
 original=builtins.__import__
@@ -72,10 +84,12 @@ def guarded(name,*args,**kwargs):
         raise ModuleNotFoundError('missing optional',name=name.split('.')[0])
     return original(name,*args,**kwargs)
 builtins.__import__=guarded
-if sys.argv[1]=='cli':
+if sys.argv[1] in {'cli','view'}:
     output=io.StringIO()
     with contextlib.redirect_stderr(output):
-        assert main(['render','input.json','preserved.png'])==1
+        args=(['view','input.json'] if sys.argv[1]=='view'
+              else ['render','input.json','preserved.png'])
+        assert main(args)==1
     assert 'mudplot[render]' in output.getvalue(),output.getvalue()
 else:
     try:getattr(palette,'to_cmap' if sys.argv[1]=='cmap' else 'as_mpl_cycler')()

@@ -19,6 +19,10 @@ The sample uses explicit scalar colour ranges and separate raw-unit guides; it w
 
 Use each script's explicit output argument; several defaults write into documentation directories. The scripts use synthetic or literal inputs and do not establish support for every option combination.
 
+For publication preflight, run `python examples/preflight_sources.py /tmp/mudplot-example`. It saves a two-panel draft and a synthetic `refs.bib`, reports a missing key for one of two legend entries named “Model”, and saves and reopens a corrected copy without changing the data.
+
+To hand a paper's figures to a coauthor, run `mudplot bundle build examples/paper_handoff/paper.json -o paper.zip`. The [guide](../docs/OUTPUT_PROVENANCE.md) explains sharing editable data, checking the archive and compiling the included [example manuscript source](paper_handoff/paper.tex).
+
 ## Choose a workflow
 
 | Task | Runnable source |

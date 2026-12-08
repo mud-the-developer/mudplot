@@ -329,8 +329,9 @@ Required statistical distinctions:
 
 ### Swarm first subset
 
-`swarmplot(category, value, group=hue)` defaults to uniform circles in display space
-on every draw, not seeded jitter. Marker/stroke size, DPI, current limits and
+`swarmplot(category, value, group=hue)` packs points in display space on every
+draw, not with seeded jitter. Markers default to circles except in the patterned
+Lightstep profiles, which use the group marker. Marker/stroke size, DPI, current limits and
 layout, horizontal orientation and positive log-value transforms are tested.
 Values remain exact; orders reserve empty slots and non-dodged hues pack jointly.
 Packing is stable greedy O(n^2 log n), bounded to 2000 usable rows/layer. It is

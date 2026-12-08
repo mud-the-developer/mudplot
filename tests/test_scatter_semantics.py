@@ -80,6 +80,33 @@ def test_roles_independent_and_raw_row_geometry_retained(hue, size, style):
     assert mp.Plot.from_json(p.to_json()).spec == p.spec
 
 
+@pytest.mark.parametrize("size,kind", [("m", "numeric"), ("s", "categorical")])
+def test_explicit_marker_is_retained_by_hue_and_size_legend_samples(size, kind):
+    p = (
+        mp.plot(_data())
+        .palette(profile="mono-lightstep")
+        .scatter(
+            "x",
+            "y",
+            semantics={"hue": "h", "size": size, "size_kind": kind},
+            marker="D",
+        )
+    )
+    fig = p.render()
+    try:
+        ax = fig.axes[0]
+        legend = ax.get_legend()
+        assert any(t.get_text().startswith("size:") for t in legend.get_texts())
+        assert {h.get_marker() for h in legend.legend_handles} == {"D"}
+        d = MarkerStyle("D")
+        np.testing.assert_array_equal(
+            ax.collections[0].get_paths()[0].vertices,
+            d.get_path().transformed(d.get_transform()).vertices,
+        )
+    finally:
+        plt.close(fig)
+
+
 @pytest.mark.parametrize("kind", ["sequential", "diverging"])
 @pytest.mark.parametrize("norm", [None, [-5, 15]])
 def test_numeric_hue_uses_global_declared_linear_bounds_not_style_local(kind, norm):

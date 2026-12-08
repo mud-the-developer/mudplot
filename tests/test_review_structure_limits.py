@@ -36,10 +36,10 @@ def test_overlong_raw_panel_array_rejects_before_panel_decode(monkeypatch):
     original = spec_module._from_dict
     raw = {"panels": [{} for _ in range(257)]}
 
-    def decode(cls, data):
+    def decode(cls, data, strict_fields=False):
         if cls is PanelSpec:
             raise AssertionError("individual panel decode must not be reached")
-        return original(cls, data)
+        return original(cls, data, strict_fields)
 
     monkeypatch.setattr(spec_module, "_from_dict", decode)
     with pytest.raises(ValueError, match="256"):

@@ -28,4 +28,4 @@ The fluent builder dispatches actions to a `Store`. The reducer does not mutate 
 
 ## Version and compatibility
 
-The source version is **v2.1.0**. The wire format remains FigureSpec **0.1** and Matplotlib is the canonical renderer. The release workflow publishes only after artifact and TeX verification; the version in source is not proof that release artifacts have been published. See the [changelog](../CHANGELOG.md), [compatibility policy](COMPATIBILITY.md), [roadmap](../ROADMAP.md), and [security policy](../SECURITY.md).
+In **v3.0.0**, FigureSpec remains **0.1** and Matplotlib remains the renderer. [Field checks](COMPATIBILITY.md) now run before reopening a figure. Try the [two-panel citation repair](../examples/preflight_sources.py), then [build a coauthor handoff](OUTPUT_PROVENANCE.md). See the [changelog](../CHANGELOG.md), [roadmap](../ROADMAP.md), and [security policy](../SECURITY.md).
