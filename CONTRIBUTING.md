@@ -64,6 +64,12 @@ version, not the release matrix. `CI` manual dispatch is also change-scoped.
 Documentation has its own input check; Pages deploys eligible content only
 from trusted `main`. Do not treat a partial or reused pass as release evidence.
 
+Adding the terminal viewer selects its tests and the existing command-line consumers,
+including subprocesses, test helpers and the Rust editor bridge. This narrower check
+requires the previous entry point to be unchanged apart from registering the new
+command. Changes to common parsing, dispatch or error handling still select all Python
+tests. Other files in the same change can add checks; release qualification is unchanged.
+
 A guide or image consumed by the offline dashboard also selects the relevant
 dashboard or Chromium test functions. An explicit function must run, including
 its parameter cases; a skip is not a pass. Changes to the dependency floor
@@ -302,8 +308,8 @@ Neither a partial `ci.yml` run, a tag, nor a success on a different commit can
 qualify. Leave an existing successful qualification in place; do not redispatch
 for the tag. The tag does not repeat those jobs. On a fresh runner, Release
 rechecks tag identity, package versions and dependency advisories. It runs
-the six required browser/PGF/TeX cases and
-retains `test-results-release-<sha>`; the **full** JUnit reports belong to the
+the required browser, PGF and bibliography cases, including compilation of the
+relocated example paper, and retains `test-results-release-<sha>`. The **full** JUnit reports belong to the
 matching qualification run. Two clean `git archive` extractions of the tagged commit
 must produce identical distributions, with an installed-wheel render check.
 No PR artifacts or workspace test reports enter the published packages.

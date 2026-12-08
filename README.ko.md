@@ -6,13 +6,13 @@ mudplot은 Matplotlib 기반 논문용 Python 플로팅 라이브러리입니다
 
 ## 설치
 
-**Python 3.11 이상**이 필요합니다. 소스 checkout에서 엔진과 렌더러를 설치하세요.
+**Python 3.11 이상**에서 [GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v3.0.0)의 **v3.0.0** 패키지를 설치하세요.
 
 ```sh
-python -m pip install '.[render]'
+python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v3.0.0/mudplot-3.0.0-py3-none-any.whl'
 ```
 
-현재 소스 버전은 **v2.1.0**입니다. 게시 후 [v2.1.0 GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0)에서 [wheel](https://github.com/mud-the-developer/mudplot/releases/download/v2.1.0/mudplot-2.1.0-py3-none-any.whl) 또는 소스 아카이브를 받을 수 있습니다. PyPI에는 배포하지 않습니다.
+mudplot은 PyPI가 아닌 GitHub에서 배포합니다. 표에서 그림을 만드는 방법은 [명령줄 가이드](docs/AUTOMATION.ko.md), 저장한 그림의 인용과 가독성을 점검하는 방법은 [출판 전 검사](docs/PUBLICATION.ko.md#figure-lint--출판-preflight)에 있습니다.
 
 ## 빠른 시작
 
@@ -30,6 +30,10 @@ fig = (
 )
 plt.close(fig)
 ```
+
+`mudplot view docs/images/plots/line.mplot.json`으로 저장한 그림을 읽기 전용으로 볼 수 있습니다. Linux나 macOS에서는 `mudplot view --browse docs/images/plots/line.mplot.json docs/images/terminal-scatter.mplot.json`으로 [선 그래프와 그룹별 산점도를 키보드로 넘겨 보세요](docs/AUTOMATION.ko.md#터미널에서-저장된-그림-보기).
+
+투고할 때는 [그림 묶음을 만들어 검증](docs/AUTOMATION.ko.md#공저자에게-그림-묶음-전달하기)할 수 있습니다. 유효한 `0.1` 그림은 변환할 필요가 없습니다. v3은 [모르는 필드를 버리지 않고 위치를 알려줍니다](docs/COMPATIBILITY.ko.md).
 
 [설치 가이드](docs/INSTALL.ko.md), [실행 가능한 워크플로](examples/README.ko.md), [플롯 갤러리](docs/PLOT_GALLERY.md), [API 레퍼런스(영어)](docs/REFERENCE.md)에서 계속 살펴보세요. 문서 사이트가 배포되기 전에도 GitHub에서 원본 가이드를 볼 수 있습니다.
 

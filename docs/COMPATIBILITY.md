@@ -1,6 +1,16 @@
-# Compatibility policy — mudplot 1.x
+# Compatibility policy
 
 *[한국어 문서 / Korean docs: COMPATIBILITY.ko.md](COMPATIBILITY.ko.md)*
+
+## 3.0: unknown model fields stop a load
+
+A valid FigureSpec **0.1** opens without conversion, including one with no `version` field. Python, command-line tools and both editors now reject unknown **model fields** before using a decoded figure. User-defined column, matrix and group-reference names are not model fields. An explicit null or unsupported version is not a missing version.
+
+For example, v2.3.0 `migrate` could succeed with `panels[0].layers[0].lable` and omit the field. In v3 `mudplot validate SPEC` reports the path; `mudplot lint SPEC --json` returns an `unknown-field` finding. Correct `lable` to `label` **in a copy**, or move private application metadata to a separate file. `mudplot migrate SPEC -o NEW` normalizes supported input, never removes unknown fields to make it valid, and refuses to replace its source. Editors keep the open figure when they reject a draft.
+
+If the editor rejects JSON while adding or replacing a layer, correct it in the same form and submit again. If another tab changed the figure first, the rejected text is shown separately for copying. Check the current panel and layer before reusing it; the editor does not reapply it.
+
+`--strict-fields` remains accepted by `validate` and `lint` for scripts shared with 2.x. For **inspection only**, Python readers (`mp.from_json`, `mp.Plot.from_json`, `mp.load_spec`, `FigureSpec.from_dict`) accept `strict_fields=False` to request the old decoder. It omits unknown legacy fields: never save that object over the original. Already-strict child models still reject unknown options.
 
 ## v1.1 security support exception (Unreleased)
 
@@ -131,6 +141,9 @@ carry an additive `X-Mudplot-View-Generation` for UI delivery ordering; a page
 ignores fragments older than the latest generation it has already displayed.
 Requests/actions are not dropped or turned into a new reducer/spec revision API.
 Undo/reset/open/errors retain increasing reply order, not history-cursor order.
+The image URL and the edit forms identify the last successful figure or panel
+change. An error gets a new reply number, but keeps the same preview and form
+token so the draft can be corrected without reloading.
 
 Generation is ephemeral local view state, not authorization, persistence or live
 cross-tab collaboration. Reload the page after restarting the server. Replies
@@ -418,15 +431,13 @@ for forking during threaded rendering or sharing mutable Figures.
 
 ## JSON and versions
 
-Package/editor version **1.0.0** and serialized spec version **0.1** are
-independent. A package release does not require a spec-version bump.
+The package/editor version and the serialized FigureSpec version are independent. A package release does not require a spec-version bump.
 
-- Supported fields and JSON values round-trip without loss. Unknown legacy
-  dataclass fields under a recognized spec version are ignored by the Python
-  loader and are **not** promised to survive a round-trip. Keep custom metadata
-  elsewhere. New `StatSpec` objects reject unknown options (such as arbitrary
-  callable operations) so the requested calculation cannot silently change.
-  Weighted/unit resampling options are supported only in their documented scope.
+- Supported fields and JSON values round-trip without loss. The default loader
+  rejects unknown model fields; keep custom metadata separately. In particular,
+  `StatSpec` rejects unknown operations so the requested calculation cannot
+  silently change. Weighted/unit resampling options are supported only in their
+  documented scope.
 - Optional values are not uniformly synonyms. Omission chooses the model default;
   explicit null is retained where nullable. `StatSpec.errorbar` defaults to `"ci"`
   and `LayerSpec.inner` to `"legacy"`, unlike explicit null. Explicit marker size0

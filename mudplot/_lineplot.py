@@ -5,7 +5,6 @@ Statistical arithmetic stays in _estimate and complete-unit _line_inference.
 
 from __future__ import annotations
 
-import itertools
 import warnings
 
 import numpy as np
@@ -15,6 +14,7 @@ from ._estimate import summarize
 from ._line import categorical_predictor, line_rows
 from ._semantics import category_key, levels
 from ._stat import explicit_line_inference, stat_config, stat_key
+from .theme import _lightstep_cues
 
 
 def draw_lineplot(
@@ -126,6 +126,13 @@ def draw_lineplot(
                 "lineplot bands need monotonic x; use sort=True or error_style='bars'"
             )
         contexts.append((index, group, grid, x, y, valid, lower, upper, color, style))
+    lightstep_markers = (
+        theme.markers
+        if layer.group is not None
+        and len(summary.groups) > 1
+        and _lightstep_cues(theme)
+        else ()
+    )
     for index, group, grid, x, y, valid, lower, upper, color, style in contexts:
         reference = (layer.references or {}).get(str(group))
         label = (
@@ -142,7 +149,13 @@ def draw_lineplot(
             theme.line_styles[index % len(theme.line_styles)] if redundant else "-"
         )
         width = 1.25 if layer.line_width is None else layer.line_width
-        marker = "None" if layer.marker is None else layer.marker
+        marker = layer.marker
+        if marker is None:
+            marker = (
+                lightstep_markers[index % len(lightstep_markers)]
+                if lightstep_markers
+                else "None"
+            )
         marker_size = 5 if layer.marker_size is None else layer.marker_size
         mapped = None if curve_styles is None else curve_styles[group]
         if mapped is not None:
@@ -200,7 +213,15 @@ def draw_lineplot(
 
 
 def draw_raw_lines(
-    ax, columns, layer, color_iter, theme, *, curve_styles=None, source_rows=None
+    ax,
+    columns,
+    layer,
+    color_iter,
+    theme,
+    *,
+    curve_styles=None,
+    source_rows=None,
+    layer_slot=None,
 ):
     """Map supplied rows, with no estimator, sorting or duplicate removal."""
     from ._render import _col, _series_masks, _x_values
@@ -247,17 +268,22 @@ def draw_raw_lines(
                 for label, mask in masks
                 if np.any(np.isfinite(x[mask]) & np.isfinite(y[mask]))
             ]
-        redundant = theme.redundant_encoding and layer.group is not None
-        markers = (
-            itertools.cycle(theme.markers) if redundant else itertools.repeat(None)
-        )
-        dashes = (
-            itertools.cycle(theme.line_styles) if redundant else itertools.repeat("-")
+        redundant = theme.redundant_encoding and (
+            layer.group is not None or layer_slot is not None
         )
         contexts = []
-        for label, mask in masks:
-            marker = next(markers) if layer.marker is None else layer.marker
-            dash = next(dashes) if layer.line_style is None else layer.line_style
+        for index, (label, mask) in enumerate(masks):
+            slot = index if layer_slot is None else layer_slot
+            marker = layer.marker
+            if marker is None and redundant:
+                marker = theme.markers[slot % len(theme.markers)]
+            dash = layer.line_style
+            if dash is None:
+                dash = (
+                    theme.line_styles[slot % len(theme.line_styles)]
+                    if redundant
+                    else "-"
+                )
             color = layer.color or next(color_iter)
             if not np.any(np.isfinite(x[mask]) & np.isfinite(y[mask])):
                 continue

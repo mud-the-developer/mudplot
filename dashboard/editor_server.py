@@ -17,7 +17,6 @@ import io
 import ipaddress
 import socket
 import threading
-from dataclasses import fields as dataclass_fields
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -32,7 +31,16 @@ from mudplot.spec import ClusterCutSpec, ClusterSpec, FigureSpec, LayerSpec
 from mudplot.store import Store
 from mudplot.validate import assert_valid
 
-from .editor_view import _DRAG_JS, render_app_body, render_docs_page, render_page
+from .editor_view import (
+    _DRAG_JS,
+    LAYER_FORM_TYPES,
+    FindingLocation,
+    LayerDraft,
+    render_app_body,
+    render_docs_page,
+    render_page,
+    render_preflight_page,
+)
 from .markdown_lite import markdown_to_html
 from .samples import sample_columns, sample_figure
 
@@ -93,8 +101,15 @@ class EditorSession:
         # UI state, not figure state, so it lives here rather than in the
         # spec (the spec must stay exactly what a script would produce).
         self.active_panel = 0
+        self._response_generation = 0
         self._view_generation = 0
         self.refresh()
+
+    def _advance_response(self, *, view_changed: bool) -> None:
+        # Order every action reply, but expire forms and images only on success.
+        self._response_generation += 1
+        if view_changed:
+            self._view_generation = self._response_generation
 
     def select_panel(self, index: int) -> None:
         spec = self.store.state
@@ -174,7 +189,8 @@ class EditorSession:
     def load_spec(self, text: str) -> None:
         """Open a saved .mplot.json atomically after validation and rendering."""
         try:
-            self._commit_store(Store(mp.from_json(text)), 0)
+            spec = mp.from_json(text)
+            self._commit_store(Store(spec), 0)
         except Exception as e:
             raise ValueError(f"invalid figure spec: {e}") from e
 
@@ -297,10 +313,6 @@ def _layer_from_json(fields: dict) -> LayerSpec:
     if not isinstance(values, dict):
         raise ValueError("layer fields must be a JSON object")
 
-    allowed = {f.name for f in dataclass_fields(LayerSpec)}
-    unknown = set(values) - allowed
-    if unknown:
-        raise ValueError(f"unknown LayerSpec field(s): {sorted(unknown)}")
     missing = [
         name
         for name in LAYER_TYPES[layer_type]["required"]
@@ -343,10 +355,14 @@ def _build_action(action_type: str, fields: dict, spec: FigureSpec) -> A.Action:
     if action_type == "set_journal":
         name = fields.get("name", "none")
         return A.SetJournal(None if name == "none" else name)
+    if action_type == "set_palette_profile":
+        return A.SetPalette(profile=fields["profile"])
     if action_type == "set_palette":
         return A.SetPalette(
             kind=fields.get("kind"),
             params={
+                "colors": None,
+                "preset": None,
                 "hue_start": _float_field(fields, "hue_start"),
                 "chroma": _float_field(fields, "chroma"),
                 "lightness": _float_field(fields, "lightness"),
@@ -475,8 +491,29 @@ def _build_action(action_type: str, fields: dict, spec: FigureSpec) -> A.Action:
 
 
 def _parse_form(body: bytes) -> dict:
-    parsed = parse_qs(body.decode("utf-8"), max_num_fields=1_000)
+    parsed = parse_qs(
+        body.decode("utf-8"), keep_blank_values=True, max_num_fields=1_000
+    )
     return {k: v[0] for k, v in parsed.items()}
+
+
+_ADD_LAYER_FORMS = {
+    "series": "add_layer",
+    "annotation": "add_layer",
+    "any-layer": "add_layer_json",
+}
+
+
+def _layer_form_origin(
+    session: EditorSession, fields: dict[str, str]
+) -> tuple[FigureSpec, int]:
+    if fields.get("view_generation") != str(session._view_generation):
+        raise ValueError("Figure changed; reopen the layer form before editing.")
+    panel = _int_field(fields, "panel")
+    spec = session.store.state
+    if panel != session.active_panel or not 0 <= panel < len(spec.panels):
+        raise ValueError("Layer form no longer names the current panel.")
+    return spec, panel
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -561,13 +598,17 @@ class _Handler(BaseHTTPRequestHandler):
         return body
 
     def _respond_after_action(
-        self, session: EditorSession, *, draft_json: str = ""
+        self,
+        session: EditorSession,
+        *,
+        draft_json: str | None = None,
+        action_draft: str | None = None,
+        layer_draft: LayerDraft | None = None,
     ) -> None:
-        """htmx requests get the updated fragment back in-place (no full
-        navigation); ordinary form posts redirect. Failed imports instead
-        retain their draft in a full page so submitted edits are not lost.
+        """htmx requests get a fragment; ordinary form posts redirect unless
+        a rejected draft needs to be displayed for correction.
         """
-        session._view_generation += 1
+        session._advance_response(view_changed=session.error is None)
         if self.headers.get("HX-Request") == "true":
             fragment = render_app_body(
                 session.store.state,
@@ -577,9 +618,15 @@ class _Handler(BaseHTTPRequestHandler):
                 active_panel=session._clamp_panel(),
                 view_generation=session._view_generation,
                 draft_json=draft_json,
+                action_draft=action_draft,
+                layer_draft=layer_draft,
             )
-            self._send_html(fragment, view_generation=session._view_generation)
-        elif draft_json:
+            self._send_html(fragment, view_generation=session._response_generation)
+        elif (
+            draft_json is not None
+            or action_draft is not None
+            or layer_draft is not None
+        ):
             self._send_html(
                 render_page(
                     session.store.state,
@@ -589,6 +636,8 @@ class _Handler(BaseHTTPRequestHandler):
                     active_panel=session._clamp_panel(),
                     view_generation=session._view_generation,
                     draft_json=draft_json,
+                    action_draft=action_draft,
+                    layer_draft=layer_draft,
                 )
             )
         else:
@@ -612,7 +661,7 @@ class _Handler(BaseHTTPRequestHandler):
                 names = query.get("example", [])
                 if len(names) > 1:
                     raise ValueError("ambiguous figure example")
-                draft = mp.to_json(sample_figure(names[0])) if names else ""
+                draft = mp.to_json(sample_figure(names[0])) if names else None
             except ValueError:
                 self._send_html("<p>Invalid figure example request.</p>", status=400)
                 return
@@ -684,6 +733,64 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             self.send_error(404, "not found")
 
+    def _preflight(self, fields: dict) -> None:
+        session = self.session
+        with session.lock:
+            generation = session._view_generation
+            if fields.get("view_generation") != str(generation):
+                self.send_error(409, "Figure changed. Run preflight again.")
+                return
+            spec = session.store.state
+        try:
+            text = fields.get("bib", "")
+            bib = mp.ReferenceCatalog.from_bib_text(text) if text.strip() else None
+            with matplotlib_context():
+                report = mp.lint_figure(spec, visual=True, bib=bib)
+        except (ValueError, TypeError, ImportError, OSError) as exc:
+            self.send_error(400, "Preflight could not measure this figure", str(exc))
+            return
+        self._send_html(render_preflight_page(report, generation, bib is not None))
+
+    def _locate_finding(self, fields: dict) -> None:
+        # A report refers to the input snapshot, never to a matching display name.
+        session = self.session
+        with session.lock:
+            if fields.get("view_generation") != str(session._view_generation):
+                self.send_error(409, "This report is stale. Run preflight again.")
+                return
+            try:
+                panel = _int_field(fields, "panel")
+                spec = session.store.state
+                if not 0 <= panel < len(spec.panels):
+                    raise ValueError("No such panel")
+                layer = None
+                if "layer" in fields:
+                    layer = _int_field(fields, "layer")
+                    if not 0 <= layer < len(spec.panels[panel].layers):
+                        raise ValueError("No such layer")
+                entry = None
+                if "legend_entry" in fields:
+                    entry = _int_field(fields, "legend_entry")
+                    if entry < 0:
+                        raise ValueError("No such legend entry")
+                if panel != session.active_panel:
+                    session.select_panel(panel)
+                    if session.error:
+                        raise ValueError(session.error)
+                    session._advance_response(view_changed=True)
+                page = render_page(
+                    spec,
+                    session.action_log(),
+                    session.layout,
+                    active_panel=panel,
+                    view_generation=session._view_generation,
+                    focus=FindingLocation(panel, layer, fields.get("group"), entry),
+                )
+            except (ValueError, TypeError, IndexError) as exc:
+                self.send_error(400, "Cannot locate this finding", str(exc))
+                return
+        self._send_html(page)
+
     def do_POST(self) -> None:
         if self._reject_untrusted_request(mutation=True):
             return
@@ -694,11 +801,30 @@ class _Handler(BaseHTTPRequestHandler):
         except (UnicodeDecodeError, ValueError) as e:
             self.send_error(400, str(e))
             return
+        if path == "/preflight":
+            self._preflight(fields)
+            return
+        if path == "/preflight/locate":
+            self._locate_finding(fields)
+            return
         if path == "/action":
             action_type = fields.pop("type", "")
             with session.lock:
+                origin = fields.get("layer_origin")
+                valid_origin = _ADD_LAYER_FORMS.get(origin or "") == action_type
+                editable = False
                 try:
-                    if (
+                    if origin is not None:
+                        if not valid_origin:
+                            raise ValueError("Unknown layer form origin.")
+                        spec, _ = _layer_form_origin(session, fields)
+                        kind = fields.get("layer_type", "")
+                        if kind not in LAYER_FORM_TYPES[origin]:
+                            raise ValueError(
+                                f"Unknown layer type {kind!r} for this form."
+                            )
+                        editable = True
+                    elif (
                         "view_generation" in fields
                         and _int_field(fields, "view_generation")
                         != session._view_generation
@@ -706,23 +832,71 @@ class _Handler(BaseHTTPRequestHandler):
                         raise ValueError(
                             "preview changed; use the current loaded handle"
                         )
+                    else:
+                        spec = session.store.state
                     # Unbound clients can still omit the panel. Rendered
                     # controls submit their own panel and view generation.
                     fields.setdefault("panel", str(session.active_panel))
-                    action = _build_action(action_type, fields, session.store.state)
+                    action = _build_action(action_type, fields, spec)
                     session.dispatch_safe(action)
                 except Exception as e:
                     session.error = f"{type(e).__name__}: {e}"
-                self._respond_after_action(session)
+                layer_draft = None
+                if session.error and origin is not None:
+                    draft_origin = (
+                        origin
+                        if valid_origin
+                        else {
+                            "add_layer": "add-layer",
+                            "add_layer_json": "any-layer",
+                        }.get(action_type)
+                    )
+                    if draft_origin is not None:
+                        layer_draft = LayerDraft(draft_origin, fields, editable)
+                self._respond_after_action(session, layer_draft=layer_draft)
         elif path == "/action/raw":
             with session.lock:
+                draft = fields.get("json", "{}")
+                origin = fields.get("layer_origin")
+                origin_layer = None
                 try:
-                    data = _loads_json(fields.get("json", "{}"))
+                    # The form origin binds recovery, not the editable action target.
+                    if origin is not None:
+                        if origin != "replace-layer":
+                            raise ValueError("Unknown layer form origin.")
+                        spec, panel = _layer_form_origin(session, fields)
+                        index = _int_field(fields, "origin_layer")
+                        if not 0 <= index < len(spec.panels[panel].layers):
+                            raise ValueError(
+                                "Layer form no longer names an existing layer."
+                            )
+                        origin_layer = index
+                    elif "view_generation" in fields and fields[
+                        "view_generation"
+                    ] != str(session._view_generation):
+                        raise ValueError(
+                            "Figure changed; reopen the layer before editing."
+                        )
+                    data = _loads_json(draft)
                     action = A.action_from_dict(data)
                     session.dispatch_safe(action)
                 except Exception as e:
                     session.error = f"{type(e).__name__}: {e}"
-                self._respond_after_action(session)
+                layer_draft = (
+                    LayerDraft(
+                        "replace-layer", fields, origin_layer is not None, origin_layer
+                    )
+                    if session.error and origin is not None
+                    else None
+                )
+                action_draft = (
+                    draft
+                    if session.error and origin is None and "advanced" in fields
+                    else None
+                )
+                self._respond_after_action(
+                    session, action_draft=action_draft, layer_draft=layer_draft
+                )
         elif path == "/undo":
             with session.lock:
                 session.undo()
@@ -739,7 +913,8 @@ class _Handler(BaseHTTPRequestHandler):
                 except Exception as e:
                     session.error = f"{type(e).__name__}: {e}"
                 self._respond_after_action(
-                    session, draft_json=draft if session.error else ""
+                    session,
+                    draft_json=draft if session.error else None,
                 )
         elif path == "/select-panel":
             with session.lock:

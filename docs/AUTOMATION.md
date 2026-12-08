@@ -40,13 +40,79 @@ assert mp.apply(log).to_dict() == p.spec.to_dict()   # reproducible
 
 ## CLI (for agent/shell automation)
 
+The v2.2 CLI can create a figure from a table without Python code. Given `runs.csv` with columns `step,method,latency_ms`:
+
+```sh
+mudplot capabilities --section cli
+mudplot inspect runs.csv --json
+mudplot create runs.csv --kind line --x step --y latency_ms --group method \
+  --xlabel Step --ylabel 'Latency (ms)' -o figure.mplot.json --json
+mudplot validate figure.mplot.json --strict-fields --json
+mudplot render figure.mplot.json figure.png --json
+```
+
+`inspect` reports column names, types and missing counts, not observations. `create` accepts CSV, TSV, JSON records or JSON column maps. In delimited files empty fields mean missing; use `--missing TOKEN` for another token or `--text COLUMN` to preserve a column as text. Identifiers such as `01` stay text. Pass visual x/y roles: `barh` takes the numeric horizontal value as `--x` and the vertical category as `--y`. A histogram uses just `--x`; for a box plot use `--x VALUE` or `--x CATEGORY --y VALUE`. The quick path draws supplied data rather than choosing how to aggregate repeats. Use declarative actions for other layer types, panels or axes.
+
+If a group label is missing, `create` reports its column and first data row (counting from 1) and writes nothing. Correct the label or explicitly decide how to handle unassigned observations; a literal `None` string is a label, not a missing cell.
+
+The new spec embeds the selected columns, in their original row order. Unused notes or identifiers are not copied from the source table. Editing an existing spec does not remove its other columns.
+
+To change the title and produce a patterned greyscale edition, save this as `edits.json`:
+
+```json
+[{"type":"SetTitle","text":"Latency by method","panel":0},
+ {"type":"SetPalette","profile":"mono-lightstep"}]
+```
+
+Run `mudplot apply figure.mplot.json edits.json -o print.mplot.json --json`. A single action object still works. Each action must leave a valid spec; no output is written until all succeed. An invalid edit reports its zero-based `action_index`. Use a different output path from both input files. Inspect individual action fields with `mudplot capabilities --section actions --name SetTitle`, and use `--section custom_categorical_palette --name mono-lightstep` for one palette.
+
+**For automation:** in `--json` mode, `inspect`, `create`, `apply`, `validate`, `render` and `migrate` emit one stdout object with `schema: "mudplot.cli-result/1"` and `status`: `ok` (exit 0), `invalid` with `findings` (1), or `error` with `error.code` and `error.message` (2). No JSON is expected from `--help`. `lint --json` keeps its native `{ok, issues, measurements}` report on exits 0/1; exit 2 means it could not produce a lint report. A missing bibliography *file* is an execution failure; a missing *key in that file* is a `bib-missing` finding. No command interprets an unmeasured result as evidence of accessibility. For a submission, validate and lint the saved spec, then render each requested format from that same file.
+
+v2.1.0 supports the existing-file commands below except `--strict-fields`. Table inspection and creation, action arrays, and the new machine results require v2.2.0. Check `mudplot capabilities --section cli` when automating across versions.
+
 ```bash
 python -m mudplot capabilities                    # print engine capabilities as JSON
 python -m mudplot schema --out s.json              # save the FigureSpec JSON Schema
 python -m mudplot validate fig.mplot.json          # validate a saved spec
+python -m mudplot validate fig.mplot.json --strict-fields  # check raw model keys first
+python -m mudplot lint fig.mplot.json --strict-fields --visual --bib refs.bib --json
 python -m mudplot render fig.mplot.json out.pdf    # render PNG/PDF/SVG/PGF by suffix
 python -m mudplot apply fig.mplot.json action.json -o next.mplot.json
 ```
+
+For preflight automation, inspect `issues` even when `ok` is true: warnings and unmeasured checks are not errors. Unknown model fields now yield exit 1 and an `unknown-field` finding with its input path. `mp.load_spec(path)` checks fields by default too. `--strict-fields` remains accepted for scripts shared with 2.x. `apply` is a separate operation; neither validation nor lint rewrites the file.
+
+In the dashboard or Rust editor, **Run preflight** checks the open figure. Paste optional BibTeX **content**, not a server path. Use the reported panel, layer, group key and displayed legend slot where present; identical visible labels may refer to different sources. Edit only that source, save and reopen, then explicitly run the check again. See the [publication guide](PUBLICATION.md#figure-lint--publication-preflight).
+
+### Hand off figures to a coauthor
+
+Run `mudplot bundle build examples/paper_handoff/paper.json -o paper.zip`. The plan names the editable input and requested formats for each figure. The archive includes outputs and a manifest, but no editable data or bibliography unless you pass `--include-specs` or `--include-bib`, respectively. A supplied bibliography is checked even when not shared. A failed build leaves the previous archive alone.
+
+Run `mudplot bundle verify paper.zip --json` after receiving it. The core package checks the inventory and hashes without extracting files or invoking a renderer. This detects changed or missing files; it does not authenticate the sender. See the [worked example, including how to compile PGF with its images](OUTPUT_PROVENANCE.md).
+
+### Preview a saved figure in the terminal
+
+```sh
+mudplot view figure.mplot.json                 # inline; returns to the prompt
+mudplot view figure.mplot.json --mode braille  # text even in an image-capable terminal
+mudplot view figure.mplot.json --mode text     # the same characters without colour
+mudplot view figure.mplot.json --width 64 --height 18 > preview.txt
+mudplot view --browse docs/images/plots/line.mplot.json docs/images/terminal-scatter.mplot.json
+```
+
+`view` uses the same renderer as `render`. It needs the `render` extra, but does not open a window, change the spec or write an image. Direct Kitty and Ghostty terminals show the native image by default. Elsewhere the preview uses Unicode Braille (eight dots per character) or, for encodings that cannot display it, plain ASCII. Figure and panel titles, axis names with units, and visible legend entries are also printed as text.
+
+Simple line and scatter plots use the original series colours as the **text foreground**. Match a legend glyph such as `○` or `□` to observations in the plot, even without colour. Lines keep their native paths and may show a short label at an unambiguous right endpoint. Scatter points are never connected. Several observations can land in one character cell; where series share a cell it has no series colour. Do not infer a sample count from the number of glyphs. Hidden legend entries stay hidden. For mapped colours or sizes, filled regions, several panels and other drawings that cannot be represented this way, `view` converts the **whole native scene** to dots instead.
+
+In the [synthetic scatter example](images/terminal-scatter.mplot.json) both methods take 6 ms at stage 3. The shared cell is neutral; the other points retain their method glyph. The two input observations remain separate in the editable file.
+
+`--width` (20–240 columns) also wraps long captions; `--height` (5–100 rows) limits the plot, not its captions. Either option makes sizing independent of terminal dimensions, preserving the figure aspect ratio within the bounds. For plain, reproducible logs use `--mode text` or redirect the output. Character modes do not paint the background; `NO_COLOR=1` disables foreground colours. Automatic mode never sends an image through a terminal multiplexer such as tmux. Use `--mode kitty` for a directly connected compatible terminal that wasn't detected.
+
+For keyboard browsing on Linux or macOS, both input and output must be a terminal. `--browse` fits the current window and uses characters even in Kitty. Press **n / →** for the next file, **p / ←** for the previous one, **j / ↓** or **k / ↑** to scroll, and **q** to return to the shell. Resize the window instead of passing `--width` or `--height`; `--mode kitty` is one-shot only. On Windows or in a pipe, view one file at a time.
+
+Each page opens a regular file when you reach it. A read or render error restores the terminal and reports the page and filename. **Ctrl-C** also works while a foreground viewer loads a page. **Ctrl-Z** exits mudplot itself rather than suspending it; a wrapper may handle that key separately. No viewing operation edits a file. For publication, inspect the actual export at its intended size.
+
+Agents can query `mudplot capabilities --section cli --name view_options` for size bounds and browsing requirements, or `--name view_modes` for display modes. `view` is a human preview, not a JSON report.
 
 ## Using the reducer / store directly
 

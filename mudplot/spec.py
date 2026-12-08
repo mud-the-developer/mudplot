@@ -10,6 +10,7 @@ Nothing here touches matplotlib; rendering lives in ``mudplot._render``.
 
 from __future__ import annotations
 
+import json
 import types
 import typing
 from collections.abc import Callable
@@ -37,6 +38,13 @@ MAX_LAYOUT_GRIDS = 256
 MAX_LAYOUT_CELLS = 1024
 MAX_LAYOUT_DEPTH = 16
 
+# v2.1 qualitative(6, lightness=55, chroma=55, hue_start=20, lightness_jitter=0).
+# Its final six sRGB8 colours all round to #848484 in luminance-only sRGB.
+EQUAL_LIGHTNESS_6 = ("#DA5966", "#A08019", "#00966C", "#009396", "#0987E3", "#D45891")
+LIGHTSTEP_6 = ("#9A1C35", "#A17F19", "#008663", "#006767", "#4264BF", "#E3659F")
+# Linear-sRGB relative luminance of LIGHTSTEP_6, encoded back to neutral sRGB8.
+LIGHTSTEP_GRAY_6 = ("#505050", "#838383", "#757575", "#5C5C5C", "#696969", "#919191")
+
 # A migration is a plain dict -> dict function (bumping the "version" key
 # itself), keyed by the version it upgrades *from* -- kept dict->dict
 # rather than dataclass->dataclass so the same table stays meaningful to
@@ -57,6 +65,8 @@ def migrate_spec_dict(data: dict) -> dict:
     version = data.get("version", SPEC_VERSION)
     seen = set()
     while version != SPEC_VERSION:
+        if not isinstance(version, str):
+            raise TypeError("spec version must be a string")
         if version in seen:
             raise ValueError(f"circular spec migration detected at version {version!r}")
         seen.add(version)
@@ -82,8 +92,11 @@ class SpecBase:
         return _to_dict(self)
 
     @classmethod
-    def from_dict(cls, data: dict) -> typing.Self:
-        return typing.cast(typing.Self, _from_dict(cls, data))
+    def from_dict(cls, data: dict, *, strict_fields: bool = True) -> typing.Self:
+        """Decode model fields, or use ``strict_fields=False`` for legacy rules."""
+        return typing.cast(
+            typing.Self, _from_dict(cls, data, strict_fields is not False)
+        )
 
 
 def _to_dict(obj: Any) -> Any:
@@ -100,19 +113,43 @@ def _to_dict(obj: Any) -> Any:
     return obj
 
 
-def _from_dict(cls, data: Any):
+class _UnknownFieldError(ValueError):
+    """Build a raw input path while unwinding, never while decoding data cells."""
+
+    def __init__(self, key: str):
+        super().__init__(key)
+        field = f".{key}" if key.isascii() and key.isidentifier() else None
+        self.parts = [field or f"[{json.dumps(key)}]"]
+
+    @property
+    def path(self) -> str:
+        return "".join(reversed(self.parts)).removeprefix(".")
+
+    def __str__(self) -> str:
+        return f"unknown field: {self.path}"
+
+
+def _from_dict(cls, data: Any, strict_fields: bool):
     origin = get_origin(cls)
     if origin in _UNION_ORIGINS:
         choices = get_args(cls)
-        if data is None and type(None) in choices:
-            return None
+        if type(None) in choices:
+            if data is None:
+                return None
+            if strict_fields and len(choices) == 2:
+                # Optional[T] has no other non-null alternative. Preserve T's
+                # field-specific error without echoing the submitted value.
+                inner = choices[1] if choices[0] is type(None) else choices[0]
+                return _from_dict(inner, data, strict_fields)
         for choice in choices:
             if choice is type(None):
                 continue
             try:
-                return _from_dict(choice, data)
+                return _from_dict(choice, data, strict_fields)
             except TypeError:
                 pass
+        if strict_fields:
+            raise TypeError(f"expected {cls}, got {type(data).__name__}")
         raise TypeError(f"value {data!r} does not match {cls}")
     if data is None:
         if cls is Any or cls is type(None):
@@ -155,17 +192,32 @@ def _from_dict(cls, data: Any):
             declared = data.get("transforms")
             if isinstance(declared, (list, tuple)) and not 1 <= len(declared) <= 4:
                 raise ValueError("LayerSpec.transforms requires 1..4 stages")
-        if getattr(cls, "_reject_unknown_fields", False):
-            unknown = set(data) - {f.name for f in fields(cls)}
+        model_fields = fields(cls)
+        if strict_fields:
+            names = {f.name for f in model_fields}
+            for key in data:
+                if not isinstance(key, str):
+                    raise TypeError("model field names must be strings")
+                if key not in names:
+                    raise _UnknownFieldError(key)
+        elif getattr(cls, "_reject_unknown_fields", False):
+            unknown = set(data) - {f.name for f in model_fields}
             if unknown:
                 raise ValueError(f"unknown {cls.__name__} field(s): {sorted(unknown)}")
         hints = typing.get_type_hints(cls)
-        kwargs = {}
-        for f in fields(cls):
+        kwargs: dict[str, Any] = {}
+        # An omitted 0.1 theme means the original generated palette. A new
+        # figure's literal swatches must not recolour a file on load.
+        if cls is FigureSpec and "theme" not in data:
+            kwargs["theme"] = ThemeSpec()
+        for f in model_fields:
             if f.name not in data:
                 continue
             try:
-                kwargs[f.name] = _from_dict(hints[f.name], data[f.name])
+                kwargs[f.name] = _from_dict(hints[f.name], data[f.name], strict_fields)
+            except _UnknownFieldError as error:
+                error.parts.append(f".{f.name}")
+                raise
             except (TypeError, ValueError) as error:
                 raise type(error)(f"{cls.__name__}.{f.name}: {error}") from error
         return cls(**kwargs)
@@ -173,19 +225,32 @@ def _from_dict(cls, data: Any):
         if not isinstance(data, (list, tuple)):
             raise TypeError(f"expected an array for {cls}")
         (item_t,) = get_args(cls) or (Any,)
-        seq = [_from_dict(item_t, value) for value in data]
+        seq = []
+        for i, value in enumerate(data):
+            try:
+                seq.append(_from_dict(item_t, value, strict_fields))
+            except _UnknownFieldError as error:
+                error.parts.append(f"[{i}]")
+                raise
         return tuple(seq) if origin is tuple else seq
     if origin is dict:
         if not isinstance(data, dict):
             raise TypeError(f"expected an object for {cls}")
         args = get_args(cls)
         key_t, val_t = args if len(args) == 2 else (Any, Any)
-        return {
-            _from_dict(key_t, key): _from_dict(val_t, value)
-            for key, value in data.items()
-        }
+        result = {}
+        for key, value in data.items():
+            decoded_key = _from_dict(key_t, key, strict_fields)
+            try:
+                result[decoded_key] = _from_dict(val_t, value, strict_fields)
+            except _UnknownFieldError as error:
+                error.parts.append(f"[{json.dumps(key)}]")
+                raise
+        return result
     if origin is Literal:
         if not any(type(data) is type(item) and data == item for item in get_args(cls)):
+            if strict_fields:
+                raise TypeError(f"expected one of {get_args(cls)}")
             raise TypeError(f"expected one of {get_args(cls)}, got {data!r}")
         return data
     if cls is Any:
@@ -284,6 +349,11 @@ class ThemeSpec(SpecBase):
     context: Literal["paper", "notebook", "talk", "poster"] | None = field(
         default=None, metadata={"omit_none": True}
     )
+
+
+def _new_figure_theme(name: str = "paper") -> ThemeSpec:
+    """Store the authoring default as literal FigureSpec 0.1 colours."""
+    return ThemeSpec(name=name, palette=PaletteSpec(colors=list(EQUAL_LIGHTNESS_6)))
 
 
 # --------------------------------------------------------------------------
@@ -1611,7 +1681,7 @@ class FigureSpec(SpecBase):
     version: str = SPEC_VERSION
     size: list[float] = field(default_factory=lambda: [3.5, 2.625])  # inches
     dpi: int = 300
-    theme: ThemeSpec = field(default_factory=ThemeSpec)
+    theme: ThemeSpec = field(default_factory=_new_figure_theme)
     data: DataSpec = field(default_factory=DataSpec)
     suptitle: str = ""
     auto_label_panels: bool = False  # tag multi-panel figures a), b), c)...
@@ -1642,11 +1712,17 @@ class FigureSpec(SpecBase):
     )
 
     @classmethod
-    def from_dict(cls, data: dict) -> FigureSpec:
+    def from_dict(cls, data: dict, *, strict_fields: bool = True) -> FigureSpec:
         """Like ``SpecBase.from_dict``, but upgrades an older on-disk
         ``version`` first (see ``migrate_spec_dict``). This is the one
         entry point (``.mplot.json`` load, ``Plot.from_json``, the
         dashboard editor's "open a spec" action) that ever sees a spec's
         raw ``version`` field, since nested sub-specs don't carry one.
+        Unknown model fields are rejected at their raw input paths. Keys in
+        data and other dictionaries are not model fields. Use
+        ``strict_fields=False`` to inspect files with the legacy reader rules.
         """
-        return typing.cast("FigureSpec", super().from_dict(migrate_spec_dict(data)))
+        data = migrate_spec_dict(data)
+        return typing.cast(
+            "FigureSpec", _from_dict(cls, data, strict_fields is not False)
+        )

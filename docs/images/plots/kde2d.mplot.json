@@ -41,7 +41,15 @@
       "lightness": 65.0,
       "chroma": 55.0,
       "hue_start": 20.0,
-      "cvd_safe": true
+      "cvd_safe": true,
+      "colors": [
+        "#DA5966",
+        "#A08019",
+        "#00966C",
+        "#009396",
+        "#0987E3",
+        "#D45891"
+      ]
     },
     "redundant_encoding": true,
     "markers": [

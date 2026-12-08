@@ -57,10 +57,10 @@ def test_raw_arrays_reject_before_individual_layer_decode(
     }
     original = spec_module._from_dict
 
-    def decode(cls, value):
+    def decode(cls, value, strict_fields=False):
         if cls is LayerSpec:
             raise AssertionError("layer decode must not be reached")
-        return original(cls, value)
+        return original(cls, value, strict_fields)
 
     before = copy.deepcopy(raw)
     monkeypatch.setattr(spec_module, "_from_dict", decode)

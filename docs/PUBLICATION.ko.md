@@ -132,35 +132,28 @@ p.set_layer_at(layer_index, [3, 0.5])  # text/annotate 레이어 위치 이동(�
 
 ## Figure lint / 출판 preflight
 
-`validate()`는 구조적 올바름만 검사합니다("이 레이어에 `axis='y2'`가 허용되는가").
-`.lint()`는 대신 실제 출판용 품질 휴리스틱을 검사합니다 — 지정된 크기에서 실제로
-흑백·색맹 안전하고 읽기 쉬운 논문용 그림이 맞는지. 강제 실패가 아니라 검토할 항목을
-알려주는 방식입니다:
+`validate()`는 그림 모델의 구조를 검사합니다. 출판 전 검사는 다른 질문을 다룹니다. 최종 인쇄 크기에서 표식을 올바른 범례 항목·인용과 짝지을 수 있나요? 저장한 그림을 다시 열고 논문과 같은 참고문헌을 지정하세요.
 
 ```python
-report = p.lint(journal="ieee")
-print(report)
-# ✓ width fits ieee single column (3.49in <= 3.49in)
-# ✓ dpi (300) meets ieee recommendation (300 DPI)
-# ✓ all text >= 6pt
-# ⚠ palette does not pass the measured CVD-safety threshold for 9 series -- see Palette.report()
-# ⚠ palette colours become ambiguous in true greyscale
-# ✓ grouped series have redundant marker/line-style/hatch encoding
-# ⚠ 9 series in one group exceeds the marker/line-style cycle length (4) -- ...
-# ⚠ legend contains 9 entries (> 8) -- consider splitting into panels or using direct labelling
-# ✓ citation/href metadata is well-formed
-
-report.ok   # error 레벨 항목이 있을 때만 False (예: 페이지에 안 맞는 크기)
+spec = mp.load_spec("figure.mplot.json")
+report = mp.lint_figure(spec, visual=True, bib="references.bib")
+for issue in report:
+    if issue.level != "ok":
+        print(issue.code, issue.panel, issue.layer, issue.group, issue.legend_entry,
+              issue.message)
 ```
 
-검사 항목: 지정한 journal 프로필에 대한 페이지 폭·래스터 DPI, 최소 글자 크기,
-팔레트 CVD/흑백 안전성(`Palette.report()` 재사용), 그룹화된 시리즈의 이중
-인코딩, 마커/선스타일 사이클 소진, 범례 크기, 참고문헌 메타데이터 유효성.
-기준값은 해당 journal 프로필(아래 참고)을 기본으로 사용하고 호출당 덮어쓸 수
-있습니다(`min_font_pt=`, `max_legend_entries=`). `journal=`을 생략하면 이미
-`.journal(...)`로 지정한 것을 자동으로 사용합니다. `mp.lint_figure(spec, ...)`는
-부수효과 없는 에이전트용 동일 함수입니다 — 실제로 렌더링하지 않으므로 matplotlib 없이 `color`
-extra(numpy)만 있으면 됩니다.
+네 진단을 구분하세요. `color-separation`은 적녹 색각 시뮬레이션을 포함한 색차, `grayscale-separation`은 흑백 명도 차, `background-contrast`는 표식과 배경의 대비, `noncolor-cues`는 마커·선 모양·해칭 같은 색 이외의 단서를 검사합니다. 모양이 달라도 색이 같으면 색 검사를 통과한 것이 아닙니다.
+
+기본 선·산점도·막대 계열은 그림의 표식과 범례에 표시된 표식을 대조합니다. 예를 들어 `+`와 `-|`는 똑같은 격자무늬를 그리므로 두 막대를 구별하는 단서가 아닙니다. 복합 표식을 신뢰성 있게 대조할 수 없으면 미측정으로 보고합니다.
+
+`visual=True`를 생략하면 명시한 스타일과 알려진 순환 규칙으로 판단할 수 있지만 렌더 결과를 본 것은 아닙니다. 시각 검사는 설정한 크기로 렌더한 뒤 지원하는 표식과 범례를 확인합니다. `measured: false`는 **미측정**이지 통과가 아닙니다. 인용 누락처럼 측정 대상이 아닌 진단은 `null`입니다. 경고만으로 `report.ok`가 거짓이 되지는 않지만 오류가 있으면 거짓입니다. 해당하는 경우 학술지 지면·DPI·글자·범례 검사도 계속 적용됩니다.
+
+`Configured`는 결정된 설정값을, `Rendered`는 실제로 그린 그림을 측정한 결과입니다. `measured: true`만으로 출력까지 확인했다는 뜻은 아닙니다.
+
+`panel`·`layer`는 0부터 세는 인덱스, `group`은 인덱스가 아닌 실제 그룹 키, `legend_entry`는 확인된 경우에만 표시하는 0부터 센 범례 위치입니다. 모든 진단에 네 값이 다 있는 것은 아닙니다. 표시 이름으로 찾거나 범례 위치를 레이어 인덱스로 해석하지 마세요. [두 패널 예제](../examples/preflight_sources.py)는 두 항목의 이름을 모두 “Model”로 둔 채 두 번째 출처만 수정합니다.
+
+검토를 마치면 [공저자용 그림 묶음](AUTOMATION.ko.md#공저자에게-그림-묶음-전달하기)을 만드세요. 참고문헌을 지정하면 묶음을 만들 때도 인용 키를 대조하지만 그림의 시각 검사를 대신하지는 않습니다.
 
 논문을 컴파일하기 전에 인용 키를 점검하려면 논문에서 사용하는 참고문헌을
 지정하세요. `bib=`에는 UTF-8 `.bib` 파일 경로나 이미 읽어 둔 카탈로그를 넣습니다.
@@ -171,7 +164,7 @@ report = mp.lint_figure(p.spec, bib=refs)  # 위의 ReferenceCatalog 재사용
 ```
 
 ```sh
-mudplot lint spec.mplot.json --bib references.bib --json
+mudplot lint figure.mplot.json --visual --bib references.bib --json
 ```
 
 키는 대소문자를 구분합니다. `citation="smith2020, lee2021"`처럼 여러 키를 쓰면
@@ -185,6 +178,8 @@ mudplot lint spec.mplot.json --bib references.bib --json
 `--json`을 생략하면 텍스트 보고서가 출력됩니다. 어느 형식이든 린트 오류가
 있으면 종료 코드는 1입니다. `bib=`나 `--bib`를 생략하면 참고문헌을 읽지 않고
 인용·링크 문법만 검사합니다. `.bib` 경로는 그림 사양에 저장되지 않습니다.
+
+두 로컬 편집기 모두 현재 그림에서 **Run preflight**를 누르세요. 인용을 검사하려면 서버의 파일 경로가 아닌 BibTeX 본문을 붙여 넣습니다. 검사 자체는 그림을 바꾸지 않습니다. 진단이 지목한 출처에서 표식이나 인용을 고치고 복사본을 저장한 뒤, 다시 열어 명시적으로 재검사하세요. 마지막으로 인쇄 크기에서 출력을 확인하세요. 임계값은 접근성 인증이 아니며, 최종 크기의 독자 판독 실험은 미실시입니다.
 
 ## Journal 프로필 (스타일 시트가 아닌 출판 제약 모음)
 
@@ -208,6 +203,37 @@ p.journal(prof).tex_size(prof, columns=1).lint(journal=prof)
 `mp.capabilities()["journal_profiles"]`에서 에이전트용 JSON으로 전부 노출됩니다.
 
 ## 팔레트 직접 사용
+
+새 범주형 그림의 기본값은 **명도를 맞춘 여섯 색**입니다. 어느 계열도 색이 더 어둡다는 이유만으로 두드러지지 않게 합니다. 확장자나 프린터를 보고 흑백으로 자동 전환하지 않으므로 용도에 맞춰 선택하세요.
+
+| 용도 | Python | 샘플 (PNG / 편집용 사양) |
+| --- | --- | --- |
+| 컬러 · 동일 명도 | 기본값 또는 `p.palette(profile="equal-lightness")` | [PNG](images/categorical-palettes/equal-lightness.png) / [사양](images/categorical-palettes/equal-lightness.mplot.json) |
+| 흑백 · 무늬로 구분 | `p.palette(profile="mono-pattern")` | [PNG](images/categorical-palettes/mono-pattern.png) / [사양](images/categorical-palettes/mono-pattern.mplot.json) |
+| 컬러 · Lightstep 6 + 마커·무늬 | `p.palette(profile="lightstep")` | [PNG](images/categorical-palettes/lightstep.png) / [사양](images/categorical-palettes/lightstep.mplot.json) |
+| 흑백 · 회색 여섯 단계 + 같은 마커·무늬 | `p.palette(profile="mono-lightstep")` | [PNG](images/categorical-palettes/mono-lightstep.png) / [사양](images/categorical-palettes/mono-lightstep.mplot.json) |
+| 흑백 · 같은 여섯 단계, 자동 무늬 없음 | `p.palette(profile="mono-tones")` | [PNG](images/categorical-palettes/mono-tones.png) / [사양](images/categorical-palettes/mono-tones.mplot.json) |
+
+![회색 Lightstep 여섯 계열 A–F. 왼쪽 선은 마커 모양으로, 오른쪽 막대는 빗금과 점무늬로 구분한다.](images/categorical-palettes/mono-lightstep.png)
+
+흰 바탕에 불투명하게 그린 기본 여섯 색은 CIE L\*=55를 목표로 합니다. 8비트 sRGB에서 가장 밝은 색과 가장 어두운 색의 차이는 **0.18 L\***이고, 휘도로 흑백 변환하면 모두 `#848484`입니다. 일반 시야·적색맹·녹색맹 시뮬레이션의 최소 색차는 **10.02 ΔE00**입니다. 동일 명도는 의도된 특성이지 흑백에서도 색만으로 구분된다는 뜻은 아닙니다. `mono-pattern`은 이 회색 한 가지를 씁니다. 두 회색 Lightstep 모드는 원본 여섯 색의 휘도 순서를 유지합니다. sRGB 샘플에서 가장 가까운 두 회색의 차이는 **4.83 L\***입니다. 이 측정값이 모든 프린터나 독자의 판독을 보장하지는 않습니다.
+
+```python
+p = mp.plot(data).line("x", "y", group="method")
+p.save("colour.svg")
+p.palette(profile="mono-pattern").save("patterns.pdf", layout_policy="smart-print")
+p.palette(profile="mono-lightstep").save("lightstep-print.pdf")
+```
+
+컬러·흑백 Lightstep 샘플에서 마커 순서는 원, 사각형, 위쪽 삼각형, 마름모, 아래쪽 삼각형, 채운 십자입니다. 막대는 민무늬, 빗금, 교차 빗금, 점, 반대 빗금, 고리 순입니다. 그룹 선·산점도·스웜 플롯은 계열별 마커를 쓰고, 그룹 막대(`bar`, `barh`, `barplot`, `countplot`)는 실제 막대와 범례에 같은 무늬를 씁니다. 범주형 `hue`도 이 구분을 지원합니다. 직접 지정한 마커, 독립적인 `style` 매핑, 막대별 무늬가 우선합니다. 2차원 선·산점도·막대를 별도 레이어로 추가해도 각 계열에 라벨이 있으면 구분하고, 단일 계열에는 무늬를 강제하지 않습니다. 주기가 반복되면 계열 이름을 그림에 직접 표시하세요.
+
+여섯 마커를 크게 비교하려면 [선만 그린 그림](images/lightstep-6.png)이나 [편집용 사양](images/lightstep-6.mplot.json)을 여세요.
+
+Lightstep이 아니어도 무늬 구분을 켜면 그룹 `bar`·`barh`에 설정한 무늬를 적용합니다. `geometry.styles`로 같은 계열 안에서 막대마다 무늬를 달리하면 범례는 처음 그린 막대의 모양을 보여줍니다. 예외인 막대는 직접 라벨로 표시하세요.
+
+같은 회색 하나를 쓰는 `mono-pattern`에서는 의미 매핑 산점도에 `hue="method", style="method"`를, 스웜 플롯에 `semantics={"hue": "method", "style": "method"}`를 지정하세요. 원형 차트는 자동 빗금 대신 서로 다른 명도나 직접 라벨을 쓰세요. 연속형 컬러맵은 바뀌지 않습니다. `redundant_encoding: false`로 저장한 예전 회색 Lightstep 그림은 `mono-tones`로 열리며 파일을 다시 쓰지 않습니다.
+
+두 편집기의 **Categorical palette**에서도 선택할 수 있습니다. 원본을 남기고 흑백 사본을 만들려면 `palette.json`에 `{"type":"SetPalette","profile":"mono-pattern"}`을 저장하고 `mudplot apply figure.mplot.json palette.json -o print.mplot.json`을 실행하세요. 기존 FigureSpec `0.1` 필드만 사용합니다. `profile="legacy"`는 예전 팔레트 생성기와 **기본 설정까지** 복원합니다. 직접 조정한 명도·채도 설정을 유지한 채 생성기로 돌아가려면 `.palette(colors=None)`을 쓰세요. `publication` 테마는 기존처럼 `soft`를 선택하므로 테마부터 적용하세요.
 
 ```python
 pal = mp.color_palette(5, "qualitative")   # 명도 jitter·색상 대조

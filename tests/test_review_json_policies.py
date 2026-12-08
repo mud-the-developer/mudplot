@@ -61,7 +61,7 @@ def test_fresh_cli_empty_render_token_matches_python_png(case, tmp_path):
     assert actual.read_bytes() == expected.read_bytes()
 
 
-def test_known_version_ignores_unknown_dataclass_fields_but_keeps_data_metadata():
+def test_legacy_inspection_drops_unknown_model_fields_but_keeps_data_metadata():
     original = (
         mp.plot({"x": [1, 2], "y": [2, 3], "metadata": [{"future": True}, None]})
         .line("x", "y")
@@ -72,12 +72,15 @@ def test_known_version_ignores_unknown_dataclass_fields_but_keeps_data_metadata(
     value["theme"]["future_theme"] = 2
     value["panels"][0]["future_panel"] = 3
     value["panels"][0]["layers"][0]["future_layer"] = 4
-    assert mp.from_json(json.dumps(value)) == original
+    with pytest.raises(ValueError, match=r"unknown field: future_figure$"):
+        mp.from_json(json.dumps(value))
+    restored = mp.from_json(json.dumps(value), strict_fields=False)
+    assert restored == original
     invalid = copy.deepcopy(value)
     invalid["version"] = "999.future"
     with pytest.raises(ValueError, match="version"):
-        mp.from_json(json.dumps(invalid))
-    assert original.data.columns["metadata"] == [{"future": True}, None]
+        mp.from_json(json.dumps(invalid), strict_fields=False)
+    assert restored.data.columns["metadata"] == [{"future": True}, None]
 
 
 @pytest.mark.parametrize(

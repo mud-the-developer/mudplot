@@ -32,13 +32,18 @@
     .inspector { scrollbar-gutter: stable; }
     label { display: block; margin-bottom: .4rem; font-weight: 600; }
     input, select, textarea { box-sizing: border-box; width: 100%; padding: .4rem; }
+    input[type="checkbox"] { width: auto; }
+    #publication-preflight { overflow-wrap: anywhere; }
+    #publication-preflight li { margin-block: .8rem; }
     textarea { font: .85rem ui-monospace, monospace; }
     button, .exports a { display: inline-block; margin: .6rem .35rem 0 0; padding: .45rem .8rem; cursor: pointer; }
     details { margin-top: .8rem; }
     summary { cursor: pointer; font-weight: 600; }
     .exports { margin-top: .6rem; }
     .registry ul { max-height: 15rem; overflow: auto; padding-left: 1.25rem; font-size: .78rem; }
-    .error { grid-column: 1 / -1; margin: 0; padding: .7rem; border-left: .3rem solid #a52a2a; background: #fff0f0; }
+    .error, .rejected-layer-draft { grid-column: 1 / -1; }
+    .rejected-layer-draft p { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .error { margin: 0; padding: .7rem; border-left: .3rem solid #a52a2a; background: #fff0f0; }
     pre { max-height: 24rem; overflow: auto; padding: .7rem; background: #f6f6f6; font-size: .75rem; }
     .api { font-size: .85rem; }
     @media (max-width: 48rem) {

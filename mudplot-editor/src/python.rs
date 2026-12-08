@@ -1,7 +1,7 @@
 use std::ffi::OsString;
 use std::fmt;
 use std::fs;
-use std::io::{Read, Seek};
+use std::io::{Read, Seek, Write};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::thread;
@@ -67,11 +67,26 @@ impl PythonBridge {
 
     /// Render the preview and native handle metadata from the same figure draw.
     pub fn preview(&self, spec: &FigureSpec) -> Result<(Vec<u8>, serde_json::Value), BridgeError> {
+        self.preview_with(|path| write_json(path, spec))
+    }
+
+    /// Send the unnormalized draft through the same strict reader as CLI rendering.
+    pub(super) fn preview_draft(
+        &self,
+        draft: &str,
+    ) -> Result<(Vec<u8>, serde_json::Value), BridgeError> {
+        self.preview_with(|path| fs::write(path, draft).map_err(error("write draft spec")))
+    }
+
+    fn preview_with(
+        &self,
+        write_spec: impl FnOnce(&Path) -> Result<(), BridgeError>,
+    ) -> Result<(Vec<u8>, serde_json::Value), BridgeError> {
         let dir = tempfile::tempdir().map_err(error("create temporary directory"))?;
         let spec_path = dir.path().join("spec.json");
         let output_path = dir.path().join("figure.png");
         let metadata_path = dir.path().join("layout.json");
-        write_json(&spec_path, spec)?;
+        write_spec(&spec_path)?;
         self.run([
             "-m",
             "mudplot",
@@ -125,7 +140,45 @@ impl PythonBridge {
         Ok(bytes)
     }
 
+    pub(super) fn preflight(
+        &self,
+        spec: &FigureSpec,
+        bib: &str,
+    ) -> Result<crate::preflight::Report, BridgeError> {
+        let spec_file = tempfile::NamedTempFile::new().map_err(error("create private spec"))?;
+        serde_json::to_writer(spec_file.as_file(), spec)
+            .map_err(|e| BridgeError(format!("write preflight spec: {e}")))?;
+        let mut args = [
+            "-m",
+            "mudplot",
+            "lint",
+            path(spec_file.path())?,
+            "--visual",
+            "--json",
+            "--bib",
+            "",
+        ];
+        let mut bib_file;
+        let args = if bib.trim().is_empty() {
+            &args[..6]
+        } else {
+            bib_file =
+                tempfile::NamedTempFile::new().map_err(error("create private BibTeX file"))?;
+            bib_file
+                .write_all(bib.as_bytes())
+                .map_err(error("write BibTeX"))?;
+            args[7] = path(bib_file.path())?;
+            &args[..]
+        };
+        let (success, bytes) = self.run_status(args, true)?;
+        crate::preflight::Report::decode(success, &bytes).map_err(BridgeError)
+    }
+
     fn run<const N: usize>(&self, args: [&str; N]) -> Result<Vec<u8>, BridgeError> {
+        self.run_status(&args, false).map(|(_, bytes)| bytes)
+    }
+
+    fn run_status(&self, args: &[&str], lint: bool) -> Result<(bool, Vec<u8>), BridgeError> {
         let mut stdout = tempfile::tempfile().map_err(error("capture Python bridge stdout"))?;
         let mut stderr = tempfile::tempfile().map_err(error("capture Python bridge stderr"))?;
         let child_stdout = stdout
@@ -161,7 +214,13 @@ impl PythonBridge {
                 }
             }
         };
-        let output = if status.success() {
+        // Only lint uses exit 1 for a successfully produced report. A Python
+        // exception or CLI failure with no report still takes the stderr path.
+        let has_report = lint
+            && status.code() == Some(1)
+            && stdout.metadata().map_err(error("stat lint report"))?.len() != 0;
+        let accepted = status.success() || has_report;
+        let output = if accepted || stderr.metadata().map_err(error("stat stderr"))?.len() == 0 {
             &mut stdout
         } else {
             &mut stderr
@@ -170,7 +229,7 @@ impl PythonBridge {
             .rewind()
             .map_err(error("read Python bridge output"))?;
         const MAX_ERROR_BYTES: usize = 64 * 1024;
-        let limit = if status.success() {
+        let limit = if accepted {
             u64::MAX
         } else {
             (MAX_ERROR_BYTES + 1) as u64
@@ -180,8 +239,8 @@ impl PythonBridge {
             .take(limit)
             .read_to_end(&mut bytes)
             .map_err(error("read Python bridge output"))?;
-        if status.success() {
-            return Ok(bytes);
+        if accepted {
+            return Ok((status.success(), bytes));
         }
         let truncated = bytes.len() > MAX_ERROR_BYTES;
         bytes.truncate(MAX_ERROR_BYTES);
