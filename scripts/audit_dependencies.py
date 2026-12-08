@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.11"
 # dependencies = ["pip-audit==2.10.1"]
 # ///
 """Audit every committed Python dependency lock for known vulnerabilities."""
