@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 import matplotlib
@@ -260,6 +261,134 @@ def test_log_ticks_and_axis_offsets_are_not_misrepresented(
     out = data.decode()
     assert "10^2" in out and "x offset: +1e6" in out
     assert "$" not in out and "\\" not in out
+
+
+@pytest.mark.parametrize(
+    ("x", "power", "mathtext", "ticks", "note", "mode"),
+    [
+        ([0, 2e6, 4e6], 6, False, "0 2 4", "ticks: label * 1e6", "text"),
+        ([0, 2e-6, 4e-6], -6, False, "0 2 4", "ticks: label * 1e-6", "text"),
+        ([0, 2e-6, 4e-6], -6, True, "0 2 4", "ticks: label * 10^-6", "braille"),
+        (
+            [1e9, 1e9 + 2e3, 1e9 + 4e3],
+            3,
+            False,
+            "0 2 4",
+            "ticks: label * 1e3 + 1e9",
+            "text",
+        ),
+        (
+            [-1e9 - 4e3, -1e9 - 2e3, -1e9],
+            3,
+            True,
+            "-4 -2 0",
+            "ticks: label * 10^3 - 10^9",
+            "braille",
+        ),
+        (
+            [-1e6 - 4, -1e6 - 2, -1e6],
+            None,
+            False,
+            "-4 -2 0",
+            "offset: -1e6",
+            "text",
+        ),
+    ],
+)
+def test_terminal_tick_labels_show_how_to_recover_coordinates(
+    tmp_path, direct, monkeypatch, x, power, mathtext, ticks, note, mode
+):
+    plot = (
+        mp.plot({"x": x, "y": [0, 1, 0]})
+        .line("x", "y")
+        .xlim(x[0], x[-1])
+        .ticks(
+            "x",
+            {
+                "locator": {"kind": "fixed", "values": x},
+                "formatter": {
+                    "kind": "scalar",
+                    "scientific": power is not None,
+                    "powerlimits": [power, power] if power is not None else [-5, 6],
+                    "mathtext": mathtext,
+                },
+            },
+        )
+    )
+    source = tmp_path / "scaled.json"
+    mp.save_spec(plot.spec, source)
+    code, data = terminal_run(monkeypatch, source, mode)
+    assert code == 0
+    rows = data.decode().replace("\u2212", "-").splitlines()
+    assert rows[-1].replace(" - 1 x 10^", " - 10^") == f"x {note}"
+    assert " ".join(rows[-2].split()) == ticks
+
+
+def test_engineering_prefixes_are_already_applied_to_terminal_ticks(
+    tmp_path, direct, monkeypatch
+):
+    x = [0, 1500, 3000]
+    plot = (
+        mp.plot({"x": x, "y": [0, 1, 0]})
+        .line("x", "y")
+        .xlim(0, 3000)
+        .ticks(
+            "x",
+            {
+                "locator": {"kind": "fixed", "values": x},
+                "formatter": {"kind": "engineering", "unit": "V", "precision": 1},
+            },
+        )
+    )
+    source = tmp_path / "engineering.json"
+    mp.save_spec(plot.spec, source)
+    code, data = terminal_run(monkeypatch, source, "text")
+    assert code == 0
+    assert " ".join(data.decode().splitlines()[-1].split()) == "0.0 V 1.5 kV 3.0 kV"
+
+
+def test_concise_date_context_stays_with_terminal_ticks(tmp_path, direct, monkeypatch):
+    raw = ["2025-02-03T10:00:00Z", "2025-02-03T11:00:00Z", "2025-02-03T12:00:00Z"]
+    values = mp.temporal_coordinates(raw, timezone="UTC")
+    plot = (
+        mp.plot({"t": raw, "y": [0, 1, 0]})
+        .line("t", "y")
+        .date_axis("x", timezone="UTC")
+        .xlim(values[0], values[-1])
+        .ticks(
+            "x",
+            {
+                "locator": {"kind": "fixed", "values": values},
+                "formatter": {"kind": "concise_date"},
+            },
+        )
+    )
+    source = tmp_path / "date.json"
+    mp.save_spec(plot.spec, source)
+    code, data = terminal_run(monkeypatch, source, "text")
+    assert code == 0
+    rows = data.decode().splitlines()
+    assert date(2025, 2, 3).strftime("%Y-%b-%d") in rows[-1]
+    assert " ".join(rows[-2].split()) == "10:00 11:00 12:00"
+
+
+def test_custom_formatter_context_is_not_interpreted_as_a_multiplier(direct):
+    from matplotlib.ticker import FixedFormatter
+    from mudplot._terminal_view import _reader
+
+    plot = curve([0, 1])
+    fig = plot.render()
+    try:
+        ax = fig.axes[0]
+        ax.set_xticks([0, 1])
+        formatter = FixedFormatter(["Start", "End"])
+        formatter.set_offset_string("1e6")
+        ax.xaxis.set_major_formatter(formatter)
+        rows = _reader(fig, plot.spec, "text", ())(72, 20)
+        assert "1e6" in rows[-1] and "label *" not in rows[-1]
+        assert " ".join(rows[-2].split()) == "Start End"
+    finally:
+        plt.close(fig)
 
 
 def test_captions_keep_group_identity_units_and_an_ascii_terminal_safe(

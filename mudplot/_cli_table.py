@@ -192,17 +192,47 @@ def describe(columns) -> dict:
     return {"rows": len(next(iter(columns.values()), ())), "columns": summary}
 
 
+def _boolean_number_collision(values):
+    """First row where numeric equality would pool two distinct JSON types."""
+    types = {}
+    for row, value in enumerate(values, 1):
+        if value in (0, 1):
+            boolean = type(value) is bool
+            if types.setdefault(value, boolean) != boolean:
+                return row
+    return None
+
+
 def _check_scatter_x(values, name):
     # The native scatter renderer treats a float-convertible text axis as
     # coordinates. "01" and "1" would then silently coincide on the figure.
     if not any(isinstance(value, str) for value in values):
+        if (row := _boolean_number_collision(values)) is not None:
+            raise TableError(
+                "ambiguous_axis",
+                "Boolean and numeric identifiers would share an x coordinate.",
+                column=name,
+                row=row,
+            )
         return
     try:
         for value in values:
             if value is not None:
                 float(value)
     except (ValueError, OverflowError):
-        return  # Non-numeric text selects the native category axis.
+        # The renderer registers str(value) on a categorical axis. Keep mixed
+        # inputs when their displayed identifiers remain distinct.
+        if any(v is not None and not isinstance(v, str) for v in values):
+            labels = {}
+            for row, value in enumerate(values, 1):
+                if value is not None and labels.setdefault(str(value), value) != value:
+                    raise TableError(
+                        "ambiguous_axis",
+                        "Distinct identifiers would share a scatter category.",
+                        column=name,
+                        row=row,
+                    ) from None
+        return
     raise TableError(
         "ambiguous_axis",
         "Scatter would interpret text identifiers as numeric x coordinates; "
@@ -276,20 +306,18 @@ def create_spec(
         )
     if kind in ("bar", "barh"):
         _unique_bars(columns, y if kind == "barh" else x, group)
-    if group is not None and kind in ("scatter", "line", "hist"):
-        # Legacy group masks use equality: True == 1 and False == 0. Refuse
-        # before the renderer silently pools distinct JSON group identities.
-        types = {}
-        for row, item in enumerate(columns[group], 1):
-            if item in (0, 1):
-                boolean = type(item) is bool
-                if types.setdefault(item, boolean) != boolean:
-                    raise TableError(
-                        "ambiguous_group",
-                        "Boolean and numeric groups would merge.",
-                        column=group,
-                        row=row,
-                    )
+    # Legacy group masks use equality: True == 1 and False == 0.
+    if (
+        group is not None
+        and kind in ("scatter", "line", "hist")
+        and (row := _boolean_number_collision(columns[group])) is not None
+    ):
+        raise TableError(
+            "ambiguous_group",
+            "Boolean and numeric groups would merge.",
+            column=group,
+            row=row,
+        )
     if kind in ("line", "scatter"):
         for row, item in enumerate(columns[x], 1):
             if type(item) in (int, float) and not finite_number(item):

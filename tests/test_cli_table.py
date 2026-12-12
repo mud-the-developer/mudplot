@@ -193,6 +193,32 @@ def test_scatter_never_collapses_numeric_text_ids_onto_one_coordinate():
     assert spec.data.columns["id"] == ["01", "1"]
 
 
+@pytest.mark.parametrize(
+    ("ids", "positions"),
+    [
+        ([1, "01", "A", 1], [0, 1, 2, 0]),
+        ([True, 1, "A", True], [0, 1, 2, 0]),
+        ([1, 1.0, 2.5], [1, 1, 2.5]),
+    ],
+)
+def test_scatter_keeps_noncolliding_coordinates_and_repeated_observations(
+    ids, positions
+):
+    from matplotlib import pyplot as plt
+    from mudplot import render
+
+    spec = create_spec(
+        {"id": ids, "y": list(range(len(ids)))}, kind="scatter", x="id", y="y"
+    )
+    fig = render(spec)
+    try:
+        offsets = fig.axes[0].collections[0].get_offsets()
+        assert list(offsets[:, 0]) == positions
+        assert list(offsets[:, 1]) == list(range(len(ids)))
+    finally:
+        plt.close(fig)
+
+
 @pytest.mark.parametrize("kind", ["line", "scatter", "hist"])
 def test_native_groups_never_pool_boolean_and_numeric_identities(kind):
     columns = {"time": [1, 2], "n": [3, 4], "cohort": [True, 1]}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from functools import cache
 
@@ -12,9 +13,11 @@ from matplotlib.collections import Collection, PathCollection
 from matplotlib.colors import to_hex, to_rgba
 from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
+from matplotlib.ticker import ScalarFormatter
 from matplotlib.transforms import Bbox, BboxTransform, IdentityTransform
 from PIL import Image
 
+from ._axis_render import _BoundedFormatter
 from ._render import _unique_legend_handles
 from ._terminal_cells import cell_width, wide_terminal
 
@@ -93,6 +96,34 @@ def _raster(fig, cols, rows, colour):
     return "\n".join(row.rstrip() for row in _rows(bits, inks)), {}
 
 
+def _axis_note(axis, name, clean):
+    offset_text = axis.get_offset_text()
+    if not offset_text.get_visible():
+        return ""
+    text = offset_text.get_text()
+    if not text:
+        return ""
+    formatter = axis.get_major_formatter()
+    while type(formatter) is _BoundedFormatter:
+        formatter = formatter.inner
+
+    # Only ScalarFormatter uses these forms. EngFormatter subclasses it on
+    # newer Matplotlib, but its prefixes may already be part of each label.
+    if type(formatter) is ScalarFormatter:
+        prefix = r"$\times\mathdefault{"
+        if text.startswith(prefix):
+            factor, _, offset = text[len(prefix) : -2].partition(r"}\mathdefault{")
+            factor = strip_math(f"${factor}$")
+            offset = strip_math(f"${offset}$")
+        else:
+            match = re.match(r"1e[+\u2212-]?[0-9]+(?=[+\u2212-]|$)", text)
+            factor, offset = (match[0], text[match.end() :]) if match else ("", "")
+        if factor:
+            shift = f" {offset[0]} {offset[1:]}" if offset else ""
+            return clean(f"{name} ticks: label * {factor}{shift}")
+    return clean(f"{name} offset: {strip_math(text)}")
+
+
 def _ticks(ax, dim, clean):
     axis = (ax.xaxis, ax.yaxis)[dim]
     to_fraction = (ax.get_xaxis_transform(), ax.get_yaxis_transform())[
@@ -109,10 +140,7 @@ def _ticks(ax, dim, clean):
         f = to_fraction.transform((0, v) if dim else (v, 0))[dim]
         if -1e-10 <= f <= 1 + 1e-10:
             ticks.append((min(1.0, max(0.0, f)), clean(strip_math(text))))
-    offset = axis.get_offset_text()
-    return sorted(ticks), clean(
-        strip_math(offset.get_text())
-    ) if offset.get_visible() else ""
+    return sorted(ticks), _axis_note(axis, "xy"[dim], clean)
 
 
 def _cell(dot, stride):
@@ -356,8 +384,8 @@ def _mark_view(fig, spec, cols, rows, colour, clean):
     def frame(text):
         return text.translate(_NARROW) if wide else text
 
-    xticks, xoffset = _ticks(ax, 0, clean)
-    yticks, yoffset = _ticks(ax, 1, clean)
+    xticks, xnote = _ticks(ax, 0, clean)
+    yticks, ynote = _ticks(ax, 1, clean)
     left = max((width(text) for _, text in yticks), default=0)
     names = {t: clean(t.get_text()) for _, t, _, _ in series if t is not None}
     labels = Counter(names.values())
@@ -371,7 +399,7 @@ def _mark_view(fig, spec, cols, rows, colour, clean):
     }
     right = max((width(s) + 1 for s in direct), default=0)
     cols -= left + 2 + right
-    rows -= 2 + bool(xoffset or yoffset)
+    rows -= 2 + bool(xnote or ynote)
     if cols < 8 or rows < 4:
         return None
     pw, ph = 2 * cols, 4 * rows
@@ -473,14 +501,8 @@ def _mark_view(fig, spec, cols, rows, colour, clean):
     output.append(" " * (left + 1) + frame("└" + ruler))
     if tick_labels:
         output.append(" " * (left + 2) + tick_labels)
-    if xoffset or yoffset:
-        output.append(
-            " | ".join(
-                f"{axis} offset: {s}"
-                for axis, s in (("x", xoffset), ("y", yoffset))
-                if s
-            )
-        )
+    if xnote or ynote:
+        output.append(" | ".join(note for note in (xnote, ynote) if note))
     return "\n".join(output), keys
 
 

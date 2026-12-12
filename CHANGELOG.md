@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- Native grouped bars, error bars and bands now use each group's own citation
+  and link in LaTeX figures. A group without a reference stays uncited.
+  그룹 막대·오차 막대·오차 띠의 논문용 범례에 해당 그룹의 인용과 링크를 표시합니다.
+- Creating a scatter plot from a table rejects identifiers that would merge
+  when text, numbers or booleans are converted to coordinates (e.g. `1` and
+  `"1"` on a categorical axis). Repeated measurements of the same ID are valid.
+  산점도의 범주 축에서 숫자 `1`과 문자열 `"1"`처럼 자료형이 다른 식별자가 합쳐지는 입력을 거부합니다.
+- Terminal axis captions distinguish a scale factor from an added offset.
+  Visual checks no longer credit a dashed legend key when its gaps cannot be
+  seen. 터미널 눈금의 배율과 보정값을 구분하고, 범례에서 실제로 구별되는 파선만 인정합니다.
+- Dependency checks include the minimum-supported environment and audit locked
+  versions for other Python versions and platforms, not just the current host.
+  의존성 검사에 최소 지원 환경과 다른 운영체제·Python 버전의 고정 패키지도 포함합니다.
+
 ## [3.0.0]
 
 - **Breaking:** opening a figure or applying a nested model edit rejects unknown

@@ -227,6 +227,15 @@ def _decorate(
     return text
 
 
+def _decorate_series_label(layer: LayerSpec, key) -> str | None:
+    """Decorate a raw series using its own legend reference."""
+    if layer.group is None:
+        return _decorate(layer.label, layer.citation, layer.href)
+    label = str(key)
+    ref = layer.references.get(label) if layer.references else None
+    return _decorate(label, ref.citation, ref.href) if ref else label
+
+
 def _set_url(artist, href: str | None) -> None:
     """Make an artist clickable (SVG only -- other backends ignore urls)."""
     if href and _FMT.get() == "svg":
@@ -449,18 +458,13 @@ def _series_masks(data_cols, layer: LayerSpec):
     n = len(data_cols[layer.x])
     if layer.group is None:
         yield (
-            _decorate(layer.label, layer.citation, layer.href),
+            _decorate_series_label(layer, None),
             np.ones(n, dtype=bool),
         )
         return
     g = np.asarray(data_cols[layer.group], dtype=object)
-    refs = layer.references or {}
     keys = _unique_stable(g) if layer.hue_order is None else layer.hue_order
     for key in keys:
-        key_s = str(key)
-        ref = refs.get(key_s)
-        citation = ref.citation if ref else None
-        href = ref.href if ref else None
         mask = (
             g == key
             if layer.hue_order is None
@@ -472,7 +476,7 @@ def _series_masks(data_cols, layer: LayerSpec):
                 dtype=bool,
             )
         )
-        yield (_decorate(key_s, citation, href), mask)
+        yield (_decorate_series_label(layer, key), mask)
 
 
 def _continuous_cmap(kind: str):

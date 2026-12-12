@@ -471,6 +471,71 @@ def test_svg_group_references_link_only_their_own_layer_entries(tmp_path):
     ]
 
 
+def _native_reference_plot(kind):
+    p = mp.plot(
+        {
+            "x": [1, 2, 3, 4],
+            "y": [2, 3, 3, 4],
+            "low": [1, 2, 2, 3],
+            "err": [0.2] * 4,
+            "method": ["Plain", "Plain", "Linked", "Linked"],
+        }
+    )
+
+    def draw(**options):
+        layer = getattr(p, kind)
+        if kind == "band":
+            return layer("x", "low", "y", fill={}, **options)
+        if kind == "errorbar":
+            return layer("x", "y", magnitudes={"y": ["err", "err"]}, **options)
+        return layer("x", "y", geometry={}, **options)
+
+    draw(
+        group="method",
+        hue_order=["Linked", "Absent", "Plain"],
+        references={
+            "Linked": mp.Reference(citation="groupcite", href=PAPER_A),
+            "Absent": mp.Reference(citation="absentcite", href=DOI),
+        },
+        label="Ignored",
+        citation="ignoredcite",
+        href="https://example.org/ignored",
+    )
+    return draw(label="Standalone", citation="layercite", href=PAPER_B)
+
+
+@needs_tex
+@pytest.mark.parametrize("kind", ["bar", "barh", "errorbar", "band"])
+def test_pgf_native_group_references_follow_visible_legend_entries(tmp_path, kind):
+    pgf = _save(lambda: _native_reference_plot(kind), tmp_path, "fig.pgf")
+    linked = rf"\href{{{PAPER_A}}}{{Linked}}~\figcite{{groupcite}}"
+    standalone = rf"\href{{{PAPER_B}}}{{Standalone}}~\figcite{{layercite}}"
+    assert pgf.index(linked) < pgf.index("Plain") < pgf.index(standalone)
+    assert pgf.count(r"\figcite{") == pgf.count(r"\href{") == 2
+    assert "Absent" not in pgf and "Ignored" not in pgf
+
+
+@pytest.mark.parametrize("kind", ["bar", "barh", "errorbar", "band"])
+def test_native_group_references_preserve_svg_links_and_plain_png(tmp_path, kind):
+    plot = _native_reference_plot(kind)
+    svg = _save(lambda: plot, tmp_path, "fig.svg")
+    assert _svg_legend_entries(svg) == [
+        ("Linked", PAPER_A),
+        ("Plain", None),
+        ("Standalone", PAPER_B),
+    ]
+    fig = mp.save(plot.spec, str(tmp_path / "fig.png"))
+    try:
+        texts = fig.axes[0].get_legend().get_texts()
+        assert [(text.get_text(), text.get_url()) for text in texts] == [
+            ("Linked", None),
+            ("Plain", None),
+            ("Standalone", None),
+        ]
+    finally:
+        plt.close(fig)
+
+
 def test_svg_legend_links_follow_handles_in_3d_panels(tmp_path):
     def plot():
         p = mp.plot({"x": [1, 2], "y": [3, 4], "z": [5, 6]}).projection3d()

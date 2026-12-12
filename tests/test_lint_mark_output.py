@@ -6,6 +6,9 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import mudplot as mp
 import pytest
+from matplotlib.legend import Legend
+from matplotlib.legend_handler import HandlerLine2D
+from matplotlib.lines import Line2D
 from PIL import Image
 
 
@@ -316,6 +319,223 @@ def test_zero_length_marked_legend_compares_only_visible_markers(second, level):
     with mpl.rc_context({"legend.handlelength": 0}):
         (issue,) = check(p.lint(visual=True), "noncolor-cues")
     assert issue.measured and issue.level == level
+
+
+def _legend_line_spec(styles, *, markers=("o", "o"), marker_size=4, width=1, dpi=288):
+    p = mp.plot(rows(2)).size(3.2, 2.4)
+    for label, style, marker in zip(("A", "B"), styles, markers, strict=True):
+        p.line(
+            "x",
+            "y",
+            label=label,
+            color="#333333",
+            line_style=style,
+            marker=marker,
+            marker_size=marker_size,
+            line_width=width,
+        )
+    spec = p.spec
+    spec.dpi = dpi
+    spec.theme.font.tick_size = 10
+    return spec
+
+
+@pytest.mark.parametrize(
+    ("dpi", "length", "second_marker", "expected"),
+    [
+        (72, 0.5, "o", "warning"),
+        (288, 0.5, "o", "warning"),
+        (288, 0.5, "s", "ok"),
+        (72, 3, "o", "ok"),
+    ],
+)
+def test_compact_first_dash_looks_solid_but_visible_markers_still_count(
+    dpi, length, second_marker, expected
+):
+    spec = _legend_line_spec(("-", "--"), markers=("o", second_marker), dpi=dpi)
+    with mpl.rc_context(
+        {
+            "legend.handlelength": length,
+            "lines.scale_dashes": False,
+            "lines.dashed_pattern": [8, 4],
+        }
+    ):
+        (issue,) = check(mp.lint_figure(spec, visual=True), "noncolor-cues")
+    assert issue.level == expected
+    assert issue.legend_entry in (0, 1)
+    if expected == "ok":
+        assert issue.measured
+
+
+@pytest.mark.parametrize(
+    ("length", "shorten_second", "expected"),
+    [(1.2, False, "warning"), (3, True, "warning"), (3, False, "ok")],
+)
+def test_legend_compares_visible_dash_prefixes(
+    monkeypatch, length, shorten_second, expected
+):
+    class ShorterKey(HandlerLine2D):
+        def create_artists(self, legend, orig_handle, *args):
+            artists = super().create_artists(legend, orig_handle, *args)
+            if orig_handle.get_label() == "B":
+                key = artists[0]
+                key.set_xdata(key.get_xdata() * 0.4)
+            return artists
+
+    if shorten_second:
+        monkeypatch.setitem(Legend.get_default_handler_map(), Line2D, ShorterKey())
+    spec = _legend_line_spec(("--", "-."), marker_size=2)
+    with mpl.rc_context(
+        {
+            "legend.handlelength": length,
+            "lines.scale_dashes": False,
+            "lines.dashed_pattern": [4, 4, 5, 4],
+            "lines.dashdot_pattern": [4, 4, 5, 10],
+        }
+    ):
+        (issue,) = check(mp.lint_figure(spec, visual=True), "noncolor-cues")
+    assert issue.level == expected
+
+
+@pytest.mark.parametrize(("cap", "expected"), [("butt", "ok"), ("round", "warning")])
+def test_legend_dash_caps_can_close_gaps(cap, expected):
+    spec = _legend_line_spec(("-", "--"), width=4, marker_size=7)
+    with mpl.rc_context(
+        {
+            "legend.handlelength": 4,
+            "lines.scale_dashes": False,
+            "lines.dashed_pattern": [6, 2],
+            "lines.dash_capstyle": cap,
+        }
+    ):
+        (issue,) = check(mp.lint_figure(spec, visual=True), "noncolor-cues")
+    assert issue.level == expected
+
+
+@pytest.mark.parametrize(("size", "expected"), [(2, "ok"), (10, "warning")])
+def test_center_marker_can_hide_the_only_legend_dash_gap(size, expected):
+    spec = _legend_line_spec(("-", "--"), marker_size=size)
+    with mpl.rc_context(
+        {
+            "legend.handlelength": 2,
+            "legend.numpoints": 1,
+            "lines.scale_dashes": False,
+            "lines.dashed_pattern": [6, 8, 24, 8],
+        }
+    ):
+        (issue,) = check(mp.lint_figure(spec, visual=True), "noncolor-cues")
+    assert issue.level == expected
+
+
+@pytest.mark.parametrize(("phase", "expected"), [(0, "warning"), (7, "ok")])
+def test_legend_dash_phase_changes_whether_a_gap_is_drawn(monkeypatch, phase, expected):
+    class PhasedKey(HandlerLine2D):
+        def create_artists(self, legend, orig_handle, *args):
+            artists = super().create_artists(legend, orig_handle, *args)
+            if orig_handle.get_linestyle() == "--":
+                artists[0].set_linestyle((phase, [18, 4, 15, 4]))
+            return artists
+
+    monkeypatch.setitem(Legend.get_default_handler_map(), Line2D, PhasedKey())
+    spec = _legend_line_spec(("-", "--"), marker_size=2)
+    with mpl.rc_context(
+        {
+            "legend.handlelength": 2,
+            "legend.numpoints": 1,
+            "lines.scale_dashes": False,
+            "lines.dashed_pattern": [18, 4, 15, 4],
+        }
+    ):
+        (issue,) = check(mp.lint_figure(spec, visual=True), "noncolor-cues")
+    assert issue.level == expected
+
+
+def test_legend_line_extending_off_canvas_is_unmeasured(monkeypatch):
+    class ClippedKey(HandlerLine2D):
+        def create_artists(self, legend, orig_handle, *args):
+            artists = super().create_artists(legend, orig_handle, *args)
+            if orig_handle.get_label() == "B":
+                key = artists[0]
+                key.set_xdata(key.get_xdata() * 100)
+            return artists
+
+    monkeypatch.setitem(Legend.get_default_handler_map(), Line2D, ClippedKey())
+    spec = _legend_line_spec(("-", "--"), markers=("o", "s"))
+    (issue,) = check(mp.lint_figure(spec, visual=True), "noncolor-cues")
+    assert issue.legend_entry == 1
+    assert issue.level == "warning" and not issue.measured
+
+
+def test_legend_marker_covering_all_stroke_matches_a_marker_only_peer():
+    spec = _legend_line_spec(("-", "--"), marker_size=10)
+    spec.panels[0].layers[0].line_width = 0
+    with mpl.rc_context(
+        {
+            "legend.handlelength": 0.5,
+            "legend.numpoints": 1,
+            "lines.scale_dashes": False,
+            "lines.dashed_pattern": [8, 4],
+        }
+    ):
+        (issue,) = check(mp.lint_figure(spec, visual=True), "noncolor-cues")
+    assert issue.level == "warning" and issue.measured
+
+
+@pytest.mark.parametrize("shown", [0, 1])
+@pytest.mark.parametrize(
+    ("length", "marker_size", "unguided_style", "expected"),
+    [
+        (0, 4, "-.", "warning"),
+        (0.5, 10, "-.", "warning"),
+        (0.5, 2, "-.", "warning"),
+        (3, 4, "-", "ok"),
+    ],
+)
+def test_single_dashed_key_needs_visible_stroke_difference_from_unguided_peer(
+    shown, length, marker_size, unguided_style, expected
+):
+    styles = ("--", unguided_style) if shown == 0 else (unguided_style, "--")
+    spec = _legend_line_spec(styles, marker_size=marker_size)
+    spec.panels[0].layers[1 - shown].label = None
+    with mpl.rc_context(
+        {
+            "legend.handlelength": length,
+            "legend.numpoints": 1,
+            "lines.scale_dashes": False,
+            "lines.dashed_pattern": [8, 4],
+            "lines.dashdot_pattern": [8, 4, 6, 4],
+        }
+    ):
+        (issue,) = check(mp.lint_figure(spec, visual=True), "noncolor-cues")
+    assert issue.level == expected
+    assert issue.measured is (expected == "ok")
+    if expected == "warning":
+        assert (issue.layer, issue.legend_entry) == (shown, 0)
+
+
+@pytest.mark.parametrize("shown", [0, 1])
+@pytest.mark.parametrize("marker", [None, "o"])
+@pytest.mark.parametrize(("length", "expected"), [(0.5, "warning"), (3, "ok")])
+def test_labeled_solid_key_measures_unguided_dash_on_the_same_geometry(
+    shown, marker, length, expected
+):
+    styles = ("-", "--") if shown == 0 else ("--", "-")
+    spec = _legend_line_spec(styles, markers=(marker, marker))
+    spec.theme.redundant_encoding = False
+    spec.panels[0].layers[1 - shown].label = None
+    with mpl.rc_context(
+        {
+            "legend.handlelength": length,
+            "legend.numpoints": 1,
+            "lines.scale_dashes": False,
+            "lines.dashed_pattern": [8, 4],
+        }
+    ):
+        (issue,) = check(mp.lint_figure(spec, visual=True), "noncolor-cues")
+    assert issue.level == expected
+    assert issue.measured is (expected == "ok")
+    if expected == "warning":
+        assert (issue.layer, issue.legend_entry) == (shown, 0)
 
 
 def test_short_dash_cannot_distinguish_short_segment():

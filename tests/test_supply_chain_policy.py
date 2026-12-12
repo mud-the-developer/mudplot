@@ -270,35 +270,71 @@ def test_release_source_guard_admits_only_the_expected_annotated_tag(
         assert check_release_source.check_source(*args[:3], local) == local
 
 
-def test_audit_exports_all_locks_with_hashes_and_no_ignored_advisories(monkeypatch):
-    calls = []
+def test_audit_covers_every_lock_and_off_host_pin_without_resolving(monkeypatch):
+    exports = {}
+    audited = {}
+    digest = "ab" * 32
 
-    def run(argv, **kwargs):
-        calls.append(argv)
-        assert kwargs.get("check") is True
+    def run(argv, *, check, cwd, **kwargs):
+        assert check and cwd == ROOT
+        if argv[:2] == ["uv", "export"]:
+            path = Path(argv[argv.index("--output-file") + 1])
+            name = path.name.split(".")[1]
+            exports[name] = argv
+            pins = [("sample", "1", "sys_platform == 'win32'")]
+            if name == "root":
+                pins.append(("sample", "2", "sys_platform != 'win32'"))
+            path.write_text(
+                "".join(
+                    f'[[packages]]\nname="{pkg}"\nversion="{ver}"\n'
+                    f'marker="{marker}"\nindex="https://pypi.org/simple"\n'
+                    f'wheels=[{{hashes={{sha256="{digest}"}}}}]\n'
+                    for pkg, ver, marker in pins
+                )
+            )
+        else:
+            assert "--require-hashes" in argv and "--disable-pip" in argv
+            assert "--strict" in argv and "--ignore-vuln" not in argv
+            path = Path(argv[argv.index("--requirement") + 1])
+            audited.setdefault(path.name.split(".")[1], []).append(path.read_text())
 
     monkeypatch.setattr(audit.subprocess, "run", run)
-    assert audit.main() == 0 and len(calls) == 4
-    assert all("--locked" in argv for argv in calls[::2])
-    assert all(
-        "--require-hashes" in argv and "--disable-pip" in argv for argv in calls[1::2]
-    )
-    assert all("--ignore-vuln" not in argv for argv in calls)
-    assert sum("--script" in argv for argv in calls[::2]) == 1
+    assert audit.main() == 0
+    assert exports.keys() == {"root", "minimum", "audit"}
+    assert all("--locked" in argv for argv in exports.values())
+    assert "--all-extras" in exports["root"] and "--no-emit-project" in exports["root"]
+    for name, script in (
+        ("minimum", "check_minimum_versions.py"),
+        ("audit", "audit_dependencies.py"),
+    ):
+        argv = exports[name]
+        assert Path(argv[argv.index("--script") + 1]) == ROOT / "scripts" / script
+    assert exports["minimum"][exports["minimum"].index("--python") + 1] == "3.11"
+    first, second = (f"sample=={v} --hash=sha256:{digest}\n" for v in (1, 2))
+    assert audited == {"root": [first, second], "minimum": [first], "audit": [first]}
 
 
-@pytest.mark.parametrize("failure_call", [1, 2])
-def test_audit_export_or_vulnerability_failure_stops_without_bypass(
-    monkeypatch, failure_call
+@pytest.mark.parametrize("fail_at", ["export", "audit"])
+def test_minimum_export_or_vulnerability_failure_stops_without_bypass(
+    monkeypatch, capsys, fail_at
 ):
-    calls = []
+    digest = "ab" * 32
 
     def run(argv, **kwargs):
-        calls.append(argv)
-        if len(calls) == failure_call:
+        if argv[:2] == ["uv", "export"]:
+            path = Path(argv[argv.index("--output-file") + 1])
+            assert path.name != "pylock.audit.toml", "continued past a failed lock"
+            if fail_at == "export" and path.name == "pylock.minimum.toml":
+                raise subprocess.CalledProcessError(7, argv)
+            path.write_text(
+                '[[packages]]\nname="example"\nversion="1"\nindex="https://pypi.org"\n'
+                f'sdist={{hashes={{sha256="{digest}"}}}}\n'
+            )
+        elif "pylock.minimum.txt" in argv[-1]:
             raise subprocess.CalledProcessError(7, argv)
 
     monkeypatch.setattr(audit.subprocess, "run", run)
-    with pytest.raises(subprocess.CalledProcessError):
+    with pytest.raises(subprocess.CalledProcessError) as error:
         audit.main()
-    assert len(calls) == failure_call
+    assert error.value.returncode == 7
+    assert "audits OK" not in capsys.readouterr().out

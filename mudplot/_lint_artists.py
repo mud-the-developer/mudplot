@@ -1,10 +1,14 @@
 """Inspect raw data artists on the same final canvas as visual layout lint."""
 
 from collections import Counter, defaultdict
+from copy import copy
 from dataclasses import dataclass, field
+from itertools import combinations
+from math import ceil, floor
 
 import matplotlib as mpl
 import numpy as np
+from matplotlib.backends.backend_agg import RendererAgg
 from matplotlib.collections import PathCollection
 from matplotlib.colors import to_rgba
 from matplotlib.container import BarContainer
@@ -12,6 +16,7 @@ from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Patch
 from matplotlib.path import Path
+from matplotlib.transforms import Affine2D
 
 from ._layout_render import panel_axes, panel_legend
 from ._lint_marks import ABSENT, RAW, Mark, bar_cue, composite
@@ -192,27 +197,163 @@ def _bars(container, bg):
     return fills.pop(), cues.pop() if len(cues) == 1 else None
 
 
-def _guide_cue(body, sample, cue):
+@dataclass
+class _LineCue:
+    mark: Mark
+    body: Line2D
+    sample: Line2D | None
+    profile: np.ndarray | None
+
+
+def _probe_line(line, transform):
+    probe = copy(line)
+    probe.stale_callback = None
+    probe.set_transform(transform)
+    return probe
+
+
+def _sample_ink(sample, dpi, canvas_size, *, stroke: Line2D | None, marker):
+    """Measure a native horizontal key in a small crop at the final canvas DPI."""
+    xy = sample.get_transform().transform(sample.get_path().vertices)
+    if (
+        not len(xy)
+        or not np.isfinite(xy).all()
+        or np.any(xy[:, 1] != xy[0, 1])
+        or np.any(np.diff(xy[:, 0]) < 0)
+    ):
+        return None, False
+    x0, y = xy[0]
+    x1 = xy[-1, 0]
+    left, right, row = floor(x0), floor(x1), floor(y)
+    stroke_width = stroke.get_linewidth() if stroke is not None and x1 > x0 else 0
+    draw_stroke = stroke_width > 0 and right > ceil(x0)
+    if not draw_stroke and not marker:
+        return None, False
+    marker_width = (
+        sample.get_markersize() + sample.get_markeredgewidth() if marker else 0
+    )
+    pad = ceil(max(stroke_width, marker_width) * dpi / 144) + 2
+    width, height = canvas_size
+    if left < pad or right + pad > width or row < pad or row + pad >= height:
+        return None, False
+    renderer = RendererAgg(right - left + 2 * pad, 2 * pad + 1, dpi)
+    # Integer translation keeps the final canvas's subpixel position and snapping.
+    transform = sample.get_transform() + Affine2D().translate(pad - left, pad - row)
+    interior = slice(pad + ceil(x0) - left, pad + right - left)
+    probe = profile = coverage = None
+    if draw_stroke and stroke is not None:
+        probe = _probe_line(stroke, transform)
+        if stroke is not sample:
+            # Give the unguided stroke the actual key's geometry, not its style.
+            probe.set_data(sample.get_xdata(orig=False), sample.get_ydata(orig=False))
+            probe.set_drawstyle(sample.get_drawstyle())
+            probe.set_clip_on(False)
+        probe.set_marker("none")
+        probe.draw(renderer)
+        alpha = np.asarray(renderer.buffer_rgba())[..., 3]
+        if marker and stroke is sample:
+            coverage = alpha.copy()
+        columns = alpha[:, interior].max(axis=0)
+        peak = int(columns.max())
+        if peak >= 32:
+            profile = np.zeros(len(columns), dtype=np.int8)
+            profile[columns <= peak // 8] = -1
+            profile[columns >= 3 * peak / 4] = 1
+        if marker:
+            renderer.clear()
+    if marker:
+        if probe is None or stroke is not sample:
+            probe = _probe_line(sample, transform)
+        else:
+            probe.set_marker(sample._marker)
+        probe.set_linestyle("none")
+        probe.draw(renderer)
+        alpha = np.asarray(renderer.buffer_rgba())[..., 3]
+        if profile is not None:
+            # Do not use positions at which a marker could hide the stroke.
+            profile[alpha[:, interior].max(axis=0) >= 16] = 0
+        if coverage is not None:
+            # A same-ink marker entirely on top of an opaque stroke adds no ink.
+            marker = np.any(alpha * (255 - coverage.astype(np.uint16)) >= 32 * 255)
+        else:
+            marker = np.any(alpha >= 32)
+    if profile is not None:
+        ink = np.flatnonzero(profile == 1)
+        if not len(ink):
+            profile = None
+        else:
+            # Blank space outside the exposed stroke is not an internal gap.
+            profile[: ink[0]] = 0
+            profile[ink[-1] + 1 :] = 0
+    return profile, marker
+
+
+def _has_gap(mask, width):
+    edges = np.flatnonzero(np.diff(mask, prepend=False, append=False))
+    return np.any(edges[1::2] - edges[::2] >= width)
+
+
+def _check_guide_strokes(lines, dpi, canvas_size):
+    # A distinction needs a resolvable run of ink against a real gap, not a
+    # different end point or a one-pixel antialiasing/snap difference.
+    width = max(2, ceil(dpi / 96))
+    for marker, peers in lines.items():
+        if not any(line.sample is not None for line in peers):
+            continue
+        for shown, peer in combinations(peers, 2):
+            if shown.mark.cue == peer.mark.cue:
+                continue  # The ordinary duplicate diagnostic will name the peer.
+            if shown.sample is None:
+                shown, peer = peer, shown
+                if shown.sample is None:
+                    continue
+            if shown.profile is not None:
+                other_profile = peer.profile
+                if peer.sample is None:
+                    other_profile, _ = _sample_ink(
+                        shown.sample,
+                        dpi,
+                        canvas_size,
+                        stroke=peer.body,
+                        marker=marker is not None,
+                    )
+                if other_profile is not None:
+                    size = min(len(shown.profile), len(other_profile))
+                    delta = shown.profile[:size] - other_profile[:size]
+                    if _has_gap(delta == 2, width) or _has_gap(delta == -2, width):
+                        continue
+            shown.mark.cue = None
+            shown.mark.reason = (
+                f"displayed legend stroke not distinguished from {peer.mark.where()}"
+            )
+            return
+
+
+def _guide_cue(body, sample, cue, dpi, canvas_size):
     """Keep only cues the reader can see on both the series and its legend."""
     if sample is None or not sample.get_visible() or sample.get_alpha() == 0:
-        return None
+        return None, None
     if isinstance(body, Line2D) and isinstance(sample, Line2D):
         _, marker, dash = cue
         if marker is not None and (
             body.get_marker() != sample.get_marker() or sample.get_markersize() <= 0
         ):
-            return None
-        if dash is not None:
-            if (
-                sample.get_linewidth() <= 0
-                or sample.get_linestyle() in ABSENT
-                or not np.any(np.diff(sample.get_path().vertices, axis=0))
-            ):
-                # A zero-length key may still display a real marker, but no dash.
-                return ("glyph", marker, None) if marker is not None else None
-            if body.get_linestyle() != sample.get_linestyle():
-                return None
-        return cue
+            return None, None
+        profile, visible_marker = _sample_ink(
+            sample,
+            dpi,
+            canvas_size,
+            stroke=sample if dash is not None else None,
+            marker=marker is not None,
+        )
+        if marker is not None and not visible_marker:
+            return None, None
+        # A zero-length or fully covered key may still display a visible marker.
+        if profile is None:
+            cue = ("glyph", marker, None) if marker is not None else None
+        elif body.get_linestyle() != sample.get_linestyle():
+            return None, None
+        return cue, profile
     if (
         isinstance(body, PathCollection)
         and isinstance(sample, PathCollection)
@@ -220,23 +361,25 @@ def _guide_cue(body, sample, cue):
         and _path_key(body.get_paths()[0]) == _path_key(sample.get_paths()[0])
         and np.all(sample.get_sizes() > 0)
     ):
-        return cue
+        return cue, None
     if (
         isinstance(body, BarContainer)
         and isinstance(sample, Patch)
         and body.patches
         and bar_cue(body.patches[0].get_hatch()) == bar_cue(sample.get_hatch())
     ):
-        return cue
-    return None
+        return cue, None
+    return None, None
 
 
 def rendered_marks(spec, figure, trace, slots):
     # On transparent exports an unknown substrate cannot support a contrast pass.
     face = mpl.rcParams["savefig.facecolor"]
     paper = composite(figure.get_facecolor() if face == "auto" else to_rgba(face), None)
+    canvas_size = figure.canvas.get_width_height(physical=True)
     for pi, (panel, ax) in enumerate(zip(spec.panels, panel_axes(figure), strict=True)):
         marks = []
+        lines = defaultdict(list)
         background = (
             None
             if mpl.rcParams["savefig.transparent"]
@@ -292,8 +435,29 @@ def rendered_marks(spec, figure, trace, slots):
                 if artist in trace.replaced:
                     mark.cue = None
                     mark.reason = "adaptive guide or direct-label mapping not measured"
-                elif artist in trace.samples and mark.cue is not None:
-                    mark.cue = _guide_cue(artist, trace.samples[artist], mark.cue)
-                    if mark.cue is None:
-                        mark.reason = "displayed legend does not show the data glyph"
+                elif mark.cue is not None:
+                    data_cue = mark.cue
+                    shown = artist in trace.samples
+                    sample = trace.samples.get(artist)
+                    profile = None
+                    if shown:
+                        mark.cue, profile = _guide_cue(
+                            artist,
+                            sample,
+                            data_cue,
+                            figure.dpi,
+                            canvas_size,
+                        )
+                        if mark.cue is None:
+                            mark.reason = (
+                                "displayed legend does not show the data glyph"
+                            )
+                    if (
+                        mark.cue is not None
+                        and isinstance(artist, Line2D)
+                        and data_cue[2] is not None
+                    ):
+                        key = sample if isinstance(sample, Line2D) else None
+                        lines[data_cue[1]].append(_LineCue(mark, artist, key, profile))
+        _check_guide_strokes(lines, figure.dpi, canvas_size)
         yield marks

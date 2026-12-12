@@ -441,7 +441,7 @@ def pie(columns, layer, panel, ids):
 
 
 def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
-    from ._render import _decorate
+    from ._render import _decorate_series_label
 
     cfg, width, groups = prepared
     horizontal = layer.type == "barh"
@@ -455,13 +455,10 @@ def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
         if not marks:
             continue
         _, pos, base, value, text, styles = zip(*marks, strict=True)
-        label = _decorate(
-            layer.label if key is None else str(key), layer.citation, layer.href
-        )
         options = {
             "align": cfg.align,
             "color": ink,
-            "label": label,
+            "label": _decorate_series_label(layer, key),
             "alpha": layer.alpha,
             "edgecolor": layer.edge_color,
             "linewidth": layer.line_width,
