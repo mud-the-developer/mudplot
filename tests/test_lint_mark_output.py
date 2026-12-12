@@ -109,7 +109,15 @@ def test_legacy_generated_palette_matches_three_color_cycle_png(tmp_path):
 @pytest.mark.parametrize(
     ("profile", "palette"),
     [
-        (None, ["#DA5966", "#A08019", "#00966C", "#009396", "#0987E3", "#D45891"]),
+        (None, mp.plot({}).palette(profile="contrast").spec.theme.palette.colors),
+        (
+            "equal-lightness-blue",
+            ["#0081FF", "#249388", "#D56210", "#9179B4", "#928356", "#E24C85"],
+        ),
+        (
+            "equal-lightness",
+            ["#DA5966", "#A08019", "#00966C", "#009396", "#0987E3", "#D45891"],
+        ),
         (
             "lightstep",
             ["#9A1C35", "#A17F19", "#008663", "#006767", "#4264BF", "#E3659F"],
@@ -128,11 +136,11 @@ def test_categorical_inks_match_saved_png_and_warn_on_repetition(
     if profile is not None:
         p.palette(profile=profile)
     p.legend(False)
-    path = tmp_path / "lightstep.mplot.json"
+    path = tmp_path / "series.mplot.json"
     mp.save_spec(p.spec, path)
     reopened = mp.load_spec(path, strict_fields=True)
     assert reopened.theme.palette.colors == palette
-    image_path = tmp_path / "lightstep.png"
+    image_path = tmp_path / "series.png"
     fig = mp.save(reopened, str(image_path))
     try:
         ax = fig.axes[0]
@@ -155,7 +163,16 @@ def test_categorical_inks_match_saved_png_and_warn_on_repetition(
 @pytest.mark.parametrize("policy", ["smart", "smart-print"])
 @pytest.mark.parametrize(
     "profile",
-    [None, "legacy", "lightstep", "mono-pattern", "mono-lightstep", "mono-tones"],
+    [
+        None,
+        "equal-lightness-blue",
+        "equal-lightness",
+        "legacy",
+        "lightstep",
+        "mono-pattern",
+        "mono-lightstep",
+        "mono-tones",
+    ],
 )
 def test_smart_layout_keeps_literal_inks_and_legacy_publication_theme(policy, profile):
     p = mp.plot(rows(2)).line("x", "y", group="g")

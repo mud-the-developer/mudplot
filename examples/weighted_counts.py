@@ -25,6 +25,7 @@ def main() -> None:
     ):
         plot = (
             mp.plot(data)
+            .palette(profile="equal-lightness-blue")  # Dark labels inside both fills.
             .countplot(
                 "condition",
                 group="cohort",

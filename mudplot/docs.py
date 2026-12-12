@@ -765,9 +765,12 @@ def _palettes_section(caps: dict) -> str:
     swatches = ", ".join(f"`{color}`" for color in default["colors"])
     lines.append(
         f"New categorical figures use **{default['name']}**: {swatches}. "
-        "The seventh colour repeats the first. Old files without literal colours "
-        "keep their generated palette; `.palette(colors=None)` selects it "
-        "on a new figure.\n"
+        "The seventh colour repeats the first. Choose `contrast` for separation "
+        "by both hue and lightness. For equal lightness, `equal-lightness-blue` "
+        "starts with blue and `equal-lightness` keeps the previous red-first order. "
+        "Both need non-colour cues in greyscale. Saved figures keep their colours, "
+        "including generated palettes in files without literal colours. "
+        "Use `.palette(colors=None)` to select the generator on a new figure.\n"
     )
     lines.append("| Categorical profile (`p.palette(profile=...)`) | Use |")
     lines.append("| --- | --- |")

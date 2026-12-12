@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .spec import (
+    CONTRAST_6,
+    EQUAL_BLUE_6,
     EQUAL_LIGHTNESS_6,
     LIGHTSTEP_6,
     LIGHTSTEP_GRAY_6,
@@ -48,6 +50,10 @@ class CategoricalProfile:
 # These are authoring choices, not new values in FigureSpec.palette.preset.
 # A 0.1 reader sees only literal colours and the normal encoding fields.
 CATEGORICAL_PROFILES = {
+    "contrast": CategoricalProfile("Colour: Contrast 6", CONTRAST_6),
+    "equal-lightness-blue": CategoricalProfile(
+        "Colour: equal lightness (blue first)", EQUAL_BLUE_6
+    ),
     "equal-lightness": CategoricalProfile("Colour: equal lightness", EQUAL_LIGHTNESS_6),
     "mono-pattern": CategoricalProfile("B&W: one grey with patterns", ("#848484",)),
     "mono-lightstep": CategoricalProfile(

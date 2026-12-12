@@ -162,10 +162,13 @@ def test_gallery_curve_colours_shapes_end_labels_and_plain_geometry(
     assert code == 0
     coloured = data.decode()
     # Reject *every* terminal control other than a source foreground or its reset.
-    plain = re.sub(r"\x1b\[(?:38;2;(?:218;89;102|160;128;25)|39)m", "", coloured)
+    inks = json.loads(before)["theme"]["palette"]["colors"][:2]
+    colours = [";".join(map(str, bytes.fromhex(ink[1:]))) for ink in inks]
+    allowed = "|".join(colours)
+    plain = re.sub(rf"\x1b\[(?:38;2;(?:{allowed})|39)m", "", coloured)
     assert "\x1b" not in plain
     legend = next(line for line in coloured.splitlines() if line.startswith("Legend"))
-    for key, name, rgb in (("○", "sin", "218;89;102"), ("□", "cos", "160;128;25")):
+    for key, name, rgb in zip("○□", ("sin", "cos"), colours, strict=True):
         assert f"\x1b[38;2;{rgb}m{key} {name}\x1b[39m" in legend
         marks = [
             (x, y)
