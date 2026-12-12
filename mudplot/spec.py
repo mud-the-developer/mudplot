@@ -38,6 +38,9 @@ MAX_LAYOUT_GRIDS = 256
 MAX_LAYOUT_CELLS = 1024
 MAX_LAYOUT_DEPTH = 16
 
+# Fixed, blue-first cycles: separated lightness or equal visual weight.
+CONTRAST_6 = ("#1975FB", "#22705C", "#5E2E72", "#B37B06", "#9B0F00", "#B2839B")
+EQUAL_BLUE_6 = ("#0081FF", "#249388", "#D56210", "#9179B4", "#928356", "#E24C85")
 # v2.1 qualitative(6, lightness=55, chroma=55, hue_start=20, lightness_jitter=0).
 # Its final six sRGB8 colours all round to #848484 in luminance-only sRGB.
 EQUAL_LIGHTNESS_6 = ("#DA5966", "#A08019", "#00966C", "#009396", "#0987E3", "#D45891")
@@ -353,7 +356,7 @@ class ThemeSpec(SpecBase):
 
 def _new_figure_theme(name: str = "paper") -> ThemeSpec:
     """Store the authoring default as literal FigureSpec 0.1 colours."""
-    return ThemeSpec(name=name, palette=PaletteSpec(colors=list(EQUAL_LIGHTNESS_6)))
+    return ThemeSpec(name=name, palette=PaletteSpec(colors=list(CONTRAST_6)))
 
 
 # --------------------------------------------------------------------------

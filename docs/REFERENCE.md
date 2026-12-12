@@ -1202,10 +1202,12 @@ Only the category coordinate moves; x stays categorical in horizontal orientatio
 
 ## Palettes
 
-New categorical figures use **Equal lightness**: `#DA5966`, `#A08019`, `#00966C`, `#009396`, `#0987E3`, `#D45891`. The seventh colour repeats the first. Old files without literal colours keep their generated palette; `.palette(colors=None)` selects it on a new figure.
+New categorical figures use **Contrast 6**: `#1975FB`, `#22705C`, `#5E2E72`, `#B37B06`, `#9B0F00`, `#B2839B`. The seventh colour repeats the first. Choose `contrast` for separation by both hue and lightness. For equal lightness, `equal-lightness-blue` starts with blue and `equal-lightness` keeps the previous red-first order. Both need non-colour cues in greyscale. Saved figures keep their colours, including generated palettes in files without literal colours. Use `.palette(colors=None)` to select the generator on a new figure.
 
 | Categorical profile (`p.palette(profile=...)`) | Use |
 | --- | --- |
+| `contrast` | Colour: Contrast 6 |
+| `equal-lightness-blue` | Colour: equal lightness (blue first) |
 | `equal-lightness` | Colour: equal lightness |
 | `mono-pattern` | B&W: one grey with patterns |
 | `mono-lightstep` | B&W: Lightstep 6 greys with patterns |

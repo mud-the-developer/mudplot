@@ -65,7 +65,7 @@ from ._temporal_data import TEMPORAL_LAYER_TYPES
 from ._transforms import CHAINS, NAMES, ROLE_SUPPORT
 from ._violin_options import MAX_INNER_OBSERVATIONS, MAX_VIOLIN_PROFILES
 from .spec import (
-    EQUAL_LIGHTNESS_6,
+    CONTRAST_6,
     MAX_FIGURE_LAYERS,
     MAX_FIGURE_PANELS,
     MAX_LAYOUT_CELLS,
@@ -1586,8 +1586,8 @@ def capabilities() -> dict:
             "field": "PaletteSpec.colors",
             "max_colors": 64,
             "new_figure_default": {
-                "name": "Equal lightness",
-                "colors": list(EQUAL_LIGHTNESS_6),
+                "name": "Contrast 6",
+                "colors": list(CONTRAST_6),
             },
             "profiles": [
                 {

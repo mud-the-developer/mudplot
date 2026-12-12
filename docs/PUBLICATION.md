@@ -210,11 +210,13 @@ agents.
 
 ## Using palettes directly
 
-New categorical figures use six hues with **equal lightness** so no series looks more important simply because its ink is darker. Choose the intended output explicitly; mudplot does not guess from the file extension or printer.
+New categorical figures use **Contrast 6**. It varies both hue and lightness to help distinguish series, including under simulated red–green colour vision deficiencies. For equal visual weight, choose one of the two equal-lightness cycles. Reopening a saved figure keeps its colours. The file extension and printer never switch the palette automatically.
 
 | Output | Python | Sample (PNG / editable spec) |
 | --- | --- | --- |
-| Colour, equal lightness | Default, or `p.palette(profile="equal-lightness")` | [PNG](images/categorical-palettes/equal-lightness.png) / [spec](images/categorical-palettes/equal-lightness.mplot.json) |
+| Colour, Contrast 6 | Default, or `p.palette(profile="contrast")` | [PNG](images/categorical-palettes/contrast.png) / [spec](images/categorical-palettes/contrast.mplot.json) |
+| Colour, equal lightness, blue first | `p.palette(profile="equal-lightness-blue")` | [PNG](images/categorical-palettes/equal-lightness-blue.png) / [spec](images/categorical-palettes/equal-lightness-blue.mplot.json) |
+| Colour, previous equal lightness, red first | `p.palette(profile="equal-lightness")` | [PNG](images/categorical-palettes/equal-lightness.png) / [spec](images/categorical-palettes/equal-lightness.mplot.json) |
 | B&W, distinguish by pattern | `p.palette(profile="mono-pattern")` | [PNG](images/categorical-palettes/mono-pattern.png) / [spec](images/categorical-palettes/mono-pattern.mplot.json) |
 | Colour, Lightstep 6 with markers and patterns | `p.palette(profile="lightstep")` | [PNG](images/categorical-palettes/lightstep.png) / [spec](images/categorical-palettes/lightstep.mplot.json) |
 | B&W, six greys with the same markers and patterns | `p.palette(profile="mono-lightstep")` | [PNG](images/categorical-palettes/mono-lightstep.png) / [spec](images/categorical-palettes/mono-lightstep.mplot.json) |
@@ -222,7 +224,9 @@ New categorical figures use six hues with **equal lightness** so no series looks
 
 ![Six Lightstep grey series labelled A–F: distinct markers on the lines and matching series identified by fill patterns on the bars](images/categorical-palettes/mono-lightstep.png)
 
-The six opaque default inks on white target CIE L\*=55. Their **total** lightness range after 8-bit sRGB rounding is **0.18 L\***; all six convert to `#848484`. Their minimum ΔE00 across normal, protan and deutan simulations is **10.02**. Equal lightness is deliberate, not a claim of greyscale separation. `mono-pattern` uses this one grey. Both grey Lightstep profiles preserve the luminance order of the original six swatches; their closest pair is **4.83 L\*** apart in the neutral sRGB sample. These measurements are not printer or reader guarantees.
+**How far apart are the colours?** We compared all 15 pairs of the final 8-bit sRGB colours under normal vision and Machado (2009) protan and deutan simulations from 0.01 to 1.00 in steps of 0.01. The minimum perceptual colour difference (ΔE00, larger is farther apart) was **20.68** for Contrast 6, **11.22** for blue-first equal lightness and **9.84** for the previous red-first cycle. Testing only normal vision and full severity gives **10.02** for the previous cycle.
+
+For opaque Contrast 6 fills, the smallest lightness gap is **4.10 L\*** and the lowest contrast against white is **3.18:1**. The two new bar samples use `edge_color="#FFFFFF", line_width=0.36` for visible hatches on dark fills. Check text inside a fill separately. Both equal-lightness cycles convert to a single grey (`#848484`), so keep markers or patterns for print. `mono-pattern` uses this grey. The two grey Lightstep profiles preserve the original luminance order with a minimum gap of **4.83 L\***. These measurements do not guarantee readability for every reader or printer.
 
 ```python
 p = mp.plot(data).line("x", "y", group="method")

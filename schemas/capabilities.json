@@ -2052,17 +2052,43 @@
     "field": "PaletteSpec.colors",
     "max_colors": 64,
     "new_figure_default": {
-      "name": "Equal lightness",
+      "name": "Contrast 6",
       "colors": [
-        "#DA5966",
-        "#A08019",
-        "#00966C",
-        "#009396",
-        "#0987E3",
-        "#D45891"
+        "#1975FB",
+        "#22705C",
+        "#5E2E72",
+        "#B37B06",
+        "#9B0F00",
+        "#B2839B"
       ]
     },
     "profiles": [
+      {
+        "id": "contrast",
+        "label": "Colour: Contrast 6",
+        "colors": [
+          "#1975FB",
+          "#22705C",
+          "#5E2E72",
+          "#B37B06",
+          "#9B0F00",
+          "#B2839B"
+        ],
+        "redundant_encoding": true
+      },
+      {
+        "id": "equal-lightness-blue",
+        "label": "Colour: equal lightness (blue first)",
+        "colors": [
+          "#0081FF",
+          "#249388",
+          "#D56210",
+          "#9179B4",
+          "#928356",
+          "#E24C85"
+        ],
+        "redundant_encoding": true
+      },
       {
         "id": "equal-lightness",
         "label": "Colour: equal lightness",

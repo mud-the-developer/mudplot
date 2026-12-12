@@ -23,7 +23,7 @@ fig = p.render(layout_policy="smart-print")
 plt.close(fig)
 ```
 
-Both policies keep the selected categorical palette, including the equal-lightness default.
+Both policies keep the selected categorical palette, including the Contrast 6 default.
 Only a theme identical to the original 0.1 paper defaults, without literal
 colours, switches to the publication theme. For that appearance on a new
 figure, call `p.theme("publication")`. Layout policies are **render-time

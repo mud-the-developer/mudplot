@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- New categorical figures use `contrast` (Contrast 6) for greater separation
+  under simulated red–green colour vision deficiencies. `equal-lightness-blue`
+  offers equal lightness starting with blue. The previous `equal-lightness`
+  palette, print options and saved colours are unchanged.
+  새 범주형 그림의 기본값을 색상과 명도 차이를 키운 Contrast 6으로 바꿨습니다.
+  파란색부터 시작하는 동일 명도 팔레트를 추가하고 기존 팔레트와 흑백 옵션,
+  저장된 그림의 색은 유지했습니다.
 - Native grouped bars, error bars and bands now use each group's own citation
   and link in LaTeX figures. A group without a reference stays uncited.
   그룹 막대·오차 막대·오차 띠의 논문용 범례에 해당 그룹의 인용과 링크를 표시합니다.
