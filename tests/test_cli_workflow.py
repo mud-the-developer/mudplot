@@ -121,6 +121,47 @@ def test_unassigned_group_is_not_a_series_or_a_silently_dropped_row(
     assert source.read_bytes() == raw and output.read_bytes() == b"prior chart"
 
 
+@pytest.mark.parametrize(
+    ("ids", "row"),
+    [
+        ([1, "1", "대조군"], 2),
+        (["대조군", "1", None, 1], 4),
+        (["True", True, "private"], 2),
+        ([True, 1, 2.5], 2),
+        ([0.0, None, False], 3),
+    ],
+)
+def test_scatter_refuses_collapsed_json_coordinates_without_writing(
+    tmp_path, capsys, ids, row
+):
+    source = tmp_path / "measurements.json"
+    raw = json.dumps({"id": ids, "height": list(range(len(ids)))}).encode()
+    source.write_bytes(raw)
+    output = tmp_path / "scatter.mplot.json"
+    output.write_bytes(b"previous figure")
+    code, report = call(
+        capsys,
+        "create",
+        source,
+        "--kind",
+        "scatter",
+        "--x",
+        "id",
+        "--y",
+        "height",
+        "-o",
+        output,
+    )
+    assert (code, report["status"]) == (1, "invalid")
+    (finding,) = report["findings"]
+    assert (finding["code"], finding["location"]) == (
+        "ambiguous_axis",
+        {"column": "id", "row": row},
+    )
+    assert "private" not in finding["message"] and "대조군" not in finding["message"]
+    assert source.read_bytes() == raw and output.read_bytes() == b"previous figure"
+
+
 def test_failed_second_action_preserves_both_files_and_names_the_operation(
     tmp_path, capsys
 ):

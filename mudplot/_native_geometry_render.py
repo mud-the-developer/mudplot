@@ -30,7 +30,7 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
 
     from ._native_annotations import apply_path_effects, draw_literal
     from ._native_geometry import LITERALS
-    from ._render import _decorate
+    from ._render import _decorate, _decorate_series_label
 
     kind = layer.type
     style = layer.native_style
@@ -76,7 +76,6 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
         ink = layer.color or next(colors)
         if not xs:
             continue
-        label = layer.label if key is None else str(key)
         marker = (style.marker if style else None) or layer.marker or "o"
         # Line and error ranges have separate existing stroke owners.
         container = ax.errorbar(
@@ -85,7 +84,7 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
             xerr=errors[0],
             yerr=errors[1],
             fmt=marker,
-            label=_decorate(label, layer.citation, layer.href),
+            label=_decorate_series_label(layer, key),
             color=ink,
             alpha=layer.alpha,
             markersize=layer.marker_size or 4,
@@ -106,13 +105,12 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
             if not any(a and b for a, b in pairwise(where)):
                 continue
             native = [np.asarray(values, dtype=float) for values in series]
-            label = layer.label if key is None else str(key)
             artist = draw(
                 *native,
                 where=where,
                 step=None if cfg is None else cfg.step,
                 interpolate=False if cfg is None else cfg.interpolate,
-                label=_decorate(label, layer.citation, layer.href),
+                label=_decorate_series_label(layer, key),
                 color=ink,
                 alpha=layer.alpha if layer.alpha < 1 else 0.25,
                 linewidth=layer.line_width if layer.line_width is not None else 0.0,
