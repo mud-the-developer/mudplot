@@ -204,11 +204,13 @@ p.journal(prof).tex_size(prof, columns=1).lint(journal=prof)
 
 ## 팔레트 직접 사용
 
-새 범주형 그림의 기본값은 **명도를 맞춘 여섯 색**입니다. 어느 계열도 색이 더 어둡다는 이유만으로 두드러지지 않게 합니다. 확장자나 프린터를 보고 흑백으로 자동 전환하지 않으므로 용도에 맞춰 선택하세요.
+새 범주형 그림은 **Contrast 6**을 기본으로 씁니다. 색상과 명도를 함께 달리해 적록 색각 이상을 모의한 조건에서도 계열 간 차이를 키웠습니다. 특정 계열이 더 어두워서 두드러지는 것을 피하려면 동일 명도 팔레트를 선택하세요. 저장한 그림을 다시 열면 기존 색이 유지됩니다. 확장자나 프린터에 따라 팔레트가 자동으로 바뀌지 않습니다.
 
 | 용도 | Python | 샘플 (PNG / 편집용 사양) |
 | --- | --- | --- |
-| 컬러 · 동일 명도 | 기본값 또는 `p.palette(profile="equal-lightness")` | [PNG](images/categorical-palettes/equal-lightness.png) / [사양](images/categorical-palettes/equal-lightness.mplot.json) |
+| 컬러 · Contrast 6 | 기본값 또는 `p.palette(profile="contrast")` | [PNG](images/categorical-palettes/contrast.png) / [사양](images/categorical-palettes/contrast.mplot.json) |
+| 컬러 · 동일 명도, 파란색부터 | `p.palette(profile="equal-lightness-blue")` | [PNG](images/categorical-palettes/equal-lightness-blue.png) / [사양](images/categorical-palettes/equal-lightness-blue.mplot.json) |
+| 컬러 · 기존 동일 명도, 빨간색부터 | `p.palette(profile="equal-lightness")` | [PNG](images/categorical-palettes/equal-lightness.png) / [사양](images/categorical-palettes/equal-lightness.mplot.json) |
 | 흑백 · 무늬로 구분 | `p.palette(profile="mono-pattern")` | [PNG](images/categorical-palettes/mono-pattern.png) / [사양](images/categorical-palettes/mono-pattern.mplot.json) |
 | 컬러 · Lightstep 6 + 마커·무늬 | `p.palette(profile="lightstep")` | [PNG](images/categorical-palettes/lightstep.png) / [사양](images/categorical-palettes/lightstep.mplot.json) |
 | 흑백 · 회색 여섯 단계 + 같은 마커·무늬 | `p.palette(profile="mono-lightstep")` | [PNG](images/categorical-palettes/mono-lightstep.png) / [사양](images/categorical-palettes/mono-lightstep.mplot.json) |
@@ -216,7 +218,9 @@ p.journal(prof).tex_size(prof, columns=1).lint(journal=prof)
 
 ![회색 Lightstep 여섯 계열 A–F. 왼쪽 선은 마커 모양으로, 오른쪽 막대는 빗금과 점무늬로 구분한다.](images/categorical-palettes/mono-lightstep.png)
 
-흰 바탕에 불투명하게 그린 기본 여섯 색은 CIE L\*=55를 목표로 합니다. 8비트 sRGB에서 가장 밝은 색과 가장 어두운 색의 차이는 **0.18 L\***이고, 휘도로 흑백 변환하면 모두 `#848484`입니다. 일반 시야·적색맹·녹색맹 시뮬레이션의 최소 색차는 **10.02 ΔE00**입니다. 동일 명도는 의도된 특성이지 흑백에서도 색만으로 구분된다는 뜻은 아닙니다. `mono-pattern`은 이 회색 한 가지를 씁니다. 두 회색 Lightstep 모드는 원본 여섯 색의 휘도 순서를 유지합니다. sRGB 샘플에서 가장 가까운 두 회색의 차이는 **4.83 L\***입니다. 이 측정값이 모든 프린터나 독자의 판독을 보장하지는 않습니다.
+**색이 얼마나 다를까요?** 저장된 8비트 sRGB 여섯 색의 15쌍을 일반 시야와 Machado(2009) 적색·녹색 색각 이상 모의 조건에서 비교했습니다. 두 종류 모두 강도를 0.01부터 1.00까지 0.01씩 높였습니다. 가장 가까운 두 색의 지각적 색차(ΔE00, 클수록 차이가 큼)는 Contrast 6이 **20.68**, 파란색부터 시작하는 동일 명도가 **11.22**, 기존 빨간색부터 시작하는 동일 명도가 **9.84**였습니다. 기존 팔레트에서 일반 시야와 최대 강도만 비교하면 **10.02**입니다.
+
+불투명한 Contrast 6의 최소 명도 차이는 **4.10 L\***, 흰 배경과의 최소 대비는 **3.18:1**입니다. 새 막대 샘플 두 개는 어두운 막대에서도 무늬가 보이도록 `edge_color="#FFFFFF", line_width=0.36`을 지정했습니다. 막대 안에 넣는 글자의 대비는 따로 확인하세요. 동일 명도 팔레트 두 가지는 흑백으로 바꾸면 모두 `#848484`가 되므로 인쇄할 때는 마커나 무늬를 유지하세요. `mono-pattern`은 이 회색 한 가지를 씁니다. 두 회색 Lightstep 모드는 원본의 휘도 순서를 유지하며 최소 명도 차이는 **4.83 L\***입니다. 측정값이 모든 독자나 프린터의 판독성을 보장하지는 않습니다.
 
 ```python
 p = mp.plot(data).line("x", "y", group="method")
