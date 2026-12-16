@@ -41,6 +41,25 @@ p = (mp.plot({"load": [10, 30, 50], "delay": [4, 6, 11]})
 기존 굵기를 유지합니다. 선택한 파일에만 `theme.stroke`가 저장되며, 이 필드를 모르는
 구버전에서 엄격하게 읽으면 거부됩니다.
 
+### Balanced
+
+`plot.save("plot.pdf", layout_policy="balanced")` 또는
+`mudplot render plot.mplot.json plot.pdf --layout-policy balanced`를 사용하세요.
+축 이름과 범례를 놓은 뒤 실제로 남은 공간을 인쇄 크기 기준으로 잽니다. 여유가
+있으면 선과 표식을 키우고, 점이 가깝거나 막대 간격과 오차 구간이 좁으면 크기를
+제한합니다. 지면 크기, 측정값, 색상은 바꾸지 않으며 표식 없는 선에 점을 추가하지 않습니다.
+
+일반적인 2차원 선·산점도·가로 및 세로 막대·오차막대·기준선에 사용하세요.
+특수 도형이나 별도의 속성 매핑, 중첩 배치가 있으면 기존 출력을 유지합니다.
+자동으로 맞출 크기는 비워 두세요. 직접 지정한 레이어 크기와 굵기 프리셋은
+우선합니다. 공간이 충분하면 기본 축·눈금·글자를 키울 수 있습니다.
+저장된 편집본은 바뀌지 않으므로 다시 출력할 때도 같은 옵션을 지정하세요.
+
+`mudplot lint plot.mplot.json --layout-policy balanced --json`의
+`measurements.repairs`에서 조절 목표나 기존 출력을 유지한 이유를 확인하세요.
+최소 크기로 줄여도 매우 가까운 두 점은 겹칠 수 있습니다. 최종 크기에서 확인하고
+그럴 때는 점을 옮기지 말고 그림 높이를 늘리거나 비교를 나누세요.
+
 **내 그림으로 비교하기.** 같은 버전의 소스에서 새 출력 폴더 이름을 지정해
 `python examples/paper_styles.py previews --spec figure.mplot.json`을 실행하세요.
 [예제](../examples/paper_styles.py)가 편집본 다섯 개와 각각의 미리보기를 만듭니다.

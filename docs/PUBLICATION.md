@@ -43,6 +43,27 @@ reset the entire theme. No choice keeps the original widths, not `regular`.
 Only files with a selection include `theme.stroke`; older strict readers
 that do not know this field reject them.
 
+### Balanced
+
+Try `plot.save("plot.pdf", layout_policy="balanced")` or
+`mudplot render plot.mplot.json plot.pdf --layout-policy balanced`. This option
+measures the usable panel after labels and legends, in points, not pixels. Open
+space allows stronger lines and larger symbols. Close pairs, small gaps between
+bars and short intervals limit the change. The policy never makes the page
+taller, moves a measurement, changes a colour or adds markers to plain lines.
+
+Use it for ordinary 2D lines, scatter, bars (including horizontal), error bars
+and reference lines. Specialized plots, mapped roles and nested layouts keep
+their original rendering. Leave the sizes you want fitted unset. Explicit
+layer sizes and stroke presets take priority. Standard axes, ticks and type can
+grow when there is room. This is a render option, not an edit to the file.
+
+Run `mudplot lint plot.mplot.json --layout-policy balanced --json` to see the
+chosen targets or the reason for keeping the original in `measurements.repairs`.
+Check the actual output: even the smallest readable mark can cover a very close
+pair. Increase the available height or split a crowded view rather than moving
+points. [How sizing works](SCIENTIFIC_QUALITY.md#balanced).
+
 **Compare your own figure.** From a matching source checkout, run
 `python examples/paper_styles.py previews --spec figure.mplot.json` with a
 new directory name. The [example](../examples/paper_styles.py) writes five

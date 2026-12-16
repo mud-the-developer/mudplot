@@ -143,7 +143,7 @@ _STANDALONE_TYPES = {"pie", "swarmplot"}
 # Reference macros belong to the document, so measure short sentinels and substitute
 # them in the saved .pgf afterwards (see _substitute_pgf_references).
 _FMT: contextvars.ContextVar[str] = contextvars.ContextVar("mudplot_fmt", default="")
-# Opt-in provenance sink for one visual lint render; ordinary figures retain nothing.
+# Shared by visual lint and the isolated passes of the balanced layout policy.
 _LINT_TRACE: contextvars.ContextVar[Any] = contextvars.ContextVar(
     "mudplot_lint_trace", default=None
 )
@@ -4571,6 +4571,10 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
 
     assert_valid(spec)
     _check_render_budget(spec.size, spec.dpi)
+    if layout_policy == "balanced":
+        from ._balance import render_balanced
+
+        return render_balanced(spec, fmt)
     if layout_policy is not None:
         from ._quality import prepare
 

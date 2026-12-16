@@ -1254,6 +1254,8 @@ Use `.style('technical').stroke('bold')`, `create --stroke NAME` or `SetStroke` 
 - `regular`: line 1.2, error 0.9, bar 0.8, axes 0.65, ticks 0.55, hatch 0.45, grid 0.35.
 - `bold`: line 1.6, error 1.2, bar 1.1, axes 0.9, ticks 0.8, hatch 0.65, grid 0.45.
 
+Use `layout_policy="balanced"` or `--layout-policy balanced` on render and visual lint to fit default marks to available print space. Explicit sizes, data and canvas dimensions stay fixed. See the [publication guide](PUBLICATION.md#balanced) for limits.
+
 ## Journals
 
 - **acm**: default figure size [3.33, 2.5], base font 9pt

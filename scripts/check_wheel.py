@@ -67,6 +67,7 @@ SDIST_FILES = (
     "mudplot/_bundle_format.py",
     "mudplot/_bundle_build.py",
     "mudplot/_cli_bundle.py",
+    "mudplot/_balance.py",
     "mudplot/_lint_marks.py",
     "mudplot/_lint_artists.py",
     "mudplot/_cli_result.py",

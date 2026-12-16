@@ -20,6 +20,7 @@ from matplotlib.text import Text
 from matplotlib.ticker import ScalarFormatter
 from matplotlib.transforms import Bbox
 
+from ._layout import LAYOUT_POLICIES
 from ._layout_render import native_axes, panel_legend
 from ._lint import LintIssue, LintReport
 from ._mpl_context import matplotlib_context
@@ -28,12 +29,14 @@ from .color.convert import srgb_to_linear
 from .spec import ThemeSpec
 from .theme import _lightstep_cues, theme_preset
 
-POLICIES = ("smart", "smart-print")
-
 
 def prepare(spec, policy):
-    if policy not in POLICIES:
-        raise ValueError(f"layout_policy must be one of {POLICIES}, got {policy!r}")
+    if policy not in LAYOUT_POLICIES:
+        raise ValueError(
+            f"layout_policy must be one of {LAYOUT_POLICIES}, got {policy!r}"
+        )
+    if policy == "balanced":
+        return spec
     # Only promote the untouched 0.1 theme; an explicitly stored colour cycle
     # (including the new figure default) must render the same on reopening.
     theme = theme_preset("publication") if spec.theme == ThemeSpec() else spec.theme

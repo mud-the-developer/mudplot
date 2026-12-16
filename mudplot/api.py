@@ -3535,7 +3535,7 @@ class Plot:
 
     # -- materialise (effects) ---------------------------------------------
     def render(self, *, layout_policy: str | None = None):
-        """Render unchanged by default; opt into ``smart`` or ``smart-print``."""
+        """Opt into smart placement or ``balanced`` print-space sizing."""
         from ._render import render
 
         return render(self.spec, layout_policy=layout_policy)

@@ -55,6 +55,23 @@ has `figure.mudplot_quality`, a JSON-safe report with measurements and repairs.
 This is not an accessibility certification or a guarantee of good composition for
 arbitrarily long labels, unusual projections or arbitrarily many panels.
 
+## Balanced
+
+`p.render(layout_policy="balanced")` fits default weights and marker sizes to
+the space inside the axes. Use the same option on `save` and on
+`p.lint(visual=True, layout_policy="balanced")`. Unlike `smart`, it does not
+replace labels, move keys or switch themes. It leaves the spec unchanged.
+
+The first render measures panel dimensions, visible marker pitch, stroke
+length, bar breadth and gaps, and interval clearance in print points. An
+unmarked line does not become crowded just because it has more samples.
+Ordinary 2D line, scatter, bar and error-bar figures can get a second render.
+Reference lines keep their weights. The candidate must not introduce new
+composition or mark warnings; the original is retained if it does. Inspect
+`figure.mudplot_quality["repairs"]` for the decision. Settings are per panel,
+so do not use this option when physical marker size encodes a quantity across
+panels. Journal settings, explicit layer sizes and named weights take priority.
+
 ## Chart recommendations, not silent geometry changes
 
 ```python

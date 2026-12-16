@@ -37,6 +37,7 @@ class RenderTrace:
     samples: dict = field(default_factory=dict)
     handle_slots: dict = field(default_factory=dict)
     replaced: set = field(default_factory=set)
+    bar_widths: dict[tuple[int, int], float] = field(default_factory=dict)
 
     def mark(self, group, artist, grouped):
         self.bodies[self.current].append((group, artist))
@@ -158,8 +159,7 @@ def _points(artist):
     return _one_color(colors), ("glyph", _path_key(path), None)
 
 
-def _bars(container, bg, theme):
-    standard_width = _bar_line_width(theme)
+def _bars(container, bg, theme, standard_width):
     if container.errorbar is not None:
         return None, None
     fills, patterns = set(), set()
@@ -430,7 +430,8 @@ def rendered_marks(spec, figure, trace, slots):
                     mark.reason = f"unsupported or unmapped {layer.type} data mark"
                     continue
                 if isinstance(artist, BarContainer):
-                    rgba, cue = _bars(artist, mark.background, spec.theme)
+                    width = trace.bar_widths.get((pi, li), _bar_line_width(spec.theme))
+                    rgba, cue = _bars(artist, mark.background, spec.theme, width)
                 elif (
                     not artist.get_visible()
                     or not artist.axes.get_visible()
