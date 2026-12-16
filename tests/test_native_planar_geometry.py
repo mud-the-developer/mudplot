@@ -7,6 +7,18 @@ import pytest
 from matplotlib.collections import LineCollection
 
 
+def test_hiding_native_errorbar_marker_preserves_the_range_on_reopen():
+    p = mp.plot({"x": [1], "y": [2], "lo": [0.5], "hi": [1.0]})
+    p.errorbar("x", "y", magnitudes={"y": ["lo", "hi"]}, marker_size=0)
+    fig = mp.Plot.from_json(p.to_json()).render()
+    try:
+        point, _, stems = fig.axes[0].containers[0].lines
+        assert point.get_markersize() == 0
+        np.testing.assert_array_equal(stems[0].get_segments(), [[[1, 1.5], [1, 3]]])
+    finally:
+        plt.close(fig)
+
+
 def test_finite_segments_and_spans_use_their_real_axes():
     p = (
         mp.plot()

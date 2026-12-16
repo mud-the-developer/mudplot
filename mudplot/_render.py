@@ -1030,7 +1030,7 @@ def _draw_series_layer(
             color = layer.color or next(color_iter)
             yerr = _y_errors(data_cols, layer, mask)
             xerr = _col(data_cols, layer.xerr)[mask] if layer.xerr else None
-            target.errorbar(
+            handle = target.errorbar(
                 x,
                 y,
                 yerr=yerr,
@@ -1049,7 +1049,7 @@ def _draw_series_layer(
         elif layer.type == "band":
             color = layer.color or next(color_iter)
             lower = _col(data_cols, layer.y2)[mask] if layer.y2 else y
-            target.fill_between(
+            handle = target.fill_between(
                 x,
                 lower,
                 y,
@@ -3490,6 +3490,8 @@ def _draw_panel(
     ax2 = None
     if panel.y2 is not None:
         ax2 = ax.twinx()
+        # Grid lines refer to the primary ruler, never both y scales.
+        ax2.grid(False, which="both")
         _set_native_scale(ax2, panel.y2, ax2.set_yscale, "y")
         ax2.xaxis._mudplot_temporal = panel.x.temporal
         ax2.yaxis._mudplot_temporal = panel.y2.temporal
@@ -4599,6 +4601,22 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
     )
 
     with plt.rc_context(rc), _render_format(fmt, spec.reference_measure_text or ""):
+        if spec.journal and not rc["text.usetex"] and fmt != "pgf":
+            from matplotlib import font_manager
+
+            # Text retains a generic family name, not the rc fallback list.
+            # Pin the available journal faces before creating any artists so
+            # redraw, export and visual lint all use the same glyph coverage.
+            families = []
+            for name in rc["font." + rc["font.family"]]:
+                props = font_manager.FontProperties(family=[name])
+                try:
+                    font_manager.findfont(props, fallback_to_default=False)
+                except ValueError:
+                    continue
+                families.append(name)
+            if families:
+                plt.rcParams["font.family"] = families
         rows, cols = _grid_shape(spec)
         gridspec_kw = {}
         if spec.width_ratios:

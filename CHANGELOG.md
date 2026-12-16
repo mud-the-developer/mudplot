@@ -13,6 +13,16 @@ All notable changes to this project are documented here.
   Python, 명령줄과 두 편집기에서 논문용 스타일 다섯 가지를 선택할 수 있습니다.
   서체·축·격자·눈금 모양만 바뀌며 색, 마커, 글자 크기와 지면 크기는 유지됩니다.
   저장 형식은 0.1 그대로입니다.
+- Visual checks flag overlapping markers and missing characters. Grouped
+  horizontal and vertical bars, error bars and bands report citation positions
+  in the displayed legend. A hidden first bar no longer blanks a visible key.
+  시각 검사에서 마커 겹침과 글꼴에 없는 문자를 알립니다. 그룹 막대·오차 막대·띠의
+  인용 위치를 실제 범례에 맞추고 첫 막대가 투명해도 범례가 보이도록 했습니다.
+- Converted axes and independent y scales no longer double the primary ticks
+  or grid. Invalid style settings cannot overwrite a saved figure through
+  `apply`. Both editors reject style changes from an outdated view.
+  보조축의 중복 눈금·격자를 없앴습니다. `apply`는 잘못된 스타일로 그림을 덮어쓰지
+  않으며 두 편집기 모두 오래된 화면에서 보낸 스타일 변경을 거부합니다.
 - New categorical figures use `contrast` (Contrast 6) for greater separation
   under simulated red–green colour vision deficiencies. `equal-lightness-blue`
   offers equal lightness starting with blue. The previous `equal-lightness`

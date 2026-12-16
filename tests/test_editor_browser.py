@@ -171,6 +171,29 @@ def test_paper_style_requires_apply_and_undo_restores_the_figure(editor):
     assert _spec(url) == before
 
 
+def test_old_style_form_cannot_restyle_a_new_custom_figure(editor, browser):
+    page, url = editor
+    old = browser.new_page()
+    try:
+        old.goto(url)
+        old.locator("#paper-style").select_option("technical")
+        saved = _spec(url)
+        saved["theme"]["name"] = "my-lab"
+        page.locator("details[data-key='open'] summary").click()
+        page.locator("#spec-json").fill(json.dumps(saved))
+        page.get_by_role("button", name="Open figure").click()
+        _settle(page)
+        expect(page.get_by_role("combobox", name="Theme", exact=True)).to_have_value("")
+        before = _spec(url)
+        assert before["theme"]["name"] == "my-lab"
+        old.get_by_role("button", name="Apply style", exact=True).click()
+        _settle(old)
+        expect(old.get_by_text("preview changed", exact=False)).to_be_visible()
+        assert _spec(url) == before
+    finally:
+        old.close()
+
+
 def test_polar_projection_switches_through_htmx_and_hides_secondary_axis(editor):
     page, url = editor
     form = page.locator('form:has(input[name="type"][value="set_projection"])')

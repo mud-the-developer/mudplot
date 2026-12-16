@@ -5,6 +5,7 @@ import json
 import matplotlib.pyplot as plt
 import mudplot as mp
 import pytest
+from matplotlib.font_manager import FontProperties
 from mudplot import actions as A
 from mudplot.__main__ import main
 from mudplot.theme import journal_overrides
@@ -91,12 +92,30 @@ def test_journal_overrides_typeface_without_erasing_stored_style():
     try:
         (ax,) = figure.axes
         journal = journal_overrides("ieee")
-        assert ax.xaxis.label.get_family() == [journal["font.family"]]
+        with plt.rc_context(journal):
+            expected = FontProperties().get_name()
+        with plt.rc_context({"font.serif": ["DejaVu Sans Mono"]}):
+            figure.canvas.draw()
+            assert ax.xaxis.label.get_fontname() == expected
         assert ax.spines["bottom"].get_linewidth() == journal["axes.linewidth"]
         assert not ax.spines["left"].get_visible()
     finally:
         plt.close(figure)
     assert plot.journal(None).spec.theme == configured
+
+
+def test_journal_exports_do_not_re_resolve_the_host_font_list(tmp_path):
+    p = chart().journal("nature").style("classic")
+    before = p.to_json()
+    images = []
+    for family in ("DejaVu Sans", "DejaVu Sans Mono"):
+        with plt.rc_context({"font.sans-serif": [family]}):
+            target = tmp_path / f"{family}.png"
+            plt.close(mp.save(p.spec, str(target)))
+            assert plt.rcParams["font.sans-serif"] == [family]
+            images.append(target.read_bytes())
+    assert images[0] == images[1]
+    assert p.to_json() == before
 
 
 @pytest.mark.parametrize("bad", [None, "unknown", "paper-grid", []])
@@ -124,3 +143,73 @@ def test_invalid_style_in_action_batch_keeps_existing_output(tmp_path, capsys):
     result = json.loads(capsys.readouterr().out)
     assert result["status"] == "invalid"
     assert out.read_bytes() == b"previous figure"
+
+
+@pytest.mark.parametrize(
+    ("action", "params"),
+    [
+        ("SetGridStyle", {"axis": "z"}),
+        ("SetGridStyle", {"alpha": 2}),
+        ("SetTicksStyle", {"direction": "sideways"}),
+        ("SetTicksStyle", {"major_size": True}),
+        ("SetFont", {"size": -2}),
+        ("SetAxesStyle", {"line_width": -1}),
+    ],
+)
+def test_invalid_style_override_preserves_existing_output(
+    tmp_path, capsys, action, params
+):
+    src, edits, out = (tmp_path / n for n in ("in.json", "edits.json", "out.json"))
+    src.write_text(chart().to_json())
+    out.write_bytes(b"previous figure")
+    edits.write_text(
+        json.dumps(
+            [
+                {"type": "SetStyle", "name": "modern"},
+                {"type": action, "params": params},
+            ]
+        )
+    )
+    assert main(["apply", str(src), str(edits), "-o", str(out), "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == "invalid"
+    assert next(iter(params)) in json.dumps(report)
+    assert out.read_bytes() == b"previous figure"
+
+
+@pytest.mark.parametrize("axis", ["x", "y"])
+def test_technical_converted_ruler_replaces_only_its_mirror(axis):
+    p = chart().style("technical").secondary_axis(axis, {"kind": "celsius_fahrenheit"})
+    f = p.render()
+    try:
+        ax = f.axes[0]
+        secondary = ax.child_axes[0]
+        for name in ("x", "y"):
+            ticks = getattr(ax, name + "axis").get_major_ticks()
+            assert all(t.tick2line.get_visible() == (axis != name) for t in ticks)
+        converted = getattr(secondary, axis + "axis").get_major_ticks()
+        assert any(t.tick2line.get_visible() for t in converted)
+        assert not any(t.gridline.get_visible() for t in converted)
+    finally:
+        plt.close(f)
+
+
+def test_paper_rulers_keep_primary_numbers_and_only_one_grid():
+    p = chart().style("modern").secondary_yaxis("Rate")
+    p.line("x", "x", axis="y2")
+    rc = {
+        "xtick.labelbottom": False,
+        "ytick.labelleft": False,
+        "axes.grid.which": "minor",
+    }
+    with plt.rc_context(rc):
+        f = p.render()
+        try:
+            primary, twin = f.axes
+            assert primary.get_xticklabels() and primary.get_yticklabels()
+            assert twin.get_yticklabels()
+            assert any(g.get_visible() for g in primary.get_ygridlines())
+            assert not any(g.get_visible() for g in twin.get_ygridlines())
+            assert all(plt.rcParams[key] == value for key, value in rc.items())
+        finally:
+            plt.close(f)

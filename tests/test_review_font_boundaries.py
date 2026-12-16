@@ -84,6 +84,19 @@ def test_missing_hangul_glyphs_are_detectable_in_bundled_font(caplog):
         plt.close(fig)
 
 
+def test_visual_report_names_missing_characters_without_replacing_the_font():
+    plot = base("DejaVu Sans").style("classic")
+    before = plot.to_json()
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", "Glyph .* missing from font")
+        report = plot.lint(visual=True)
+    (issue,) = [item for item in report if item.code == "missing-glyph"]
+    assert issue.level == "warning" and "U+AC00" in issue.message
+    assert plot.to_json() == before
+    ascii_plot = mp.plot({"x": [1], "y": [2]}).scatter("x", "y").style("classic")
+    assert not any(i.code == "missing-glyph" for i in ascii_plot.lint(visual=True))
+
+
 @pytest.mark.parametrize("family", CJK_FAMILIES)
 def test_installed_cjk_font_records_coverage_bbox_and_detectable_missing_symbols(
     family, request, caplog

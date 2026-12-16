@@ -130,8 +130,10 @@
       <button type="submit">Set title</button>
     </form>
     <form class="control-form" hx-post="/control/theme" hx-target="#app" hx-swap="outerHTML">
+      <input name="revision" type="hidden" value="{{ revision }}">
       <label>Theme
-        <select name="name">
+        <select name="name" required>
+          {% if !controls.themes.contains(current.theme) %}<option value="" disabled selected>Custom / choose a theme</option>{% endif %}
           {% for theme in controls.themes %}
           {% if theme.as_str() == current.theme.as_str() %}<option value="{{ theme }}" selected>{{ theme }}</option>
           {% else %}<option value="{{ theme }}">{{ theme }}</option>{% endif %}
@@ -142,6 +144,7 @@
     </form>
     {% if !controls.styles.is_empty() %}
     <form class="control-form" hx-post="/control/style" hx-target="#app" hx-swap="outerHTML">
+      <input name="revision" type="hidden" value="{{ revision }}">
       <label>Paper style
         <select id="paper-style" name="name" required aria-describedby="paper-style-hint">
           <option value="" disabled selected>Choose a style</option>
@@ -160,6 +163,7 @@
     {% endif %}
     {% if !controls.palettes.is_empty() %}
     <form class="control-form" hx-post="/control/palette" hx-target="#app" hx-swap="outerHTML">
+      <input name="revision" type="hidden" value="{{ revision }}">
       <label>Categorical palette
         <select name="name" required>
           <option value="" disabled{% if current.palette_option == 0 %} selected{% endif %}>Custom / choose a palette</option>
