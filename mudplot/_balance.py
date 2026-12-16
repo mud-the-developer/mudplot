@@ -12,6 +12,7 @@ import numpy as np
 from matplotlib.collections import PathCollection
 from matplotlib.container import BarContainer, ErrorbarContainer
 from matplotlib.lines import Line2D
+from numpy.typing import NDArray
 
 from ._layout_render import panel_axes
 from ._lint_artists import RenderTrace, _inside
@@ -86,7 +87,9 @@ class _Space:
     edge_caps: dict[int, float] = field(default_factory=dict)
     tip_room: float = inf
     rule_room: float = inf
-    cap_positions: dict = field(default_factory=lambda: defaultdict(list))
+    cap_positions: dict[int, list[NDArray[np.float64]]] = field(
+        default_factory=lambda: defaultdict(list)
+    )
     bar_depth: float = inf
 
     def intervals(self, errors, rules, scale, bars=None):
