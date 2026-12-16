@@ -29,11 +29,14 @@ SD describes observation spread, while a CI describes uncertainty in an
 estimate. Choose and compute the CI method yourself; do not use `1.96 * SD`
 as a mean's 95% CI. The small snippet uses illustrative supplied summaries.
 
-Bars have a black 0.5-point outline by default. Set `edge_color` and `line_width`
-to change it, or `line_width=0` to remove it. `bar_width` sets the category span
-(default 0.8). Side-by-side bars leave 5% of a bar's width between rectangles,
-before the outlines are drawn. Check narrow bars at print size: the two half
-strokes take up 0.5 points of that space. Stacks do not get this gap.
+Bars and their legend keys have a black 0.8-point outline by default. Set
+`edge_color` and `line_width` to change it, or `line_width=0` to remove it.
+`bar_width` sets the category span (default 0.8). Each side-by-side bar fills
+88% of its slot. The remaining 12% separates neighbours before the outlines
+are drawn. For example, 20-point spacing between centres leaves 1.6 points
+of white after the two half strokes. Below about 6.7 points the outlines
+can meet: widen the figure or reduce `line_width`. Stacks keep their full
+width. For statistical bars, an explicit `gap` replaces the default fraction.
 
 Set `error_color`, `error_line_width`, `capsize` and `capthick` independently
 (sizes in points). `capsize=0` removes caps. The opt-in `publication` theme uses
