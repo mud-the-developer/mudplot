@@ -425,6 +425,35 @@ def _actions_section(caps: dict) -> str:
 
 def _themes_section(caps: dict) -> str:
     lines = ["## Themes\n", f"Available presets: {', '.join(caps['themes'])}.\n"]
+    lines.append("## Paper styles\n")
+    lines.append(
+        "Use `.style(name)`, `create --style NAME` or `SetStyle` to replace the "
+        "font family, axes, grid and tick appearance in one edit. Font sizes, "
+        "palette, marks, tick locations and figure dimensions stay intact. "
+        "Apply after `.tex_size()` to keep the style's typeface. Active journal "
+        "overrides win. Unlike `.theme(name)`, this is not a theme reset; "
+        "a layer's `style=` maps a data column instead.\n"
+    )
+    for name, style in caps["styles"].items():
+        lines.append(f"- `{name}`: {style['description']}.")
+    lines.append("")
+    lines.append("## Stroke weights\n")
+    lines.append(
+        "Use `.style('technical').stroke('bold')`, `create --stroke NAME` or "
+        "`SetStroke` to set line weights independently of the paper style. "
+        "Explicit layer widths and journal overrides win. Omit the choice for "
+        "the original widths. Values below are in points.\n"
+    )
+    for name, weights in caps["strokes"].items():
+        widths = ", ".join(f"{role} {width:g}" for role, width in weights.items())
+        lines.append(f"- `{name}`: {widths}.")
+    lines.append("")
+    lines.append(
+        'Use `layout_policy="balanced"` or `--layout-policy balanced` on render '
+        "and visual lint to fit default marks to available print space. Explicit "
+        "sizes, data and canvas dimensions stay fixed. See the "
+        "[publication guide](PUBLICATION.md#balanced) for limits.\n"
+    )
     lines.append("## Journals\n")
     for name, prof in sorted(caps["journal_profiles"].items()):
         size = prof["figure_size_in"]
@@ -765,9 +794,12 @@ def _palettes_section(caps: dict) -> str:
     swatches = ", ".join(f"`{color}`" for color in default["colors"])
     lines.append(
         f"New categorical figures use **{default['name']}**: {swatches}. "
-        "The seventh colour repeats the first. Old files without literal colours "
-        "keep their generated palette; `.palette(colors=None)` selects it "
-        "on a new figure.\n"
+        "The seventh colour repeats the first. Choose `contrast` for separation "
+        "by both hue and lightness. For equal lightness, `equal-lightness-blue` "
+        "starts with blue and `equal-lightness` keeps the previous red-first order. "
+        "Both need non-colour cues in greyscale. Saved figures keep their colours, "
+        "including generated palettes in files without literal colours. "
+        "Use `.palette(colors=None)` to select the generator on a new figure.\n"
     )
     lines.append("| Categorical profile (`p.palette(profile=...)`) | Use |")
     lines.append("| --- | --- |")

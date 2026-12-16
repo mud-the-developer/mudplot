@@ -8,7 +8,7 @@ and dependency-free.
 
 from __future__ import annotations
 
-from dataclasses import MISSING, fields
+from dataclasses import MISSING, asdict, fields
 
 from . import actions as _actions
 from ._box import MAX_BOX_CELLS, MAX_BOX_FLIERS, MAX_BOX_ROWS
@@ -65,7 +65,7 @@ from ._temporal_data import TEMPORAL_LAYER_TYPES
 from ._transforms import CHAINS, NAMES, ROLE_SUPPORT
 from ._violin_options import MAX_INNER_OBSERVATIONS, MAX_VIOLIN_PROFILES
 from .spec import (
-    EQUAL_LIGHTNESS_6,
+    CONTRAST_6,
     MAX_FIGURE_LAYERS,
     MAX_FIGURE_PANELS,
     MAX_LAYOUT_CELLS,
@@ -101,7 +101,13 @@ from .spec import (
     ViolinHueComponentsSpec,
     ViolinSpec,
 )
-from .theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES, CATEGORICAL_PROFILES
+from .theme import (
+    AVAILABLE_JOURNALS,
+    AVAILABLE_THEMES,
+    CATEGORICAL_PROFILES,
+    PAPER_STYLES,
+    STROKE_PROFILES,
+)
 
 __all__ = [
     "BACKEND_CAPABILITIES",
@@ -1581,13 +1587,25 @@ def capabilities() -> dict:
         "coordinate_pipeline": COORDINATE_PIPELINE,
         "projections": list(PROJECTIONS),
         "themes": list(AVAILABLE_THEMES),
+        "styles": {
+            name: {
+                "label": style.label,
+                "description": style.description,
+                "font": {"family": style.family},
+                "axes": style.axes.to_dict(),
+                "grid": style.grid.to_dict(),
+                "ticks": style.ticks.to_dict(),
+            }
+            for name, style in PAPER_STYLES.items()
+        },
+        "strokes": {name: asdict(weights) for name, weights in STROKE_PROFILES.items()},
         "contexts": {"action": "SetContext", "font_factors": CONTEXT_SCALES},
         "custom_categorical_palette": {
             "field": "PaletteSpec.colors",
             "max_colors": 64,
             "new_figure_default": {
-                "name": "Equal lightness",
-                "colors": list(EQUAL_LIGHTNESS_6),
+                "name": "Contrast 6",
+                "colors": list(CONTRAST_6),
             },
             "profiles": [
                 {

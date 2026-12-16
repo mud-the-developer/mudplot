@@ -28,7 +28,13 @@ from mudplot.actions import (
 )
 from mudplot.capabilities import COORDINATE_PIPELINE, LAYER_TYPES, PROJECTIONS
 from mudplot.spec import FigureSpec, PaletteSpec
-from mudplot.theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES, CATEGORICAL_PROFILES
+from mudplot.theme import (
+    AVAILABLE_JOURNALS,
+    AVAILABLE_STROKES,
+    AVAILABLE_THEMES,
+    CATEGORICAL_PROFILES,
+    PAPER_STYLES,
+)
 
 from .samples import FIGURE_SAMPLES, SAMPLES
 
@@ -297,21 +303,73 @@ def _samples_panel() -> str:
     )
 
 
-def _theme_panel(spec: FigureSpec) -> str:
-    theme_select = _select("name", AVAILABLE_THEMES, spec.theme.name)
+def _theme_panel(spec: FigureSpec, generation: int) -> str:
+    selected = spec.theme.name
+    options = "".join(_option(name, selected) for name in AVAILABLE_THEMES)
+    if selected not in AVAILABLE_THEMES:
+        options = (
+            '<option value="" disabled selected>Custom / choose a theme</option>'
+            + options
+        )
+    theme_select = f'<select name="name" required>{options}</select>'
     theme_form = _hx_form(
-        "/action", {"type": "set_theme"}, _field("Theme", theme_select)
+        "/action",
+        {"type": "set_theme", "view_generation": generation},
+        _field("Theme", theme_select),
+    )
+    style_options = "".join(
+        f'<option value="{_esc(key)}" data-description="{_esc(style.description)}">'
+        f"{_esc(style.label)}</option>"
+        for key, style in PAPER_STYLES.items()
+    )
+    style_select = (
+        '<select id="paper-style" name="name" required '
+        'aria-describedby="paper-style-hint">'
+        '<option value="" disabled selected>Choose a style</option>'
+        f"{style_options}</select>"
+    )
+    hint = "Keeps the palette and figure size."
+    if spec.journal:
+        hint += " The active journal overrides fonts and axis width."
+    style_form = _hx_form(
+        "/action",
+        {"type": "set_style", "view_generation": generation},
+        _field("Paper style", style_select)
+        + '<div class="hint" id="paper-style-hint">'
+        + '<span id="style-description" aria-live="polite">'
+        + f"Changes the frame and font family.</span> {hint}</div>",
+        button="Apply style",
+    )
+    weights = "".join(
+        f'<option value="{name}"{" selected" if name == spec.theme.stroke else ""}>'
+        f"{name.title()}</option>"
+        for name in AVAILABLE_STROKES
+    )
+    placeholder = " selected" if spec.theme.stroke is None else ""
+    stroke_form = _hx_form(
+        "/action",
+        {"type": "set_stroke", "view_generation": generation},
+        _field(
+            "Stroke weight",
+            '<select name="name" required>'
+            f'<option value="" disabled{placeholder}>Choose a weight</option>'
+            f"{weights}</select>",
+        )
+        + '<div class="hint">Fine for dense plots, bold for sparse plots.</div>',
+        button="Apply weight",
     )
     journal_opts = ("none", *AVAILABLE_JOURNALS)
     journal_select = _select("name", journal_opts, spec.journal or "none")
     journal_form = _hx_form(
-        "/action", {"type": "set_journal"}, _field("Journal", journal_select)
+        "/action",
+        {"type": "set_journal", "view_generation": generation},
+        _field("Journal", journal_select),
     )
-    body = theme_form + journal_form
+    body = theme_form + style_form + stroke_form + journal_form
     return f'<div class="panel"><h2>Theme &amp; journal</h2>{body}</div>'
 
 
-def _palette_panel(spec: FigureSpec) -> str:
+def _palette_panel(spec: FigureSpec, generation: int) -> str:
     p = spec.theme.palette
     kind_select = _select("kind", _PALETTE_KINDS, p.kind)
     body = (
@@ -354,10 +412,16 @@ def _palette_panel(spec: FigureSpec) -> str:
         f"{options}</select>",
     )
     profiles = _hx_form(
-        "/action", {"type": "set_palette_profile"}, selector, button="Apply palette"
+        "/action",
+        {"type": "set_palette_profile", "view_generation": generation},
+        selector,
+        button="Apply palette",
     )
     generator = _hx_form(
-        "/action", {"type": "set_palette"}, body, button="Generate palette"
+        "/action",
+        {"type": "set_palette", "view_generation": generation},
+        body,
+        button="Generate palette",
     )
     return f'<div class="panel"><h2>Palette</h2>{profiles}{generator}</div>'
 
@@ -1382,8 +1446,8 @@ def render_app_body(
         + _layout_panel(spec, active)
         + _labels_panel(spec, active, panel_fields, focus)
         + _axis_controls_panel(spec, active, panel_fields)
-        + _theme_panel(spec)
-        + _palette_panel(spec)
+        + _theme_panel(spec, view_generation)
+        + _palette_panel(spec, view_generation)
         + _layer_panel(spec, panel_fields, series)
         + _annotation_panel(panel_fields, annotation)
         + f'<details data-key="all-layers"{any_layer_attr}>'

@@ -75,7 +75,7 @@ def test_missing_selected_category_slots_break_point_lines(orient):
     np.testing.assert_allclose(np.asarray(values), [2, np.nan, 5])
 
 
-@pytest.mark.parametrize("gap,expected", [(None, 0.368), (0, 0.4), (0.5, 0.2)])
+@pytest.mark.parametrize("gap,expected", [(None, 0.4 * 0.88), (0, 0.4), (0.5, 0.2)])
 def test_gap_is_a_fraction_of_the_allocated_group_span(gap, expected):
     ax = (
         mp.plot(_data())

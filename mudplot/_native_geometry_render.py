@@ -4,6 +4,7 @@ from itertools import pairwise
 
 from ._components import apply_component_style
 from ._native_geometry import SEGMENTS, SPANS
+from .theme import _error_strokes
 
 
 def apply_scatter_style(artist, style):
@@ -30,7 +31,7 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
 
     from ._native_annotations import apply_path_effects, draw_literal
     from ._native_geometry import LITERALS
-    from ._render import _decorate, _decorate_series_label
+    from ._render import _LINT_TRACE, _decorate, _decorate_series_label
 
     kind = layer.type
     style = layer.native_style
@@ -72,11 +73,13 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
         apply_component_style(artist, style, body=True)
         apply_path_effects(artist, layer.path_effects, body=True)
         return
+    trace = _LINT_TRACE.get()
     for key, xs, ys, errors in prepared if kind == "errorbar" else ():
         ink = layer.color or next(colors)
         if not xs:
             continue
         marker = (style.marker if style else None) or layer.marker or "o"
+        error_width, cap_width = _error_strokes(layer, theme)
         # Line and error ranges have separate existing stroke owners.
         container = ax.errorbar(
             xs,
@@ -87,13 +90,15 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
             label=_decorate_series_label(layer, key),
             color=ink,
             alpha=layer.alpha,
-            markersize=layer.marker_size or 4,
+            markersize=4 if layer.marker_size is None else layer.marker_size,
             linewidth=layer.line_width,
             ecolor=layer.error_color,
-            elinewidth=layer.error_line_width,
+            elinewidth=error_width,
             capsize=2 if layer.capsize is None else layer.capsize,
-            capthick=layer.capthick,
+            capthick=cap_width,
         )
+        if trace is not None:
+            trace.mark(key, container, layer.group is not None)
         point = container.lines[0]
         if point is not None:
             apply_component_style(point, style)
@@ -115,5 +120,7 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
                 alpha=layer.alpha if layer.alpha < 1 else 0.25,
                 linewidth=layer.line_width if layer.line_width is not None else 0.0,
             )
+            if trace is not None:
+                trace.mark(key, artist, layer.group is not None)
             apply_component_style(artist, style, body=True)
             apply_path_effects(artist, layer.path_effects, body=True)

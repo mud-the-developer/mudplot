@@ -2,6 +2,119 @@
 
 Prepare physical size and figure references, then check the output at its actual publication size. For opt-in composition, see [scientific composition and QA](SCIENTIFIC_QUALITY.md).
 
+## Paper styles
+
+In v4, try `.style("classic")` for an open serif plot or `.style("technical")`
+for a boxed plot. These are **frame choices**, not journal requirements. In
+either editor choose **Paper style → Apply style**. Undo restores the previous
+frame in one step. Choosing a style is optional.
+
+```python
+import mudplot as mp
+
+p = (mp.plot({"load": [10, 30, 50], "delay": [4, 6, 11]})
+     .line("load", "delay", marker="o").labels(x="Load (%)", y="Delay (ms)")
+     .tex_size("ieee", columns=1).style("classic").palette(profile="contrast"))
+```
+
+The style replaces the font family, frame, grid and tick appearance. It keeps
+font sizes, tick positions, units, dimensions, colours, marks and captions as
+authored. Use `.tex_size()` first for its dimensions and type sizes, last for
+its typeface too. An active `.journal()` overrides fonts and axis width at
+render time. With native text, redraws and exports keep the installed journal
+fonts chosen for that figure. To use your own font instead, clear the journal
+with `.journal(None)` before setting the font.
+`.theme("minimal")` resets the **whole theme**, including the
+palette; `.style("minimal")` does not. A layer's `style=` maps a column to
+marks. Saved figures contain ordinary 0.1 settings, not a style name.
+
+**Choose line weights independently.** Try `.style("technical").stroke("bold")`
+for a sparse chart, `regular` for general use or `fine` when marks are close.
+Use `create --stroke bold`, the **Stroke weight** control in either editor or
+`{"type":"SetStroke","name":"bold"}`. Check the actual size: thick caps can
+hide short intervals. The [weight table](REFERENCE.md#stroke-weights) lists
+data lines (including stems and other lines using the default), error bars
+and caps, bar and legend edges, axes, ticks, hatches and grid lines in points.
+Widths do not turn hidden marks or grid lines on. Explicit layer widths,
+including zero, and data-mapped widths take priority. Both `.style()` and
+`.stroke()` apply the selected frame widths; make manual axis edits after
+them. Journals can override axis width. Undo the edit or use `.theme()` to
+reset the entire theme. No choice keeps the original widths, not `regular`.
+Only files with a selection include `theme.stroke`; older strict readers
+that do not know this field reject them.
+
+### Balanced
+
+Try `plot.save("plot.pdf", layout_policy="balanced")` or
+`mudplot render plot.mplot.json plot.pdf --layout-policy balanced`. This option
+measures the usable panel after labels and legends, in points, not pixels. Open
+space allows stronger lines and larger symbols. Close pairs, small gaps between
+bars and short intervals limit the change. The policy never makes the page
+taller, moves a measurement, changes a colour or adds markers to plain lines.
+
+Use it for ordinary 2D lines, scatter, bars (including horizontal), error bars
+and reference lines. Specialized plots, mapped roles and nested layouts keep
+their original rendering. Leave the sizes you want fitted unset. Explicit
+layer sizes and stroke presets take priority. Standard axes, ticks and type can
+grow when there is room. This is a render option, not an edit to the file.
+
+Run `mudplot lint plot.mplot.json --layout-policy balanced --json` to see the
+chosen targets or the reason for keeping the original in `measurements.repairs`.
+Check the actual output: even the smallest readable mark can cover a very close
+pair. Increase the available height or split a crowded view rather than moving
+points. [How sizing works](SCIENTIFIC_QUALITY.md#balanced).
+
+### Style gallery
+
+For communications curves, start with `technical` and the `contrast` palette.
+Try `classic` for an open frame, `modern` for comparing heights across groups,
+`minimal` for small multiples and `editorial` for magazine figures. These are
+starting points, not venue rules.
+
+**Compare your own figure.** The wheel does not include examples. Open the
+root of the [v4.0.0 source](https://github.com/mud-the-developer/mudplot/tree/v4.0.0)
+and run `python examples/paper_styles.py previews --spec figure.mplot.json`.
+Choose a new output directory. The [example](../examples/paper_styles.py)
+keeps the axis scales, limits, data and dimensions. It writes five editable
+copies and previews without adding a layout policy. The file alone does not
+identify an earlier export policy; ask the author for the render command if
+you need an exact match.
+
+**Reproduce this gallery.** Omit `--spec` in a fresh directory for the
+7 × 4 inch examples below. To render the included technical example directly:
+
+```sh
+mudplot render docs/images/paper-styles/technical.mplot.json technical.png --layout-policy balanced
+```
+
+Inspect adjacent marks and both ends of each interval at final size. If two
+points touch, adjust the marker size or the available height, not the data.
+
+Each example uses the same synthetic data. Panel a shows
+delay on paths A and B. Panel b shows a **separate** clock offset with supplied
+bounds, not a confidence interval or the difference between paths. The dashed
+horizontal line marks zero. Keep this explanation outside the artwork.
+
+**Classic** · Fine left and bottom axes. [Edit](images/paper-styles/classic.mplot.json)
+
+![Classic: delay by load and clock offset with bounds](images/paper-styles/classic.png)
+
+**Technical** · Inward ticks on all four sides. [Edit](images/paper-styles/technical.mplot.json)
+
+![Technical: boxed axes with inward ticks](images/paper-styles/technical.png)
+
+**Modern** · Sans serif and horizontal guides. [Edit](images/paper-styles/modern.mplot.json)
+
+![Modern: a light grid helps compare heights](images/paper-styles/modern.png)
+
+**Minimal** · A baseline and labels without tick strokes. [Edit](images/paper-styles/minimal.mplot.json)
+
+![Minimal: bottom axis only](images/paper-styles/minimal.png)
+
+**Editorial** · Top and bottom rules with horizontal guides. [Edit](images/paper-styles/editorial.mplot.json)
+
+![Editorial: serif labels and parallel rules](images/paper-styles/editorial.png)
+
 ## TeX WYSIWYG preview
 
 ```python
@@ -152,6 +265,10 @@ The four findings answer different questions: `color-separation` checks colour s
 
 For ordinary line, scatter and bar series, the visual check compares marks with their legend samples. For example, `+` and `-|` both draw the same crosshatch; different spelling cannot distinguish the bars. Complex marks without a reliable comparison are reported as unmeasured.
 
+For ordinary lines and scatter plots, `marker-overlap` reports the first pair of series in each panel whose markers share substantial ink pixels. It ignores crossing strokes and overlays of the same series. Try smaller markers or a taller panel, not moving the measurements. Very large canvases can be marked unmeasured. For plain text, `missing-glyph` lists up to six character codes absent from the resolved fonts. Choose an installed font covering those characters **after** applying the paper style. Check math and TeX output separately.
+
+`interval-marker` warns when an opaque circle or square can cover an error-bar endpoint and its cap. Try a smaller marker, a wider cap or a detail view. Check other marker shapes, zero-width intervals and missing values against the source table; no warning is not proof of visibility.
+
 Without `visual=True`, lint can reason from explicit styles and known cycles, but it has not inspected the rendered figure. Visual lint inspects supported marks and legends at the configured size. `measured: false` means **unmeasured**, not pass; `null` is for a finding that is not a measurement, such as a missing citation. A warning does not make `report.ok` false; an error does. Journal geometry, DPI, font and legend checks still apply where relevant.
 
 A `Configured` finding measures the resolved settings; a `Rendered` finding measures the drawn figure. `measured: true` does not by itself mean the output was inspected.
@@ -210,11 +327,13 @@ agents.
 
 ## Using palettes directly
 
-New categorical figures use six hues with **equal lightness** so no series looks more important simply because its ink is darker. Choose the intended output explicitly; mudplot does not guess from the file extension or printer.
+New categorical figures use **Contrast 6**. It varies both hue and lightness to help distinguish series, including under simulated red–green colour vision deficiencies. For equal visual weight, choose one of the two equal-lightness cycles. Reopening a saved figure keeps its colours. The file extension and printer never switch the palette automatically.
 
 | Output | Python | Sample (PNG / editable spec) |
 | --- | --- | --- |
-| Colour, equal lightness | Default, or `p.palette(profile="equal-lightness")` | [PNG](images/categorical-palettes/equal-lightness.png) / [spec](images/categorical-palettes/equal-lightness.mplot.json) |
+| Colour, Contrast 6 | Default, or `p.palette(profile="contrast")` | [PNG](images/categorical-palettes/contrast.png) / [spec](images/categorical-palettes/contrast.mplot.json) |
+| Colour, equal lightness, blue first | `p.palette(profile="equal-lightness-blue")` | [PNG](images/categorical-palettes/equal-lightness-blue.png) / [spec](images/categorical-palettes/equal-lightness-blue.mplot.json) |
+| Colour, previous equal lightness, red first | `p.palette(profile="equal-lightness")` | [PNG](images/categorical-palettes/equal-lightness.png) / [spec](images/categorical-palettes/equal-lightness.mplot.json) |
 | B&W, distinguish by pattern | `p.palette(profile="mono-pattern")` | [PNG](images/categorical-palettes/mono-pattern.png) / [spec](images/categorical-palettes/mono-pattern.mplot.json) |
 | Colour, Lightstep 6 with markers and patterns | `p.palette(profile="lightstep")` | [PNG](images/categorical-palettes/lightstep.png) / [spec](images/categorical-palettes/lightstep.mplot.json) |
 | B&W, six greys with the same markers and patterns | `p.palette(profile="mono-lightstep")` | [PNG](images/categorical-palettes/mono-lightstep.png) / [spec](images/categorical-palettes/mono-lightstep.mplot.json) |
@@ -222,7 +341,9 @@ New categorical figures use six hues with **equal lightness** so no series looks
 
 ![Six Lightstep grey series labelled A–F: distinct markers on the lines and matching series identified by fill patterns on the bars](images/categorical-palettes/mono-lightstep.png)
 
-The six opaque default inks on white target CIE L\*=55. Their **total** lightness range after 8-bit sRGB rounding is **0.18 L\***; all six convert to `#848484`. Their minimum ΔE00 across normal, protan and deutan simulations is **10.02**. Equal lightness is deliberate, not a claim of greyscale separation. `mono-pattern` uses this one grey. Both grey Lightstep profiles preserve the luminance order of the original six swatches; their closest pair is **4.83 L\*** apart in the neutral sRGB sample. These measurements are not printer or reader guarantees.
+**How far apart are the colours?** We compared all 15 pairs of the final 8-bit sRGB colours under normal vision and Machado (2009) protan and deutan simulations from 0.01 to 1.00 in steps of 0.01. The minimum perceptual colour difference (ΔE00, larger is farther apart) was **20.68** for Contrast 6, **11.22** for blue-first equal lightness and **9.84** for the previous red-first cycle. Testing only normal vision and full severity gives **10.02** for the previous cycle.
+
+For opaque Contrast 6 fills, the smallest lightness gap is **4.10 L\*** and the lowest contrast against white is **3.18:1**. The two new bar samples use `edge_color="#FFFFFF", line_width=0.36` for visible hatches on dark fills. Check text inside a fill separately. Both equal-lightness cycles convert to a single grey (`#848484`), so keep markers or patterns for print. `mono-pattern` uses this grey. The two grey Lightstep profiles preserve the original luminance order with a minimum gap of **4.83 L\***. These measurements do not guarantee readability for every reader or printer.
 
 ```python
 p = mp.plot(data).line("x", "y", group="method")

@@ -2124,6 +2124,49 @@ def _check_axis(axis, where: str, issues: list[str]) -> None:
             issues.append(f"{where}: log limits must be positive")
 
 
+def _check_theme_styles(theme, issues: list[str]) -> None:
+    font, axes, grid, ticks = theme.font, theme.axes, theme.grid, theme.ticks
+    if not isinstance(font.family, str) or not font.family.strip():
+        issues.append("theme.font.family must be a non-empty string")
+    for key in ("size", "label_size", "title_size", "tick_size"):
+        value = getattr(font, key)
+        if not _finite(value) or value <= 0:
+            issues.append(f"theme.font.{key} must be positive and finite")
+    if not isinstance(axes.spines, str):
+        issues.append("theme.axes.spines must be a string")
+    elif bad := set(axes.spines) - _VALID_SPINE_CHARS:
+        issues.append(
+            f"theme.axes.spines {axes.spines!r} has invalid "
+            f"character(s) {sorted(bad)}; valid: L, R, T, B"
+        )
+    if not _finite(axes.spine_offset):
+        issues.append("theme.axes.spine_offset must be finite")
+    if grid.axis not in ("x", "y", "both"):
+        issues.append("theme.grid.axis must be x, y or both")
+    if not _finite(grid.alpha) or not 0 <= grid.alpha <= 1:
+        issues.append("theme.grid.alpha must be finite and within [0, 1]")
+    if ticks.direction not in ("in", "out", "inout"):
+        issues.append("theme.ticks.direction must be in, out or inout")
+    for name, value in (
+        ("axes.line_width", axes.line_width),
+        ("grid.line_width", grid.line_width),
+        ("ticks.width", ticks.width),
+        ("ticks.major_size", ticks.major_size),
+        ("ticks.minor_size", ticks.minor_size),
+    ):
+        if not _finite(value) or value < 0:
+            issues.append(f"theme.{name} must be nonnegative and finite")
+    for name, flag in (
+        ("font.use_tex", font.use_tex),
+        ("grid.show", grid.show),
+        ("ticks.top", ticks.top),
+        ("ticks.right", ticks.right),
+        ("ticks.minor_visible", ticks.minor_visible),
+    ):
+        if not isinstance(flag, bool):
+            issues.append(f"theme.{name} must be a boolean")
+
+
 def validate(spec: FigureSpec) -> list[str]:
     """Return a list of problems found in ``spec`` (empty = valid)."""
     from ._transforms import (
@@ -2212,16 +2255,11 @@ def validate(spec: FigureSpec) -> list[str]:
     geometry_budget = MatrixAdmission()
     pending_bars = {}
 
-    bad_spine_chars = set(spec.theme.axes.spines) - _VALID_SPINE_CHARS
-    if bad_spine_chars:
-        issues.append(
-            f"theme.axes.spines {spec.theme.axes.spines!r} has invalid "
-            f"character(s) {sorted(bad_spine_chars)}; valid: L, R, T, B"
-        )
+    _check_theme_styles(spec.theme, issues)
 
     nullable_matrices = _check_data_integrity(spec, issues)
     from ._scalar_display import palette_issues, scalar_plans
-    from .theme import CONTEXT_SCALES
+    from .theme import CONTEXT_SCALES, STROKE_PROFILES
 
     issues.extend(palette_issues(spec.theme.palette))
     context = spec.theme.context
@@ -2229,6 +2267,11 @@ def validate(spec: FigureSpec) -> list[str]:
         not isinstance(context, str) or context not in CONTEXT_SCALES
     ):
         issues.append("theme context must be paper, notebook, talk or poster")
+    stroke = spec.theme.stroke
+    if stroke is not None and (
+        not isinstance(stroke, str) or stroke not in STROKE_PROFILES
+    ):
+        issues.append("theme stroke must be fine, regular or bold")
 
     n_panels = len(spec.panels)
     if n_panels > MAX_FIGURE_PANELS:

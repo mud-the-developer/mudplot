@@ -193,7 +193,16 @@ def _reader(fig, spec, mode, captions) -> Callable[[int, int], list[str]]:
 
     canvas = cast(FigureCanvasAgg, fig.canvas)
     with matplotlib_context():
-        canvas.draw()
+        if spec.theme.stroke is None:
+            canvas.draw()
+        else:
+            from matplotlib import rc_context
+
+            from .theme import STROKE_PROFILES
+
+            hatch = STROKE_PROFILES[spec.theme.stroke].hatch
+            with rc_context({"hatch.linewidth": hatch}):
+                canvas.draw()
     if mode == "ascii":
         import numpy as np
         from PIL import Image as PilImage

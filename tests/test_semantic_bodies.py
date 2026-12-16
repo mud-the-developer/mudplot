@@ -73,6 +73,40 @@ def test_weighted_count_uses_effective_hue_not_tuple(table):
     assert not mp.validate(p.spec)
 
 
+def test_stroke_keeps_style_mapped_bar_ink(table):
+    from matplotlib import pyplot as plt
+
+    p = mp.plot(table).countplot("cat", semantics=mp.SemanticSpec(style="style"))
+    original = p.render()
+    bold = p.stroke("bold").render()
+    try:
+        old, new = bodies(original.axes[0]), bodies(bold.axes[0])
+        assert {b.get_linewidth() for b in new} == {1.1}
+        for a, b in zip(old, new, strict=True):
+            assert a.get_edgecolor() == b.get_edgecolor()
+            assert a.get_facecolor() == b.get_facecolor()
+    finally:
+        plt.close(original)
+        plt.close(bold)
+
+
+@pytest.mark.parametrize("mapped", [False, True])
+def test_stroke_matches_across_step_histogram_groups(table, mapped):
+    from matplotlib import pyplot as plt
+    from matplotlib.patches import StepPatch
+
+    roles = (
+        {"semantics": mp.SemanticSpec(hue="style")} if mapped else {"group": "style"}
+    )
+    p = mp.plot(table).hist("x", bins=[0, 1, 3], element="step", **roles)
+    fig = p.stroke("bold").render()
+    try:
+        steps = [s for s in fig.axes[0].patches if isinstance(s, StepPatch)]
+        assert [s.get_linewidth() for s in steps] == [1.6, 1.6]
+    finally:
+        plt.close(fig)
+
+
 def test_unfilled_hist_and_count_reject_competing_hue(table):
     role = mp.SemanticSpec(hue="h", hue_kind="numeric")
     p = mp.plot(table).hist(

@@ -24,9 +24,27 @@ pub struct Capabilities {
     pub layers: BTreeMap<String, LayerCapability>,
     pub themes: Vec<String>,
     #[serde(default)]
+    pub styles: BTreeMap<String, PaperStyle>,
+    #[serde(default)]
+    pub cli: CliChoices,
+    #[serde(default)]
     pub custom_categorical_palette: CategoricalPalettes,
     pub projections: Vec<String>,
     pub coordinate_pipeline: CoordinatePipeline,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CliChoices {
+    #[serde(default)]
+    pub create_styles: Vec<String>,
+    #[serde(default)]
+    pub create_strokes: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PaperStyle {
+    pub label: String,
+    pub description: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -206,6 +224,16 @@ mod tests {
         }
         let actual: Capabilities = from_json_strict(&expanded.to_string()).unwrap();
         assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn older_engines_offer_no_paper_style_controls() {
+        let mut old: Value =
+            serde_json::from_str(include_str!("../../schemas/capabilities.json")).unwrap();
+        old.as_object_mut().unwrap().remove("styles");
+        let caps: Capabilities = serde_json::from_value(old).unwrap();
+        assert!(caps.styles.is_empty());
+        assert!(caps.themes.contains(&"paper".into()));
     }
 
     #[test]

@@ -11,11 +11,12 @@ paper-ready styles.
 - Make "nice paper figures" as easy as seaborn / SciencePlots do.
 - Differentiator = **an LCH (CIELAB polar coordinates) colour-generation
   engine**
-  - Equal lightness (fixed L) → fair under greyscale printing / contrast
-  - Hue (H) evenly distributed → maximum contrast
-  - Verified/optimised via protanopia/deuteranopia/tritanopia simulation
-- Like SciencePlots, also ships static mplstyle files, but palettes are
-  **generated dynamically** for any requested N.
+  - New categorical figures store the six fixed Contrast 6 colours, which
+    vary in hue and lightness. Equal-lightness cycles are optional.
+  - Compare the final colours under normal vision and simulated protan
+    and deutan conditions. Use shapes and patterns as additional cues.
+- Static mplstyle files and dynamic generators for any requested N remain
+  separate from the fixed figure profiles.
 
 ## 1. Dependency policy
 
@@ -46,12 +47,11 @@ CIELCh (L, C, H)
 
 ## 3. Palette kinds
 
-1. **Qualitative (categorical)**: equal lightness L, equal chroma C, evenly
-   distributed H.
-   - For N requested colours → sample many candidate hues, then optimise a
-     hue subset/offset that maximises the minimum ΔE00 (normal vision + CVD
-     simulation).
-   - Chroma C is clipped down when it falls outside the sRGB gamut.
+1. **Qualitative (categorical)**: fixed profiles repeat in order. Contrast 6
+   starts with blue. Both equal-lightness profiles collapse to one grey.
+   - The dynamic generator selects from candidate hues to increase the
+     minimum ΔE00 under normal and simulated colour vision. It can vary
+     lightness and reduces chroma to fit the sRGB gamut.
 2. **Sequential**: L varies monotonically around a single H (+ chroma
    adjustment).
    - Guarantees perceptual uniformity (evenly-spaced brightness).

@@ -3406,6 +3406,24 @@ class Plot:
         """
         return self.dispatch(A.SetTheme(name))
 
+    def style(self, name: str) -> Plot:
+        """Set the paper frame and typeface without changing series or size.
+
+        Choose from ``mudplot.AVAILABLE_STYLES``. This replaces axes, grid,
+        tick appearance and font family, not tick locations, palette, marks,
+        font sizes or data. Apply after ``tex_size`` to keep the style's
+        typeface. Active journal overrides still take priority at render time.
+        """
+        return self.dispatch(A.SetStyle(name))
+
+    def stroke(self, name: str) -> Plot:
+        """Set line weights independently of the paper style.
+
+        Choose ``fine``, ``regular`` or ``bold``. Explicit layer widths win.
+        A subsequent ``style`` retains this choice; ``theme`` resets it.
+        """
+        return self.dispatch(A.SetStroke(name))
+
     def context(self, name: str | None) -> Plot:
         """Change the render-local typography context without replacing the theme."""
         return self.dispatch(A.SetContext(name))
@@ -3430,7 +3448,9 @@ class Plot:
     ) -> Plot:
         """Choose categorical inks and, for print, non-colour cues.
 
-        New figures use ``equal-lightness``. Pass ``profile="mono-pattern"``
+        New figures use ``profile="contrast"`` (Contrast 6). For equal
+        lightness, choose ``"equal-lightness-blue"`` (blue first) or
+        ``"equal-lightness"`` (the previous red-first cycle). Use ``"mono-pattern"``
         for one grey with patterns. ``"lightstep"`` (colour) and
         ``"mono-lightstep"`` (six greys) pair grouped marks with markers and
         bar hatches. ``"mono-tones"`` uses the same greys without automatic
@@ -3515,7 +3535,7 @@ class Plot:
 
     # -- materialise (effects) ---------------------------------------------
     def render(self, *, layout_policy: str | None = None):
-        """Render unchanged by default; opt into ``smart`` or ``smart-print``."""
+        """Opt into smart placement or ``balanced`` print-space sizing."""
         from ._render import render
 
         return render(self.spec, layout_policy=layout_policy)
@@ -3611,7 +3631,7 @@ def color_palette(
     n: int, kind: str = "qualitative", *, preset: str | None = None, **params
 ) -> Palette:
     """Generate a palette (thin wrapper over :mod:`mudplot.color.palette`).
-    This generator is independent of the fixed equal-lightness figure default.
+    This generator is independent of the fixed Contrast 6 figure default.
 
     ``preset`` (``qualitative`` only) selects a named, pre-verified parameter
     set (see ``mudplot.capabilities()["palette_presets"]``); it overrides

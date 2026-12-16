@@ -8,6 +8,7 @@ from dataclasses import replace
 from itertools import combinations
 
 import numpy as np
+from matplotlib import font_manager
 from matplotlib.axes import Axes
 from matplotlib.collections import LineCollection, PathCollection, PolyCollection
 from matplotlib.colors import to_rgba
@@ -19,6 +20,7 @@ from matplotlib.text import Text
 from matplotlib.ticker import ScalarFormatter
 from matplotlib.transforms import Bbox
 
+from ._layout import LAYOUT_POLICIES
 from ._layout_render import native_axes, panel_legend
 from ._lint import LintIssue, LintReport
 from ._mpl_context import matplotlib_context
@@ -27,12 +29,14 @@ from .color.convert import srgb_to_linear
 from .spec import ThemeSpec
 from .theme import _lightstep_cues, theme_preset
 
-POLICIES = ("smart", "smart-print")
-
 
 def prepare(spec, policy):
-    if policy not in POLICIES:
-        raise ValueError(f"layout_policy must be one of {POLICIES}, got {policy!r}")
+    if policy not in LAYOUT_POLICIES:
+        raise ValueError(
+            f"layout_policy must be one of {LAYOUT_POLICIES}, got {policy!r}"
+        )
+    if policy == "balanced":
+        return spec
     # Only promote the untouched 0.1 theme; an explicitly stored colour cycle
     # (including the new figure default) must render the same on reopening.
     theme = theme_preset("publication") if spec.theme == ThemeSpec() else spec.theme
@@ -57,6 +61,28 @@ def drawn_texts(figure):
         and to_rgba(text.get_color(), text.get_alpha())[3] > 0
         and text.get_text().strip()
     ]
+
+
+def _missing_glyphs(texts):
+    """Check plain text against the same fallback families as the Agg renderer."""
+    fonts = {}
+    missing = set()
+    for text in texts:
+        label, math = text._preprocess_math(text.get_text())
+        if math:
+            continue
+        props = text.get_fontproperties()
+        if props not in fonts:
+            paths = font_manager.fontManager._find_fonts_by_props(props)
+            fonts[props] = [font_manager.get_font(path) for path in paths]
+        for char in label:
+            if not char.isspace() and not any(
+                font.get_char_index(ord(char)) for font in fonts[props]
+            ):
+                missing.add(ord(char))
+                if len(missing) == 6:
+                    return missing
+    return missing
 
 
 def _overlaps(a, b):
@@ -233,16 +259,25 @@ def assess(figure, spec, *, min_font_pt=8.0):
             level="error",
         )
     texts = drawn_texts(figure)
+    if missing := _missing_glyphs(texts):
+        codes = ", ".join(f"U+{code:04X}" for code in sorted(missing))
+        add(
+            "missing-glyph",
+            f"The rendered fonts lack characters in visible text: {codes}.",
+            "Choose an installed font covering these characters after setting style.",
+        )
     boxes = [text.get_window_extent(renderer).frozen() for text in texts]
-    pairs = [
-        (left.get_text(), right.get_text())
-        for (left, a), (right, b) in combinations(zip(texts, boxes, strict=True), 2)
-        if _overlaps(a, b)
-    ]
-    if pairs:
+    overlaps = 0
+    first = None
+    for (left, a), (right, b) in combinations(zip(texts, boxes, strict=True), 2):
+        if _overlaps(a, b):
+            overlaps += 1
+            if first is None:
+                first = left.get_text(), right.get_text()
+    if overlaps:
         add(
             "text-overlap",
-            f"{len(pairs)} text overlaps; first: {pairs[0]!r}.",
+            f"{overlaps} text overlaps; first: {first!r}.",
             "Shorten explicit labels, reduce ticks or increase the publication size.",
             level="error",
         )
@@ -388,7 +423,7 @@ def assess(figure, spec, *, min_font_pt=8.0):
             "pixels": list(figure.canvas.get_width_height()),
             "min_font_pt": smallest,
             "legend_data_collisions": len(collisions),
-            "text_overlaps": len(pairs),
+            "text_overlaps": overlaps,
             "clipped_elements": len(clipped),
             "duplicate_legends": duplicates,
         },

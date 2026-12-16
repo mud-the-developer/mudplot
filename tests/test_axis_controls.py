@@ -458,7 +458,7 @@ def test_missing_pair_domain_view_does_not_hide_unparseable_native_column():
 
 
 def test_logit_uses_actual_dodged_rectangle_edges_not_raw_center_or_full_span():
-    for center, valid in ((0.3, False), (0.39, True)):
+    for center, valid in ((0.3, False), (0.39, True), (0.61, True), (0.7, False)):
         p = (
             mp.plot({"x": [center, center], "y": [1, 2], "g": ["a", "b"]})
             .bar("x", "y", group="g", bar_width=0.8)
@@ -471,10 +471,17 @@ def test_logit_uses_actual_dodged_rectangle_edges_not_raw_center_or_full_span():
         fig = p.render()
         try:
             fig.canvas.draw()
+            # The full span crosses 0 or 1, but both inset bars must fit.
+            (lo_a, hi_a), (lo_b, hi_b) = [
+                (bar.get_x(), bar.get_x() + bar.get_width())
+                for bar in fig.axes[0].patches
+            ]
+            assert 0 < lo_a < hi_a < center < lo_b < hi_b < 1
             np.testing.assert_allclose(
-                [(p.get_x(), p.get_x() + p.get_width()) for p in fig.axes[0].patches],
-                [[0.006, 0.374], [0.406, 0.774]],
+                [(lo_a + hi_a) / 2, (lo_b + hi_b) / 2],
+                [center - 0.2, center + 0.2],
             )
+            assert hi_a - lo_a == pytest.approx(hi_b - lo_b)
         finally:
             plt.close(fig)
 

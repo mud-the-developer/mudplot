@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import mudplot as mp
 import numpy as np
 import pytest
 from mudplot.capabilities import PALETTE_PRESETS
@@ -21,6 +22,35 @@ def minimum_gap(rgb):
     return min(
         abs(float(a - b)) for i, a in enumerate(lightness) for b in lightness[i + 1 :]
     )
+
+
+@pytest.mark.parametrize(
+    ("profile", "min_pair", "min_middle"),
+    [("contrast", 20, 54), ("equal-lightness-blue", 11, 41)],
+)
+def test_blue_first_inks_separate_all_pairs_across_red_green_severities(
+    profile, min_pair, min_middle
+):
+    inks = mp.plot({}).palette(profile=profile).spec.theme.palette.colors
+    assert inks is not None
+    rgb = np.array([cv.hex_to_srgb(c) for c in inks])
+    views = [rgb]
+    views.extend(
+        cvd.simulate(rgb, kind, step / 100)
+        for kind in ("protan", "deutan")
+        for step in range(1, 101)
+    )
+    lab = cv.srgb_to_lab(np.stack(views))
+    i, j = np.triu_indices(6, 1)
+    distances = delta_e2000(lab[:, i], lab[:, j])
+    assert distances.min() >= min_pair
+    assert distances[:, (i == 2) & (j == 3)].min() >= min_middle
+    luminance = cv.srgb_to_linear(rgb) @ [0.2126, 0.7152, 0.0722]
+    assert 1.05 / (luminance.max() + 0.05) >= 3
+    if profile == "contrast":
+        assert minimum_gap(rgb) >= 4
+    else:
+        assert np.ptp(lab[0, :, 0]) < 0.2
 
 
 @pytest.mark.parametrize("name", PALETTE_PRESETS)

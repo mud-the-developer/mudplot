@@ -2,7 +2,12 @@
 
 *[English docs: ROADMAP.md](ROADMAP.md)*
 
-## 현재 방향: 저장된 그림 검토
+## 현재 방향: 실제 논문 지면에서 읽히는 그림
+
+v4.0.0부터 [논문 스타일·색상·선 굵기](docs/PUBLICATION.ko.md#논문용-스타일)를 따로 고릅니다.
+자동으로 크기를 맞추려면 시각 검사와 출력에 모두 `--layout-policy balanced`를 쓰세요.
+편집본에는 이 옵션이 저장되지 않으므로 출력 명령도 함께 보관합니다.
+공저자가 v3에서 열어야 하는 편집본은 새 `theme.stroke` 필드를 쓰지 마세요.
 
 v2.1.0은 레이어 66종과 FigureSpec `0.1`을 지원합니다. v2.2.0은 같은 저장 형식을 유지하면서 저장된 그림의 출판 전 검사와 문제 위치 진단을 추가합니다. [변경 기록](CHANGELOG.md)과 [인용 키 수정 예제](examples/preflight_sources.py)를 참고하세요.
 

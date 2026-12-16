@@ -1202,10 +1202,12 @@ Only the category coordinate moves; x stays categorical in horizontal orientatio
 
 ## Palettes
 
-New categorical figures use **Equal lightness**: `#DA5966`, `#A08019`, `#00966C`, `#009396`, `#0987E3`, `#D45891`. The seventh colour repeats the first. Old files without literal colours keep their generated palette; `.palette(colors=None)` selects it on a new figure.
+New categorical figures use **Contrast 6**: `#1975FB`, `#22705C`, `#5E2E72`, `#B37B06`, `#9B0F00`, `#B2839B`. The seventh colour repeats the first. Choose `contrast` for separation by both hue and lightness. For equal lightness, `equal-lightness-blue` starts with blue and `equal-lightness` keeps the previous red-first order. Both need non-colour cues in greyscale. Saved figures keep their colours, including generated palettes in files without literal colours. Use `.palette(colors=None)` to select the generator on a new figure.
 
 | Categorical profile (`p.palette(profile=...)`) | Use |
 | --- | --- |
+| `contrast` | Colour: Contrast 6 |
+| `equal-lightness-blue` | Colour: equal lightness (blue first) |
 | `equal-lightness` | Colour: equal lightness |
 | `mono-pattern` | B&W: one grey with patterns |
 | `mono-lightstep` | B&W: Lightstep 6 greys with patterns |
@@ -1233,6 +1235,26 @@ Pre-tuned `qualitative` parameter sets, each measured (not assumed) CVD-safe (wo
 ## Themes
 
 Available presets: paper, paper-grid, minimal, boxed, publication.
+
+## Paper styles
+
+Use `.style(name)`, `create --style NAME` or `SetStyle` to replace the font family, axes, grid and tick appearance in one edit. Font sizes, palette, marks, tick locations and figure dimensions stay intact. Apply after `.tex_size()` to keep the style's typeface. Active journal overrides win. Unlike `.theme(name)`, this is not a theme reset; a layer's `style=` maps a data column instead.
+
+- `classic`: Serif, fine left and bottom axes.
+- `technical`: Serif, boxed axes with inward ticks on all sides.
+- `modern`: Sans serif, baseline and light horizontal guides.
+- `minimal`: Sans serif, baseline and labels without tick strokes.
+- `editorial`: Serif, top and bottom rules with horizontal guides.
+
+## Stroke weights
+
+Use `.style('technical').stroke('bold')`, `create --stroke NAME` or `SetStroke` to set line weights independently of the paper style. Explicit layer widths and journal overrides win. Omit the choice for the original widths. Values below are in points.
+
+- `fine`: line 0.9, error 0.7, bar 0.55, axes 0.5, ticks 0.4, hatch 0.35, grid 0.25.
+- `regular`: line 1.2, error 0.9, bar 0.8, axes 0.65, ticks 0.55, hatch 0.45, grid 0.35.
+- `bold`: line 1.6, error 1.2, bar 1.1, axes 0.9, ticks 0.8, hatch 0.65, grid 0.45.
+
+Use `layout_policy="balanced"` or `--layout-policy balanced` on render and visual lint to fit default marks to available print space. Explicit sizes, data and canvas dimensions stay fixed. See the [publication guide](PUBLICATION.md#balanced) for limits.
 
 ## Journals
 
@@ -1635,6 +1657,18 @@ Every mutation is one of these — send as
 | --- | --- | --- | --- |
 | `width` | `float` | True | `None` |
 | `height` | `float` | True | `None` |
+
+### `SetStroke`
+
+| field | type | required | default |
+| --- | --- | --- | --- |
+| `name` | `str` | True | `None` |
+
+### `SetStyle`
+
+| field | type | required | default |
+| --- | --- | --- | --- |
+| `name` | `str` | True | `None` |
 
 ### `SetSuptitle`
 

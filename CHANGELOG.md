@@ -4,6 +4,49 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [4.0.0]
+
+- Opt into `layout_policy="balanced"` when rendering or checking a figure to
+  size default marks for the space available at the chosen print dimensions.
+  출력·검사 때 `layout_policy="balanced"`를 선택하면 실제 지면에 남은 공간과
+  표식 간격에 맞춰 기본 선 굵기와 표식 크기를 조절합니다.
+- Choose `fine`, `regular` or `bold` line weights separately from the paper
+  style with `.stroke()`, `create --stroke` or either editor. Figures without
+  a selection keep their original widths.
+  `.stroke()`, `create --stroke` 또는 두 편집기에서 논문 스타일과 별개로
+  선 굵기를 고를 수 있습니다. 선택하지 않은 그림의 굵기는 바뀌지 않습니다.
+- Bars and their legend keys now default to black 0.8-point outlines. Grouped
+  bars leave 12% of each slot for spacing and keep that spacing more even in
+  raster exports. Reopened figures use these defaults unless overridden.
+  Explicit styles and gaps take precedence; stacks keep their full width.
+  막대와 범례에 검은색 0.8포인트 테두리를 적용합니다. 나란히 놓은 막대는 각 칸의
+  12%를 간격으로 남기며 이미지로 저장할 때도 그 간격이 더 고르게 보입니다.
+  저장한 그림도 지정하지 않은 항목에는 새 기본값이 적용됩니다. 직접 지정한
+  스타일과 간격, 누적 막대 폭은 유지됩니다.
+- Choose a paper style (`classic`, `technical`, `modern`, `minimal` or
+  `editorial`) in Python, on the command line or in either editor. The style
+  sets the typeface, axes, grid and ticks without resetting colours, marks,
+  text sizes or figure dimensions. The saved format stays at 0.1.
+  Python, 명령줄과 두 편집기에서 논문용 스타일 다섯 가지를 선택할 수 있습니다.
+  서체·축·격자·눈금 모양만 바뀌며 색, 마커, 글자 크기와 지면 크기는 유지됩니다.
+  저장 형식은 0.1 그대로입니다.
+- Visual checks flag overlapping markers and missing characters. Grouped
+  horizontal and vertical bars, error bars and bands report citation positions
+  in the displayed legend. A hidden first bar no longer blanks a visible key.
+  시각 검사에서 마커 겹침과 글꼴에 없는 문자를 알립니다. 그룹 막대·오차 막대·띠의
+  인용 위치를 실제 범례에 맞추고 첫 막대가 투명해도 범례가 보이도록 했습니다.
+- Converted axes and independent y scales no longer double the primary ticks
+  or grid. Invalid style settings cannot overwrite a saved figure through
+  `apply`. Both editors reject style changes from an outdated view.
+  보조축의 중복 눈금·격자를 없앴습니다. `apply`는 잘못된 스타일로 그림을 덮어쓰지
+  않으며 두 편집기 모두 오래된 화면에서 보낸 스타일 변경을 거부합니다.
+- New categorical figures use `contrast` (Contrast 6) for greater separation
+  under simulated red–green colour vision deficiencies. `equal-lightness-blue`
+  offers equal lightness starting with blue. The previous `equal-lightness`
+  palette, print options and saved colours are unchanged.
+  새 범주형 그림의 기본값을 색상과 명도 차이를 키운 Contrast 6으로 바꿨습니다.
+  파란색부터 시작하는 동일 명도 팔레트를 추가하고 기존 팔레트와 흑백 옵션,
+  저장된 그림의 색은 유지했습니다.
 - Native grouped bars, error bars and bands now use each group's own citation
   and link in LaTeX figures. A group without a reference stays uncited.
   그룹 막대·오차 막대·오차 띠의 논문용 범례에 해당 그룹의 인용과 링크를 표시합니다.
