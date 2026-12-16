@@ -17,7 +17,8 @@ from .color.cvd import simulate
 from .color.distance import delta_e2000
 from .theme import (
     _BAR_EDGE,
-    _BAR_LINE_WIDTH,
+    STROKE_PROFILES,
+    _bar_line_width,
     _bar_outline,
     _layer_cue_slots,
     _palette_colors,
@@ -201,8 +202,8 @@ def _configured(
         marker = theme.markers[index % len(theme.markers)]
     ms = trait("marker_size", layer.marker_size)
     if layer.type == "bar":
-        edge, width = _bar_outline(layer, color)
-        if width > 0 and (edge != _BAR_EDGE or width != _BAR_LINE_WIDTH):
+        edge, width = _bar_outline(layer, color, theme)
+        if width > 0 and (edge != _BAR_EDGE or width != _bar_line_width(theme)):
             mark.reason = "independent bar edge ink requires the rendered patch"
             return
         if not area or layer.bar_width == 0 or layer.yerr or layer.y_lower:
@@ -222,7 +223,7 @@ def _configured(
             else:
                 body = composite(rgba, mark.background)
                 visible = (
-                    rc.get("hatch.linewidth", 0) > 0
+                    (theme.stroke is not None or rc.get("hatch.linewidth", 0) > 0)
                     and hatch_rgba[3] > 0
                     and composite(hatch_rgba, body) != body
                 )
@@ -241,7 +242,12 @@ def _configured(
         dash = None
         if layer.type == "line" and stroke:
             width = trait("line_width", layer.line_width)
-            width = rc.get("lines.linewidth") if width is None else width
+            if width is None:
+                width = (
+                    STROKE_PROFILES[theme.stroke].line
+                    if theme.stroke
+                    else rc.get("lines.linewidth")
+                )
             dash = trait("line_style", layer.line_style)
             if dash is None:
                 dash = (

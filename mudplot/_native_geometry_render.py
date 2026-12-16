@@ -4,6 +4,7 @@ from itertools import pairwise
 
 from ._components import apply_component_style
 from ._native_geometry import SEGMENTS, SPANS
+from .theme import _error_strokes
 
 
 def apply_scatter_style(artist, style):
@@ -78,6 +79,7 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
         if not xs:
             continue
         marker = (style.marker if style else None) or layer.marker or "o"
+        error_width, cap_width = _error_strokes(layer, theme)
         # Line and error ranges have separate existing stroke owners.
         container = ax.errorbar(
             xs,
@@ -91,9 +93,9 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
             markersize=4 if layer.marker_size is None else layer.marker_size,
             linewidth=layer.line_width,
             ecolor=layer.error_color,
-            elinewidth=layer.error_line_width,
+            elinewidth=error_width,
             capsize=2 if layer.capsize is None else layer.capsize,
-            capthick=layer.capthick,
+            capthick=cap_width,
         )
         if trace is not None:
             trace.mark(key, container, layer.group is not None)

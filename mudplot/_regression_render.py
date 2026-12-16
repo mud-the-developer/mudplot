@@ -6,6 +6,8 @@ import warnings
 
 import numpy as np
 
+from .theme import _curve_width
+
 
 def _optional_fit(model, x, y, at, config):
     try:
@@ -235,7 +237,7 @@ def draw_prepared_regression(
             )
 
         label = _decorate(label, layer.citation, layer.href)
-        width = 1.5 if layer.line_width is None else layer.line_width
+        width = _curve_width(layer, theme, 1.5)
         alpha = layer.alpha
         fit_color = (
             color if fit_style is None or fit_style.color is None else fit_style.color

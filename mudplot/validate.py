@@ -2259,7 +2259,7 @@ def validate(spec: FigureSpec) -> list[str]:
 
     nullable_matrices = _check_data_integrity(spec, issues)
     from ._scalar_display import palette_issues, scalar_plans
-    from .theme import CONTEXT_SCALES
+    from .theme import CONTEXT_SCALES, STROKE_PROFILES
 
     issues.extend(palette_issues(spec.theme.palette))
     context = spec.theme.context
@@ -2267,6 +2267,11 @@ def validate(spec: FigureSpec) -> list[str]:
         not isinstance(context, str) or context not in CONTEXT_SCALES
     ):
         issues.append("theme context must be paper, notebook, talk or poster")
+    stroke = spec.theme.stroke
+    if stroke is not None and (
+        not isinstance(stroke, str) or stroke not in STROKE_PROFILES
+    ):
+        issues.append("theme stroke must be fine, regular or bold")
 
     n_panels = len(spec.panels)
     if n_panels > MAX_FIGURE_PANELS:

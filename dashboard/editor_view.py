@@ -30,6 +30,7 @@ from mudplot.capabilities import COORDINATE_PIPELINE, LAYER_TYPES, PROJECTIONS
 from mudplot.spec import FigureSpec, PaletteSpec
 from mudplot.theme import (
     AVAILABLE_JOURNALS,
+    AVAILABLE_STROKES,
     AVAILABLE_THEMES,
     CATEGORICAL_PROFILES,
     PAPER_STYLES,
@@ -339,6 +340,24 @@ def _theme_panel(spec: FigureSpec, generation: int) -> str:
         + f"Changes the frame and font family.</span> {hint}</div>",
         button="Apply style",
     )
+    weights = "".join(
+        f'<option value="{name}"{" selected" if name == spec.theme.stroke else ""}>'
+        f"{name.title()}</option>"
+        for name in AVAILABLE_STROKES
+    )
+    placeholder = " selected" if spec.theme.stroke is None else ""
+    stroke_form = _hx_form(
+        "/action",
+        {"type": "set_stroke", "view_generation": generation},
+        _field(
+            "Stroke weight",
+            '<select name="name" required>'
+            f'<option value="" disabled{placeholder}>Choose a weight</option>'
+            f"{weights}</select>",
+        )
+        + '<div class="hint">Fine for dense plots, bold for sparse plots.</div>',
+        button="Apply weight",
+    )
     journal_opts = ("none", *AVAILABLE_JOURNALS)
     journal_select = _select("name", journal_opts, spec.journal or "none")
     journal_form = _hx_form(
@@ -346,7 +365,7 @@ def _theme_panel(spec: FigureSpec, generation: int) -> str:
         {"type": "set_journal", "view_generation": generation},
         _field("Journal", journal_select),
     )
-    body = theme_form + style_form + journal_form
+    body = theme_form + style_form + stroke_form + journal_form
     return f'<div class="panel"><h2>Theme &amp; journal</h2>{body}</div>'
 
 

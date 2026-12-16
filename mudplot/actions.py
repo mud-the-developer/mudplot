@@ -77,6 +77,7 @@ __all__ = [
     "SetShare",
     "SetSharedGuides",
     "SetSize",
+    "SetStroke",
     "SetStyle",
     "SetSuptitle",
     "SetTemporalAxis",
@@ -109,6 +110,11 @@ class SetData:
 
 @dataclass(frozen=True)
 class SetTheme:
+    name: str
+
+
+@dataclass(frozen=True)
+class SetStroke:
     name: str
 
 
@@ -515,6 +521,7 @@ Action = (
     | SetDpi
     | SetData
     | SetTheme
+    | SetStroke
     | SetStyle
     | SetContext
     | SetJournal
@@ -561,6 +568,7 @@ _ACTION_CLASSES = (
     SetDpi,
     SetData,
     SetTheme,
+    SetStroke,
     SetStyle,
     SetContext,
     SetJournal,

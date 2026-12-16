@@ -68,8 +68,12 @@ from ._vector import uses_vector, vector_members
 from ._violin_options import advanced_violin
 from .spec import MAX_RENDER_PIXELS, FigureSpec, LayerSpec, PanelSpec
 from .theme import (
+    STROKE_PROFILES,
     _bar_outline,
     _bar_width,
+    _curve_width,
+    _error_strokes,
+    _histogram_width,
     _layer_cue_slots,
     _lightstep_cues,
     _raw_legend_source,
@@ -1005,15 +1009,14 @@ def _draw_series_layer(
             # actual dodged centers even with missing categories or twins.
             bar_w = span / n_series if n_series > 1 else span
             offset = (series_i - (n_series - 1) / 2) * bar_w
-            edge, stroke = _bar_outline(layer, color)
+            edge, stroke = _bar_outline(layer, color, theme)
+            error_width, cap_width = _error_strokes(layer, theme, 1.1)
             yerr = _y_errors(data_cols, layer, mask)
             error_kw = {
                 "ecolor": layer.error_color or "#30343b",
-                "elinewidth": (
-                    1.1 if layer.error_line_width is None else layer.error_line_width
-                ),
+                "elinewidth": error_width,
                 "capsize": 3.0 if layer.capsize is None else layer.capsize,
-                "capthick": 1.1 if layer.capthick is None else layer.capthick,
+                "capthick": cap_width,
                 "alpha": layer.alpha,
             }
             handle = target.bar(
@@ -1036,6 +1039,7 @@ def _draw_series_layer(
             color = layer.color or next(color_iter)
             yerr = _y_errors(data_cols, layer, mask)
             xerr = _col(data_cols, layer.xerr)[mask] if layer.xerr else None
+            error_width, cap_width = _error_strokes(layer, theme)
             handle = target.errorbar(
                 x,
                 y,
@@ -1047,9 +1051,9 @@ def _draw_series_layer(
                 fmt=marker,
                 markersize=4 if layer.marker_size is None else layer.marker_size,
                 linewidth=layer.line_width,
-                elinewidth=layer.error_line_width,
+                elinewidth=error_width,
                 capsize=2.0 if layer.capsize is None else layer.capsize,
-                capthick=layer.capthick,
+                capthick=cap_width,
                 alpha=layer.alpha,
             )
         elif layer.type == "band":
@@ -1091,13 +1095,12 @@ def _draw_series_layer(
             draw_scalar_bar(target, layer, sc)
 
 
-def _draw_stat_ranges(ax, x, lower, upper, layer: LayerSpec, color):
+def _draw_stat_ranges(ax, x, lower, upper, layer: LayerSpec, color, theme):
     """Draw actual endpoints, even if they do not bracket the point estimate."""
     from matplotlib.container import ErrorbarContainer
 
-    width = 1.1 if layer.error_line_width is None else layer.error_line_width
+    width, capthick = _error_strokes(layer, theme, 1.1)
     capsize = 3.0 if layer.capsize is None else layer.capsize
-    capthick = 1.1 if layer.capthick is None else layer.capthick
     horizontal = layer.orient == "h"
     draw = ax.hlines if horizontal else ax.vlines
     collection = draw(
@@ -1339,7 +1342,7 @@ def _draw_stat_layer(
                 else {"width": drawn_width, "bottom": base}
             )
             hatch = theme.hatches[slot % len(theme.hatches)] if redundant else None
-            edge, stroke = _bar_outline(layer, color)
+            edge, stroke = _bar_outline(layer, color, theme)
             if mapped is not None:
                 hatch = mapped.get("hatch", hatch)
                 edge = mapped.get("edge_color") or edge
@@ -1402,7 +1405,7 @@ def _draw_stat_layer(
                     else "-"
                 )
             )
-            line_width = 1.25 if layer.line_width is None else layer.line_width
+            line_width = _curve_width(layer, theme)
             marker_size = 5.0 if layer.marker_size is None else layer.marker_size
             if mapped is not None:
                 marker, style = mapped["marker"], mapped["dash"]
@@ -1432,6 +1435,7 @@ def _draw_stat_layer(
                 [points[j].upper for j in valid],
                 layer,
                 error_color,
+                theme,
             )
             if bars is not None:
                 bars.errorbar = errors
@@ -2644,6 +2648,7 @@ def _draw_histogram_layer(
     hatches = itertools.cycle(theme.hatches) if redundant else itertools.repeat(None)
     refs = layer.references or {}
     styles = itertools.cycle(theme.line_styles) if redundant else itertools.repeat("-")
+    default_width = _histogram_width(layer, theme)
     for curve, (start, stop, baseline) in zip(result.curves, geometry, strict=True):
         span = stop - start
         color, hatch, line_style = (
@@ -2666,7 +2671,7 @@ def _draw_histogram_layer(
                 ref.href if ref else None,
             )
         mapped = None if curve_styles is None else curve_styles[curve.group]
-        line_width, edge_color = layer.line_width, layer.edge_color
+        line_width, edge_color = default_width, layer.edge_color
         if mapped is not None:
             color, line_width, line_style = (
                 mapped["color"],
@@ -2967,6 +2972,7 @@ def _draw_dist_layer(ax, data_cols, layer: LayerSpec, color_iter, theme):
         itertools.cycle(theme.line_styles) if use_redundant else itertools.repeat("-")
     )
     if layer.type == "hist":
+        width = _histogram_width(layer, theme) if theme.stroke else None
         for label, mask in masks:
             values = _col(data_cols, layer.x)[mask]
             ax.hist(
@@ -2976,6 +2982,7 @@ def _draw_dist_layer(ax, data_cols, layer: LayerSpec, color_iter, theme):
                 label=label,
                 color=layer.color or next(color_iter),
                 hatch=next(hatch_cycle),
+                linewidth=width,
                 alpha=layer.alpha if layer.alpha < 1 else 0.6,
             )
     elif layer.type == "kde":
@@ -4812,6 +4819,9 @@ def _save_figure(fig, spec: FigureSpec, destination, fmt: str, *, tight=False) -
     import matplotlib.pyplot as plt
 
     rc: dict[str, Any] = {"savefig.bbox": None}
+    # Older Matplotlib versions look up the hatch width at draw, not creation.
+    if spec.theme.stroke is not None:
+        rc["hatch.linewidth"] = STROKE_PROFILES[spec.theme.stroke].hatch
     kwargs: dict[str, Any] = {
         "dpi": spec.dpi,
         "bbox_inches": "tight" if tight else None,

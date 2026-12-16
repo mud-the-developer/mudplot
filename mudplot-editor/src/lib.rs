@@ -41,6 +41,7 @@ struct Controls {
     layers: Vec<LayerChoice>,
     themes: Vec<String>,
     styles: Vec<(String, model::PaperStyle)>,
+    strokes: Vec<String>,
     palettes: Vec<model::PaletteChoice>,
     projections: Vec<String>,
     coordinate_roles: Vec<(String, String)>,
@@ -57,6 +58,7 @@ struct CurrentControls {
     title: String,
     title_citation: String,
     theme: String,
+    stroke: String,
     has_journal: bool,
     palette_option: usize,
     projection: String,
@@ -293,6 +295,13 @@ impl CurrentControls {
                 .and_then(Value::as_str)
                 .unwrap_or("paper")
                 .to_owned(),
+            stroke: spec
+                .fields
+                .get("theme")
+                .and_then(|theme| theme.get("stroke"))
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
             projection: panel
                 .and_then(|panel| panel.get("projection"))
                 .and_then(Value::as_str)
@@ -335,6 +344,7 @@ impl From<Capabilities> for Controls {
             layers,
             themes: capabilities.themes,
             styles,
+            strokes: capabilities.cli.create_strokes,
             palettes: capabilities.custom_categorical_palette.profiles,
             projections: capabilities.projections,
             coordinate_roles: capabilities
@@ -760,6 +770,7 @@ pub fn app(python: impl Into<std::ffi::OsString>) -> Result<Router, Box<dyn std:
         .route("/control/title", post(set_title))
         .route("/control/theme", post(set_theme))
         .route("/control/style", post(set_style))
+        .route("/control/stroke", post(set_stroke))
         .route("/control/palette", post(set_palette))
         .route("/control/projection", post(set_projection))
         .route("/control/size", post(set_size))
@@ -1177,6 +1188,13 @@ async fn set_style(
     Form(form): Form<NamedForm>,
 ) -> Result<Response, WebError> {
     apply_named(&state, form, "SetStyle", "name")
+}
+
+async fn set_stroke(
+    State(state): State<AppState>,
+    Form(form): Form<NamedForm>,
+) -> Result<Response, WebError> {
+    apply_named(&state, form, "SetStroke", "name")
 }
 
 async fn set_palette(

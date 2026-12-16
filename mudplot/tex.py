@@ -214,7 +214,7 @@ def tex_preview(
             "preview requires 'mudplot[render]'; install it first"
         ) from error
 
-    from ._render import render
+    from ._render import _save_figure, render
 
     if tex is None:
         return render(spec)
@@ -229,8 +229,8 @@ def tex_preview(
     if not show_context:
         return fig
     try:
-        with _io.BytesIO() as buf, plt.rc_context({"savefig.bbox": None}):
-            fig.savefig(buf, format="png", dpi=sized.dpi, bbox_inches=None)
+        with _io.BytesIO() as buf:
+            _save_figure(fig, sized, buf, "png")
             buf.seek(0)
             img = plt.imread(buf)
     finally:

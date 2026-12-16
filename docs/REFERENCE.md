@@ -1246,6 +1246,14 @@ Use `.style(name)`, `create --style NAME` or `SetStyle` to replace the font fami
 - `minimal`: Sans serif, baseline and labels without tick strokes.
 - `editorial`: Serif, top and bottom rules with horizontal guides.
 
+## Stroke weights
+
+Use `.style('technical').stroke('bold')`, `create --stroke NAME` or `SetStroke` to set line weights independently of the paper style. Explicit layer widths and journal overrides win. Omit the choice for the original widths. Values below are in points.
+
+- `fine`: line 0.9, error 0.7, bar 0.55, axes 0.5, ticks 0.4, hatch 0.35, grid 0.25.
+- `regular`: line 1.2, error 0.9, bar 0.8, axes 0.65, ticks 0.55, hatch 0.45, grid 0.35.
+- `bold`: line 1.6, error 1.2, bar 1.1, axes 0.9, ticks 0.8, hatch 0.65, grid 0.45.
+
 ## Journals
 
 - **acm**: default figure size [3.33, 2.5], base font 9pt
@@ -1647,6 +1655,12 @@ Every mutation is one of these — send as
 | --- | --- | --- | --- |
 | `width` | `float` | True | `None` |
 | `height` | `float` | True | `None` |
+
+### `SetStroke`
+
+| field | type | required | default |
+| --- | --- | --- | --- |
+| `name` | `str` | True | `None` |
 
 ### `SetStyle`
 

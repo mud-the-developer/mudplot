@@ -257,6 +257,31 @@ def test_rust_paper_style_applies_once_with_journal_and_undo(rust_browser):
         page.close()
 
 
+def test_rust_stroke_weight_is_one_reversible_edit(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page(viewport={"width": 540, "height": 1000})
+    try:
+        page.goto(url)
+        before = document()
+        opened(page, before)
+        choice = page.get_by_role("combobox", name="Stroke weight", exact=True)
+        expect(choice).to_have_value("")
+        choice.select_option("bold")
+        assert spec(page, url) == before
+        page.get_by_role("button", name="Apply weight", exact=True).click()
+        settle(page)
+        after = spec(page, url)
+        assert after["theme"]["axes"]["line_width"] == 0.9
+        assert after["panels"] == before["panels"]
+        expect(choice).to_have_value("bold")
+        history(page, "Undo")
+        assert spec(page, url) == before
+    finally:
+        page.close()
+
+
 def test_rust_old_style_form_cannot_restyle_a_new_custom_figure(rust_browser):
     from playwright.sync_api import expect
 
