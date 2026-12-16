@@ -2,6 +2,61 @@
 
 Prepare physical size and figure references, then check the output at its actual publication size. For opt-in composition, see [scientific composition and QA](SCIENTIFIC_QUALITY.md).
 
+## Paper styles
+
+In v4, try `.style("classic")` for an open serif plot or `.style("technical")`
+for a boxed plot. These are **frame choices**, not journal requirements. In
+either editor choose **Paper style → Apply style**. Undo restores the previous
+frame in one step. Choosing a style is optional.
+
+```python
+import mudplot as mp
+
+p = (mp.plot({"load": [10, 30, 50], "delay": [4, 6, 11]})
+     .line("load", "delay", marker="o").labels(x="Load (%)", y="Delay (ms)")
+     .tex_size("ieee", columns=1).style("classic").palette(profile="contrast"))
+```
+
+The style replaces the font family, frame, grid and tick appearance. It keeps
+font sizes, tick positions, units, dimensions, colours, marks and captions as
+authored. Use `.tex_size()` first for its dimensions and type sizes, last for
+its typeface too. An active `.journal()` overrides fonts and axis width at
+render time. `.theme("minimal")` resets the **whole theme**, including the
+palette; `.style("minimal")` does not. A layer's `style=` maps a column to
+marks. Saved figures contain ordinary 0.1 settings, not a style name.
+
+**Compare your own figure.** From a matching source checkout, run
+`python examples/paper_styles.py previews --spec figure.mplot.json` with a
+new directory name. The [example](../examples/paper_styles.py) writes five
+editable copies and their PNGs. Omit `--spec` to reproduce the examples below.
+Inspect adjacent marks and both ends of each interval at final size. If two
+points touch, adjust the marker size or the available height, not the data.
+
+Each example uses the same synthetic data and seven-inch width. Panel a shows
+delay on paths A and B. Panel b shows a **separate** clock offset with supplied
+bounds, not a confidence interval or the difference between paths. The dashed
+horizontal line marks zero. Keep this explanation outside the artwork.
+
+**Classic** · Fine left and bottom axes. [Edit](images/paper-styles/classic.mplot.json)
+
+![Classic: delay by load and clock offset with bounds](images/paper-styles/classic.png)
+
+**Technical** · Inward ticks on all four sides. [Edit](images/paper-styles/technical.mplot.json)
+
+![Technical: boxed axes with inward ticks](images/paper-styles/technical.png)
+
+**Modern** · Sans serif and horizontal guides. [Edit](images/paper-styles/modern.mplot.json)
+
+![Modern: a light grid helps compare heights](images/paper-styles/modern.png)
+
+**Minimal** · A baseline and labels without tick strokes. [Edit](images/paper-styles/minimal.mplot.json)
+
+![Minimal: bottom axis only](images/paper-styles/minimal.png)
+
+**Editorial** · Top and bottom rules with horizontal guides. [Edit](images/paper-styles/editorial.mplot.json)
+
+![Editorial: serif labels and parallel rules](images/paper-styles/editorial.png)
+
 ## TeX WYSIWYG preview
 
 ```python

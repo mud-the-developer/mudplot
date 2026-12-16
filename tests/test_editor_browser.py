@@ -147,6 +147,30 @@ def test_any_layer_form_adds_registered_layer_through_htmx(editor):
     assert spec["panels"][0]["layers"][-1]["value"] == 0.5
 
 
+def test_paper_style_requires_apply_and_undo_restores_the_figure(editor):
+    page, url = editor
+    page.get_by_label("Hue start", exact=True).fill("127")
+    page.get_by_role("button", name="Generate palette").click()
+    _settle(page)
+    before = _spec(url)
+    assert before["theme"]["palette"]["hue_start"] == 127
+    choice = page.get_by_role("combobox", name="Paper style", exact=True)
+    expect(choice).to_have_value("")
+    choice.select_option("minimal")
+    expect(page.locator("#style-description")).to_contain_text("without tick strokes")
+    assert _spec(url) == before
+    page.get_by_role("button", name="Apply style", exact=True).click()
+    _settle(page)
+    after = _spec(url)
+    assert after["theme"]["axes"]["spines"] == "B"
+    assert after["theme"]["palette"] == before["theme"]["palette"]
+    assert after["panels"] == before["panels"]
+    expect(choice).to_have_value("")
+    page.get_by_role("button", name="Undo", exact=True).click()
+    _settle(page)
+    assert _spec(url) == before
+
+
 def test_polar_projection_switches_through_htmx_and_hides_secondary_axis(editor):
     page, url = editor
     form = page.locator('form:has(input[name="type"][value="set_projection"])')

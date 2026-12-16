@@ -27,6 +27,7 @@ dist/
 !docs/images/*.png
 !docs/images/plots/*.png
 !docs/images/categorical-palettes/*.png
+!docs/images/paper-styles/*.png
 !docs/images/scientific_quality/*.png
 !docs/images/*.pdf
 dashboard/site_build/

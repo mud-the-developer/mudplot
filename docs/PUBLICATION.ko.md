@@ -2,6 +2,60 @@
 
 실제 출판 크기에 맞춰 그림과 인용을 설정하고 결과물을 점검합니다. 기본값을 바꾸지 않는 구성 옵션은 [과학 그림 구성과 QA](SCIENTIFIC_QUALITY.md)를 참고하세요.
 
+## 논문용 스타일
+
+v4에서 왼쪽과 아래쪽에만 축을 두려면 `.style("classic")`, 사각 테두리를
+두려면 `.style("technical")`을 선택하세요. 학술지 규정이 아니라 선택할 수
+있는 표현 방식입니다. 두 편집기 모두 **Paper style → Apply style**로 적용하고
+**Undo** 한 번으로 원래 그림을 복원합니다. 선택하지 않아도 됩니다.
+
+```python
+import mudplot as mp
+
+p = (mp.plot({"load": [10, 30, 50], "delay": [4, 6, 11]})
+     .line("load", "delay", marker="o").labels(x="Load (%)", y="Delay (ms)")
+     .tex_size("ieee", columns=1).style("classic").palette(profile="contrast"))
+```
+
+서체와 축·격자·눈금 모양만 바뀝니다. 글자 크기, 눈금 위치, 단위, 지면 크기,
+색, 표식과 기존 문구는 유지됩니다. `.tex_size()`를 먼저 호출하면 지면과 글자
+크기를 맞춘 뒤 스타일의 서체를 쓸 수 있습니다. 나중에 호출하면 서체까지 원고에
+맞춥니다. `.journal()`이 활성화되어 있으면 출력할 때 학술지의 글꼴과 축 두께가
+우선합니다. `.theme("minimal")`은 팔레트까지 초기화하지만 `.style("minimal")`은
+그렇지 않습니다. 레이어의 `style=`은 데이터 열에 따라 표식을 구별하는 별도
+기능입니다. 파일에는 스타일 이름 대신 기존 0.1 형식의 설정값이 저장됩니다.
+
+**내 그림으로 비교하기.** 같은 버전의 소스에서 새 출력 폴더 이름을 지정해
+`python examples/paper_styles.py previews --spec figure.mplot.json`을 실행하세요.
+[예제](../examples/paper_styles.py)가 편집본 다섯 개와 각각의 미리보기를 만듭니다.
+`--spec`을 생략하면 아래 그림을 재현합니다. 최종 크기에서 가까운 점과 구간
+양 끝이 보이는지 확인하세요. 점이 붙으면 좌표가 아니라 마커 크기나 그림 높이를 조정하세요.
+
+다섯 그림 모두 폭은 7인치이며 같은 합성 자료를 사용했습니다. 왼쪽은 두 경로
+A와 B의 지연시간입니다. 오른쪽은 **별도로 정한** 시계 오차와 상·하한입니다.
+두 경로의 차이나 통계적 신뢰구간이 아닙니다. 수평 파선은 0을 나타냅니다.
+이 설명은 그림 밖 캡션에 둡니다.
+
+**Classic** · 세리프 서체와 가는 왼쪽·아래쪽 축. [편집본](images/paper-styles/classic.mplot.json)
+
+![Classic: 부하별 지연시간과 시계 오차 범위](images/paper-styles/classic.png)
+
+**Technical** · 사각 테두리와 안쪽 눈금. [편집본](images/paper-styles/technical.mplot.json)
+
+![Technical: 네 방향으로 눈금을 읽을 수 있는 사각 축](images/paper-styles/technical.png)
+
+**Modern** · 산세리프 서체와 옅은 가로 보조선. [편집본](images/paper-styles/modern.mplot.json)
+
+![Modern: 떨어진 점의 높이를 대조할 수 있는 가로선](images/paper-styles/modern.png)
+
+**Minimal** · 아래쪽 축과 숫자만 남기고 눈금선을 생략합니다. [편집본](images/paper-styles/minimal.mplot.json)
+
+![Minimal: 아래쪽 축만 있는 두 패널](images/paper-styles/minimal.png)
+
+**Editorial** · 위아래 테두리와 가로 보조선. [편집본](images/paper-styles/editorial.mplot.json)
+
+![Editorial: 위아래 평행선과 세리프 서체](images/paper-styles/editorial.png)
+
 ## TeX WYSIWYG 미리보기
 
 ```python

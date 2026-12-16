@@ -28,7 +28,12 @@ from mudplot.actions import (
 )
 from mudplot.capabilities import COORDINATE_PIPELINE, LAYER_TYPES, PROJECTIONS
 from mudplot.spec import FigureSpec, PaletteSpec
-from mudplot.theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES, CATEGORICAL_PROFILES
+from mudplot.theme import (
+    AVAILABLE_JOURNALS,
+    AVAILABLE_THEMES,
+    CATEGORICAL_PROFILES,
+    PAPER_STYLES,
+)
 
 from .samples import FIGURE_SAMPLES, SAMPLES
 
@@ -302,12 +307,35 @@ def _theme_panel(spec: FigureSpec) -> str:
     theme_form = _hx_form(
         "/action", {"type": "set_theme"}, _field("Theme", theme_select)
     )
+    style_options = "".join(
+        f'<option value="{_esc(key)}" data-description="{_esc(style.description)}">'
+        f"{_esc(style.label)}</option>"
+        for key, style in PAPER_STYLES.items()
+    )
+    style_select = (
+        '<select id="paper-style" name="name" required '
+        'aria-describedby="paper-style-hint">'
+        '<option value="" disabled selected>Choose a style</option>'
+        f"{style_options}</select>"
+    )
+    hint = "Keeps the palette and figure size."
+    if spec.journal:
+        hint += " The active journal overrides fonts and axis width."
+    style_form = _hx_form(
+        "/action",
+        {"type": "set_style"},
+        _field("Paper style", style_select)
+        + '<div class="hint" id="paper-style-hint">'
+        + '<span id="style-description" aria-live="polite">'
+        + f"Changes the frame and font family.</span> {hint}</div>",
+        button="Apply style",
+    )
     journal_opts = ("none", *AVAILABLE_JOURNALS)
     journal_select = _select("name", journal_opts, spec.journal or "none")
     journal_form = _hx_form(
         "/action", {"type": "set_journal"}, _field("Journal", journal_select)
     )
-    body = theme_form + journal_form
+    body = theme_form + style_form + journal_form
     return f'<div class="panel"><h2>Theme &amp; journal</h2>{body}</div>'
 
 

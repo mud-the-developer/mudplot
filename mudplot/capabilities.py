@@ -101,7 +101,12 @@ from .spec import (
     ViolinHueComponentsSpec,
     ViolinSpec,
 )
-from .theme import AVAILABLE_JOURNALS, AVAILABLE_THEMES, CATEGORICAL_PROFILES
+from .theme import (
+    AVAILABLE_JOURNALS,
+    AVAILABLE_THEMES,
+    CATEGORICAL_PROFILES,
+    PAPER_STYLES,
+)
 
 __all__ = [
     "BACKEND_CAPABILITIES",
@@ -1581,6 +1586,17 @@ def capabilities() -> dict:
         "coordinate_pipeline": COORDINATE_PIPELINE,
         "projections": list(PROJECTIONS),
         "themes": list(AVAILABLE_THEMES),
+        "styles": {
+            name: {
+                "label": style.label,
+                "description": style.description,
+                "font": {"family": style.family},
+                "axes": style.axes.to_dict(),
+                "grid": style.grid.to_dict(),
+                "ticks": style.ticks.to_dict(),
+            }
+            for name, style in PAPER_STYLES.items()
+        },
         "contexts": {"action": "SetContext", "font_factors": CONTEXT_SCALES},
         "custom_categorical_palette": {
             "field": "PaletteSpec.colors",

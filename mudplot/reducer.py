@@ -23,7 +23,7 @@ from .spec import (
     PanelSpec,
     ThemeSpec,
 )
-from .theme import CATEGORICAL_PROFILES, JOURNAL_SIZES, theme_preset
+from .theme import CATEGORICAL_PROFILES, JOURNAL_SIZES, PAPER_STYLES, theme_preset
 
 __all__ = ["reduce", "reduce_all"]
 
@@ -169,6 +169,18 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
             s.data.columns = {str(k): copy.deepcopy(list(v)) for k, v in cols.items()}
         case A.SetTheme(name=name):
             s.theme = theme_preset(name)
+        case A.SetStyle(name=name):
+            if not isinstance(name, str) or name not in PAPER_STYLES:
+                raise ValueError(
+                    f"unknown paper style {name!r}; "
+                    f"choose one of {', '.join(PAPER_STYLES)}"
+                )
+            style = PAPER_STYLES[name]
+            # s is already isolated; don't share mutable specs with the catalogue.
+            s.theme.font.family = style.family
+            s.theme.axes = replace(style.axes)
+            s.theme.ticks = replace(style.ticks)
+            s.theme.grid = replace(style.grid)
         case A.SetContext(name=name):
             from .theme import CONTEXT_SCALES
 

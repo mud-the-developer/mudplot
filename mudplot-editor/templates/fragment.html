@@ -140,6 +140,24 @@
       </label>
       <button type="submit">Set theme</button>
     </form>
+    {% if !controls.styles.is_empty() %}
+    <form class="control-form" hx-post="/control/style" hx-target="#app" hx-swap="outerHTML">
+      <label>Paper style
+        <select id="paper-style" name="name" required aria-describedby="paper-style-hint">
+          <option value="" disabled selected>Choose a style</option>
+          {% for (key, style) in controls.styles %}
+          <option value="{{ key }}" data-description="{{ style.description }}">{{ style.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">Apply style</button>
+      <div class="hint" id="paper-style-hint">
+        <span id="style-description" aria-live="polite">Changes the frame and font family.</span>
+        Keeps the palette and figure size.
+        {% if current.has_journal %}The active journal overrides fonts and axis width.{% endif %}
+      </div>
+    </form>
+    {% endif %}
     {% if !controls.palettes.is_empty() %}
     <form class="control-form" hx-post="/control/palette" hx-target="#app" hx-swap="outerHTML">
       <label>Categorical palette

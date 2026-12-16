@@ -104,6 +104,7 @@ from .store import Store
 from .tex import PREAMBLE, TEX_PRESETS, TexContext, figsize_for
 from .theme import (
     AVAILABLE_JOURNALS,
+    AVAILABLE_STYLES,
     AVAILABLE_THEMES,
     JOURNAL_PROFILES,
     JOURNAL_SIZES,
@@ -114,7 +115,7 @@ from .validate import assert_valid, validate
 
 Reference = ReferenceSpec  # short alias for fluent-API/agent ergonomics
 
-__version__ = "3.0.0"
+__version__ = "4.0.0"
 
 # -- effect layer: needs numpy / matplotlib (lazy via PEP 562) -------------
 #
@@ -169,6 +170,7 @@ def __dir__():
 
 __all__ = [
     "AVAILABLE_JOURNALS",
+    "AVAILABLE_STYLES",
     "AVAILABLE_THEMES",
     "JOURNAL_PROFILES",
     "JOURNAL_SIZES",

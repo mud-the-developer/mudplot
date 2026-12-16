@@ -425,6 +425,18 @@ def _actions_section(caps: dict) -> str:
 
 def _themes_section(caps: dict) -> str:
     lines = ["## Themes\n", f"Available presets: {', '.join(caps['themes'])}.\n"]
+    lines.append("## Paper styles\n")
+    lines.append(
+        "Use `.style(name)`, `create --style NAME` or `SetStyle` to replace the "
+        "font family, axes, grid and tick appearance in one edit. Font sizes, "
+        "palette, marks, tick locations and figure dimensions stay intact. "
+        "Apply after `.tex_size()` to keep the style's typeface. Active journal "
+        "overrides win. Unlike `.theme(name)`, this is not a theme reset; "
+        "a layer's `style=` maps a data column instead.\n"
+    )
+    for name, style in caps["styles"].items():
+        lines.append(f"- `{name}`: {style['description']}.")
+    lines.append("")
     lines.append("## Journals\n")
     for name, prof in sorted(caps["journal_profiles"].items()):
         size = prof["figure_size_in"]

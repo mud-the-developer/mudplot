@@ -1236,6 +1236,16 @@ Pre-tuned `qualitative` parameter sets, each measured (not assumed) CVD-safe (wo
 
 Available presets: paper, paper-grid, minimal, boxed, publication.
 
+## Paper styles
+
+Use `.style(name)`, `create --style NAME` or `SetStyle` to replace the font family, axes, grid and tick appearance in one edit. Font sizes, palette, marks, tick locations and figure dimensions stay intact. Apply after `.tex_size()` to keep the style's typeface. Active journal overrides win. Unlike `.theme(name)`, this is not a theme reset; a layer's `style=` maps a data column instead.
+
+- `classic`: Serif, fine left and bottom axes.
+- `technical`: Serif, boxed axes with inward ticks on all sides.
+- `modern`: Sans serif, baseline and light horizontal guides.
+- `minimal`: Sans serif, baseline and labels without tick strokes.
+- `editorial`: Serif, top and bottom rules with horizontal guides.
+
 ## Journals
 
 - **acm**: default figure size [3.33, 2.5], base font 9pt
@@ -1637,6 +1647,12 @@ Every mutation is one of these — send as
 | --- | --- | --- | --- |
 | `width` | `float` | True | `None` |
 | `height` | `float` | True | `None` |
+
+### `SetStyle`
+
+| field | type | required | default |
+| --- | --- | --- | --- |
+| `name` | `str` | True | `None` |
 
 ### `SetSuptitle`
 

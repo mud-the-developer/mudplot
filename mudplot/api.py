@@ -3406,6 +3406,16 @@ class Plot:
         """
         return self.dispatch(A.SetTheme(name))
 
+    def style(self, name: str) -> Plot:
+        """Set the paper frame and typeface without changing series or size.
+
+        Choose from ``mudplot.AVAILABLE_STYLES``. This replaces axes, grid,
+        tick appearance and font family, not tick locations, palette, marks,
+        font sizes or data. Apply after ``tex_size`` to keep the style's
+        typeface. Active journal overrides still take priority at render time.
+        """
+        return self.dispatch(A.SetStyle(name))
+
     def context(self, name: str | None) -> Plot:
         """Change the render-local typography context without replacing the theme."""
         return self.dispatch(A.SetContext(name))

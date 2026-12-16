@@ -40,6 +40,7 @@ struct AppState {
 struct Controls {
     layers: Vec<LayerChoice>,
     themes: Vec<String>,
+    styles: Vec<(String, model::PaperStyle)>,
     palettes: Vec<model::PaletteChoice>,
     projections: Vec<String>,
     coordinate_roles: Vec<(String, String)>,
@@ -56,6 +57,7 @@ struct CurrentControls {
     title: String,
     title_citation: String,
     theme: String,
+    has_journal: bool,
     palette_option: usize,
     projection: String,
     width: String,
@@ -194,6 +196,7 @@ impl CurrentControls {
             .and_then(Value::as_object);
         let size = spec.fields.get("size").and_then(Value::as_array);
         Self {
+            has_journal: spec.fields.get("journal").is_some_and(Value::is_string),
             palette_option: palette_option(spec, palettes),
             active,
             panel_count: layouts.as_array().map_or(0, Vec::len),
@@ -319,9 +322,19 @@ impl From<Capabilities> for Controls {
         if let Some(line) = layers.iter().position(|layer| layer.name == "line") {
             layers.swap(0, line);
         }
+        // JSON objects have no order. Follow the engine's ordered choices.
+        let mut recipes = capabilities.styles;
+        let mut styles = Vec::with_capacity(recipes.len());
+        for name in capabilities.cli.create_styles {
+            if let Some(entry) = recipes.remove_entry(&name) {
+                styles.push(entry);
+            }
+        }
+        styles.extend(recipes);
         Self {
             layers,
             themes: capabilities.themes,
+            styles,
             palettes: capabilities.custom_categorical_palette.profiles,
             projections: capabilities.projections,
             coordinate_roles: capabilities
@@ -745,6 +758,7 @@ pub fn app(python: impl Into<std::ffi::OsString>) -> Result<Router, Box<dyn std:
         .route("/action/raw", post(action_raw))
         .route("/control/title", post(set_title))
         .route("/control/theme", post(set_theme))
+        .route("/control/style", post(set_style))
         .route("/control/palette", post(set_palette))
         .route("/control/projection", post(set_projection))
         .route("/control/size", post(set_size))
@@ -1145,6 +1159,16 @@ async fn set_theme(
     apply_form(
         &state,
         Ok(action("SetTheme", [("name", Value::from(form.name))])),
+    )
+}
+
+async fn set_style(
+    State(state): State<AppState>,
+    Form(form): Form<NamedForm>,
+) -> Result<Response, WebError> {
+    apply_form(
+        &state,
+        Ok(action("SetStyle", [("name", Value::from(form.name))])),
     )
 }
 
