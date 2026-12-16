@@ -2,13 +2,14 @@ import math
 
 import matplotlib.pyplot as plt
 import mudplot as mp
+import numpy as np
 import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.colors import to_rgba
 from matplotlib.patches import Rectangle, Wedge
 
 
-@pytest.mark.parametrize("kind", ["bar", "barh", "barplot", "countplot"])
+@pytest.mark.parametrize("kind", ["raw", "bar", "barh", "barplot", "countplot"])
 def test_paper_bars_separate_series_and_match_their_print_keys(kind):
     data = {"x": [1, 2, 1, 2], "y": [5, 6, 7, 8], "g": ["A", "A", "B", "B"]}
     plot = mp.plot(data).style("technical").palette(profile="mono-pattern")
@@ -16,6 +17,8 @@ def test_paper_bars_separate_series_and_match_their_print_keys(kind):
         plot.countplot("x", group="g", orient="h")
     elif kind == "barplot":
         plot.barplot("x", "y", group="g", errorbar=None)
+    elif kind == "raw":
+        plot.bar("x", "y", group="g")
     else:
         getattr(plot, kind)("x", "y", group="g", geometry={})
     figure = plot.render()
@@ -30,7 +33,8 @@ def test_paper_bars_separate_series_and_match_their_print_keys(kind):
         width = a[0].get_height() if horizontal else a[0].get_width()
         within = start(b[0]) - start(a[0]) - width
         between = start(a[1]) - start(b[0]) - width
-        assert within == pytest.approx(0.05 * width)
+        assert 0 < within < width
+        assert start(b[1]) - start(a[1]) - width == pytest.approx(within)
         assert between > within
         legend = ax.get_legend()
         assert legend is not None
@@ -39,8 +43,37 @@ def test_paper_bars_separate_series_and_match_their_print_keys(kind):
             for mark in (*bars, key):
                 assert mark.get_facecolor() == to_rgba("#848484")
                 assert mark.get_edgecolor() == to_rgba("black")
-                assert mark.get_linewidth() == 0.5
+                assert mark.get_linewidth() == 0.8
                 assert (mark.get_hatch() or "") == hatch
+    finally:
+        plt.close(figure)
+
+
+@pytest.mark.parametrize("dpi", [100, 300])
+def test_dodged_bar_gaps_keep_equal_white_coverage_on_the_pixel_grid(dpi):
+    data = {"x": [1, 2, 3] * 2, "y": [1] * 6, "g": ["A"] * 3 + ["B"] * 3}
+    plot = mp.plot(data).size(3.5, 2.25).legend(False).xlim(0.5, 3.5).ylim(0, 2)
+    plot.bar("x", "y", group="g", geometry={}).palette(colors=["#000000"])
+    figure = plot.render()
+    try:
+        figure.set_dpi(dpi)
+        canvas = FigureCanvasAgg(figure)
+        canvas.draw()
+        ax = figure.axes[0]
+        a, b = ax.containers
+        y = int(ax.transData.transform((1, 0.5))[1])
+        row = np.asarray(canvas.buffer_rgba())[::-1, :, 0][y]
+        # Black bars on white: include fractional coverage at both edges.
+        coverage = []
+        for left, right in zip(a, b, strict=True):
+            lo = left.get_window_extent().x1
+            hi = right.get_window_extent().x0
+            white = row[math.floor(lo) : math.ceil(hi)].sum() / 255
+            expected = hi - lo - left.get_linewidth() * dpi / 72
+            assert white == pytest.approx(expected, abs=0.25)
+            coverage.append(white)
+        assert min(coverage) > 1
+        assert max(coverage) - min(coverage) < 0.25
     finally:
         plt.close(figure)
 

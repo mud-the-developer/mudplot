@@ -465,6 +465,7 @@ def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
 
     cfg, width, groups = prepared
     horizontal = layer.type == "barh"
+    dodged = cfg.multiple == "dodge" and len(groups) > 1
     trace = _LINT_TRACE.get()
     hatches = (
         theme.hatches
@@ -484,6 +485,7 @@ def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
             "alpha": layer.alpha,
             "edgecolor": edge,
             "linewidth": stroke,
+            "snap": False if dodged else None,
         }
         bars = (
             ax.barh(pos, value, height=width, left=base, **options)

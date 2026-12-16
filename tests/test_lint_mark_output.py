@@ -662,7 +662,7 @@ def test_native_bars_trace_actual_ink_and_recover_hidden_first_key(kind):
         assert hidden.get_alpha() == 0 and not hidden.get_hatch()
         assert hidden.get_edgecolor() == (0, 0, 0, 0)
         assert key.get_edgecolor() == shown.get_edgecolor() == (0, 0, 0, 1)
-        assert key.get_linewidth() == shown.get_linewidth() == 0.5
+        assert key.get_linewidth() == shown.get_linewidth() == 0.8
         assert key.get_facecolor() == shown.get_facecolor()
         assert key.get_hatch() == shown.get_hatch() == "//"
     finally:

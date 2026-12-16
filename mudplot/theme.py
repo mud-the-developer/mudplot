@@ -122,7 +122,7 @@ PAPER_STYLES = {
 AVAILABLE_STYLES = tuple(PAPER_STYLES)
 
 _BAR_EDGE = "#000000"
-_BAR_LINE_WIDTH = 0.5
+_BAR_LINE_WIDTH = 0.8
 
 
 def _bar_outline(layer: LayerSpec, fill):
@@ -134,10 +134,12 @@ def _bar_outline(layer: LayerSpec, fill):
 
 
 def _bar_width(pitch: float, dodged: bool, gap: float | None = None) -> float:
-    """Explicit gap is a fraction of the slot; default space is 5% of the bar."""
-    if gap is not None:
-        return pitch * (1 - gap)
-    return pitch / 1.05 if dodged else pitch
+    """Reserve a fraction of each slot before drawing the centred outlines."""
+    if gap is None:
+        if not dodged:
+            return pitch
+        gap = 0.12
+    return pitch * (1 - gap)
 
 
 def _lightstep_cues(theme: ThemeSpec) -> bool:

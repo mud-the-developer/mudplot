@@ -1020,6 +1020,9 @@ def _draw_series_layer(
                 x + offset,
                 y,
                 width=_bar_width(bar_w, n_series > 1),
+                # Snapping each edge independently makes equal gaps a pixel wider
+                # or narrower depending on where the group falls on the grid.
+                snap=False if n_series > 1 else None,
                 label=label,
                 color=color,
                 edgecolor=edge,
@@ -1350,6 +1353,7 @@ def _draw_stat_layer(
                 color=color,
                 edgecolor=edge,
                 linewidth=stroke,
+                snap=False if dodged and layer.gap != 0 else None,
                 **(
                     {}
                     if mapped is None
