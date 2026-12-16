@@ -14,7 +14,7 @@ from ._estimate import summarize
 from ._line import categorical_predictor, line_rows
 from ._semantics import category_key, levels
 from ._stat import explicit_line_inference, stat_config, stat_key
-from .theme import _lightstep_cues
+from .theme import _curve_width, _lightstep_cues
 
 
 def draw_lineplot(
@@ -148,7 +148,7 @@ def draw_lineplot(
         dash = layer.line_style or (
             theme.line_styles[index % len(theme.line_styles)] if redundant else "-"
         )
-        width = 1.25 if layer.line_width is None else layer.line_width
+        width = _curve_width(layer, theme)
         marker = layer.marker
         if marker is None:
             marker = (
@@ -190,6 +190,7 @@ def draw_lineplot(
                 upper[valid],
                 layer,
                 layer.error_color or color,
+                theme,
             )
         else:
             draw = ax.fill_betweenx if horizontal else ax.fill_between

@@ -2,7 +2,12 @@
 
 *[한국어 문서 / Korean docs: ROADMAP.ko.md](ROADMAP.ko.md)*
 
-## Current direction: reviewing saved figures
+## Current direction: figures at publication size
+
+v4.0.0 separates [paper style, colour and line weight](docs/PUBLICATION.md#paper-styles).
+For automatic sizing, use `--layout-policy balanced` on both visual lint and
+render. Keep that command with your figure: the policy is not saved. To share
+an editable file with v3 readers, avoid the new `theme.stroke` field.
 
 v2.1.0 supported 66 layer types and FigureSpec `0.1`. v2.2.0 keeps that format and adds checks that locate publication issues on a saved figure; see the [changelog](CHANGELOG.md) and the [runnable citation-repair example](examples/preflight_sources.py).
 

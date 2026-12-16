@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .spec import (
+    CONTRAST_6,
+    EQUAL_BLUE_6,
     EQUAL_LIGHTNESS_6,
     LIGHTSTEP_6,
     LIGHTSTEP_GRAY_6,
@@ -27,6 +29,8 @@ from .spec import (
 
 __all__ = [
     "AVAILABLE_JOURNALS",
+    "AVAILABLE_STROKES",
+    "AVAILABLE_STYLES",
     "AVAILABLE_THEMES",
     "JOURNAL_PROFILES",
     "JOURNAL_SIZES",
@@ -48,6 +52,10 @@ class CategoricalProfile:
 # These are authoring choices, not new values in FigureSpec.palette.preset.
 # A 0.1 reader sees only literal colours and the normal encoding fields.
 CATEGORICAL_PROFILES = {
+    "contrast": CategoricalProfile("Colour: Contrast 6", CONTRAST_6),
+    "equal-lightness-blue": CategoricalProfile(
+        "Colour: equal lightness (blue first)", EQUAL_BLUE_6
+    ),
     "equal-lightness": CategoricalProfile("Colour: equal lightness", EQUAL_LIGHTNESS_6),
     "mono-pattern": CategoricalProfile("B&W: one grey with patterns", ("#848484",)),
     "mono-lightstep": CategoricalProfile(
@@ -59,6 +67,129 @@ CATEGORICAL_PROFILES = {
     "lightstep": CategoricalProfile("Colour: Lightstep 6 with patterns", LIGHTSTEP_6),
     "legacy": CategoricalProfile("Colour: original generator", None),
 }
+
+
+@dataclass(frozen=True, slots=True)
+class _PaperStyle:
+    label: str
+    description: str
+    family: str
+    axes: AxesSpec
+    ticks: TicksSpec
+    grid: GridSpec = field(default_factory=GridSpec)
+
+
+# These are recipes, not new theme names. Save resolved fields so an older
+# reader needs neither the catalogue nor a matching set of style defaults.
+PAPER_STYLES = {
+    "classic": _PaperStyle(
+        "Classic",
+        "Serif, fine left and bottom axes",
+        "STIXGeneral",
+        AxesSpec(line_width=0.65),
+        TicksSpec(major_size=2.4, width=0.65),
+    ),
+    "technical": _PaperStyle(
+        "Technical",
+        "Serif, boxed axes with inward ticks on all sides",
+        "STIXGeneral",
+        AxesSpec(line_width=0.65, spines="LRTB"),
+        TicksSpec(direction="in", major_size=3.3, width=0.65, top=True, right=True),
+    ),
+    "modern": _PaperStyle(
+        "Modern",
+        "Sans serif, baseline and light horizontal guides",
+        "sans-serif",
+        AxesSpec(line_width=0.55, spines="B"),
+        TicksSpec(major_size=2.2, width=0.55),
+        GridSpec(show=True, axis="y", alpha=0.22),
+    ),
+    "minimal": _PaperStyle(
+        "Minimal",
+        "Sans serif, baseline and labels without tick strokes",
+        "sans-serif",
+        AxesSpec(line_width=0.6, spines="B"),
+        TicksSpec(major_size=0.0, minor_size=0.0, width=0.6),
+    ),
+    "editorial": _PaperStyle(
+        "Editorial",
+        "Serif, top and bottom rules with horizontal guides",
+        "STIXGeneral",
+        AxesSpec(line_width=0.75, spines="TB"),
+        TicksSpec(major_size=0.0, minor_size=0.0, width=0.75),
+        GridSpec(show=True, axis="y", alpha=0.30),
+    ),
+}
+AVAILABLE_STYLES = tuple(PAPER_STYLES)
+
+
+@dataclass(frozen=True, slots=True)
+class _StrokeProfile:
+    """Line weights in graphics points, independent of frame and typeface."""
+
+    line: float
+    error: float
+    bar: float
+    axes: float
+    ticks: float
+    hatch: float
+    grid: float
+
+
+STROKE_PROFILES = {
+    "fine": _StrokeProfile(0.9, 0.7, 0.55, 0.5, 0.4, 0.35, 0.25),
+    "regular": _StrokeProfile(1.2, 0.9, 0.8, 0.65, 0.55, 0.45, 0.35),
+    "bold": _StrokeProfile(1.6, 1.2, 1.1, 0.9, 0.8, 0.65, 0.45),
+}
+AVAILABLE_STROKES = tuple(STROKE_PROFILES)
+
+_BAR_EDGE = "#000000"
+
+
+def _curve_width(layer: LayerSpec, theme: ThemeSpec, default: float = 1.25) -> float:
+    if layer.line_width is not None:
+        return layer.line_width
+    return STROKE_PROFILES[theme.stroke].line if theme.stroke else default
+
+
+def _error_strokes(layer: LayerSpec, theme: ThemeSpec, default: float | None = None):
+    width = STROKE_PROFILES[theme.stroke].error if theme.stroke else default
+    return (
+        width if layer.error_line_width is None else layer.error_line_width,
+        width if layer.capthick is None else layer.capthick,
+    )
+
+
+def _bar_line_width(theme: ThemeSpec) -> float:
+    return STROKE_PROFILES[theme.stroke].bar if theme.stroke else 0.8
+
+
+def _histogram_width(layer: LayerSpec, theme: ThemeSpec, default: float | None = None):
+    if layer.line_width is not None:
+        return layer.line_width
+    if theme.stroke is None:
+        return default
+    weights = STROKE_PROFILES[theme.stroke]
+    if layer.histogram is None or layer.histogram.element == "bars":
+        return weights.bar
+    return weights.line
+
+
+def _bar_outline(layer: LayerSpec, fill, theme: ThemeSpec):
+    edge = layer.edge_color
+    if edge is None:
+        edge = "none" if isinstance(fill, str) and fill.lower() == "none" else _BAR_EDGE
+    width = _bar_line_width(theme) if layer.line_width is None else layer.line_width
+    return edge, width
+
+
+def _bar_width(pitch: float, dodged: bool, gap: float | None = None) -> float:
+    """Reserve a fraction of each slot before drawing the centred outlines."""
+    if gap is None:
+        if not dodged:
+            return pitch
+        gap = 0.12
+    return pitch * (1 - gap)
 
 
 def _lightstep_cues(theme: ThemeSpec) -> bool:
@@ -344,6 +475,7 @@ def _grid_rc(g: GridSpec) -> dict:
     return {
         "axes.grid": g.show,
         "axes.grid.axis": g.axis,
+        "axes.grid.which": "major",
         "grid.linewidth": g.line_width,
         "grid.alpha": g.alpha,
     }
@@ -361,6 +493,10 @@ def _ticks_rc(t: TicksSpec) -> dict:
         "ytick.major.width": t.width,
         "xtick.minor.visible": t.minor_visible,
         "ytick.minor.visible": t.minor_visible,
+        "xtick.labelbottom": True,
+        "xtick.labeltop": False,
+        "ytick.labelleft": True,
+        "ytick.labelright": False,
         "xtick.top": t.top,
         "ytick.right": t.right,
     }
@@ -445,5 +581,10 @@ def spec_to_rcparams(
                 "hatch.linewidth": 0.45,
             }
         )
+    if theme.stroke is not None:
+        weights = STROKE_PROFILES[theme.stroke]
+        rc["lines.linewidth"] = weights.line
+        rc["hatch.linewidth"] = weights.hatch
+        rc["xtick.minor.width"] = rc["ytick.minor.width"] = theme.ticks.width
     rc.update(journal_overrides(journal))
     return rc

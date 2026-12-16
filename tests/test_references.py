@@ -536,6 +536,20 @@ def test_native_group_references_preserve_svg_links_and_plain_png(tmp_path, kind
         plt.close(fig)
 
 
+@pytest.mark.parametrize("kind", ["bar", "barh", "errorbar", "band"])
+def test_native_citation_slots_follow_drawn_groups_not_reserved_levels(kind):
+    plot = _native_reference_plot(kind)
+    report = plot.lint(visual=True, bib=mp.ReferenceCatalog())
+    slots = {
+        (issue.layer, issue.group): issue.legend_entry
+        for issue in report
+        if issue.code == "bib-missing"
+    }
+    assert slots[0, "Linked"] == 0
+    assert slots[0, "Absent"] is None
+    assert slots[1, None] == 2
+
+
 def test_svg_legend_links_follow_handles_in_3d_panels(tmp_path):
     def plot():
         p = mp.plot({"x": [1, 2], "y": [3, 4], "z": [5, 6]}).projection3d()

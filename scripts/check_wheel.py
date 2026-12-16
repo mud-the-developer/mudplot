@@ -53,6 +53,12 @@ SDIST_FILES = (
     "examples/README.md",
     "examples/README.ko.md",
     "examples/preflight_sources.py",
+    "examples/paper_styles.py",
+    *(
+        f"docs/images/paper-styles/{style}.{extension}"
+        for style in ("classic", "technical", "modern", "minimal", "editorial")
+        for extension in ("png", "mplot.json")
+    ),
     "examples/paper_handoff/paper.json",
     "examples/paper_handoff/paper.tex",
     "examples/paper_handoff/sources.bib",
@@ -61,6 +67,7 @@ SDIST_FILES = (
     "mudplot/_bundle_format.py",
     "mudplot/_bundle_build.py",
     "mudplot/_cli_bundle.py",
+    "mudplot/_balance.py",
     "mudplot/_lint_marks.py",
     "mudplot/_lint_artists.py",
     "mudplot/_cli_result.py",
@@ -351,7 +358,9 @@ def _smoke_installed(wheel: str, out_dir: str) -> None:
         original = p.to_json()
         spec = Path('scientific input 한글.json')
         mp.save_spec(p.spec, spec)
-        for policy, extension in ((None,'png'),('smart','png'),('smart-print','svg')):
+        for policy, extension in (
+            (None,'png'), ('smart','png'), ('smart-print','svg'), ('balanced','pdf')
+        ):
             target = Path(f'figure & {policy}.{extension}')
             figure = p.save(target, layout_policy=policy)
             try:

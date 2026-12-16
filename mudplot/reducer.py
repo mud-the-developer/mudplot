@@ -23,9 +23,25 @@ from .spec import (
     PanelSpec,
     ThemeSpec,
 )
-from .theme import CATEGORICAL_PROFILES, JOURNAL_SIZES, theme_preset
+from .theme import (
+    CATEGORICAL_PROFILES,
+    JOURNAL_SIZES,
+    PAPER_STYLES,
+    STROKE_PROFILES,
+    theme_preset,
+)
 
 __all__ = ["reduce", "reduce_all"]
+
+
+def _apply_frame_weights(theme: ThemeSpec) -> None:
+    # Store the frame widths like a paper style so later manual edits still win.
+    if theme.stroke is not None:
+        weights = STROKE_PROFILES[theme.stroke]
+        theme.axes.line_width = weights.axes
+        theme.ticks.width = weights.ticks
+        theme.grid.line_width = weights.grid
+
 
 # SetEncoding may only touch these ThemeSpec fields (not font/axes/grid/
 # ticks/palette/name, which each already have a dedicated action).
@@ -169,6 +185,27 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
             s.data.columns = {str(k): copy.deepcopy(list(v)) for k, v in cols.items()}
         case A.SetTheme(name=name):
             s.theme = theme_preset(name)
+        case A.SetStyle(name=name):
+            if not isinstance(name, str) or name not in PAPER_STYLES:
+                raise ValueError(
+                    f"unknown paper style {name!r}; "
+                    f"choose one of {', '.join(PAPER_STYLES)}"
+                )
+            style = PAPER_STYLES[name]
+            # s is already isolated; don't share mutable specs with the catalogue.
+            s.theme.font.family = style.family
+            s.theme.axes = replace(style.axes)
+            s.theme.ticks = replace(style.ticks)
+            s.theme.grid = replace(style.grid)
+            _apply_frame_weights(s.theme)
+        case A.SetStroke(name=name):
+            if not isinstance(name, str) or name not in STROKE_PROFILES:
+                raise ValueError(
+                    f"unknown stroke weight {name!r}; "
+                    f"choose one of {', '.join(STROKE_PROFILES)}"
+                )
+            s.theme.stroke = cast("Literal['fine', 'regular', 'bold']", name)
+            _apply_frame_weights(s.theme)
         case A.SetContext(name=name):
             from .theme import CONTEXT_SCALES
 

@@ -54,18 +54,20 @@ def main(argv: list[str] | None = None) -> int:
                 f"{source} version is {version!r}, Python is {mudplot.__version__!r}"
             )
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    if f"## [{mudplot.__version__}]" not in changelog:
+    if f"## [{mudplot.__version__}]" not in changelog.splitlines():
         issues.append(f"CHANGELOG.md has no [{mudplot.__version__}] release heading")
     wheel_url = (
-        f"releases/download/v{mudplot.__version__}/"
+        f"https://github.com/mud-the-developer/mudplot/releases/download/{expected_tag}/"
         f"mudplot-{mudplot.__version__}-py3-none-any.whl"
     )
-    for name in ("README.md", "README.ko.md"):
-        readme = (ROOT / name).read_text(encoding="utf-8")
-        if f"**v{mudplot.__version__}**" not in readme:
+    for name in ("README.md", "README.ko.md", "docs/INSTALL.md", "docs/INSTALL.ko.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        if name.startswith("README") and f"**{expected_tag}**" not in text:
             issues.append(f"{name} has no current version status")
-        if wheel_url not in readme:
-            issues.append(f"{name} has no current GitHub wheel URL")
+        if not any(
+            "pip install" in line and wheel_url in line for line in text.splitlines()
+        ):
+            issues.append(f"{name} has no install command for the current GitHub wheel")
     if issues:
         for issue in issues:
             print(f"error: {issue}", file=sys.stderr)

@@ -81,7 +81,15 @@ def test_sparse_01_files_keep_generated_colours(fields):
 
 @pytest.mark.parametrize(
     "profile",
-    ["equal-lightness", "lightstep", "mono-pattern", "mono-lightstep", "mono-tones"],
+    [
+        "contrast",
+        "equal-lightness-blue",
+        "equal-lightness",
+        "lightstep",
+        "mono-pattern",
+        "mono-lightstep",
+        "mono-tones",
+    ],
 )
 @pytest.mark.parametrize(
     ("kind", "controls"),
@@ -111,7 +119,7 @@ def test_explicit_generator_controls_work_after_reopening_a_profile(
 def test_equal_lightness_and_lightstep_greys_match_quantized_source_inks():
     import numpy as np
 
-    p = mp.plot({})
+    p = mp.plot({}).palette(profile="equal-lightness")
     inks = p.spec.theme.palette.colors
     designed = mp.color_palette(6, lightness=55, lightness_jitter=0)
     assert inks == designed.hex
@@ -119,6 +127,7 @@ def test_equal_lightness_and_lightstep_greys_match_quantized_source_inks():
     assert np.ptp(cv.srgb_to_lab(rgb)[:, 0]) < 0.3
     assert designed.report()["min_delta_e_cvd"] >= 8
     for source, target in (
+        ("equal-lightness-blue", "mono-pattern"),
         ("equal-lightness", "mono-pattern"),
         ("lightstep", "mono-lightstep"),
     ):

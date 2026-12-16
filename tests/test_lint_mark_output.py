@@ -6,6 +6,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import mudplot as mp
 import pytest
+from matplotlib.container import BarContainer
 from matplotlib.legend import Legend
 from matplotlib.legend_handler import HandlerLine2D
 from matplotlib.lines import Line2D
@@ -109,7 +110,15 @@ def test_legacy_generated_palette_matches_three_color_cycle_png(tmp_path):
 @pytest.mark.parametrize(
     ("profile", "palette"),
     [
-        (None, ["#DA5966", "#A08019", "#00966C", "#009396", "#0987E3", "#D45891"]),
+        (None, mp.plot({}).palette(profile="contrast").spec.theme.palette.colors),
+        (
+            "equal-lightness-blue",
+            ["#0081FF", "#249388", "#D56210", "#9179B4", "#928356", "#E24C85"],
+        ),
+        (
+            "equal-lightness",
+            ["#DA5966", "#A08019", "#00966C", "#009396", "#0987E3", "#D45891"],
+        ),
         (
             "lightstep",
             ["#9A1C35", "#A17F19", "#008663", "#006767", "#4264BF", "#E3659F"],
@@ -128,11 +137,11 @@ def test_categorical_inks_match_saved_png_and_warn_on_repetition(
     if profile is not None:
         p.palette(profile=profile)
     p.legend(False)
-    path = tmp_path / "lightstep.mplot.json"
+    path = tmp_path / "series.mplot.json"
     mp.save_spec(p.spec, path)
     reopened = mp.load_spec(path, strict_fields=True)
     assert reopened.theme.palette.colors == palette
-    image_path = tmp_path / "lightstep.png"
+    image_path = tmp_path / "series.png"
     fig = mp.save(reopened, str(image_path))
     try:
         ax = fig.axes[0]
@@ -155,7 +164,16 @@ def test_categorical_inks_match_saved_png_and_warn_on_repetition(
 @pytest.mark.parametrize("policy", ["smart", "smart-print"])
 @pytest.mark.parametrize(
     "profile",
-    [None, "legacy", "lightstep", "mono-pattern", "mono-lightstep", "mono-tones"],
+    [
+        None,
+        "equal-lightness-blue",
+        "equal-lightness",
+        "legacy",
+        "lightstep",
+        "mono-pattern",
+        "mono-lightstep",
+        "mono-tones",
+    ],
 )
 def test_smart_layout_keeps_literal_inks_and_legacy_publication_theme(policy, profile):
     p = mp.plot(rows(2)).line("x", "y", group="g")
@@ -589,3 +607,141 @@ def test_ordered_numeric_group_references_use_displayed_level_not_data_spelling(
         (missing,) = check(report, "bib-missing")
         assert (missing.layer, missing.group) == (0, "1")
         assert missing.legend_entry == (expected.index("1") if visual else None)
+
+
+@pytest.mark.parametrize("kind", ["line", "scatter"])
+def test_marker_overlap_uses_visible_ink_and_displayed_identity(kind):
+    p = mp.plot({"x": [0, 1, 0, 1], "y": [2, 3, 2, 4], "g": ["A", "A", "B", "B"]})
+    getattr(p, kind)("x", "y", group="g", marker_size=6)
+    before = p.to_json()
+    assert not check(p.lint(), "marker-overlap")
+    (issue,) = check(p.lint(visual=True), "marker-overlap")
+    assert issue.measured and issue.level == "warning"
+    assert (issue.panel, issue.layer, issue.group, issue.legend_entry) == (0, 0, "B", 1)
+    assert "group 'A' legend entry 0" in issue.message
+    assert before == p.to_json()
+    p.xlim(0.5, 1.5)
+    assert not check(p.lint(visual=True), "marker-overlap")
+
+
+def test_overlays_crossings_and_invisible_marks_are_not_marker_collisions():
+    p = mp.plot({"x": [0, 1], "y": [0, 1], "z": [1, 0]})
+    p.line("x", "y", marker="o").scatter("x", "y", marker="s")
+    p.line("x", "z", marker="o").scatter("x", "y", label="hidden", alpha=0)
+    assert not check(p.lint(visual=True), "marker-overlap")
+
+
+def test_marker_clearance_changes_with_size_not_measurements():
+    data = {"x": [1, 2], "a": [5, 2], "b": [5.15, 8]}
+    p = mp.plot(data).size(4, 3).ylim(0, 10)
+    p.line("x", "a", marker="o", marker_size=7)
+    p.scatter("x", "b", marker="s", marker_size=7)
+    assert check(p.lint(visual=True), "marker-overlap")
+    p.size(4, 10)
+    assert not check(p.lint(visual=True), "marker-overlap")
+
+
+@pytest.mark.parametrize("kind", ["bar", "barh"])
+def test_native_bars_trace_actual_ink_and_recover_hidden_first_key(kind):
+    p = mp.plot({"x": [1, 2, 1, 2], "y": [5, 8, 4, 6], "g": ["A", "A", "B", "B"]})
+    getattr(p, kind)(
+        "x",
+        "y",
+        group="g",
+        geometry={"styles": [{}, {}, {"alpha": 0}, {}]},
+        references={"B": mp.Reference(citation="missing")},
+    )
+    f = p.render()
+    try:
+        ax = f.axes[0]
+        series = ax.containers[1]
+        legend = ax.get_legend()
+        assert isinstance(series, BarContainer) and legend is not None
+        hidden, shown = series.patches
+        key = legend.get_patches()[1]
+        assert hidden.get_alpha() == 0 and not hidden.get_hatch()
+        assert hidden.get_edgecolor() == (0, 0, 0, 0)
+        assert key.get_edgecolor() == shown.get_edgecolor() == (0, 0, 0, 1)
+        assert key.get_linewidth() == shown.get_linewidth() == 0.8
+        assert key.get_facecolor() == shown.get_facecolor()
+        assert key.get_hatch() == shown.get_hatch() == "//"
+    finally:
+        plt.close(f)
+    report = p.lint(visual=True, bib=mp.ReferenceCatalog())
+    (bib,) = check(report, "bib-missing")
+    assert (bib.group, bib.legend_entry) == ("B", 1)
+    assert all(i.measured for i in check(report, "background-contrast"))
+    (cue,) = check(report, "noncolor-cues")
+    assert cue.measured and cue.level == "ok"
+
+
+def test_covered_bar_does_not_hide_other_visible_fills_or_create_false_credit():
+    p = mp.plot({"x": [1, 2, 1, 2], "y": [1e-6, 8, 4, 6], "g": ["A", "A", "B", "B"]})
+    p.bar("x", "y", group="g").palette(profile="mono-pattern")
+    report = p.lint(visual=True)
+    (cue,) = check(report, "noncolor-cues")
+    (color,) = check(report, "color-separation")
+    assert cue.measured and cue.level == "ok"
+    assert color.measured and color.level == "warning"
+
+    p.ylim(0, 1e8)
+    covered = check(p.lint(visual=True), "noncolor-cues")
+    assert covered and all(not issue.measured for issue in covered)
+
+
+@pytest.mark.parametrize("kind", ["errorbar", "band"])
+def test_grouped_interval_citations_locate_the_displayed_key(kind):
+    p = mp.plot({"x": [1, 2, 1, 2], "y": [5, 8, 4, 6], "lo": [4, 7, 3, 5]})
+    opts = {
+        "group": "x",
+        "hue_order": [2, 1],
+        "references": {"2": mp.Reference(citation="missing")},
+    }
+    if kind == "band":
+        p.band("lo", "lo", "y", **opts)
+    else:
+        p.errorbar("lo", "y", yerr="x", **opts)
+    report = p.lint(visual=True, bib=mp.ReferenceCatalog())
+    (bib,) = check(report, "bib-missing")
+    assert (bib.group, bib.legend_entry) == ("2", 0)
+
+
+@pytest.mark.parametrize("direction", ["x", "y"])
+@pytest.mark.parametrize(
+    ("error", "capsize", "alpha", "warn"),
+    [
+        (0.01, 0, 1, True),
+        (0.01, 1, 1, True),
+        (0.01, 8, 1, False),
+        (0.01, 0, 0.5, False),
+        (1, 0, 1, False),
+        (0, 0, 1, False),
+        (None, 0, 1, False),
+    ],
+)
+def test_interval_marker_checks_actual_caps_and_missing_values(
+    direction, error, capsize, alpha, warn
+):
+    p = mp.plot({"x": [2, 5], "y": [2, 5], "err": [error, 1]}).size(4, 3)
+    p.xlim(0, 10).ylim(0, 10)
+    p.errorbar(
+        "x",
+        "y",
+        marker="o",
+        marker_size=8,
+        label="Observed",
+        capsize=capsize,
+        alpha=alpha,
+        **{direction + "err": "err"},
+    )
+    if error is None:
+        # A missing magnitude is invalid, never a zero or an occluded tip.
+        with pytest.raises(ValueError, match=direction + "err values must be finite"):
+            p.lint(visual=True)
+        return
+    tips = check(p.lint(visual=True), "interval-marker")
+    assert bool(tips) is warn
+    if warn:
+        (tip,) = tips
+        assert (tip.layer, tip.legend_entry, tip.measured) == (0, 0, True)
+        assert f"{direction} interval" in tip.message

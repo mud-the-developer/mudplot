@@ -15,17 +15,15 @@ def test_readme_builder_example_runs_and_closes_owned_figure(
 ):
     text = (ROOT / file).read_text(encoding="utf-8")
     snippet = text.split("```python\n", 1)[1].split("```", 1)[0]
-    expected = {
-        "voltage": [1, 2, 3],
-        "current": [2, 4, 3],
-        "order": ["synthetic", "synthetic", "synthetic"],
-    }
     figures = plt.get_fignums()
     monkeypatch.chdir(tmp_path)
     namespace = {}
     exec(compile(snippet, "trusted-README-example", "exec"), namespace)
     assert (tmp_path / "fig.pdf").read_bytes().startswith(b"%PDF")
-    assert plt.get_fignums() == figures and namespace["data"] == expected
+    assert plt.get_fignums() == figures
+    saved = mp.load_spec(tmp_path / "fig.mplot.json", strict_fields=True)
+    assert saved.data.columns == namespace["data"]
+    assert saved == namespace["plot"].spec
 
 
 @pytest.mark.parametrize("file", ["docs/INSTALL.md", "docs/INSTALL.ko.md"])

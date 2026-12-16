@@ -68,6 +68,12 @@ from ._vector import uses_vector, vector_members
 from ._violin_options import advanced_violin
 from .spec import MAX_RENDER_PIXELS, FigureSpec, LayerSpec, PanelSpec
 from .theme import (
+    STROKE_PROFILES,
+    _bar_outline,
+    _bar_width,
+    _curve_width,
+    _error_strokes,
+    _histogram_width,
     _layer_cue_slots,
     _lightstep_cues,
     _raw_legend_source,
@@ -137,7 +143,7 @@ _STANDALONE_TYPES = {"pie", "swarmplot"}
 # Reference macros belong to the document, so measure short sentinels and substitute
 # them in the saved .pgf afterwards (see _substitute_pgf_references).
 _FMT: contextvars.ContextVar[str] = contextvars.ContextVar("mudplot_fmt", default="")
-# Opt-in provenance sink for one visual lint render; ordinary figures retain nothing.
+# Shared by visual lint and the isolated passes of the balanced layout policy.
 _LINT_TRACE: contextvars.ContextVar[Any] = contextvars.ContextVar(
     "mudplot_lint_trace", default=None
 )
@@ -1003,24 +1009,27 @@ def _draw_series_layer(
             # actual dodged centers even with missing categories or twins.
             bar_w = span / n_series if n_series > 1 else span
             offset = (series_i - (n_series - 1) / 2) * bar_w
+            edge, stroke = _bar_outline(layer, color, theme)
+            error_width, cap_width = _error_strokes(layer, theme, 1.1)
             yerr = _y_errors(data_cols, layer, mask)
             error_kw = {
                 "ecolor": layer.error_color or "#30343b",
-                "elinewidth": (
-                    1.1 if layer.error_line_width is None else layer.error_line_width
-                ),
+                "elinewidth": error_width,
                 "capsize": 3.0 if layer.capsize is None else layer.capsize,
-                "capthick": 1.1 if layer.capthick is None else layer.capthick,
+                "capthick": cap_width,
                 "alpha": layer.alpha,
             }
             handle = target.bar(
                 x + offset,
                 y,
-                width=bar_w * 0.92 if n_series > 1 else bar_w,
+                width=_bar_width(bar_w, n_series > 1),
+                # Snapping each edge independently makes equal gaps a pixel wider
+                # or narrower depending on where the group falls on the grid.
+                snap=False if n_series > 1 else None,
                 label=label,
                 color=color,
-                edgecolor=layer.edge_color,
-                linewidth=layer.line_width,
+                edgecolor=edge,
+                linewidth=stroke,
                 hatch=hatch,
                 alpha=layer.alpha,
                 yerr=yerr,
@@ -1030,7 +1039,8 @@ def _draw_series_layer(
             color = layer.color or next(color_iter)
             yerr = _y_errors(data_cols, layer, mask)
             xerr = _col(data_cols, layer.xerr)[mask] if layer.xerr else None
-            target.errorbar(
+            error_width, cap_width = _error_strokes(layer, theme)
+            handle = target.errorbar(
                 x,
                 y,
                 yerr=yerr,
@@ -1041,15 +1051,15 @@ def _draw_series_layer(
                 fmt=marker,
                 markersize=4 if layer.marker_size is None else layer.marker_size,
                 linewidth=layer.line_width,
-                elinewidth=layer.error_line_width,
+                elinewidth=error_width,
                 capsize=2.0 if layer.capsize is None else layer.capsize,
-                capthick=layer.capthick,
+                capthick=cap_width,
                 alpha=layer.alpha,
             )
         elif layer.type == "band":
             color = layer.color or next(color_iter)
             lower = _col(data_cols, layer.y2)[mask] if layer.y2 else y
-            target.fill_between(
+            handle = target.fill_between(
                 x,
                 lower,
                 y,
@@ -1085,13 +1095,12 @@ def _draw_series_layer(
             draw_scalar_bar(target, layer, sc)
 
 
-def _draw_stat_ranges(ax, x, lower, upper, layer: LayerSpec, color):
+def _draw_stat_ranges(ax, x, lower, upper, layer: LayerSpec, color, theme):
     """Draw actual endpoints, even if they do not bracket the point estimate."""
     from matplotlib.container import ErrorbarContainer
 
-    width = 1.1 if layer.error_line_width is None else layer.error_line_width
+    width, capthick = _error_strokes(layer, theme, 1.1)
     capsize = 3.0 if layer.capsize is None else layer.capsize
-    capthick = 1.1 if layer.capthick is None else layer.capthick
     horizontal = layer.orient == "h"
     draw = ax.hlines if horizontal else ax.vlines
     collection = draw(
@@ -1282,7 +1291,6 @@ def _draw_stat_layer(
                     start, fraction = slots[group]
                     width = span * fraction
                     x = x + span * (start - 0.5) + width / 2
-            gap = (0.08 if dodged else 0.0) if layer.gap is None else layer.gap
             base = (
                 np.asarray([bottoms[identity(p.category)] for p in points])
                 if layer.stack
@@ -1315,7 +1323,7 @@ def _draw_stat_layer(
                     base = np.where(first, baseline, base)
             if np.any(~np.isfinite(heights)):
                 raise ValueError("statistical bar span exceeds finite plotting range")
-            drawn_width = width * (1 - gap)
+            drawn_width = _bar_width(width, dodged, layer.gap)
             locations = x
             align = {}
             if layer.native_scale:
@@ -1334,8 +1342,11 @@ def _draw_stat_layer(
                 else {"width": drawn_width, "bottom": base}
             )
             hatch = theme.hatches[slot % len(theme.hatches)] if redundant else None
+            edge, stroke = _bar_outline(layer, color, theme)
             if mapped is not None:
                 hatch = mapped.get("hatch", hatch)
+                edge = mapped.get("edge_color") or edge
+                stroke = mapped["width"]
             draw_bars = target.barh if horizontal else target.bar
             bars = draw_bars(
                 locations,
@@ -1343,10 +1354,9 @@ def _draw_stat_layer(
                 **geometry,
                 **align,
                 color=color,
-                edgecolor=layer.edge_color
-                if mapped is None
-                else mapped.get("edge_color"),
-                linewidth=layer.line_width if mapped is None else mapped["width"],
+                edgecolor=edge,
+                linewidth=stroke,
+                snap=False if dodged and layer.gap != 0 else None,
                 **(
                     {}
                     if mapped is None
@@ -1395,7 +1405,7 @@ def _draw_stat_layer(
                     else "-"
                 )
             )
-            line_width = 1.25 if layer.line_width is None else layer.line_width
+            line_width = _curve_width(layer, theme)
             marker_size = 5.0 if layer.marker_size is None else layer.marker_size
             if mapped is not None:
                 marker, style = mapped["marker"], mapped["dash"]
@@ -1425,6 +1435,7 @@ def _draw_stat_layer(
                 [points[j].upper for j in valid],
                 layer,
                 error_color,
+                theme,
             )
             if bars is not None:
                 bars.errorbar = errors
@@ -2637,6 +2648,7 @@ def _draw_histogram_layer(
     hatches = itertools.cycle(theme.hatches) if redundant else itertools.repeat(None)
     refs = layer.references or {}
     styles = itertools.cycle(theme.line_styles) if redundant else itertools.repeat("-")
+    default_width = _histogram_width(layer, theme)
     for curve, (start, stop, baseline) in zip(result.curves, geometry, strict=True):
         span = stop - start
         color, hatch, line_style = (
@@ -2659,7 +2671,7 @@ def _draw_histogram_layer(
                 ref.href if ref else None,
             )
         mapped = None if curve_styles is None else curve_styles[curve.group]
-        line_width, edge_color = layer.line_width, layer.edge_color
+        line_width, edge_color = default_width, layer.edge_color
         if mapped is not None:
             color, line_width, line_style = (
                 mapped["color"],
@@ -2960,6 +2972,7 @@ def _draw_dist_layer(ax, data_cols, layer: LayerSpec, color_iter, theme):
         itertools.cycle(theme.line_styles) if use_redundant else itertools.repeat("-")
     )
     if layer.type == "hist":
+        width = _histogram_width(layer, theme) if theme.stroke else None
         for label, mask in masks:
             values = _col(data_cols, layer.x)[mask]
             ax.hist(
@@ -2969,6 +2982,7 @@ def _draw_dist_layer(ax, data_cols, layer: LayerSpec, color_iter, theme):
                 label=label,
                 color=layer.color or next(color_iter),
                 hatch=next(hatch_cycle),
+                linewidth=width,
                 alpha=layer.alpha if layer.alpha < 1 else 0.6,
             )
     elif layer.type == "kde":
@@ -3490,6 +3504,8 @@ def _draw_panel(
     ax2 = None
     if panel.y2 is not None:
         ax2 = ax.twinx()
+        # Grid lines refer to the primary ruler, never both y scales.
+        ax2.grid(False, which="both")
         _set_native_scale(ax2, panel.y2, ax2.set_yscale, "y")
         ax2.xaxis._mudplot_temporal = panel.x.temporal
         ax2.yaxis._mudplot_temporal = panel.y2.temporal
@@ -4555,6 +4571,10 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
 
     assert_valid(spec)
     _check_render_budget(spec.size, spec.dpi)
+    if layout_policy == "balanced":
+        from ._balance import render_balanced
+
+        return render_balanced(spec, fmt)
     if layout_policy is not None:
         from ._quality import prepare
 
@@ -4599,6 +4619,22 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
     )
 
     with plt.rc_context(rc), _render_format(fmt, spec.reference_measure_text or ""):
+        if spec.journal and not rc["text.usetex"] and fmt != "pgf":
+            from matplotlib import font_manager
+
+            # Text retains a generic family name, not the rc fallback list.
+            # Pin the available journal faces before creating any artists so
+            # redraw, export and visual lint all use the same glyph coverage.
+            families = []
+            for name in rc["font." + rc["font.family"]]:
+                props = font_manager.FontProperties(family=[name])
+                try:
+                    font_manager.findfont(props, fallback_to_default=False)
+                except ValueError:
+                    continue
+                families.append(name)
+            if families:
+                plt.rcParams["font.family"] = families
         rows, cols = _grid_shape(spec)
         gridspec_kw = {}
         if spec.width_ratios:
@@ -4787,6 +4823,9 @@ def _save_figure(fig, spec: FigureSpec, destination, fmt: str, *, tight=False) -
     import matplotlib.pyplot as plt
 
     rc: dict[str, Any] = {"savefig.bbox": None}
+    # Older Matplotlib versions look up the hatch width at draw, not creation.
+    if spec.theme.stroke is not None:
+        rc["hatch.linewidth"] = STROKE_PROFILES[spec.theme.stroke].hatch
     kwargs: dict[str, Any] = {
         "dpi": spec.dpi,
         "bbox_inches": "tight" if tight else None,

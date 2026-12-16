@@ -224,6 +224,87 @@ def history(page, operation):
     settle(page)
 
 
+def test_rust_paper_style_applies_once_with_journal_and_undo(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page(viewport={"width": 540, "height": 1000})
+    try:
+        page.goto(url)
+        before = document()
+        before["journal"] = "ieee"
+        opened(page, before)
+        choice = page.get_by_role("combobox", name="Paper style", exact=True)
+        expect(choice).to_have_value("")
+        offered = choice.locator("option:enabled").evaluate_all(
+            "options => options.map(option => option.value)"
+        )
+        assert offered == list(mp.AVAILABLE_STYLES)
+        expect(page.locator("#paper-style-hint")).to_contain_text("journal overrides")
+        choice.select_option("technical")
+        expect(page.locator("#style-description")).to_contain_text("inward ticks")
+        assert spec(page, url) == before
+        page.get_by_role("button", name="Apply style", exact=True).click()
+        settle(page)
+        after = spec(page, url)
+        assert after["theme"]["axes"]["spines"] == "LRTB"
+        assert after["journal"] == "ieee" and after["size"] == before["size"]
+        assert after["panels"] == before["panels"]
+        expect(choice).to_have_value("")
+        history(page, "Undo")
+        assert spec(page, url) == before
+    finally:
+        page.close()
+
+
+def test_rust_stroke_weight_is_one_reversible_edit(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page(viewport={"width": 540, "height": 1000})
+    try:
+        page.goto(url)
+        before = document()
+        opened(page, before)
+        choice = page.get_by_role("combobox", name="Stroke weight", exact=True)
+        expect(choice).to_have_value("")
+        choice.select_option("bold")
+        assert spec(page, url) == before
+        page.get_by_role("button", name="Apply weight", exact=True).click()
+        settle(page)
+        after = spec(page, url)
+        assert after["theme"]["axes"]["line_width"] == 0.9
+        assert after["panels"] == before["panels"]
+        expect(choice).to_have_value("bold")
+        history(page, "Undo")
+        assert spec(page, url) == before
+    finally:
+        page.close()
+
+
+def test_rust_old_style_form_cannot_restyle_a_new_custom_figure(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page, old = browser.new_page(), browser.new_page()
+    try:
+        page.goto(url)
+        old.goto(url)
+        old.locator("#paper-style").select_option("technical")
+        before = document()
+        before["theme"]["name"] = "lab"
+        opened(page, before)
+        expect(page.get_by_role("combobox", name="Theme", exact=True)).to_have_value("")
+        assert spec(page, url) == before
+        old.get_by_role("button", name="Apply style", exact=True).click()
+        settle(old)
+        expect(old.get_by_text("Figure changed.", exact=False)).to_be_visible()
+        assert spec(page, url) == before
+    finally:
+        old.close()
+        page.close()
+
+
 @pytest.mark.parametrize("dpr,zoom,width", [(1, 1, 1400), (2, 1.25, 1000), (2, 1, 540)])
 def test_rust_specialized_lifecycle_and_native_drag(rust_browser, dpr, zoom, width):
     import matplotlib.pyplot as plt

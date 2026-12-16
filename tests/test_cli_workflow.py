@@ -28,6 +28,7 @@ def test_first_figure_and_edits_roundtrip_without_renderer(tmp_path):
             [
                 {"type": "SetTitle", "text": "Latency"},
                 {"type": "SetPalette", "profile": "mono-lightstep"},
+                {"type": "SetStyle", "name": "technical"},
             ]
         )
     )
@@ -51,6 +52,10 @@ def test_first_figure_and_edits_roundtrip_without_renderer(tmp_path):
         csv,
         "--kind",
         "line",
+        "--style",
+        "classic",
+        "--stroke",
+        "bold",
         "--x",
         "step",
         "--y",
@@ -64,9 +69,13 @@ def test_first_figure_and_edits_roundtrip_without_renderer(tmp_path):
     )
     assert (result["status"], result["outputs"]) == ("ok", [str(draft)])
     original = draft.read_bytes()
-    assert cli("apply", draft, edits, "-o", printed)["actions_applied"] == 2
+    frame = mp.load_spec(draft).theme
+    assert frame.axes.spines == "LB" and frame.font.family == "STIXGeneral"
+    assert cli("apply", draft, edits, "-o", printed)["actions_applied"] == 3
     assert cli("validate", printed, "--strict-fields")["status"] == "ok"
     spec = mp.load_spec(printed)
+    assert spec.theme.axes.spines == "LRTB" and spec.theme.ticks.top
+    assert spec.theme.stroke == "bold" and spec.theme.axes.line_width == 0.9
     assert spec.data.columns == {
         "step": [1, 2, 1, 2],
         "method": ["01", "01", "02", "02"],
@@ -285,6 +294,12 @@ def test_scoped_capabilities_discover_the_exact_action_and_print_profile(capsys)
         and profile["colors"]
         == mp.plot().palette(profile="mono-lightstep").spec.theme.palette.colors
     )
+    code, result = call(
+        capsys, "capabilities", "--section", "styles", "--name", "editorial"
+    )
+    assert code == 0
+    recipe = result["styles"]["editorial"]
+    assert recipe["axes"]["spines"] == "TB" and recipe["grid"]["axis"] == "y"
     code, result = call(
         capsys, "capabilities", "--section", "layers", "--name", "missing"
     )

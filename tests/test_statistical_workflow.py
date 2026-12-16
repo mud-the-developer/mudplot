@@ -991,6 +991,7 @@ def test_style_legend_handlers_inherit_actual_native_main_traits(kind, stroke):
         assert guide.get_linestyle() == mark.get_linestyle()
         assert guide.get_visible() and mark.get_visible()
         if kind == "barplot":
+            assert mark.get_linewidth() == (0.8 if stroke is None else stroke)
             np.testing.assert_array_equal(guide.get_facecolor(), mark.get_facecolor())
             np.testing.assert_array_equal(guide.get_edgecolor(), mark.get_edgecolor())
             assert guide.get_facecolor()[3] > 0

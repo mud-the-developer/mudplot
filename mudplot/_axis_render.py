@@ -973,6 +973,13 @@ def install_axes(fig, spec, panel_axes):
             secondary = (ax.secondary_xaxis if name == "x" else ax.secondary_yaxis)(
                 "top" if name == "x" else "right", functions=functions
             )
+            # Only the converted scale owns the ticks on this side. The
+            # primary scale still owns the grid and the opposite ruler.
+            if name == "x":
+                ax.tick_params(axis="x", which="both", top=False)
+            else:
+                ax.tick_params(axis="y", which="both", right=False)
+            secondary.grid(False, which="both")
             secondary._set_lims()
             target = getattr(secondary, name + "axis")
             label = (

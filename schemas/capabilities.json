@@ -22,6 +22,23 @@
       "hist": "x: observations; omit y",
       "box": "x: observations; or x: category, y: observations"
     },
+    "create_styles": [
+      "classic",
+      "technical",
+      "modern",
+      "minimal",
+      "editorial"
+    ],
+    "create_strokes": [
+      "fine",
+      "regular",
+      "bold"
+    ],
+    "layout_policies": [
+      "smart",
+      "smart-print",
+      "balanced"
+    ],
     "scoped_capabilities": true,
     "apply_array": true,
     "strict_fields": true,
@@ -2039,6 +2056,172 @@
     "boxed",
     "publication"
   ],
+  "styles": {
+    "classic": {
+      "label": "Classic",
+      "description": "Serif, fine left and bottom axes",
+      "font": {
+        "family": "STIXGeneral"
+      },
+      "axes": {
+        "line_width": 0.65,
+        "spines": "LB",
+        "spine_offset": 0.0
+      },
+      "grid": {
+        "show": false,
+        "axis": "both",
+        "line_width": 0.5,
+        "alpha": 0.5
+      },
+      "ticks": {
+        "direction": "out",
+        "major_size": 2.4,
+        "minor_size": 1.5,
+        "width": 0.65,
+        "minor_visible": false,
+        "top": false,
+        "right": false
+      }
+    },
+    "technical": {
+      "label": "Technical",
+      "description": "Serif, boxed axes with inward ticks on all sides",
+      "font": {
+        "family": "STIXGeneral"
+      },
+      "axes": {
+        "line_width": 0.65,
+        "spines": "LRTB",
+        "spine_offset": 0.0
+      },
+      "grid": {
+        "show": false,
+        "axis": "both",
+        "line_width": 0.5,
+        "alpha": 0.5
+      },
+      "ticks": {
+        "direction": "in",
+        "major_size": 3.3,
+        "minor_size": 1.5,
+        "width": 0.65,
+        "minor_visible": false,
+        "top": true,
+        "right": true
+      }
+    },
+    "modern": {
+      "label": "Modern",
+      "description": "Sans serif, baseline and light horizontal guides",
+      "font": {
+        "family": "sans-serif"
+      },
+      "axes": {
+        "line_width": 0.55,
+        "spines": "B",
+        "spine_offset": 0.0
+      },
+      "grid": {
+        "show": true,
+        "axis": "y",
+        "line_width": 0.5,
+        "alpha": 0.22
+      },
+      "ticks": {
+        "direction": "out",
+        "major_size": 2.2,
+        "minor_size": 1.5,
+        "width": 0.55,
+        "minor_visible": false,
+        "top": false,
+        "right": false
+      }
+    },
+    "minimal": {
+      "label": "Minimal",
+      "description": "Sans serif, baseline and labels without tick strokes",
+      "font": {
+        "family": "sans-serif"
+      },
+      "axes": {
+        "line_width": 0.6,
+        "spines": "B",
+        "spine_offset": 0.0
+      },
+      "grid": {
+        "show": false,
+        "axis": "both",
+        "line_width": 0.5,
+        "alpha": 0.5
+      },
+      "ticks": {
+        "direction": "out",
+        "major_size": 0.0,
+        "minor_size": 0.0,
+        "width": 0.6,
+        "minor_visible": false,
+        "top": false,
+        "right": false
+      }
+    },
+    "editorial": {
+      "label": "Editorial",
+      "description": "Serif, top and bottom rules with horizontal guides",
+      "font": {
+        "family": "STIXGeneral"
+      },
+      "axes": {
+        "line_width": 0.75,
+        "spines": "TB",
+        "spine_offset": 0.0
+      },
+      "grid": {
+        "show": true,
+        "axis": "y",
+        "line_width": 0.5,
+        "alpha": 0.3
+      },
+      "ticks": {
+        "direction": "out",
+        "major_size": 0.0,
+        "minor_size": 0.0,
+        "width": 0.75,
+        "minor_visible": false,
+        "top": false,
+        "right": false
+      }
+    }
+  },
+  "strokes": {
+    "fine": {
+      "line": 0.9,
+      "error": 0.7,
+      "bar": 0.55,
+      "axes": 0.5,
+      "ticks": 0.4,
+      "hatch": 0.35,
+      "grid": 0.25
+    },
+    "regular": {
+      "line": 1.2,
+      "error": 0.9,
+      "bar": 0.8,
+      "axes": 0.65,
+      "ticks": 0.55,
+      "hatch": 0.45,
+      "grid": 0.35
+    },
+    "bold": {
+      "line": 1.6,
+      "error": 1.2,
+      "bar": 1.1,
+      "axes": 0.9,
+      "ticks": 0.8,
+      "hatch": 0.65,
+      "grid": 0.45
+    }
+  },
   "contexts": {
     "action": "SetContext",
     "font_factors": {
@@ -2052,17 +2235,43 @@
     "field": "PaletteSpec.colors",
     "max_colors": 64,
     "new_figure_default": {
-      "name": "Equal lightness",
+      "name": "Contrast 6",
       "colors": [
-        "#DA5966",
-        "#A08019",
-        "#00966C",
-        "#009396",
-        "#0987E3",
-        "#D45891"
+        "#1975FB",
+        "#22705C",
+        "#5E2E72",
+        "#B37B06",
+        "#9B0F00",
+        "#B2839B"
       ]
     },
     "profiles": [
+      {
+        "id": "contrast",
+        "label": "Colour: Contrast 6",
+        "colors": [
+          "#1975FB",
+          "#22705C",
+          "#5E2E72",
+          "#B37B06",
+          "#9B0F00",
+          "#B2839B"
+        ],
+        "redundant_encoding": true
+      },
+      {
+        "id": "equal-lightness-blue",
+        "label": "Colour: equal lightness (blue first)",
+        "colors": [
+          "#0081FF",
+          "#249388",
+          "#D56210",
+          "#9179B4",
+          "#928356",
+          "#E24C85"
+        ],
+        "redundant_encoding": true
+      },
       {
         "id": "equal-lightness",
         "label": "Colour: equal lightness",
@@ -6593,6 +6802,22 @@
       {
         "name": "height",
         "type": "float",
+        "required": true,
+        "default": null
+      }
+    ],
+    "SetStroke": [
+      {
+        "name": "name",
+        "type": "str",
+        "required": true,
+        "default": null
+      }
+    ],
+    "SetStyle": [
+      {
+        "name": "name",
+        "type": "str",
         "required": true,
         "default": null
       }
