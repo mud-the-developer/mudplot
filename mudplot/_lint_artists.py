@@ -20,7 +20,7 @@ from matplotlib.transforms import Affine2D
 
 from ._layout_render import panel_axes, panel_legend
 from ._lint import LintIssue
-from ._lint_marks import ABSENT, RAW, Mark, bar_cue, composite
+from ._lint_marks import ABSENT, RAW, Mark, assess_marks, bar_cue, composite
 from ._mpl_context import matplotlib_context
 from ._native_bars import _bar_has_ink
 from .theme import _BAR_EDGE, STROKE_PROFILES, _bar_line_width
@@ -45,6 +45,13 @@ class RenderTrace:
 
     def source(self, artist):
         self.sources.setdefault(artist, (*self.current, None))
+
+    def check_marks(self, spec, figure, issues):
+        """Resolve legend slots and check only the marks on this render."""
+        slots = self.displayed_slots(figure)
+        assess_marks(rendered_marks(spec, figure, self, slots), issues, "Rendered")
+        issues.extend(marker_overlaps(spec, figure, self))
+        return slots
 
     def displayed_slots(self, figure):
         # A smart layout can remove or replace the original legend. Never borrow

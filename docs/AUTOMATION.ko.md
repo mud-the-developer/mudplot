@@ -57,6 +57,16 @@ v4에서 `create`에 `--style classic`을 추가하면 세리프 서체와 얇�
 이전 엔진은 저장된 스타일 필드를 읽을 수 있지만 `SetStyle` 작업을 재생할 수는 없습니다.
 [스타일 비교](PUBLICATION.ko.md#논문용-스타일)
 
+인쇄 크기에 맞추려면 `cli.layout_policies`에서 지원 여부를 확인한 뒤
+검사와 출력에 같은 옵션을 쓰세요. 편집본에는 저장되지 않으며 그림 묶음에도
+적용되지 않습니다. 재현을 위해 출력 명령을 함께 보관하세요.
+고정 굵기는 `create --stroke fine`, `regular`, `bold` 중에서 고릅니다.
+
+```sh
+mudplot lint figure.mplot.json --visual --layout-policy balanced --json
+mudplot render figure.mplot.json paper.pdf --layout-policy balanced --json
+```
+
 `inspect`는 관측값을 출력하지 않고 열 이름·타입·결측 수를 보여줍니다. CSV·TSV, JSON 행 목록이나 열별 배열을 받습니다. 구분자 파일의 빈 셀은 결측이고 `--missing TOKEN`으로 다른 표기를 지정할 수 있습니다. `01` 같은 식별자는 문자열로 보존합니다. 필요하면 `--text COLUMN`으로 열 타입을 고정하세요. `barh`는 실제 가로축 값이 `--x`, 세로축 범주가 `--y`입니다. 히스토그램은 `--x` 하나, 상자그림은 `--x VALUE` 또는 `--x CATEGORY --y VALUE`를 씁니다. 반복값을 임의로 집계하지 않습니다. 더 복잡한 레이어·패널·축은 작업 JSON으로 편집하세요.
 
 그룹 이름이 비어 있으면 `create`는 열 이름과 첫 결측 행 번호(첫 데이터 행이 1)를 알려 주고 파일을 쓰지 않습니다. 그룹 이름을 바로잡거나 미분류 관측값을 어떻게 처리할지 먼저 정하세요. 문자열 `None`은 결측이 아니라 실제 그룹 이름입니다.

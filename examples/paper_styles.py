@@ -26,19 +26,22 @@ def sample() -> mp.FigureSpec:
         "low_ms": [-3.25, -2, -0.5, 0.5, 2],
         "high_ms": [-0.75, 0.25, 1.5, 2.25, 4.25],
     }
-    plot = mp.plot(data).layout(1, 2).size(7, 2.55).auto_label()
+    plot = mp.plot(data).layout(1, 2).size(7, 4).auto_label()
+    plot.palette(profile="contrast")
     for path, marker, dash in (("A", "o", "-"), ("B", "s", "--")):
         plot.line(
             "load_pct",
             f"delay_{path.lower()}_ms",
             label=path,
             marker=marker,
-            marker_size=2.8,
             line_style=dash,
-            line_width=1.25,
+            native_style=mp.ComponentStyleSpec(
+                face_color="#FFFFFF" if path == "A" else None,
+                marker_edge_width=1.35 if path == "A" else 0.65,
+            ),
         )
     plot.legend(location="upper left", ncols=2).ylim(0, 28)
-    plot.hline(0, color="#59626C", line_width=0.7, line_style="--", panel=1)
+    plot.hline(0, color="#59626C", line_width=1.0, line_style="--", panel=1)
     plot.errorbar(
         "load_pct",
         "offset_ms",
@@ -46,9 +49,6 @@ def sample() -> mp.FigureSpec:
         y_upper="high_ms",
         color="#5E2E72",
         marker="o",
-        marker_size=3,
-        capsize=3,
-        error_line_width=1,
         panel=1,
     ).ylim(-4, 5, panel=1)
     for index, (label, ticks) in enumerate(
@@ -72,10 +72,12 @@ def main() -> None:
         args.out.mkdir(parents=True)
     except FileExistsError:
         parser.error("choose a new output directory; existing files are never replaced")
+    # A user's spec is a frame-only comparison, not a request to resize ink.
+    policy = "balanced" if args.spec is None else None
     for name in mp.AVAILABLE_STYLES:
         styled = mp.reduce(source, A.SetStyle(name))
         mp.save_spec(styled, args.out / f"{name}.mplot.json")
-        figure = mp.save(styled, str(args.out / f"{name}.png"))
+        figure = mp.save(styled, str(args.out / f"{name}.png"), layout_policy=policy)
         plt.close(figure)
 
 

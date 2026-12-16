@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-## [4.0.0] — in development
+## [4.0.0]
 
 - Opt into `layout_policy="balanced"` when rendering or checking a figure to
   size default marks for the space available at the chosen print dimensions.

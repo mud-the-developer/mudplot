@@ -14,8 +14,8 @@ from matplotlib.container import BarContainer, ErrorbarContainer
 from matplotlib.lines import Line2D
 
 from ._layout_render import panel_axes
-from ._lint_artists import RenderTrace, _inside, marker_overlaps, rendered_marks
-from ._lint_marks import ABSENT, assess_marks
+from ._lint_artists import RenderTrace, _inside
+from ._lint_marks import ABSENT
 from ._native_bars import _bar_has_ink
 from ._quality import assess
 from .spec import AxesSpec, FontSpec, TicksSpec
@@ -258,9 +258,10 @@ def _measure(ax, panel, index, trace):
     return space
 
 
-def _fit_layer(layer, sizes, pinned, edge_cap):
+def _size_changes(layer, sizes, pinned, edge_cap):
+    """Use the same set of unpinned fields for fitting and final clearance."""
     if layer.type not in _MARKS:
-        return layer
+        return {}
     changes = {}
 
     def offer(key, width):
@@ -282,7 +283,7 @@ def _fit_layer(layer, sizes, pinned, edge_cap):
         if not pinned:
             offer("error_line_width", sizes["error"])
             offer("capthick", sizes["error"])
-    return replace(layer, **changes) if changes else layer
+    return changes
 
 
 def _frame(theme, spec, spaces):
@@ -304,9 +305,7 @@ def _frame(theme, spec, spaces):
 
 def _risks(spec, figure, trace, report):
     issues = list(report.issues)
-    slots = trace.displayed_slots(figure)
-    assess_marks(rendered_marks(spec, figure, trace, slots), issues, "Rendered")
-    issues.extend(marker_overlaps(spec, figure, trace))
+    trace.check_marks(spec, figure, issues)
     return Counter(
         (i.code, i.panel, i.layer, i.group, i.measured)
         for i in issues
@@ -359,13 +358,11 @@ def render_balanced(spec, fmt):
             sizes = space.sizes()
             layers = []
             for li, layer in enumerate(panel.layers):
-                fitted = _fit_layer(layer, sizes, pinned, space.edge_caps.get(li, inf))
-                layers.append(fitted)
-                if (
-                    layer.type in ("bar", "barh")
-                    and fitted.line_width != layer.line_width
-                ):
-                    widths[i, li] = fitted.line_width
+                cap = space.edge_caps.get(li, inf)
+                changes = _size_changes(layer, sizes, pinned, cap)
+                layers.append(replace(layer, **changes) if changes else layer)
+                if layer.type in ("bar", "barh") and "line_width" in changes:
+                    widths[i, li] = changes["line_width"]
             panels.append(replace(panel, layers=layers))
             notes.append(
                 f"Panel {i}: {space.width:.0f} x {space.height:.0f} pt available; "
@@ -386,19 +383,11 @@ def render_balanced(spec, fmt):
             bounds = final.sizes()
             pairs = zip(panels[i].layers, spec.panels[i].layers, strict=True)
             for li, (layer, old) in enumerate(pairs):
-                safe = _fit_layer(old, bounds, pinned, final.edge_caps.get(li, inf))
-                for key in (
-                    "marker_size",
-                    "capsize",
-                    "capthick",
-                    "line_width",
-                    "error_line_width",
-                ):
-                    if getattr(layer, key) != getattr(old, key) and (
-                        getattr(layer, key) > getattr(safe, key) + 0.25
-                    ):
-                        reason = f"Kept original: panel {i} lost clearance."
-                        return finish(original, [reason])
+                cap = final.edge_caps.get(li, inf)
+                limits = _size_changes(old, bounds, pinned, cap)
+                if any(getattr(layer, k) > v + 0.25 for k, v in limits.items()):
+                    reason = f"Kept original: panel {i} lost clearance."
+                    return finish(original, [reason])
         risks = _risks(proposed, new, chosen, after) - _risks(spec, fig, trace, report)
         if risks:
             codes = ", ".join(sorted({key[0] for key in risks}))

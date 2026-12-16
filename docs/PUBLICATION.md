@@ -64,14 +64,33 @@ Check the actual output: even the smallest readable mark can cover a very close
 pair. Increase the available height or split a crowded view rather than moving
 points. [How sizing works](SCIENTIFIC_QUALITY.md#balanced).
 
-**Compare your own figure.** From a matching source checkout, run
-`python examples/paper_styles.py previews --spec figure.mplot.json` with a
-new directory name. The [example](../examples/paper_styles.py) writes five
-editable copies and their PNGs. Omit `--spec` to reproduce the examples below.
+### Style gallery
+
+For communications curves, start with `technical` and the `contrast` palette.
+Try `classic` for an open frame, `modern` for comparing heights across groups,
+`minimal` for small multiples and `editorial` for magazine figures. These are
+starting points, not venue rules.
+
+**Compare your own figure.** The wheel does not include examples. Open the
+root of the [v4.0.0 source](https://github.com/mud-the-developer/mudplot/tree/v4.0.0)
+and run `python examples/paper_styles.py previews --spec figure.mplot.json`.
+Choose a new output directory. The [example](../examples/paper_styles.py)
+keeps the axis scales, limits, data and dimensions. It writes five editable
+copies and previews without adding a layout policy. The file alone does not
+identify an earlier export policy; ask the author for the render command if
+you need an exact match.
+
+**Reproduce this gallery.** Omit `--spec` in a fresh directory for the
+7 × 4 inch examples below. To render the included technical example directly:
+
+```sh
+mudplot render docs/images/paper-styles/technical.mplot.json technical.png --layout-policy balanced
+```
+
 Inspect adjacent marks and both ends of each interval at final size. If two
 points touch, adjust the marker size or the available height, not the data.
 
-Each example uses the same synthetic data and seven-inch width. Panel a shows
+Each example uses the same synthetic data. Panel a shows
 delay on paths A and B. Panel b shows a **separate** clock offset with supplied
 bounds, not a confidence interval or the difference between paths. The dashed
 horizontal line marks zero. Keep this explanation outside the artwork.
