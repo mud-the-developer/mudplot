@@ -448,6 +448,12 @@ def _themes_section(caps: dict) -> str:
         widths = ", ".join(f"{role} {width:g}" for role, width in weights.items())
         lines.append(f"- `{name}`: {widths}.")
     lines.append("")
+    lines.append(
+        'Use `layout_policy="balanced"` or `--layout-policy balanced` on render '
+        "and visual lint to fit default marks to available print space. Explicit "
+        "sizes, data and canvas dimensions stay fixed. See the "
+        "[publication guide](PUBLICATION.md#balanced) for limits.\n"
+    )
     lines.append("## Journals\n")
     for name, prof in sorted(caps["journal_profiles"].items()):
         size = prof["figure_size_in"]

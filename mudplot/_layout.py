@@ -20,6 +20,8 @@ from .spec import (
     PanelSpec,
 )
 
+LAYOUT_POLICIES = ("smart", "smart-print", "balanced")
+
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,63}\Z")
 
 

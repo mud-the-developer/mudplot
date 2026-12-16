@@ -298,6 +298,7 @@ def _cmd_migrate(args: argparse.Namespace) -> int:
 
 def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
     from . import __version__
+    from ._layout import LAYOUT_POLICIES
     from .theme import AVAILABLE_STROKES, AVAILABLE_STYLES
 
     parser_type = _MachineParser if machine else argparse.ArgumentParser
@@ -412,7 +413,7 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
         action="store_true",
         help="bound PNG output to 2000 pixels per axis",
     )
-    sp.add_argument("--layout-policy", choices=("smart", "smart-print"))
+    sp.add_argument("--layout-policy", choices=LAYOUT_POLICIES)
     sp.add_argument(
         "--editor-metadata",
         metavar="FILE",
@@ -432,7 +433,7 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
         "--bib", metavar="FILE", help="check citation keys against a .bib file"
     )
     sp.add_argument("--visual", action="store_true")
-    sp.add_argument("--layout-policy", choices=("smart", "smart-print"))
+    sp.add_argument("--layout-policy", choices=LAYOUT_POLICIES)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_lint)
 

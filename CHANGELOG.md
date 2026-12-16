@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [4.0.0] — in development
 
+- Opt into `layout_policy="balanced"` when rendering or checking a figure to
+  size default marks for the space available at the chosen print dimensions.
+  출력·검사 때 `layout_policy="balanced"`를 선택하면 실제 지면에 남은 공간과
+  표식 간격에 맞춰 기본 선 굵기와 표식 크기를 조절합니다.
 - Choose `fine`, `regular` or `bold` line weights separately from the paper
   style with `.stroke()`, `create --stroke` or either editor. Figures without
   a selection keep their original widths.

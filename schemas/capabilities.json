@@ -34,6 +34,11 @@
       "regular",
       "bold"
     ],
+    "layout_policies": [
+      "smart",
+      "smart-print",
+      "balanced"
+    ],
     "scoped_capabilities": true,
     "apply_array": true,
     "strict_fields": true,
