@@ -4,6 +4,10 @@
 
 mudplot is a Python library for scientific figures built on Matplotlib. Save an editable FigureSpec **0.1** alongside publication output, and check colour palettes under documented colour-vision and greyscale conditions.
 
+**v4.0.0** is in development. [Compare the five paper styles](docs/PUBLICATION.md#paper-styles)
+in this checkout. The wheel path after publication will be
+`releases/download/v4.0.0/mudplot-4.0.0-py3-none-any.whl`; use the published release below for now.
+
 ## Install
 
 Install **v3.0.0** from [GitHub Releases](https://github.com/mud-the-developer/mudplot/releases/tag/v3.0.0) with **Python 3.11 or later**:

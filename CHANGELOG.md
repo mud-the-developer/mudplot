@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [4.0.0] — in development
+
+- Choose a paper style (`classic`, `technical`, `modern`, `minimal` or
+  `editorial`) in Python, on the command line or in either editor. The style
+  sets the typeface, axes, grid and ticks without resetting colours, marks,
+  text sizes or figure dimensions. The saved format stays at 0.1.
+  Python, 명령줄과 두 편집기에서 논문용 스타일 다섯 가지를 선택할 수 있습니다.
+  서체·축·격자·눈금 모양만 바뀌며 색, 마커, 글자 크기와 지면 크기는 유지됩니다.
+  저장 형식은 0.1 그대로입니다.
 - New categorical figures use `contrast` (Contrast 6) for greater separation
   under simulated red–green colour vision deficiencies. `equal-lightness-blue`
   offers equal lightness starting with blue. The previous `equal-lightness`

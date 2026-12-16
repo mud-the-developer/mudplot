@@ -50,6 +50,13 @@ mudplot validate figure.mplot.json --strict-fields --json
 mudplot render figure.mplot.json figure.png --json
 ```
 
+v4에서 `create`에 `--style classic`을 추가하면 세리프 서체와 얇은 축을 적용합니다.
+기존 그림이라면 `frame.json`에 `{"type":"SetStyle","name":"technical"}`을 저장한 뒤
+`mudplot apply figure.mplot.json frame.json -o framed.mplot.json --json`으로 사본을 만드세요.
+`mudplot capabilities --section styles`로 지원 목록을, `--name technical`을 덧붙여 한 가지 설정을 확인할 수 있습니다.
+이전 엔진은 저장된 스타일 필드를 읽을 수 있지만 `SetStyle` 작업을 재생할 수는 없습니다.
+[스타일 비교](PUBLICATION.ko.md#논문용-스타일)
+
 `inspect`는 관측값을 출력하지 않고 열 이름·타입·결측 수를 보여줍니다. CSV·TSV, JSON 행 목록이나 열별 배열을 받습니다. 구분자 파일의 빈 셀은 결측이고 `--missing TOKEN`으로 다른 표기를 지정할 수 있습니다. `01` 같은 식별자는 문자열로 보존합니다. 필요하면 `--text COLUMN`으로 열 타입을 고정하세요. `barh`는 실제 가로축 값이 `--x`, 세로축 범주가 `--y`입니다. 히스토그램은 `--x` 하나, 상자그림은 `--x VALUE` 또는 `--x CATEGORY --y VALUE`를 씁니다. 반복값을 임의로 집계하지 않습니다. 더 복잡한 레이어·패널·축은 작업 JSON으로 편집하세요.
 
 그룹 이름이 비어 있으면 `create`는 열 이름과 첫 결측 행 번호(첫 데이터 행이 1)를 알려 주고 파일을 쓰지 않습니다. 그룹 이름을 바로잡거나 미분류 관측값을 어떻게 처리할지 먼저 정하세요. 문자열 `None`은 결측이 아니라 실제 그룹 이름입니다.

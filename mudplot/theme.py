@@ -29,6 +29,7 @@ from .spec import (
 
 __all__ = [
     "AVAILABLE_JOURNALS",
+    "AVAILABLE_STYLES",
     "AVAILABLE_THEMES",
     "JOURNAL_PROFILES",
     "JOURNAL_SIZES",
@@ -65,6 +66,60 @@ CATEGORICAL_PROFILES = {
     "lightstep": CategoricalProfile("Colour: Lightstep 6 with patterns", LIGHTSTEP_6),
     "legacy": CategoricalProfile("Colour: original generator", None),
 }
+
+
+@dataclass(frozen=True, slots=True)
+class _PaperStyle:
+    label: str
+    description: str
+    family: str
+    axes: AxesSpec
+    ticks: TicksSpec
+    grid: GridSpec = field(default_factory=GridSpec)
+
+
+# These are recipes, not new theme names. Save resolved fields so an older
+# reader needs neither the catalogue nor a matching set of style defaults.
+PAPER_STYLES = {
+    "classic": _PaperStyle(
+        "Classic",
+        "Serif, fine left and bottom axes",
+        "STIXGeneral",
+        AxesSpec(line_width=0.65),
+        TicksSpec(major_size=2.4, width=0.65),
+    ),
+    "technical": _PaperStyle(
+        "Technical",
+        "Serif, boxed axes with inward ticks on all sides",
+        "STIXGeneral",
+        AxesSpec(line_width=0.65, spines="LRTB"),
+        TicksSpec(direction="in", major_size=3.3, width=0.65, top=True, right=True),
+    ),
+    "modern": _PaperStyle(
+        "Modern",
+        "Sans serif, baseline and light horizontal guides",
+        "sans-serif",
+        AxesSpec(line_width=0.55, spines="B"),
+        TicksSpec(major_size=2.2, width=0.55),
+        GridSpec(show=True, axis="y", alpha=0.22),
+    ),
+    "minimal": _PaperStyle(
+        "Minimal",
+        "Sans serif, baseline and labels without tick strokes",
+        "sans-serif",
+        AxesSpec(line_width=0.6, spines="B"),
+        TicksSpec(major_size=0.0, minor_size=0.0, width=0.6),
+    ),
+    "editorial": _PaperStyle(
+        "Editorial",
+        "Serif, top and bottom rules with horizontal guides",
+        "STIXGeneral",
+        AxesSpec(line_width=0.75, spines="TB"),
+        TicksSpec(major_size=0.0, minor_size=0.0, width=0.75),
+        GridSpec(show=True, axis="y", alpha=0.30),
+    ),
+}
+AVAILABLE_STYLES = tuple(PAPER_STYLES)
 
 
 def _lightstep_cues(theme: ThemeSpec) -> bool:

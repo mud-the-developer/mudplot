@@ -53,6 +53,12 @@ SDIST_FILES = (
     "examples/README.md",
     "examples/README.ko.md",
     "examples/preflight_sources.py",
+    "examples/paper_styles.py",
+    *(
+        f"docs/images/paper-styles/{style}.{extension}"
+        for style in ("classic", "technical", "modern", "minimal", "editorial")
+        for extension in ("png", "mplot.json")
+    ),
     "examples/paper_handoff/paper.json",
     "examples/paper_handoff/paper.tex",
     "examples/paper_handoff/sources.bib",

@@ -224,6 +224,39 @@ def history(page, operation):
     settle(page)
 
 
+def test_rust_paper_style_applies_once_with_journal_and_undo(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page = browser.new_page(viewport={"width": 540, "height": 1000})
+    try:
+        page.goto(url)
+        before = document()
+        before["journal"] = "ieee"
+        opened(page, before)
+        choice = page.get_by_role("combobox", name="Paper style", exact=True)
+        expect(choice).to_have_value("")
+        offered = choice.locator("option:enabled").evaluate_all(
+            "options => options.map(option => option.value)"
+        )
+        assert offered == list(mp.AVAILABLE_STYLES)
+        expect(page.locator("#paper-style-hint")).to_contain_text("journal overrides")
+        choice.select_option("technical")
+        expect(page.locator("#style-description")).to_contain_text("inward ticks")
+        assert spec(page, url) == before
+        page.get_by_role("button", name="Apply style", exact=True).click()
+        settle(page)
+        after = spec(page, url)
+        assert after["theme"]["axes"]["spines"] == "LRTB"
+        assert after["journal"] == "ieee" and after["size"] == before["size"]
+        assert after["panels"] == before["panels"]
+        expect(choice).to_have_value("")
+        history(page, "Undo")
+        assert spec(page, url) == before
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("dpr,zoom,width", [(1, 1, 1400), (2, 1.25, 1000), (2, 1, 540)])
 def test_rust_specialized_lifecycle_and_native_drag(rust_browser, dpr, zoom, width):
     import matplotlib.pyplot as plt

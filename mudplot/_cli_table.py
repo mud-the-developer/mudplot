@@ -260,7 +260,16 @@ def _unique_bars(columns, position, group):
 
 
 def create_spec(
-    columns, *, kind, x, y=None, group=None, title=None, xlabel=None, ylabel=None
+    columns,
+    *,
+    kind,
+    x,
+    y=None,
+    group=None,
+    style=None,
+    title=None,
+    xlabel=None,
+    ylabel=None,
 ) -> FigureSpec:
     """Save only the selected source columns, without publishing unrelated cells."""
     _check_columns(columns)
@@ -348,6 +357,8 @@ def create_spec(
             chart.hist(x, group=group)
         else:
             chart.box(x, y, group=group)
+        if style is not None:
+            chart.style(style)
         spec = chart.labels(x=xlabel, y=ylabel, title=title).spec
         issues = validate(spec)
     except (ValueError, TypeError, OverflowError):

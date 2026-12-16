@@ -106,6 +106,7 @@ def _cmd_table(args: argparse.Namespace) -> int:
         x=args.x,
         y=args.y,
         group=args.group,
+        style=args.style,
         title=args.title,
         xlabel=args.xlabel,
         ylabel=args.ylabel,
@@ -296,6 +297,7 @@ def _cmd_migrate(args: argparse.Namespace) -> int:
 
 def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
     from . import __version__
+    from .theme import AVAILABLE_STYLES
 
     parser_type = _MachineParser if machine else argparse.ArgumentParser
     p = parser_type(prog="mudplot", description=__doc__)
@@ -348,6 +350,11 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
         )
         if command == "create":
             sp.add_argument("--kind", choices=KINDS, required=True)
+            sp.add_argument(
+                "--style",
+                choices=AVAILABLE_STYLES,
+                help="paper frame and typeface; leaves colours and data unchanged",
+            )
             sp.add_argument(
                 "--x",
                 required=True,

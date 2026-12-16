@@ -165,6 +165,11 @@
   });
   document.body.addEventListener("change", ev => {
     const input = ev.target;
+    if (input.id === "paper-style") {
+      const description = input.selectedOptions[0].dataset.description;
+      document.getElementById("style-description").textContent = description + ".";
+      return;
+    }
     if (input.id !== "spec-file" || !input.files.length) return;
     const reader = new FileReader(); reader.onload = () => { const box = document.getElementById("spec-json"); if (box) box.value = reader.result; }; reader.readAsText(input.files[0]);
   });

@@ -4,6 +4,10 @@
 
 mudplot은 Matplotlib 기반 논문용 Python 플로팅 라이브러리입니다. 출판용 출력과 함께 편집 가능한 FigureSpec **0.1**을 저장하고, 명시된 색각·흑백 조건에서 팔레트를 점검할 수 있습니다.
 
+**v4.0.0**은 개발 중입니다. 이 소스에서 [다섯 가지 논문 스타일](docs/PUBLICATION.ko.md#논문용-스타일)을 비교할 수 있습니다.
+배포 후 패키지 경로는 `releases/download/v4.0.0/mudplot-4.0.0-py3-none-any.whl`입니다.
+현재 공개된 버전은 아래에서 설치하세요.
+
 ## 설치
 
 **Python 3.11 이상**에서 [GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases/tag/v3.0.0)의 **v3.0.0** 패키지를 설치하세요.

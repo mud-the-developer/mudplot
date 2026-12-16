@@ -22,6 +22,13 @@
       "hist": "x: observations; omit y",
       "box": "x: observations; or x: category, y: observations"
     },
+    "create_styles": [
+      "classic",
+      "technical",
+      "modern",
+      "minimal",
+      "editorial"
+    ],
     "scoped_capabilities": true,
     "apply_array": true,
     "strict_fields": true,
@@ -2039,6 +2046,143 @@
     "boxed",
     "publication"
   ],
+  "styles": {
+    "classic": {
+      "label": "Classic",
+      "description": "Serif, fine left and bottom axes",
+      "font": {
+        "family": "STIXGeneral"
+      },
+      "axes": {
+        "line_width": 0.65,
+        "spines": "LB",
+        "spine_offset": 0.0
+      },
+      "grid": {
+        "show": false,
+        "axis": "both",
+        "line_width": 0.5,
+        "alpha": 0.5
+      },
+      "ticks": {
+        "direction": "out",
+        "major_size": 2.4,
+        "minor_size": 1.5,
+        "width": 0.65,
+        "minor_visible": false,
+        "top": false,
+        "right": false
+      }
+    },
+    "technical": {
+      "label": "Technical",
+      "description": "Serif, boxed axes with inward ticks on all sides",
+      "font": {
+        "family": "STIXGeneral"
+      },
+      "axes": {
+        "line_width": 0.65,
+        "spines": "LRTB",
+        "spine_offset": 0.0
+      },
+      "grid": {
+        "show": false,
+        "axis": "both",
+        "line_width": 0.5,
+        "alpha": 0.5
+      },
+      "ticks": {
+        "direction": "in",
+        "major_size": 3.3,
+        "minor_size": 1.5,
+        "width": 0.65,
+        "minor_visible": false,
+        "top": true,
+        "right": true
+      }
+    },
+    "modern": {
+      "label": "Modern",
+      "description": "Sans serif, baseline and light horizontal guides",
+      "font": {
+        "family": "sans-serif"
+      },
+      "axes": {
+        "line_width": 0.55,
+        "spines": "B",
+        "spine_offset": 0.0
+      },
+      "grid": {
+        "show": true,
+        "axis": "y",
+        "line_width": 0.5,
+        "alpha": 0.22
+      },
+      "ticks": {
+        "direction": "out",
+        "major_size": 2.2,
+        "minor_size": 1.5,
+        "width": 0.55,
+        "minor_visible": false,
+        "top": false,
+        "right": false
+      }
+    },
+    "minimal": {
+      "label": "Minimal",
+      "description": "Sans serif, baseline and labels without tick strokes",
+      "font": {
+        "family": "sans-serif"
+      },
+      "axes": {
+        "line_width": 0.6,
+        "spines": "B",
+        "spine_offset": 0.0
+      },
+      "grid": {
+        "show": false,
+        "axis": "both",
+        "line_width": 0.5,
+        "alpha": 0.5
+      },
+      "ticks": {
+        "direction": "out",
+        "major_size": 0.0,
+        "minor_size": 0.0,
+        "width": 0.6,
+        "minor_visible": false,
+        "top": false,
+        "right": false
+      }
+    },
+    "editorial": {
+      "label": "Editorial",
+      "description": "Serif, top and bottom rules with horizontal guides",
+      "font": {
+        "family": "STIXGeneral"
+      },
+      "axes": {
+        "line_width": 0.75,
+        "spines": "TB",
+        "spine_offset": 0.0
+      },
+      "grid": {
+        "show": true,
+        "axis": "y",
+        "line_width": 0.5,
+        "alpha": 0.3
+      },
+      "ticks": {
+        "direction": "out",
+        "major_size": 0.0,
+        "minor_size": 0.0,
+        "width": 0.75,
+        "minor_visible": false,
+        "top": false,
+        "right": false
+      }
+    }
+  },
   "contexts": {
     "action": "SetContext",
     "font_factors": {
@@ -6619,6 +6763,14 @@
       {
         "name": "height",
         "type": "float",
+        "required": true,
+        "default": null
+      }
+    ],
+    "SetStyle": [
+      {
+        "name": "name",
+        "type": "str",
         "required": true,
         "default": null
       }
