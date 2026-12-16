@@ -6,6 +6,13 @@ All notable changes to this project are documented here.
 
 ## [4.0.0] — in development
 
+- Bars and their legend keys now default to black 0.5-point outlines. Adjacent
+  grouped bars leave 5% of a bar's width between rectangles. This also applies
+  when reopening figures with unspecified defaults. Explicit styles and gaps
+  take precedence; stacks keep their full width.
+  막대와 범례에 검은색 0.5포인트 테두리를 적용하고, 같은 범주에 나란히 놓인
+  막대 사이는 막대 폭의 5%만큼 띄웁니다. 저장한 그림도 지정하지 않은 항목에는
+  새 기본값이 적용됩니다. 직접 지정한 스타일과 간격, 누적 막대 폭은 유지됩니다.
 - Choose a paper style (`classic`, `technical`, `modern`, `minimal` or
   `editorial`) in Python, on the command line or in either editor. The style
   sets the typeface, axes, grid and ticks without resetting colours, marks,

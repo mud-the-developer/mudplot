@@ -6,6 +6,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import mudplot as mp
 import pytest
+from matplotlib.container import BarContainer
 from matplotlib.legend import Legend
 from matplotlib.legend_handler import HandlerLine2D
 from matplotlib.lines import Line2D
@@ -653,9 +654,15 @@ def test_native_bars_trace_actual_ink_and_recover_hidden_first_key(kind):
     f = p.render()
     try:
         ax = f.axes[0]
-        hidden, shown = ax.containers[1].patches
-        key = ax.get_legend().legend_handles[1]
+        series = ax.containers[1]
+        legend = ax.get_legend()
+        assert isinstance(series, BarContainer) and legend is not None
+        hidden, shown = series.patches
+        key = legend.get_patches()[1]
         assert hidden.get_alpha() == 0 and not hidden.get_hatch()
+        assert hidden.get_edgecolor() == (0, 0, 0, 0)
+        assert key.get_edgecolor() == shown.get_edgecolor() == (0, 0, 0, 1)
+        assert key.get_linewidth() == shown.get_linewidth() == 0.5
         assert key.get_facecolor() == shown.get_facecolor()
         assert key.get_hatch() == shown.get_hatch() == "//"
     finally:
@@ -666,6 +673,20 @@ def test_native_bars_trace_actual_ink_and_recover_hidden_first_key(kind):
     assert all(i.measured for i in check(report, "background-contrast"))
     (cue,) = check(report, "noncolor-cues")
     assert cue.measured and cue.level == "ok"
+
+
+def test_covered_bar_does_not_hide_other_visible_fills_or_create_false_credit():
+    p = mp.plot({"x": [1, 2, 1, 2], "y": [1e-6, 8, 4, 6], "g": ["A", "A", "B", "B"]})
+    p.bar("x", "y", group="g").palette(profile="mono-pattern")
+    report = p.lint(visual=True)
+    (cue,) = check(report, "noncolor-cues")
+    (color,) = check(report, "color-separation")
+    assert cue.measured and cue.level == "ok"
+    assert color.measured and color.level == "warning"
+
+    p.ylim(0, 1e8)
+    covered = check(p.lint(visual=True), "noncolor-cues")
+    assert covered and all(not issue.measured for issue in covered)
 
 
 @pytest.mark.parametrize("kind", ["errorbar", "band"])

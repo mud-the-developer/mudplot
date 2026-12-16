@@ -121,6 +121,24 @@ PAPER_STYLES = {
 }
 AVAILABLE_STYLES = tuple(PAPER_STYLES)
 
+_BAR_EDGE = "#000000"
+_BAR_LINE_WIDTH = 0.5
+
+
+def _bar_outline(layer: LayerSpec, fill):
+    edge = layer.edge_color
+    if edge is None:
+        edge = "none" if isinstance(fill, str) and fill.lower() == "none" else _BAR_EDGE
+    width = _BAR_LINE_WIDTH if layer.line_width is None else layer.line_width
+    return edge, width
+
+
+def _bar_width(pitch: float, dodged: bool, gap: float | None = None) -> float:
+    """Explicit gap is a fraction of the slot; default space is 5% of the bar."""
+    if gap is not None:
+        return pitch * (1 - gap)
+    return pitch / 1.05 if dodged else pitch
+
 
 def _lightstep_cues(theme: ThemeSpec) -> bool:
     """Lightstep profiles persist as an exact 0.1 ink cycle and encoding flag."""

@@ -25,7 +25,7 @@ from ._semantics import (
     semantic_partition,
     semantic_rows,
 )
-from .theme import _lightstep_cues
+from .theme import _BAR_LINE_WIDTH, _lightstep_cues
 
 if TYPE_CHECKING:
     from matplotlib.typing import ColorType
@@ -200,7 +200,7 @@ def draw_semantic_curves(
     else:
         base_width = (
             (
-                float(plt.rcParams["patch.linewidth"])
+                _BAR_LINE_WIDTH
                 if bar
                 else float(plt.rcParams["lines.linewidth"])
                 if raw

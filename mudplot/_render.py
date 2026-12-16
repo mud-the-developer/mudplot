@@ -68,6 +68,8 @@ from ._vector import uses_vector, vector_members
 from ._violin_options import advanced_violin
 from .spec import MAX_RENDER_PIXELS, FigureSpec, LayerSpec, PanelSpec
 from .theme import (
+    _bar_outline,
+    _bar_width,
     _layer_cue_slots,
     _lightstep_cues,
     _raw_legend_source,
@@ -1003,6 +1005,7 @@ def _draw_series_layer(
             # actual dodged centers even with missing categories or twins.
             bar_w = span / n_series if n_series > 1 else span
             offset = (series_i - (n_series - 1) / 2) * bar_w
+            edge, stroke = _bar_outline(layer, color)
             yerr = _y_errors(data_cols, layer, mask)
             error_kw = {
                 "ecolor": layer.error_color or "#30343b",
@@ -1016,11 +1019,11 @@ def _draw_series_layer(
             handle = target.bar(
                 x + offset,
                 y,
-                width=bar_w * 0.92 if n_series > 1 else bar_w,
+                width=_bar_width(bar_w, n_series > 1),
                 label=label,
                 color=color,
-                edgecolor=layer.edge_color,
-                linewidth=layer.line_width,
+                edgecolor=edge,
+                linewidth=stroke,
                 hatch=hatch,
                 alpha=layer.alpha,
                 yerr=yerr,
@@ -1282,7 +1285,6 @@ def _draw_stat_layer(
                     start, fraction = slots[group]
                     width = span * fraction
                     x = x + span * (start - 0.5) + width / 2
-            gap = (0.08 if dodged else 0.0) if layer.gap is None else layer.gap
             base = (
                 np.asarray([bottoms[identity(p.category)] for p in points])
                 if layer.stack
@@ -1315,7 +1317,7 @@ def _draw_stat_layer(
                     base = np.where(first, baseline, base)
             if np.any(~np.isfinite(heights)):
                 raise ValueError("statistical bar span exceeds finite plotting range")
-            drawn_width = width * (1 - gap)
+            drawn_width = _bar_width(width, dodged, layer.gap)
             locations = x
             align = {}
             if layer.native_scale:
@@ -1334,8 +1336,11 @@ def _draw_stat_layer(
                 else {"width": drawn_width, "bottom": base}
             )
             hatch = theme.hatches[slot % len(theme.hatches)] if redundant else None
+            edge, stroke = _bar_outline(layer, color)
             if mapped is not None:
                 hatch = mapped.get("hatch", hatch)
+                edge = mapped.get("edge_color") or edge
+                stroke = mapped["width"]
             draw_bars = target.barh if horizontal else target.bar
             bars = draw_bars(
                 locations,
@@ -1343,10 +1348,8 @@ def _draw_stat_layer(
                 **geometry,
                 **align,
                 color=color,
-                edgecolor=layer.edge_color
-                if mapped is None
-                else mapped.get("edge_color"),
-                linewidth=layer.line_width if mapped is None else mapped["width"],
+                edgecolor=edge,
+                linewidth=stroke,
                 **(
                     {}
                     if mapped is None

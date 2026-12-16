@@ -29,13 +29,16 @@ SD describes observation spread, while a CI describes uncertainty in an
 estimate. Choose and compute the CI method yourself; do not use `1.96 * SD`
 as a mean's 95% CI. The small snippet uses illustrative supplied summaries.
 
-Control bar outlines with `edge_color`/`line_width`, category span with
-`bar_width` (default 0.8, divided between groups), and uncertainty with
-`error_color`, `error_line_width`, `capsize`, and `capthick` (stroke/cap sizes
-in points). `capsize=0` removes caps. The opt-in `publication` theme uses soft
-fills, quiet spines and a subtle y-grid behind the marks; other themes and
-existing no-error bars keep their defaults. Redundant hatch encoding remains
-on by default. The gallery explicitly turns it off for clean fills; the soft
+Bars have a black 0.5-point outline by default. Set `edge_color` and `line_width`
+to change it, or `line_width=0` to remove it. `bar_width` sets the category span
+(default 0.8). Side-by-side bars leave 5% of a bar's width between rectangles,
+before the outlines are drawn. Check narrow bars at print size: the two half
+strokes take up 0.5 points of that space. Stacks do not get this gap.
+
+Set `error_color`, `error_line_width`, `capsize` and `capthick` independently
+(sizes in points). `capsize=0` removes caps. The opt-in `publication` theme uses
+soft fills, quiet spines and a subtle y-grid behind the marks. Hatches stay on
+by default. The gallery explicitly turns them off for clean fills; the soft
 palette's measured safety guarantee is limited to five categories.
 
 Reproduce the images with [`uv run python examples/bar_uncertainty.py`](../examples/bar_uncertainty.py). This

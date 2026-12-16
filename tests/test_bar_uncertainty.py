@@ -110,7 +110,7 @@ def test_bar_width_outlines_error_strokes_and_alpha_are_independent():
     for bars in _bars(p.render().axes[0]):
         assert bars.errorbar is not None
         for patch in bars:
-            assert patch.get_width() == pytest.approx(0.3 * 0.92)
+            assert patch.get_width() * 1.05 == pytest.approx(0.3)
             assert patch.get_linewidth() == 0.5
             np.testing.assert_allclose(patch.get_edgecolor(), to_rgba("#445566", 0.7))
         caps = bars.errorbar.lines[1]
@@ -350,7 +350,7 @@ def test_new_fields_roundtrip_through_json_and_actions_without_mutating_data():
     assert A.action_from_dict(A.action_to_dict(action)) == action
 
 
-def test_old_bar_specs_keep_geometry_and_default_hatches_without_errors():
+def test_old_bar_specs_use_paper_spacing_and_keep_hatches_without_errors():
     layer = LayerSpec.from_dict(
         {"type": "bar", "x": "dose", "y": "mean", "group": "cell"}
     )
@@ -359,7 +359,9 @@ def test_old_bar_specs_keep_geometry_and_default_hatches_without_errors():
     bars = _bars(p.render().axes[0])
     assert len(bars) == 2
     assert all(b.errorbar is None for b in bars)
-    assert bars[0][0].get_width() == pytest.approx(0.4 * 0.92)
+    first, second = bars[0][0], bars[1][0]
+    gap = second.get_x() - first.get_x() - first.get_width()
+    assert gap == pytest.approx(first.get_width() * 0.05)
     assert bars[0][0].get_hatch() == ""
     assert bars[1][0].get_hatch() == "//"
     assert p.spec.theme == theme_preset("paper")

@@ -92,8 +92,8 @@ def test_raw_bar_preserves_supplied_values_errors_and_sparse_dodge_hatch_slots()
     ]
     np.testing.assert_array_equal([bar.get_height() for bar in bars_n[0]], [8, 4, 5])
     np.testing.assert_array_equal([bar.get_height() for bar in bars_s[0]], [4, 6])
-    # Keep the raw bar primitive's existing 8% inter-bar gap.
-    assert all(bar.get_width() == pytest.approx(0.4 * 0.92) for bar in bars_s[0])
+    # A missing series still reserves its slot in the other facet.
+    assert bars_s[0][0].get_width() == pytest.approx(bars_n[1][0].get_width())
     assert bars_n[1][0].get_facecolor() == bars_s[0][0].get_facecolor()
     assert bars_n[1][0].get_hatch() == bars_s[0][0].get_hatch()
     np.testing.assert_allclose(
