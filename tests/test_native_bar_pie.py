@@ -5,7 +5,98 @@ import mudplot as mp
 import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.colors import to_rgba
-from matplotlib.patches import Wedge
+from matplotlib.patches import Rectangle, Wedge
+
+
+@pytest.mark.parametrize("kind", ["bar", "barh", "barplot", "countplot"])
+def test_paper_bars_separate_series_and_match_their_print_keys(kind):
+    data = {"x": [1, 2, 1, 2], "y": [5, 6, 7, 8], "g": ["A", "A", "B", "B"]}
+    plot = mp.plot(data).style("technical").palette(profile="mono-pattern")
+    if kind == "countplot":
+        plot.countplot("x", group="g", orient="h")
+    elif kind == "barplot":
+        plot.barplot("x", "y", group="g", errorbar=None)
+    else:
+        getattr(plot, kind)("x", "y", group="g", geometry={})
+    figure = plot.render()
+    try:
+        ax = figure.axes[0]
+        a, b = ax.containers
+        horizontal = kind in {"barh", "countplot"}
+
+        def start(rect):
+            return rect.get_y() if horizontal else rect.get_x()
+
+        width = a[0].get_height() if horizontal else a[0].get_width()
+        within = start(b[0]) - start(a[0]) - width
+        between = start(a[1]) - start(b[0]) - width
+        assert within == pytest.approx(0.05 * width)
+        assert between > within
+        legend = ax.get_legend()
+        assert legend is not None
+        keys = legend.get_patches()
+        for bars, key, hatch in zip((a, b), keys, ("", "//"), strict=True):
+            for mark in (*bars, key):
+                assert mark.get_facecolor() == to_rgba("#848484")
+                assert mark.get_edgecolor() == to_rgba("black")
+                assert mark.get_linewidth() == 0.5
+                assert (mark.get_hatch() or "") == hatch
+    finally:
+        plt.close(figure)
+
+
+def test_native_row_outlines_override_the_layer_without_shrinking_overlaid_bars():
+    plot = mp.plot({"x": [1, 1], "y": [4, 3], "g": ["A", "B"]}).bar(
+        "x",
+        "y",
+        group="g",
+        edge_color="red",
+        line_width=2,
+        geometry={
+            "multiple": "layer",
+            "styles": [{"edge_color": "blue"}, {"line_width": 0, "hatch": ""}],
+        },
+    )
+    figure = plot.render()
+    try:
+        ax = figure.axes[0]
+        a, b = ax.patches
+        assert isinstance(a, Rectangle) and isinstance(b, Rectangle)
+        assert [a.get_width(), b.get_width()] == pytest.approx([0.8, 0.8])
+        assert a.get_edgecolor() == to_rgba("blue") and a.get_linewidth() == 2
+        assert b.get_linewidth() == 0 and not b.get_hatch()
+        legend = ax.get_legend()
+        assert legend is not None and legend.get_patches()[1].get_linewidth() == 0
+    finally:
+        plt.close(figure)
+
+
+def test_empty_row_fill_does_not_gain_an_outline_or_hide_the_legend_key():
+    plot = mp.plot({"x": [1, 2, 3], "y": [4, 2, 3]}).bar(
+        "x",
+        "y",
+        label="Measurements",
+        geometry={
+            "styles": [
+                {"color": "none"},
+                None,
+                {"color": "none", "edge_color": "red"},
+            ]
+        },
+    )
+    figure = plot.render()
+    try:
+        ax = figure.axes[0]
+        hidden, shown, hollow = ax.patches
+        assert hidden.get_facecolor() == hidden.get_edgecolor() == to_rgba("none")
+        assert hollow.get_edgecolor() == to_rgba("red")
+        legend = ax.get_legend()
+        assert legend is not None
+        key = legend.get_patches()[0]
+        assert key.get_facecolor() == shown.get_facecolor()
+        assert key.get_edgecolor() == shown.get_edgecolor() == to_rgba("black")
+    finally:
+        plt.close(figure)
 
 
 def test_horizontal_signed_stack_alignment_uses_original_row_heights():
@@ -388,9 +479,11 @@ def test_dodged_edge_bars_and_centered_overlay_respect_custom_ticks():
     fig = p.render()
     try:
         ax = fig.axes[0]
-        assert [r.get_x() + r.get_width() / 2 for r in ax.patches] == pytest.approx(
-            [0.2, 1.2, 0.6, 1.6, 1.4]
-        )
+        # Edge alignment fixes the leading edge of each slot, not the bar centre.
+        bars = [r for r in ax.patches if isinstance(r, Rectangle)]
+        assert [r.get_x() for r in bars[:4]] == pytest.approx([0, 1, 0.4, 1.4])
+        overlay = bars[4]
+        assert overlay.get_x() + overlay.get_width() / 2 == pytest.approx(1.4)
         assert [text.get_text() for text in ax.get_xticklabels()] == ["Left", "Right"]
         assert list(ax.lines[0].get_xdata()) == [0.4, 1.4, 0.4, 1.4]
         assert ax.get_xlim() == pytest.approx([1.6, -0.2])

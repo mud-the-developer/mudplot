@@ -11,6 +11,7 @@ from ._ecdf import finite_number
 from ._semantics import category_key
 from ._stat import is_missing
 from .spec import AxisSpec, BarGeometrySpec, PieGeometrySpec
+from .theme import _bar_outline, _bar_width
 
 VALUE_FORMATS = {"g", ".0f", ".1f", ".2f"}
 
@@ -273,7 +274,9 @@ def position_bars(rows, domain):
     values, bottoms = rows.values, rows.bottoms
     labels, styles = rows.labels, rows.styles
     stacked = cfg.multiple == "stack"
-    widths /= max(1, len(groups)) if cfg.multiple == "dodge" else 1
+    dodged = cfg.multiple == "dodge" and len(groups) > 1
+    pitch = widths / len(groups) if dodged else widths
+    widths = _bar_width(pitch, dodged)
     result = []
     anchors = {}
     running = defaultdict(list)
@@ -282,8 +285,8 @@ def position_bars(rows, domain):
         marks = []
         offset = (
             0.0
-            if cfg.multiple != "dodge"
-            else widths
+            if not dodged
+            else pitch
             * (group_no - ((len(groups) - 1) / 2 if cfg.align == "center" else 0))
         )
         for i in members:
@@ -440,10 +443,18 @@ def pie(columns, layer, panel, ids):
     return cfg, marks, total
 
 
+def _bar_has_ink(patch):
+    return patch.get_alpha() != 0 and (
+        patch.get_facecolor()[3] > 0
+        or bool(patch.get_hatch())
+        or (patch.get_linewidth() > 0 and patch.get_edgecolor()[3] > 0)
+    )
+
+
 def _visible_bar_key(sample, bars):
     # Matplotlib normally copies patches[0], even if its row was hidden.
     for patch in bars.patches:
-        if patch.get_alpha() != 0 and patch.get_width() and patch.get_height():
+        if _bar_has_ink(patch) and patch.get_width() and patch.get_height():
             sample.update_from(patch)
             return
     sample.update_from(bars.patches[0])
@@ -465,13 +476,14 @@ def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
         if not marks:
             continue
         _, pos, base, value, text, styles = zip(*marks, strict=True)
+        edge, stroke = _bar_outline(layer, ink)
         options = {
             "align": cfg.align,
             "color": ink,
             "label": _decorate_series_label(layer, key),
             "alpha": layer.alpha,
-            "edgecolor": layer.edge_color,
-            "linewidth": layer.line_width,
+            "edgecolor": edge,
+            "linewidth": stroke,
         }
         bars = (
             ax.barh(pos, value, height=width, left=base, **options)
@@ -483,12 +495,18 @@ def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
         for patch, style in zip(bars, styles, strict=True):
             apply_component_style(patch, style, body=True)
             if (
+                style is not None
+                and style.color is not None
+                and style.edge_color is None
+            ):
+                patch.set_edgecolor(_bar_outline(layer, style.color)[0])
+            if (
                 hatch
                 and (style is None or style.hatch is None)
                 and patch.get_alpha() != 0
             ):
                 patch.set_hatch(hatch)
-        if bars.patches[0].get_alpha() == 0:
+        if not _bar_has_ink(bars.patches[0]):
             from matplotlib.legend_handler import HandlerPatch
 
             handlers = ax.__dict__.setdefault("_mudplot_legend_handlers", {})

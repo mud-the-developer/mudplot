@@ -22,6 +22,8 @@ from ._layout_render import panel_axes, panel_legend
 from ._lint import LintIssue
 from ._lint_marks import ABSENT, RAW, Mark, bar_cue, composite
 from ._mpl_context import matplotlib_context
+from ._native_bars import _bar_has_ink
+from .theme import _BAR_EDGE, _BAR_LINE_WIDTH
 
 _RENDERED = RAW | {"barh"}
 
@@ -161,7 +163,7 @@ def _bars(container, bg):
         return None, None
     fills, patterns = set(), set()
     for rect in container.patches:
-        if not rect.get_visible() or rect.get_alpha() == 0:
+        if not rect.get_visible() or not _bar_has_ink(rect):
             continue
         if not (rect.get_width() and rect.get_height()):
             continue
@@ -170,12 +172,18 @@ def _bars(container, bg):
             continue
         fill = rect.get_facecolor()
         edge = rect.get_edgecolor()
-        if rect.get_path_effects() or (
-            edge[3] > 0 and edge != fill and rect.get_linewidth() > 0
-        ):
+        if rect.get_path_effects() or fill[3] == 0:
             return None, None
-        if fill[3] == 0:
-            return None, None
+        # The standard frame is not a series ink. Only credit a visible fill.
+        outline = edge[3] > 0 and edge != fill and rect.get_linewidth() > 0
+        if outline:
+            if (
+                edge != to_rgba(_BAR_EDGE, rect.get_alpha())
+                or rect.get_linewidth() != _BAR_LINE_WIDTH
+            ):
+                return None, None
+            if min(box.width, box.height) <= _BAR_LINE_WIDTH * rect.figure.dpi / 72:
+                continue
         fills.add(tuple(fill))
         hatch = rect.get_hatch() or ""
         if hatch:
