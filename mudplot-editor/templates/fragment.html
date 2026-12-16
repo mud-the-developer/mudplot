@@ -161,6 +161,21 @@
       </div>
     </form>
     {% endif %}
+    {% if !controls.strokes.is_empty() %}
+    <form class="control-form" hx-post="/control/stroke" hx-target="#app" hx-swap="outerHTML">
+      <input name="revision" type="hidden" value="{{ revision }}">
+      <label>Stroke weight
+        <select name="name" required>
+          <option value="" disabled{% if current.stroke.is_empty() %} selected{% endif %}>Choose a weight</option>
+          {% for weight in controls.strokes %}
+          <option value="{{ weight }}"{% if weight.as_str() == current.stroke.as_str() %} selected{% endif %}>{{ weight|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">Apply weight</button>
+      <div class="hint">Fine for dense plots, bold for sparse plots.</div>
+    </form>
+    {% endif %}
     {% if !controls.palettes.is_empty() %}
     <form class="control-form" hx-post="/control/palette" hx-target="#app" hx-swap="outerHTML">
       <input name="revision" type="hidden" value="{{ revision }}">

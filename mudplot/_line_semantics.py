@@ -25,7 +25,7 @@ from ._semantics import (
     semantic_partition,
     semantic_rows,
 )
-from .theme import _BAR_LINE_WIDTH, _lightstep_cues
+from .theme import _bar_line_width, _curve_width, _histogram_width, _lightstep_cues
 
 if TYPE_CHECKING:
     from matplotlib.typing import ColorType
@@ -197,18 +197,16 @@ def draw_semantic_curves(
         from ._field_render import field_stroke_width
 
         base_width = field_stroke_width(layer)
+    elif histogram:
+        base_width = _histogram_width(layer, theme, 1.25)
+    elif layer.line_width is not None:
+        base_width = layer.line_width
+    elif bar:
+        base_width = _bar_line_width(theme)
+    elif raw:
+        base_width = float(plt.rcParams["lines.linewidth"])
     else:
-        base_width = (
-            (
-                _BAR_LINE_WIDTH
-                if bar
-                else float(plt.rcParams["lines.linewidth"])
-                if raw
-                else 1.25
-            )
-            if layer.line_width is None
-            else layer.line_width
-        )
+        base_width = _curve_width(layer, theme)
     mapped = {}
     for i, curve in enumerate(curves):
         color = (

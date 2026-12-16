@@ -23,7 +23,7 @@ from ._lint import LintIssue
 from ._lint_marks import ABSENT, RAW, Mark, bar_cue, composite
 from ._mpl_context import matplotlib_context
 from ._native_bars import _bar_has_ink
-from .theme import _BAR_EDGE, _BAR_LINE_WIDTH
+from .theme import _BAR_EDGE, STROKE_PROFILES, _bar_line_width
 
 _RENDERED = RAW | {"barh"}
 
@@ -158,7 +158,8 @@ def _points(artist):
     return _one_color(colors), ("glyph", _path_key(path), None)
 
 
-def _bars(container, bg):
+def _bars(container, bg, theme):
+    standard_width = _bar_line_width(theme)
     if container.errorbar is not None:
         return None, None
     fills, patterns = set(), set()
@@ -179,10 +180,10 @@ def _bars(container, bg):
         if outline:
             if (
                 edge != to_rgba(_BAR_EDGE, rect.get_alpha())
-                or rect.get_linewidth() != _BAR_LINE_WIDTH
+                or rect.get_linewidth() != standard_width
             ):
                 return None, None
-            if min(box.width, box.height) <= _BAR_LINE_WIDTH * rect.figure.dpi / 72:
+            if min(box.width, box.height) <= standard_width * rect.figure.dpi / 72:
                 continue
         fills.add(tuple(fill))
         hatch = rect.get_hatch() or ""
@@ -199,6 +200,8 @@ def _bars(container, bg):
             width = (
                 rect.get_hatch_linewidth()
                 if hasattr(rect, "get_hatch_linewidth")
+                else STROKE_PROFILES[theme.stroke].hatch
+                if theme.stroke
                 else mpl.rcParams["hatch.linewidth"]
             )
             body = composite(fill, bg)
@@ -427,7 +430,7 @@ def rendered_marks(spec, figure, trace, slots):
                     mark.reason = f"unsupported or unmapped {layer.type} data mark"
                     continue
                 if isinstance(artist, BarContainer):
-                    rgba, cue = _bars(artist, mark.background)
+                    rgba, cue = _bars(artist, mark.background, spec.theme)
                 elif (
                     not artist.get_visible()
                     or not artist.axes.get_visible()

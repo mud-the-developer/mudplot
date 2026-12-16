@@ -37,6 +37,8 @@ pub struct Capabilities {
 pub struct CliChoices {
     #[serde(default)]
     pub create_styles: Vec<String>,
+    #[serde(default)]
+    pub create_strokes: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

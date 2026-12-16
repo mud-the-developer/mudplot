@@ -3416,6 +3416,14 @@ class Plot:
         """
         return self.dispatch(A.SetStyle(name))
 
+    def stroke(self, name: str) -> Plot:
+        """Set line weights independently of the paper style.
+
+        Choose ``fine``, ``regular`` or ``bold``. Explicit layer widths win.
+        A subsequent ``style`` retains this choice; ``theme`` resets it.
+        """
+        return self.dispatch(A.SetStroke(name))
+
     def context(self, name: str | None) -> Plot:
         """Change the render-local typography context without replacing the theme."""
         return self.dispatch(A.SetContext(name))

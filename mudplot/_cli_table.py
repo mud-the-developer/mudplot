@@ -267,6 +267,7 @@ def create_spec(
     y=None,
     group=None,
     style=None,
+    stroke=None,
     title=None,
     xlabel=None,
     ylabel=None,
@@ -359,6 +360,8 @@ def create_spec(
             chart.box(x, y, group=group)
         if style is not None:
             chart.style(style)
+        if stroke is not None:
+            chart.stroke(stroke)
         spec = chart.labels(x=xlabel, y=ylabel, title=title).spec
         issues = validate(spec)
     except (ValueError, TypeError, OverflowError):

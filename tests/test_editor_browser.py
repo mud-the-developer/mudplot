@@ -171,6 +171,24 @@ def test_paper_style_requires_apply_and_undo_restores_the_figure(editor):
     assert _spec(url) == before
 
 
+def test_stroke_weight_is_one_reversible_edit(editor):
+    page, url = editor
+    before = _spec(url)
+    choice = page.get_by_role("combobox", name="Stroke weight", exact=True)
+    expect(choice).to_have_value("")
+    choice.select_option("bold")
+    assert _spec(url) == before
+    page.get_by_role("button", name="Apply weight", exact=True).click()
+    _settle(page)
+    after = _spec(url)
+    assert after["theme"]["axes"]["line_width"] == 0.9
+    assert after["panels"] == before["panels"]
+    expect(choice).to_have_value("bold")
+    page.get_by_role("button", name="Undo", exact=True).click()
+    _settle(page)
+    assert _spec(url) == before
+
+
 def test_old_style_form_cannot_restyle_a_new_custom_figure(editor, browser):
     page, url = editor
     old = browser.new_page()

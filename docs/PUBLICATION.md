@@ -28,6 +28,21 @@ with `.journal(None)` before setting the font.
 palette; `.style("minimal")` does not. A layer's `style=` maps a column to
 marks. Saved figures contain ordinary 0.1 settings, not a style name.
 
+**Choose line weights independently.** Try `.style("technical").stroke("bold")`
+for a sparse chart, `regular` for general use or `fine` when marks are close.
+Use `create --stroke bold`, the **Stroke weight** control in either editor or
+`{"type":"SetStroke","name":"bold"}`. Check the actual size: thick caps can
+hide short intervals. The [weight table](REFERENCE.md#stroke-weights) lists
+data lines (including stems and other lines using the default), error bars
+and caps, bar and legend edges, axes, ticks, hatches and grid lines in points.
+Widths do not turn hidden marks or grid lines on. Explicit layer widths,
+including zero, and data-mapped widths take priority. Both `.style()` and
+`.stroke()` apply the selected frame widths; make manual axis edits after
+them. Journals can override axis width. Undo the edit or use `.theme()` to
+reset the entire theme. No choice keeps the original widths, not `regular`.
+Only files with a selection include `theme.stroke`; older strict readers
+that do not know this field reject them.
+
 **Compare your own figure.** From a matching source checkout, run
 `python examples/paper_styles.py previews --spec figure.mplot.json` with a
 new directory name. The [example](../examples/paper_styles.py) writes five

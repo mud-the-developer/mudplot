@@ -54,6 +54,8 @@ def test_first_figure_and_edits_roundtrip_without_renderer(tmp_path):
         "line",
         "--style",
         "classic",
+        "--stroke",
+        "bold",
         "--x",
         "step",
         "--y",
@@ -73,6 +75,7 @@ def test_first_figure_and_edits_roundtrip_without_renderer(tmp_path):
     assert cli("validate", printed, "--strict-fields")["status"] == "ok"
     spec = mp.load_spec(printed)
     assert spec.theme.axes.spines == "LRTB" and spec.theme.ticks.top
+    assert spec.theme.stroke == "bold" and spec.theme.axes.line_width == 0.9
     assert spec.data.columns == {
         "step": [1, 2, 1, 2],
         "method": ["01", "01", "02", "02"],

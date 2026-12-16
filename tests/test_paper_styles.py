@@ -5,6 +5,7 @@ import json
 import matplotlib.pyplot as plt
 import mudplot as mp
 import pytest
+from matplotlib.container import ErrorbarContainer
 from matplotlib.font_manager import FontProperties
 from mudplot import actions as A
 from mudplot.__main__ import main
@@ -59,6 +60,100 @@ def test_saved_paper_frame_changes_ink_not_measurements(name, sides, guides, tic
         plt.close(figure)
     assert plot.store.undo() == before
     assert plot.store.redo() == reopened.spec
+
+
+@pytest.mark.parametrize(
+    ("name", "line", "error", "bar", "frame", "ticks", "hatch", "grid"),
+    [
+        ("fine", 0.9, 0.7, 0.55, 0.5, 0.4, 0.35, 0.25),
+        ("regular", 1.2, 0.9, 0.8, 0.65, 0.55, 0.45, 0.35),
+        ("bold", 1.6, 1.2, 1.1, 0.9, 0.8, 0.65, 0.45),
+    ],
+)
+def test_stroke_weights_survive_style_and_export(
+    tmp_path, name, line, error, bar, frame, ticks, hatch, grid
+):
+    plot = chart().style("modern")
+    before = plot.spec
+    assert "stroke" not in json.loads(plot.to_json())["theme"]
+    plot.stroke(name)
+    saved = mp.Plot.from_json(plot.to_json(), strict_fields=True)
+    assert saved.spec == chart().stroke(name).style("modern").spec
+    assert saved.spec == mp.apply(plot.action_log)
+    assert saved.spec.panels == before.panels and saved.spec.data == before.data
+    assert plot.store.undo() == before
+    assert plot.store.redo() == saved.spec
+    fig = saved.render()
+    try:
+        (ax,) = fig.axes
+        assert ax.lines[0].get_linewidth() == line
+        assert ax.spines["bottom"].get_linewidth() == frame
+        assert ax.xaxis.get_major_ticks()[0].tick1line.get_markeredgewidth() == ticks
+        assert ax.get_ygridlines()[0].get_linewidth() == grid
+    finally:
+        plt.close(fig)
+
+    data = {"x": [1, 2, 1, 2], "y": [3, 4, 5, 6], "g": list("AABB"), "e": [0.5] * 4}
+    bars = (
+        mp.plot(data)
+        .bar("x", "y", group="g")
+        .theme("publication")
+        .palette(profile="mono-pattern")
+        .stroke(name)
+    )
+    dest = tmp_path / "bars.svg"
+    with plt.rc_context({"hatch.linewidth": 2.5}):
+        fig = mp.save(bars.spec, str(dest))
+        try:
+            (ax,) = fig.axes
+            assert {p.get_linewidth() for p in ax.patches} == {bar}
+            assert {p.get_linewidth() for p in ax.get_legend().get_patches()} == {bar}
+            assert f"stroke-width: {hatch}" in dest.read_text(encoding="utf-8")
+        finally:
+            plt.close(fig)
+        assert plt.rcParams["hatch.linewidth"] == 2.5
+    for visual in (False, True):
+        (cue,) = [i for i in bars.lint(visual=visual) if i.code == "noncolor-cues"]
+        assert cue.measured and cue.level == "ok"
+    for kind in ("bar", "errorbar"):
+        fig = getattr(mp.plot(data), kind)("x", "y", yerr="e").stroke(name).render()
+        try:
+            (ranges,) = [
+                c for c in fig.axes[0].containers if isinstance(c, ErrorbarContainer)
+            ]
+            _, caps, segments = ranges.lines
+            assert {c.get_markeredgewidth() for c in caps} == {error}
+            assert list(segments[0].get_linewidths()) == [error]
+        finally:
+            plt.close(fig)
+
+
+def test_stroke_preserves_explicit_zeroes_and_journal_with_atomic_reset():
+    plot = (
+        mp.plot({"x": [1, 2], "y": [3, 5], "e": [0.2, 0.4]})
+        .bar("x", "y", yerr="e", line_width=0, error_line_width=0, capthick=0.4)
+        .stroke("bold")
+        .journal("ieee")
+    )
+    fig = plot.render()
+    try:
+        (ax,) = fig.axes
+        assert (
+            ax.spines["bottom"].get_linewidth()
+            == journal_overrides("ieee")["axes.linewidth"]
+        )
+        assert {patch.get_linewidth() for patch in ax.patches} == {0}
+        _, caps, segments = ax.containers[-1].errorbar.lines
+        assert {c.get_markeredgewidth() for c in caps} == {0.4}
+        assert list(segments[0].get_linewidths()) == [0]
+    finally:
+        plt.close(fig)
+    before, history = plot.spec, plot.action_log
+    for invalid in (None, "heavy", []):
+        with pytest.raises(ValueError, match="stroke weight"):
+            plot.stroke(invalid)
+        assert plot.spec == before and plot.action_log == history
+    assert plot.theme("paper").spec.theme.stroke is None
 
 
 def test_custom_theme_survives_and_style_does_not_leak_between_documents():

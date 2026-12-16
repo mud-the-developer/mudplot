@@ -437,6 +437,17 @@ def _themes_section(caps: dict) -> str:
     for name, style in caps["styles"].items():
         lines.append(f"- `{name}`: {style['description']}.")
     lines.append("")
+    lines.append("## Stroke weights\n")
+    lines.append(
+        "Use `.style('technical').stroke('bold')`, `create --stroke NAME` or "
+        "`SetStroke` to set line weights independently of the paper style. "
+        "Explicit layer widths and journal overrides win. Omit the choice for "
+        "the original widths. Values below are in points.\n"
+    )
+    for name, weights in caps["strokes"].items():
+        widths = ", ".join(f"{role} {width:g}" for role, width in weights.items())
+        lines.append(f"- `{name}`: {widths}.")
+    lines.append("")
     lines.append("## Journals\n")
     for name, prof in sorted(caps["journal_profiles"].items()):
         size = prof["figure_size_in"]

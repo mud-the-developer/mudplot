@@ -26,7 +26,7 @@ KINDS = tuple(_CREATE_ROLES)
 
 def cli_capabilities() -> dict:
     from ._cli_view import HEIGHT, VIEW_MODES, WIDTH
-    from .theme import AVAILABLE_STYLES
+    from .theme import AVAILABLE_STROKES, AVAILABLE_STYLES
 
     return {
         "result_schema": RESULT_SCHEMA,
@@ -34,6 +34,7 @@ def cli_capabilities() -> dict:
         "create_kinds": list(KINDS),
         "create_roles": dict(_CREATE_ROLES),
         "create_styles": list(AVAILABLE_STYLES),
+        "create_strokes": list(AVAILABLE_STROKES),
         "scoped_capabilities": True,
         "apply_array": True,
         "strict_fields": True,

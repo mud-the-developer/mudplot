@@ -477,7 +477,7 @@ def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
         if not marks:
             continue
         _, pos, base, value, text, styles = zip(*marks, strict=True)
-        edge, stroke = _bar_outline(layer, ink)
+        edge, stroke = _bar_outline(layer, ink, theme)
         options = {
             "align": cfg.align,
             "color": ink,
@@ -501,7 +501,7 @@ def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
                 and style.color is not None
                 and style.edge_color is None
             ):
-                patch.set_edgecolor(_bar_outline(layer, style.color)[0])
+                patch.set_edgecolor(_bar_outline(layer, style.color, theme)[0])
             if (
                 hatch
                 and (style is None or style.hatch is None)

@@ -104,6 +104,7 @@ from .store import Store
 from .tex import PREAMBLE, TEX_PRESETS, TexContext, figsize_for
 from .theme import (
     AVAILABLE_JOURNALS,
+    AVAILABLE_STROKES,
     AVAILABLE_STYLES,
     AVAILABLE_THEMES,
     JOURNAL_PROFILES,
@@ -170,6 +171,7 @@ def __dir__():
 
 __all__ = [
     "AVAILABLE_JOURNALS",
+    "AVAILABLE_STROKES",
     "AVAILABLE_STYLES",
     "AVAILABLE_THEMES",
     "JOURNAL_PROFILES",

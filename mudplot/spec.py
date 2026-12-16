@@ -352,6 +352,9 @@ class ThemeSpec(SpecBase):
     context: Literal["paper", "notebook", "talk", "poster"] | None = field(
         default=None, metadata={"omit_none": True}
     )
+    stroke: Literal["fine", "regular", "bold"] | None = field(
+        default=None, metadata={"omit_none": True}
+    )
 
 
 def _new_figure_theme(name: str = "paper") -> ThemeSpec:

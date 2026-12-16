@@ -29,6 +29,7 @@ from .spec import (
 
 __all__ = [
     "AVAILABLE_JOURNALS",
+    "AVAILABLE_STROKES",
     "AVAILABLE_STYLES",
     "AVAILABLE_THEMES",
     "JOURNAL_PROFILES",
@@ -121,15 +122,64 @@ PAPER_STYLES = {
 }
 AVAILABLE_STYLES = tuple(PAPER_STYLES)
 
+
+@dataclass(frozen=True, slots=True)
+class _StrokeProfile:
+    """Line weights in graphics points, independent of frame and typeface."""
+
+    line: float
+    error: float
+    bar: float
+    axes: float
+    ticks: float
+    hatch: float
+    grid: float
+
+
+STROKE_PROFILES = {
+    "fine": _StrokeProfile(0.9, 0.7, 0.55, 0.5, 0.4, 0.35, 0.25),
+    "regular": _StrokeProfile(1.2, 0.9, 0.8, 0.65, 0.55, 0.45, 0.35),
+    "bold": _StrokeProfile(1.6, 1.2, 1.1, 0.9, 0.8, 0.65, 0.45),
+}
+AVAILABLE_STROKES = tuple(STROKE_PROFILES)
+
 _BAR_EDGE = "#000000"
-_BAR_LINE_WIDTH = 0.8
 
 
-def _bar_outline(layer: LayerSpec, fill):
+def _curve_width(layer: LayerSpec, theme: ThemeSpec, default: float = 1.25) -> float:
+    if layer.line_width is not None:
+        return layer.line_width
+    return STROKE_PROFILES[theme.stroke].line if theme.stroke else default
+
+
+def _error_strokes(layer: LayerSpec, theme: ThemeSpec, default: float | None = None):
+    width = STROKE_PROFILES[theme.stroke].error if theme.stroke else default
+    return (
+        width if layer.error_line_width is None else layer.error_line_width,
+        width if layer.capthick is None else layer.capthick,
+    )
+
+
+def _bar_line_width(theme: ThemeSpec) -> float:
+    return STROKE_PROFILES[theme.stroke].bar if theme.stroke else 0.8
+
+
+def _histogram_width(layer: LayerSpec, theme: ThemeSpec, default: float | None = None):
+    if layer.line_width is not None:
+        return layer.line_width
+    if theme.stroke is None:
+        return default
+    weights = STROKE_PROFILES[theme.stroke]
+    if layer.histogram is None or layer.histogram.element == "bars":
+        return weights.bar
+    return weights.line
+
+
+def _bar_outline(layer: LayerSpec, fill, theme: ThemeSpec):
     edge = layer.edge_color
     if edge is None:
         edge = "none" if isinstance(fill, str) and fill.lower() == "none" else _BAR_EDGE
-    width = _BAR_LINE_WIDTH if layer.line_width is None else layer.line_width
+    width = _bar_line_width(theme) if layer.line_width is None else layer.line_width
     return edge, width
 
 
@@ -531,5 +581,10 @@ def spec_to_rcparams(
                 "hatch.linewidth": 0.45,
             }
         )
+    if theme.stroke is not None:
+        weights = STROKE_PROFILES[theme.stroke]
+        rc["lines.linewidth"] = weights.line
+        rc["hatch.linewidth"] = weights.hatch
+        rc["xtick.minor.width"] = rc["ytick.minor.width"] = theme.ticks.width
     rc.update(journal_overrides(journal))
     return rc

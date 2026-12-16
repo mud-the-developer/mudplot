@@ -354,6 +354,8 @@ def _build_action(action_type: str, fields: dict, spec: FigureSpec) -> A.Action:
         return A.SetTheme(fields["name"])
     if action_type == "set_style":
         return A.SetStyle(fields["name"])
+    if action_type == "set_stroke":
+        return A.SetStroke(fields["name"])
     if action_type == "set_journal":
         name = fields.get("name", "none")
         return A.SetJournal(None if name == "none" else name)

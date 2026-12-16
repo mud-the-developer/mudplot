@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ## [4.0.0] — in development
 
+- Choose `fine`, `regular` or `bold` line weights separately from the paper
+  style with `.stroke()`, `create --stroke` or either editor. Figures without
+  a selection keep their original widths.
+  `.stroke()`, `create --stroke` 또는 두 편집기에서 논문 스타일과 별개로
+  선 굵기를 고를 수 있습니다. 선택하지 않은 그림의 굵기는 바뀌지 않습니다.
 - Bars and their legend keys now default to black 0.8-point outlines. Grouped
   bars leave 12% of each slot for spacing and keep that spacing more even in
   raster exports. Reopened figures use these defaults unless overridden.
