@@ -700,6 +700,7 @@ struct PanelTextForm {
 #[derive(Deserialize)]
 struct NamedForm {
     name: String,
+    revision: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -1152,34 +1153,37 @@ async fn set_title(
     fragment(&session, &state.controls)
 }
 
+fn apply_named(
+    state: &AppState,
+    form: NamedForm,
+    kind: &str,
+    field: &str,
+) -> Result<Response, WebError> {
+    mutate(state, |session, bridge| {
+        session.check_editor_revision(form.revision)?;
+        session.apply(bridge, &action(kind, [(field, Value::from(form.name))]))
+    })
+}
+
 async fn set_theme(
     State(state): State<AppState>,
     Form(form): Form<NamedForm>,
 ) -> Result<Response, WebError> {
-    apply_form(
-        &state,
-        Ok(action("SetTheme", [("name", Value::from(form.name))])),
-    )
+    apply_named(&state, form, "SetTheme", "name")
 }
 
 async fn set_style(
     State(state): State<AppState>,
     Form(form): Form<NamedForm>,
 ) -> Result<Response, WebError> {
-    apply_form(
-        &state,
-        Ok(action("SetStyle", [("name", Value::from(form.name))])),
-    )
+    apply_named(&state, form, "SetStyle", "name")
 }
 
 async fn set_palette(
     State(state): State<AppState>,
     Form(form): Form<NamedForm>,
 ) -> Result<Response, WebError> {
-    apply_form(
-        &state,
-        Ok(action("SetPalette", [("profile", Value::from(form.name))])),
-    )
+    apply_named(&state, form, "SetPalette", "profile")
 }
 
 async fn set_projection(

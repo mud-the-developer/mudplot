@@ -257,6 +257,29 @@ def test_rust_paper_style_applies_once_with_journal_and_undo(rust_browser):
         page.close()
 
 
+def test_rust_old_style_form_cannot_restyle_a_new_custom_figure(rust_browser):
+    from playwright.sync_api import expect
+
+    browser, url, _ = rust_browser
+    page, old = browser.new_page(), browser.new_page()
+    try:
+        page.goto(url)
+        old.goto(url)
+        old.locator("#paper-style").select_option("technical")
+        before = document()
+        before["theme"]["name"] = "lab"
+        opened(page, before)
+        expect(page.get_by_role("combobox", name="Theme", exact=True)).to_have_value("")
+        assert spec(page, url) == before
+        old.get_by_role("button", name="Apply style", exact=True).click()
+        settle(old)
+        expect(old.get_by_text("Figure changed.", exact=False)).to_be_visible()
+        assert spec(page, url) == before
+    finally:
+        old.close()
+        page.close()
+
+
 @pytest.mark.parametrize("dpr,zoom,width", [(1, 1, 1400), (2, 1.25, 1000), (2, 1, 540)])
 def test_rust_specialized_lifecycle_and_native_drag(rust_browser, dpr, zoom, width):
     import matplotlib.pyplot as plt

@@ -606,3 +606,121 @@ def test_ordered_numeric_group_references_use_displayed_level_not_data_spelling(
         (missing,) = check(report, "bib-missing")
         assert (missing.layer, missing.group) == (0, "1")
         assert missing.legend_entry == (expected.index("1") if visual else None)
+
+
+@pytest.mark.parametrize("kind", ["line", "scatter"])
+def test_marker_overlap_uses_visible_ink_and_displayed_identity(kind):
+    p = mp.plot({"x": [0, 1, 0, 1], "y": [2, 3, 2, 4], "g": ["A", "A", "B", "B"]})
+    getattr(p, kind)("x", "y", group="g", marker_size=6)
+    before = p.to_json()
+    assert not check(p.lint(), "marker-overlap")
+    (issue,) = check(p.lint(visual=True), "marker-overlap")
+    assert issue.measured and issue.level == "warning"
+    assert (issue.panel, issue.layer, issue.group, issue.legend_entry) == (0, 0, "B", 1)
+    assert "group 'A' legend entry 0" in issue.message
+    assert before == p.to_json()
+    p.xlim(0.5, 1.5)
+    assert not check(p.lint(visual=True), "marker-overlap")
+
+
+def test_overlays_crossings_and_invisible_marks_are_not_marker_collisions():
+    p = mp.plot({"x": [0, 1], "y": [0, 1], "z": [1, 0]})
+    p.line("x", "y", marker="o").scatter("x", "y", marker="s")
+    p.line("x", "z", marker="o").scatter("x", "y", label="hidden", alpha=0)
+    assert not check(p.lint(visual=True), "marker-overlap")
+
+
+def test_marker_clearance_changes_with_size_not_measurements():
+    data = {"x": [1, 2], "a": [5, 2], "b": [5.15, 8]}
+    p = mp.plot(data).size(4, 3).ylim(0, 10)
+    p.line("x", "a", marker="o", marker_size=7)
+    p.scatter("x", "b", marker="s", marker_size=7)
+    assert check(p.lint(visual=True), "marker-overlap")
+    p.size(4, 10)
+    assert not check(p.lint(visual=True), "marker-overlap")
+
+
+@pytest.mark.parametrize("kind", ["bar", "barh"])
+def test_native_bars_trace_actual_ink_and_recover_hidden_first_key(kind):
+    p = mp.plot({"x": [1, 2, 1, 2], "y": [5, 8, 4, 6], "g": ["A", "A", "B", "B"]})
+    getattr(p, kind)(
+        "x",
+        "y",
+        group="g",
+        geometry={"styles": [{}, {}, {"alpha": 0}, {}]},
+        references={"B": mp.Reference(citation="missing")},
+    )
+    f = p.render()
+    try:
+        ax = f.axes[0]
+        hidden, shown = ax.containers[1].patches
+        key = ax.get_legend().legend_handles[1]
+        assert hidden.get_alpha() == 0 and not hidden.get_hatch()
+        assert key.get_facecolor() == shown.get_facecolor()
+        assert key.get_hatch() == shown.get_hatch() == "//"
+    finally:
+        plt.close(f)
+    report = p.lint(visual=True, bib=mp.ReferenceCatalog())
+    (bib,) = check(report, "bib-missing")
+    assert (bib.group, bib.legend_entry) == ("B", 1)
+    assert all(i.measured for i in check(report, "background-contrast"))
+    (cue,) = check(report, "noncolor-cues")
+    assert cue.measured and cue.level == "ok"
+
+
+@pytest.mark.parametrize("kind", ["errorbar", "band"])
+def test_grouped_interval_citations_locate_the_displayed_key(kind):
+    p = mp.plot({"x": [1, 2, 1, 2], "y": [5, 8, 4, 6], "lo": [4, 7, 3, 5]})
+    opts = {
+        "group": "x",
+        "hue_order": [2, 1],
+        "references": {"2": mp.Reference(citation="missing")},
+    }
+    if kind == "band":
+        p.band("lo", "lo", "y", **opts)
+    else:
+        p.errorbar("lo", "y", yerr="x", **opts)
+    report = p.lint(visual=True, bib=mp.ReferenceCatalog())
+    (bib,) = check(report, "bib-missing")
+    assert (bib.group, bib.legend_entry) == ("2", 0)
+
+
+@pytest.mark.parametrize("direction", ["x", "y"])
+@pytest.mark.parametrize(
+    ("error", "capsize", "alpha", "warn"),
+    [
+        (0.01, 0, 1, True),
+        (0.01, 1, 1, True),
+        (0.01, 8, 1, False),
+        (0.01, 0, 0.5, False),
+        (1, 0, 1, False),
+        (0, 0, 1, False),
+        (None, 0, 1, False),
+    ],
+)
+def test_interval_marker_checks_actual_caps_and_missing_values(
+    direction, error, capsize, alpha, warn
+):
+    p = mp.plot({"x": [2, 5], "y": [2, 5], "err": [error, 1]}).size(4, 3)
+    p.xlim(0, 10).ylim(0, 10)
+    p.errorbar(
+        "x",
+        "y",
+        marker="o",
+        marker_size=8,
+        label="Observed",
+        capsize=capsize,
+        alpha=alpha,
+        **{direction + "err": "err"},
+    )
+    if error is None:
+        # A missing magnitude is invalid, never a zero or an occluded tip.
+        with pytest.raises(ValueError, match=direction + "err values must be finite"):
+            p.lint(visual=True)
+        return
+    tips = check(p.lint(visual=True), "interval-marker")
+    assert bool(tips) is warn
+    if warn:
+        (tip,) = tips
+        assert (tip.layer, tip.legend_entry, tip.measured) == (0, 0, True)
+        assert f"{direction} interval" in tip.message

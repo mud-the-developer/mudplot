@@ -349,7 +349,7 @@ def lint_figure(
                 "visual lint requires Matplotlib; install 'mudplot[render]'"
             ) from exc
 
-        from ._lint_artists import RenderTrace, rendered_marks
+        from ._lint_artists import RenderTrace, marker_overlaps, rendered_marks
         from ._quality import assess
         from ._render import _LINT_TRACE, render
 
@@ -368,6 +368,7 @@ def lint_figure(
             measurements = result.measurements
             slots = trace.displayed_slots(figure)
             assess_marks(rendered_marks(spec, figure, trace, slots), issues, "Rendered")
+            issues.extend(marker_overlaps(spec, figure, trace))
             if layout_policy is not None:
                 measurements["repairs"] = cast(Any, figure).mudplot_quality["repairs"]
         finally:

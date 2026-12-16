@@ -21,7 +21,10 @@ The style replaces the font family, frame, grid and tick appearance. It keeps
 font sizes, tick positions, units, dimensions, colours, marks and captions as
 authored. Use `.tex_size()` first for its dimensions and type sizes, last for
 its typeface too. An active `.journal()` overrides fonts and axis width at
-render time. `.theme("minimal")` resets the **whole theme**, including the
+render time. With native text, redraws and exports keep the installed journal
+fonts chosen for that figure. To use your own font instead, clear the journal
+with `.journal(None)` before setting the font.
+`.theme("minimal")` resets the **whole theme**, including the
 palette; `.style("minimal")` does not. A layer's `style=` maps a column to
 marks. Saved figures contain ordinary 0.1 settings, not a style name.
 
@@ -206,6 +209,10 @@ for issue in report:
 The four findings answer different questions: `color-separation` checks colour separation including simulated red–green deficiencies; `grayscale-separation` checks lightness differences; `background-contrast` compares marks with their background; `noncolor-cues` checks cues such as markers, dashes or hatches. Distinct shapes cannot make identical colours pass the colour check.
 
 For ordinary line, scatter and bar series, the visual check compares marks with their legend samples. For example, `+` and `-|` both draw the same crosshatch; different spelling cannot distinguish the bars. Complex marks without a reliable comparison are reported as unmeasured.
+
+For ordinary lines and scatter plots, `marker-overlap` reports the first pair of series in each panel whose markers share substantial ink pixels. It ignores crossing strokes and overlays of the same series. Try smaller markers or a taller panel, not moving the measurements. Very large canvases can be marked unmeasured. For plain text, `missing-glyph` lists up to six character codes absent from the resolved fonts. Choose an installed font covering those characters **after** applying the paper style. Check math and TeX output separately.
+
+`interval-marker` warns when an opaque circle or square can cover an error-bar endpoint and its cap. Try a smaller marker, a wider cap or a detail view. Check other marker shapes, zero-width intervals and missing values against the source table; no warning is not proof of visibility.
 
 Without `visual=True`, lint can reason from explicit styles and known cycles, but it has not inspected the rendered figure. Visual lint inspects supported marks and legends at the configured size. `measured: false` means **unmeasured**, not pass; `null` is for a finding that is not a measurement, such as a missing citation. A warning does not make `report.ok` false; an error does. Journal geometry, DPI, font and legend checks still apply where relevant.
 

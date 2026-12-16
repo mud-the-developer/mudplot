@@ -440,11 +440,21 @@ def pie(columns, layer, panel, ids):
     return cfg, marks, total
 
 
+def _visible_bar_key(sample, bars):
+    # Matplotlib normally copies patches[0], even if its row was hidden.
+    for patch in bars.patches:
+        if patch.get_alpha() != 0 and patch.get_width() and patch.get_height():
+            sample.update_from(patch)
+            return
+    sample.update_from(bars.patches[0])
+
+
 def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
-    from ._render import _decorate_series_label
+    from ._render import _LINT_TRACE, _decorate_series_label
 
     cfg, width, groups = prepared
     horizontal = layer.type == "barh"
+    trace = _LINT_TRACE.get()
     hatches = (
         theme.hatches
         if theme.redundant_encoding and (len(groups) > 1 or layer_slot is not None)
@@ -478,6 +488,13 @@ def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
                 and patch.get_alpha() != 0
             ):
                 patch.set_hatch(hatch)
+        if bars.patches[0].get_alpha() == 0:
+            from matplotlib.legend_handler import HandlerPatch
+
+            handlers = ax.__dict__.setdefault("_mudplot_legend_handlers", {})
+            handlers[bars] = HandlerPatch(update_func=_visible_bar_key)
+        if trace is not None:
+            trace.mark(key, bars, layer.group is not None)
         if any(v is not None for v in text):
             ax.bar_label(
                 bars,

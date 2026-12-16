@@ -11,7 +11,7 @@ import numpy as np
 from matplotlib.backends.backend_agg import RendererAgg
 from matplotlib.collections import PathCollection
 from matplotlib.colors import to_rgba
-from matplotlib.container import BarContainer
+from matplotlib.container import BarContainer, ErrorbarContainer
 from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Patch
@@ -19,7 +19,11 @@ from matplotlib.path import Path
 from matplotlib.transforms import Affine2D
 
 from ._layout_render import panel_axes, panel_legend
+from ._lint import LintIssue
 from ._lint_marks import ABSENT, RAW, Mark, bar_cue, composite
+from ._mpl_context import matplotlib_context
+
+_RENDERED = RAW | {"barh"}
 
 
 @dataclass
@@ -157,7 +161,9 @@ def _bars(container, bg):
         return None, None
     fills, patterns = set(), set()
     for rect in container.patches:
-        if not rect.get_visible() or not (rect.get_width() and rect.get_height()):
+        if not rect.get_visible() or rect.get_alpha() == 0:
+            continue
+        if not (rect.get_width() and rect.get_height()):
             continue
         box = rect.get_window_extent()
         if not np.isfinite(box.extents).all() or not rect.axes.bbox.overlaps(box):
@@ -365,8 +371,7 @@ def _guide_cue(body, sample, cue, dpi, canvas_size):
     if (
         isinstance(body, BarContainer)
         and isinstance(sample, Patch)
-        and body.patches
-        and bar_cue(body.patches[0].get_hatch()) == bar_cue(sample.get_hatch())
+        and bar_cue(sample.get_hatch()) == cue
     ):
         return cue, None
     return None, None
@@ -386,7 +391,7 @@ def rendered_marks(spec, figure, trace, slots):
             else composite(ax.get_facecolor(), paper)
         )
         complex_background = bool(ax.images) or any(
-            l.type not in RAW | {"text", "annotate"} for l in panel.layers
+            l.type not in _RENDERED | {"text", "annotate"} for l in panel.layers
         )
         for li, layer in enumerate(panel.layers):
             if layer.type in ("text", "annotate"):
@@ -406,7 +411,7 @@ def rendered_marks(spec, figure, trace, slots):
                 marks.append(mark)
                 if (
                     artist is None
-                    or layer.type not in RAW
+                    or layer.type not in _RENDERED
                     or layer.semantics is not None
                     or layer.path_effects
                     or layer.c is not None
@@ -461,3 +466,181 @@ def rendered_marks(spec, figure, trace, slots):
                         lines[data_cue[1]].append(_LineCue(mark, artist, key, profile))
         _check_guide_strokes(lines, figure.dpi, canvas_size)
         yield marks
+
+
+def _marker_series(panel, pi, trace):
+    """Group overlays of the same source, including unlabelled lines + points."""
+    series = defaultdict(list)
+    for li, layer in enumerate(panel.layers):
+        if layer.type not in ("line", "scatter") or layer.semantics is not None:
+            continue
+        if layer.path_effects or layer.c is not None:
+            continue
+        for group, artist in trace.bodies.get((pi, li), ()):
+            if isinstance(artist, Line2D):
+                if artist.get_marker() in ABSENT or artist.get_markersize() <= 0:
+                    continue
+            elif not isinstance(artist, PathCollection):
+                continue
+            assert artist.axes is not None
+            if not artist.get_visible() or not artist.axes.get_visible():
+                continue
+            key = (
+                layer.axis,
+                layer.x,
+                layer.y,
+                layer.label,
+                layer.citation,
+                layer.href,
+                layer.group,
+                type(group),
+                group,
+            )
+            series[key].append(artist)
+    return series.values()
+
+
+def _source_mark(trace, artist):
+    return Mark(*trace.sources[artist], slot=trace.handle_slots.get(artist))
+
+
+def _hidden_endpoint(container, dpi):
+    """Conservative bound for a stem tip and its entire cap inside opaque ink."""
+    line, caps, stems = container.lines
+    if (
+        line is None
+        or not line.get_visible()
+        or not line.axes.get_visible()
+        or line.get_marker() not in ("o", "s")
+        or line.get_fillstyle() != "full"
+        or line.get_markevery() is not None
+        or to_rgba(line.get_markerfacecolor(), line.get_alpha())[3] < 1
+        or any(cap.get_zorder() >= line.get_zorder() for cap in caps)
+    ):
+        return None
+    # Use the inscribed disc and leave one pixel for snapping/antialiasing.
+    radius = (line.get_markersize() - line.get_markeredgewidth()) * dpi / 144 - 1
+    cap_radius = max(
+        (cap.get_markersize() + cap.get_markeredgewidth() for cap in caps),
+        default=0,
+    )
+    if radius <= cap_radius * dpi / 144:
+        return None
+    centers = line.get_transform().transform(line.get_xydata())
+    visible = _inside(centers, line.axes.bbox)
+    for index, stem in enumerate(stems):
+        paths = stem.get_paths()
+        if (
+            not paths
+            or len(paths) != len(centers)
+            or not stem.get_visible()
+            or stem.get_zorder() >= line.get_zorder()
+        ):
+            continue
+        room = radius - max(cap_radius, max(stem.get_linewidths())) * dpi / 144
+        if room <= 0:
+            continue
+        # Each raw x/y interval owns one two-vertex path per input row.
+        # Missing endpoints stay missing, never substitute an interval of zero.
+        segments = np.asarray([p.vertices for p in paths]).reshape(-1, 2)
+        xy = stem.get_transform().transform(segments)
+        inside = _inside(xy, line.axes.bbox).reshape(-1, 2).all(axis=1)
+        ends = xy.reshape(-1, 2, 2)
+        nonzero = (ends[:, 0] != ends[:, 1]).any(axis=1)
+        distances = np.linalg.norm(ends - centers[:, None], axis=2)
+        covered = ((distances > 0) & (distances < room)).any(axis=1)
+        if np.any(visible & inside & nonzero & covered):
+            return "x" if index == 0 and container.has_xerr else "y"
+    return None
+
+
+@matplotlib_context()
+def marker_overlaps(spec, figure, trace):
+    """Report covered interval tips and cross-series ink, not curve crossings."""
+    width, height = figure.canvas.get_width_height(physical=True)
+    pixels = width * height
+    # One reusable raster and owner map. Bound memory and total raster work
+    # independently; a large multi-panel print must not exhaust the machine.
+    remaining = 64_000_000
+    renderer = owners = None
+    issues = []
+    for pi, panel in enumerate(spec.panels):
+        for li, layer in enumerate(panel.layers):
+            if layer.type != "errorbar" or panel.projection != "2d":
+                continue
+            for _, artist in trace.bodies.get((pi, li), ()):
+                if not isinstance(artist, ErrorbarContainer):
+                    continue
+                direction = _hidden_endpoint(artist, figure.dpi)
+                if direction:
+                    mark = _source_mark(trace, artist)
+                    issues.append(
+                        LintIssue(
+                            "warning",
+                            f"Rendered {mark.where()}: a {direction} interval endpoint "
+                            "may be hidden by its marker.",
+                            "interval-marker",
+                            "Reduce the marker, widen the cap or show a detail view.",
+                            mark.panel,
+                            mark.layer,
+                            mark.group,
+                            mark.slot,
+                            True,
+                        )
+                    )
+        series = _marker_series(panel, pi, trace)
+        if len(series) < 2:
+            continue
+        count = sum(map(len, series))
+        if pixels > 8_000_000 or pixels * count > remaining:
+            issues.append(
+                LintIssue(
+                    "warning",
+                    f"Panel {pi}: marker overlap unmeasured at this canvas size.",
+                    "marker-overlap",
+                    "Inspect the markers at publication size.",
+                    panel=pi,
+                    measured=False,
+                )
+            )
+            continue
+        remaining -= pixels * count
+        if renderer is None:
+            renderer = RendererAgg(width, height, figure.dpi)
+            owners = np.zeros((height, width), dtype=np.int32)
+        else:
+            assert owners is not None
+            owners.fill(0)
+        # Draw each source's overlays together. A crossing stroke, a masked
+        # point or an off-axis marker contributes no ink to this comparison.
+        sources = []
+        for artists in series:
+            renderer.clear()
+            for artist in artists:
+                probe = copy(artist)
+                probe.stale_callback = None
+                if isinstance(probe, Line2D):
+                    probe.set_linestyle("none")
+                probe.draw(renderer)
+            # Ignore faint antialiased fringes on otherwise separate markers.
+            ink = np.asarray(renderer.buffer_rgba())[..., 3] >= 128
+            if sources and np.any(hit := ink & (owners != 0)):
+                peer = sources[int(owners.flat[hit.argmax()]) - 1]
+                mark = _source_mark(trace, artists[0])
+                issues.append(
+                    LintIssue(
+                        "warning",
+                        f"Rendered {mark.where()}: markers overlap {peer.where()}.",
+                        "marker-overlap",
+                        "Reduce marker size or enlarge the plot; keep data positions.",
+                        mark.panel,
+                        mark.layer,
+                        mark.group,
+                        mark.slot,
+                        True,
+                    )
+                )
+                break
+            sources.append(_source_mark(trace, artists[0]))
+            owners[ink] = len(sources)
+    return issues

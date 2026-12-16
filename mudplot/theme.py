@@ -405,6 +405,7 @@ def _grid_rc(g: GridSpec) -> dict:
     return {
         "axes.grid": g.show,
         "axes.grid.axis": g.axis,
+        "axes.grid.which": "major",
         "grid.linewidth": g.line_width,
         "grid.alpha": g.alpha,
     }
@@ -422,6 +423,10 @@ def _ticks_rc(t: TicksSpec) -> dict:
         "ytick.major.width": t.width,
         "xtick.minor.visible": t.minor_visible,
         "ytick.minor.visible": t.minor_visible,
+        "xtick.labelbottom": True,
+        "xtick.labeltop": False,
+        "ytick.labelleft": True,
+        "ytick.labelright": False,
         "xtick.top": t.top,
         "ytick.right": t.right,
     }
