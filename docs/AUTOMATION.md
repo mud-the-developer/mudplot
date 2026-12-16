@@ -58,6 +58,16 @@ Check `mudplot capabilities --section styles` for the actual choices; use
 `--name technical` for one recipe. Older engines can read the resulting style
 fields but cannot replay `SetStyle`. [Compare styles](PUBLICATION.md#paper-styles).
 
+For automatic print sizing, check `cli.layout_policies` and pass the same
+policy to both commands. It is not saved in the spec or used by bundle builds.
+Keep the render command with your exports. For fixed weights instead, use
+`create --stroke fine`, `regular` or `bold`.
+
+```sh
+mudplot lint figure.mplot.json --visual --layout-policy balanced --json
+mudplot render figure.mplot.json paper.pdf --layout-policy balanced --json
+```
+
 `inspect` reports column names, types and missing counts, not observations. `create` accepts CSV, TSV, JSON records or JSON column maps. In delimited files empty fields mean missing; use `--missing TOKEN` for another token or `--text COLUMN` to preserve a column as text. Identifiers such as `01` stay text. Pass visual x/y roles: `barh` takes the numeric horizontal value as `--x` and the vertical category as `--y`. A histogram uses just `--x`; for a box plot use `--x VALUE` or `--x CATEGORY --y VALUE`. The quick path draws supplied data rather than choosing how to aggregate repeats. Use declarative actions for other layer types, panels or axes.
 
 If a group label is missing, `create` reports its column and first data row (counting from 1) and writes nothing. Correct the label or explicitly decide how to handle unassigned observations; a literal `None` string is a label, not a missing cell.

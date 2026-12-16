@@ -358,7 +358,9 @@ def _smoke_installed(wheel: str, out_dir: str) -> None:
         original = p.to_json()
         spec = Path('scientific input 한글.json')
         mp.save_spec(p.spec, spec)
-        for policy, extension in ((None,'png'),('smart','png'),('smart-print','svg')):
+        for policy, extension in (
+            (None,'png'), ('smart','png'), ('smart-print','svg'), ('balanced','pdf')
+        ):
             target = Path(f'figure & {policy}.{extension}')
             figure = p.save(target, layout_policy=policy)
             try:
