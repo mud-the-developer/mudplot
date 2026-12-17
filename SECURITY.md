@@ -21,7 +21,12 @@ an initial response within seven days.
 Starting with v2.0.2, a release tag may be an unsigned annotated tag. The
 workflow requires it to point directly to the exact build commit, which must
 be reachable from the official `main` branch. If a tag is signed, GitHub must
-verify its signature. Earlier releases and tags are unchanged.
+verify its signature.
+
+Releases and tags from v2.0.0 through v4.0.0 are withdrawn because their
+source archives included local file paths. Use [v4.0.1](https://github.com/mud-the-developer/mudplot/releases/tag/v4.0.1)
+or newer. The changelog retains the version history.
+
 v2.1.0 used full push CI on `main`. For new releases, before building and again
 before publishing, the workflow requires the **full** `qualify.yml` dispatch
 on `refs/heads/main` at the exact release SHA, with both Python jobs, the

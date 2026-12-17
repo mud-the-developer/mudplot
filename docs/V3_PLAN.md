@@ -6,7 +6,7 @@
 
 ## Starting point
 
-- [v2.1.0](https://github.com/mud-the-developer/mudplot/releases/tag/v2.1.0) already ships FigureSpec `0.1`, [66 registered layer types](https://github.com/mud-the-developer/mudplot/blob/v2.1.0/schemas/capabilities.json), BibTeX key checking, per-entry SVG links and LaTeX-resolved citations in PGF. These are inputs, not v3 features. Replace the historical “v2 in progress / 41 layers” introduction when the roadmap is adopted; keep the old acceptance records as history.
+- Version 2.1.0 already shipped FigureSpec `0.1`, 66 registered layer types, BibTeX key checking, per-entry SVG links and LaTeX-resolved citations in PGF. These are inputs, not v3 features. Replace the historical “v2 in progress / 41 layers” introduction when the roadmap is adopted; keep the old acceptance records as history.
 - The [export audit](https://github.com/mud-the-developer/mudplot/blob/bff87cf1eec8425e375583b84bd907888935bc5b/docs/VISUAL_QUALITY.md) examined 23 saved examples (61 panels). The named `paper` and `vivid` presets met the project’s red–green separation threshold at six series, `soft` at five. Lint could still pass one custom colour repeated across three series or claim redundant encoding for identical forced markers and dashes. A simulation is not a reader study.
 
 ## Milestones and exit criteria
@@ -25,7 +25,7 @@ Extend `mudplot lint SPEC --visual --bib refs.bib --json`, not a second linter. 
 
 ### Separate 2.x proposal — Hand off a paper’s figures
 
-Make the existing [provenance recipe](https://github.com/mud-the-developer/mudplot/blob/v2.1.0/docs/OUTPUT_PROVENANCE.md) usable without writing a script. An opt-in manifest names figures, their input specs, an optional shared bibliography and requested outputs. A figure ID identifies a figure; a BibTeX key identifies a cited work. Include editable specs with inline data or a bibliography only by explicit choice. Do not change ordinary `save()`.
+Make the existing [provenance recipe](OUTPUT_PROVENANCE.md) usable without writing a script. An opt-in manifest names figures, their input specs, an optional shared bibliography and requested outputs. A figure ID identifies a figure; a BibTeX key identifies a cited work. Include editable specs with inline data or a bibliography only by explicit choice. Do not change ordinary `save()`.
 
 **Exit:** A coauthor reopens two figures from an editable handoff in a fresh directory, without the original checkout. Check one- and two-column dimensions, per-entry SVG links, and a short paper compiled with PGF, its sidecars and the expected citations. A modified output fails hash verification. A missing key, repeated figure ID or failed build leaves the previous submission intact.
 
@@ -37,7 +37,7 @@ Make strict reading the default only if the decision below supports it. Reject u
 
 ## The 3.0 decision
 
-The [current reader policy](https://github.com/mud-the-developer/mudplot/blob/v2.1.0/docs/COMPATIBILITY.md) allows unknown legacy dataclass fields to be ignored. That is why making strict reading the default can break a real consumer; an extra output format or a bundle cannot, by itself, justify the major. Try the 2.x preview with a downstream author or tool, publish what would stop loading and how to recover, then decide. **If opt-in checking solves the problem, keep shipping 2.x.**
+The 2.1.0 reader allowed unknown legacy dataclass fields to be ignored. That is why making strict reading the default can break a real consumer; an extra output format or a bundle cannot, by itself, justify the major. Try the 2.x preview with a downstream author or tool, publish what would stop loading and how to recover, then decide. **If opt-in checking solves the problem, keep shipping 2.x.**
 
 Package and file versions are separate. Keep `0.1` for changes that require no new wire meaning. If an old reader could silently draw a different figure from a newly required field, use a new file version and verify that v2.1.0 rejects it. Test versionless legacy files separately from an explicit invalid version. The existing `mudplot migrate` would need a real conversion for a new version: write a new file, preserve the original and make a second conversion idempotent. Never delete an unknown field as an automatic repair.
 

@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- Updated the Rust editor's `rustix` dependency to address an extended-attribute buffer safety issue.
+  Rust 편집기에서 확장 속성 버퍼의 안전성 문제를 해결한 `rustix` 버전으로 업데이트했습니다.
+
 ## [4.0.1]
 
 - Source archives now omit internal review records and their checklist.
@@ -187,8 +190,7 @@ provenance still covers the wheel, source archive and checksums.
 ## [2.0.0]
 
 Package and editor metadata align at 2.0.0. The JSON wire schema remains 0.1.
-Artifacts are available from the [official GitHub release](https://github.com/mud-the-developer/mudplot/releases/tag/v2.0.0)
-once the release workflow publishes them.
+For downloads, use the [latest release](https://github.com/mud-the-developer/mudplot/releases/latest).
 
 The combined panel legend stays above populated secondary-y marks without
 moving legends away from primary data when the twin is empty.
