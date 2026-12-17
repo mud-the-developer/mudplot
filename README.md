@@ -7,10 +7,10 @@ an editable `.mplot.json` file, then export at the size you will print.
 
 ## Install
 
-**v4.0.0** · Python 3.11 or later · [GitHub Releases](https://github.com/mud-the-developer/mudplot/releases)
+**v4.0.1** · Python 3.11 or later · [GitHub Releases](https://github.com/mud-the-developer/mudplot/releases)
 
 ```sh
-python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v4.0.0/mudplot-4.0.0-py3-none-any.whl'
+python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v4.0.1/mudplot-4.0.1-py3-none-any.whl'
 ```
 
 ## Make a paper figure

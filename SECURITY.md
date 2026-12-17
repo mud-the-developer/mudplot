@@ -63,7 +63,7 @@ handlers (including undo/reset) and accepts bounded chunked requests.
 Sequential local form/JSON boundary probes cover N-1/N/N+1 and record server-PID
 RSS/lifetime peaks; native renderer descendants are excluded. These observations
 are not hard memory/CPU limits, concurrent-load guarantees or proof on every OS.
-See [the review ledger](docs/REVIEW_CHECKLIST_STATUS.md) for exact scope/results.
+See [the review ledger](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md) for exact scope/results.
 
 ## Compute and render resources
 

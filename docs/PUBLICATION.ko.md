@@ -68,7 +68,7 @@ p = (mp.plot({"load": [10, 30, 50], "delay": [4, 6, 11]})
 학술지 규정이 아니라 비교 목적에 따른 출발점입니다.
 
 **내 그림으로 비교하기.** 설치 패키지에는 예제가 없습니다.
-[v4.0.0 소스](https://github.com/mud-the-developer/mudplot/tree/v4.0.0)의 최상위 폴더에서
+[v4.0.1 소스](https://github.com/mud-the-developer/mudplot/tree/v4.0.1)의 최상위 폴더에서
 `python examples/paper_styles.py previews --spec figure.mplot.json`을 실행하세요.
 `previews`는 새 폴더여야 합니다. [예제](../examples/paper_styles.py)는 축의 척도·범위,
 데이터와 지면 크기를 유지하고, 자동 조절 없이 다섯 가지 편집본과 미리보기를 만듭니다.

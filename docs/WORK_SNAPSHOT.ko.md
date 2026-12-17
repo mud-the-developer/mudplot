@@ -28,14 +28,14 @@
 - 과거6bc3eb2/CI39487189523의Python3.12는test전에audit-tool자체lock의새criticalcertifiadvisory로
   실패했고3.10은취소이지통과가아닙니다. 선택patch2026.10.19/UV생성lockrevision5후로컬3lockaudit/
   release3P/packaging뒤정확한47d042a의CI39493638843 5job모두성공을확인했고ignore는없습니다.
-  [제한근거](review_evidence/audit_certifi_patch_verification.json).
+  [제한근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/audit_certifi_patch_verification.json).
 - Swarmfacet/선택빈frame은새29/관련1098/floor196P/CLI3/전체nativeHTTP·browser가맞고원본size-domain과
   점/guide없는빈frame을유지합니다. Plainempty거절과SetData/filter/옵션경계도보존합니다. 정확한52acc3f의
   CI39461524891 5job모두성공으로해당runtime을확인했고경고를보존합니다.
 - BASE-05부분매핑은분류53ID(기존확인경계52·JSON-09추가의미검사1)/미분류97개입니다. 기록된863고유통과node와
   source지문을재확인했지만새863실행은아닙니다. 과거optional12skip기록은유지하고별도uv overlay95P0skip으로
   같은case를실제실행했습니다. 문서매핑으로Runtime/테스트는바꾸지않고47d042a의CI39493638843 5job성공을확인했습니다.
-  BASE-05/원대장상태는유지합니다. [게시근거](review_evidence/review_map_publication_post_audit.json).
+  BASE-05/원대장상태는유지합니다. [게시근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_publication_post_audit.json).
 - NamedSwarm-onlysize는새18/관련1069/floor167P/CLI2/전체nativeHTTP·browser가맞고원본rowpool/
   상한·sizeguide만공유하며관측/색은로컬입니다. Mixed-family/facet/빈cell/style/date는거절하고정확한
   ee876CI5job성공은이전categorical이지새runtime증명이아니므로새CI를받습니다. 경고/일부neighbor미확인보존합니다.
@@ -375,151 +375,151 @@
   렌더 자식/전체 앱 CPU·메모리·동시 부하 상한은 아닙니다. Compiler **1.99.0**이지
   MSRV 검증이 아니며 이전 Windows transport 중단 원인이 해결됐다는 주장은 하지 않습니다.
 - Ruff/Pyright·생성 계약 sync·clean sdist→wheel 검사 통과.
-- [휴대 가능한 검증 요약](review_evidence/verification_receipts.json)에 경로를 제외한
+- [휴대 가능한 검증 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/verification_receipts.json)에 경로를 제외한
   결과·환경/소스 지문·원본 log hash를 보존했습니다. Raw log는 로컬에 있으며 이 요약은
   새 실행 결과가 아닙니다.
-- [Adapter 요약](review_evidence/data_shape_verification.json)과 최신
-  [결측/상태 검증 요약](review_evidence/missing_state_verification.json)에 소스 지문·명령 범위·
+- [Adapter 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/data_shape_verification.json)과 최신
+  [결측/상태 검증 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/missing_state_verification.json)에 소스 지문·명령 범위·
   결과·커서 표를 보존했습니다.
-- [최신 editor 경계 요약](review_evidence/editor_boundary_verification.json)에 최종13개
+- [최신 editor 경계 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_boundary_verification.json)에 최종13개
   성공 명령·공통 상태 해시를 보존하고 이전 실패/제한도 별도 기록했습니다.
-- [Codec/경로 요약](review_evidence/codec_path_verification.json)에24모델/272필드·
+- [Codec/경로 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/codec_path_verification.json)에24모델/272필드·
   typed Python→Rust→Python 왕복과 Windows 별도 venv child argv를 경로 제거해 보존합니다.
   후속 Linux/Windows 실제 성공 근거는14차에 있습니다.
-- [Table/SQL 요약](review_evidence/table_sql_verification.json)에 실제 optional 버전·
+- [Table/SQL 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/table_sql_verification.json)에 실제 optional 버전·
   형식/소유권 범위·격리 venv 정리를 기록했습니다. 프로젝트 패키지/lock은 유지합니다.
-- [Body 경계 요약](review_evidence/body_boundary_verification.json)에 framing/크기/status/
+- [Body 경계 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/body_boundary_verification.json)에 framing/크기/status/
   상태 보존과 올바른 worker-PID 메모리 관찰을 보존합니다.
-- [Temporal/CI 요약](review_evidence/temporal_ci_verification.json)에 정밀도/CI 의존성 수정을
+- [Temporal/CI 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/temporal_ci_verification.json)에 정밀도/CI 의존성 수정을
   기록했습니다. 359277c의 Python jobs는 성공했지만 Linux Rust smoke 실패·Windows
   취소였으며 수정 후 원격 재통과는 아직 관찰하지 않았습니다.
-- [Scalar/계측 요약](review_evidence/scalar_provenance_verification.json)에 미지원 값의
+- [Scalar/계측 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/scalar_provenance_verification.json)에 미지원 값의
   명시적 거부와 가려지지 않는 recorder를 기록합니다. Linux914a402 smoke는 통과 후
   provenance에서 실패했으며 후속781f3f5의 양 OS Rust jobs는 성공했습니다.
-- [이력 정책 요약](review_evidence/history_policy_verification.json)에 문서/no-op/replay/UI와
+- [이력 정책 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_policy_verification.json)에 문서/no-op/replay/UI와
   원격781f3f5 양 OS Rust·Python3.12 성공을 기록했습니다. Python3.10 취소로 전체는
   cancelled이며 이를 후속 UI 수정의 원격 통과로 소급하지 않습니다.
-- [P0 통합 증거](review_evidence/completion_p0_verification.json)에 독립 수학/좌표/출력·
+- [P0 통합 증거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/completion_p0_verification.json)에 독립 수학/좌표/출력·
   최소 배치·실제 설치 artifact·기준92238f3 CI 성공을 연결하고 중단 시도는 제외했습니다.
-- [데이터/JSON 정책 근거](review_evidence/data_json_policy_verification.json)에 그룹 식별·
+- [데이터/JSON 정책 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/data_json_policy_verification.json)에 그룹 식별·
   empty/singleton/행 순서·구조 JSON 검사를 연결했습니다.
-- [Bridge/preview 근거](review_evidence/bridge_preview_verification.json)에 실패 출력 제한과
+- [Bridge/preview 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/bridge_preview_verification.json)에 실패 출력 제한과
   실제 native preview/session 계약을 기록했습니다.
-- [Bridge 실패 근거](review_evidence/bridge_fault_verification.json)에 격리 주입과
+- [Bridge 실패 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/bridge_fault_verification.json)에 격리 주입과
   기준fe4449d CI cancelled(양 Rust/3.12 성공,3.10 취소)를 기록했습니다. 후속 guard의 증거는 아닙니다.
-- [Core 경계 근거](review_evidence/core_boundary_verification.json)에 참조/타입 오류·
+- [Core 경계 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/core_boundary_verification.json)에 참조/타입 오류·
   새 프로세스 hash·현재/최소 검사를 기록했습니다.
-- [JSON 의미 근거](review_evidence/json_semantics_verification.json)에139field 표·
+- [JSON 의미 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/json_semantics_verification.json)에139field 표·
   marker 전달·제한 손상 입력 복구·CI timeout을 기록했습니다.
-- [설치 matrix 근거](review_evidence/installed_matrix_verification.json)에 실제 extra·
+- [설치 matrix 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/installed_matrix_verification.json)에 실제 extra·
   wheel/source hash·외부 CLI·제한된 Windows 경로 결과를 연결했습니다.
-- [격리/source 편집기 근거](review_evidence/isolation_source_editor_verification.json)에
+- [격리/source 편집기 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/isolation_source_editor_verification.json)에
   lock·허용 범위 drift·격리 backend·실제 matching-source 시작을 구분했습니다.
-- [WindowsTMP 경계 근거](review_evidence/windows_tmp_boundary_verification.json)에
+- [WindowsTMP 경계 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/windows_tmp_boundary_verification.json)에
   interpreter/capture/환경 대조와 같은 interpreter bridge 결과를 기록했습니다.
-- [File/sink 근거](review_evidence/file_sink_verification.json)에 staging 소유·route·
+- [File/sink 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/file_sink_verification.json)에 staging 소유·route·
   offline sink와 별도 CI 실행 예산 소진을 기록했습니다.
-- [CI floor 분리 근거](review_evidence/ci_floor_split_verification.json)에 같은 범위/
+- [CI floor 분리 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/ci_floor_split_verification.json)에 같은 범위/
   전제와 로컬 runner/핵심 subset 결과를 기록했습니다.
-- [Privacy/advisory 근거](review_evidence/privacy_audit_verification.json)에 기본
+- [Privacy/advisory 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/privacy_audit_verification.json)에 기본
   합성 log probe·정확한 lock snapshot과 audit 한계를 기록했습니다.
-- [원격 floor/native 근거](review_evidence/remote_floor_verification.json)에 완료job
+- [원격 floor/native 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/remote_floor_verification.json)에 완료job
   log hash·skip 범위·소스 기반 symlink 판단 근거를 보존합니다.
-- [자손 정리 근거](review_evidence/descendant_cleanup_verification.json)에 controlled
+- [자손 정리 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/descendant_cleanup_verification.json)에 controlled
   Windows timeout/실패/복구와 한계·변경 이전 CI 성공을 기록했습니다.
-- [성능 근거](review_evidence/performance_verification.json)에 단계별 median/p95/
-  반복수·별도 Python 할당/profile 한계를 보존했습니다. [현재 원격 정리](review_evidence/remote_cleanup_verification.json)는
+- [성능 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/performance_verification.json)에 단계별 median/p95/
+  반복수·별도 Python 할당/profile 한계를 보존했습니다. [현재 원격 정리](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/remote_cleanup_verification.json)는
   양OS 정확한 소스/MSRV/control을 확인하되 전체job 완료로 확대하지 않습니다.
-- [Render-token 근거](review_evidence/render_token_verification.json)에 명시 정규화/
+- [Render-token 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/render_token_verification.json)에 명시 정규화/
   CLI/codec/rawUI 범위와 남은 전 필드 의미 격차를 보존했습니다.
-- [이력비용 근거](review_evidence/history_cost_verification.json)에 완료/중단 목표·
+- [이력비용 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_cost_verification.json)에 완료/중단 목표·
   정확한 예산/RSS 범위와 checkpoint 오류 회귀를 보존했습니다.
-- [소유동시성 근거](review_evidence/concurrent_render_verification.json)에 exact
+- [소유동시성 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/concurrent_render_verification.json)에 exact
   serial/concurrent bytes·현재/최소검사와 소유권 한계를 보존했습니다.
-- [세션 자원 근거](review_evidence/session_resource_verification.json)에 실제RSS/
+- [세션 자원 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/session_resource_verification.json)에 실제RSS/
   handle/Figure/cache와 observer 자체 증가를 구분했습니다.
-- [출력/참조 근거](review_evidence/output_reference_verification.json)에 hash/
+- [출력/참조 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/output_reference_verification.json)에 hash/
   compiler·JUnit·sidecar검사와 실제 PDFfont/URI 관찰을 보존했습니다.
-- [문자열문맥 근거](review_evidence/string_boundary_verification.json)에 정확한
+- [문자열문맥 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/string_boundary_verification.json)에 정확한
   HTML/SVG값·실제trustedTeX컴파일·현재warning분류를보존했습니다.
-- [Platformguard 근거](review_evidence/platform_guard_verification.json)에 정확한
+- [Platformguard 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/platform_guard_verification.json)에 정확한
   실패CIstep과별도currentplatform검사를기록했습니다.
-- [Presetgeometry 근거](review_evidence/preset_geometry_verification.json)에 실제
+- [Presetgeometry 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/preset_geometry_verification.json)에 실제
   filebox·TeX단위정의·현재size/font우선순위를기록했습니다.
-- [Layout경계 근거](review_evidence/layout_boundary_verification.json)에before/after
+- [Layout경계 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/layout_boundary_verification.json)에before/after
   bbox·행동가능warning·CLI/rollbackcontrol을기록했습니다.
-- [Font경계 근거](review_evidence/font_boundary_verification.json)에 실제family/
+- [Font경계 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/font_boundary_verification.json)에 실제family/
   glyph/bbox진단을폰트binary나보편보장없이보존했습니다.
-- [복합guide 근거](review_evidence/mixed_guide_verification.json)와
-  [visualbaseline](review_evidence/mixed_guides_baseline.png)에bbox/renderer event를보존했습니다.
-- [Style/DPI 근거](review_evidence/style_dpi_verification.json)에rc/hash·물리padding과
+- [복합guide 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/mixed_guide_verification.json)와
+  [visualbaseline](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/mixed_guides_baseline.png)에bbox/renderer event를보존했습니다.
+- [Style/DPI 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/style_dpi_verification.json)에rc/hash·물리padding과
   명시한저DPI잔차를보존했습니다.
-- [Palette report근거](review_evidence/palette_report_verification.json)에최종RGBpair/
+- [Palette report근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/palette_report_verification.json)에최종RGBpair/
   model·표현조건·범주경계를보존했습니다.
-- [Encoding/print근거](review_evidence/encoding_print_verification.json)와
-  [comparison](review_evidence/one_column_encoding.png)에pattern/물리설정/한계를보존했습니다.
-- [Outputlifecycle 근거](review_evidence/output_lifecycle_verification.json)에OS실패와
+- [Encoding/print근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/encoding_print_verification.json)와
+  [comparison](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/one_column_encoding.png)에pattern/물리설정/한계를보존했습니다.
+- [Outputlifecycle 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/output_lifecycle_verification.json)에OS실패와
   bounded소유권/RSS/handle관찰을보존했습니다.
-- [Generateddrift 근거](review_evidence/generated_drift_verification.json)에실제
+- [Generateddrift 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/generated_drift_verification.json)에실제
   checker실패/복구·registrycoverage를보존했습니다.
-- [Review준비](REVIEW_PREPARATION.md)와 [inventory](review_evidence/preparation_audit_verification.json)에
+- [Review준비](REVIEW_PREPARATION.md)와 [inventory](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/preparation_audit_verification.json)에
   fixtureconsumer/evidence범위/계약결정을보존했습니다.
-- [Projection/colour 근거](review_evidence/projection_colour_verification.json)에
+- [Projection/colour 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/projection_colour_verification.json)에
   독립좌표/명시범위/미지원경계를보존했습니다.
-- [Regression경계 근거](review_evidence/regression_degenerate_verification.json)에
+- [Regression경계 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/regression_degenerate_verification.json)에
   before/after·design조건수/rank·독립OLS공식을보존했습니다.
-- [Histogram 정규화 근거](review_evidence/histogram_normalization_verification.json)에
+- [Histogram 정규화 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/histogram_normalization_verification.json)에
   독립bin/질량/면적과현재warning분류를보존했습니다.
-- [KDE 적분 근거](review_evidence/kde_integral_verification.json)에정확moment/
+- [KDE 적분 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/kde_integral_verification.json)에정확moment/
   유한support질량/singular·clip경계를보존했습니다.
-- [Distribution/jitter 근거](review_evidence/distribution_jitter_verification.json)에
+- [Distribution/jitter 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/distribution_jitter_verification.json)에
   수작업/pairedrow/정규화식과process/RNG/hash범위를보존했습니다.
-- [Observationpair 근거](review_evidence/observation_pairs_verification.json)에원래
+- [Observationpair 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/observation_pairs_verification.json)에원래
   index/필수role/정확mean/거절정책을보존했습니다.
-- [Axisdomain 근거](review_evidence/axis_domain_verification.json)에panel별설정/
+- [Axisdomain 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/axis_domain_verification.json)에panel별설정/
   log결과와실제backend경고한계를보존했습니다.
-- [Overlay/alpha 근거](review_evidence/overlay_alpha_verification.json)와
-  [제한비교](review_evidence/annotation_alpha.png)에실제pixel/style경계를보존했습니다.
-- [Coordinateframe 근거](review_evidence/coordinate_frame_verification.json)에
+- [Overlay/alpha 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/overlay_alpha_verification.json)와
+  [제한비교](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/annotation_alpha.png)에실제pixel/style경계를보존했습니다.
+- [Coordinateframe 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/coordinate_frame_verification.json)에
   축별metadata/실제browserdrag/이전상태경계를보존했습니다.
-- [Response순서 근거](review_evidence/response_order_verification.json)에실제
+- [Response순서 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/response_order_verification.json)에실제
   전달/commit/DOM/pixeltimeline과내부generation범위를보존했습니다.
-- [Sharedsession 근거](review_evidence/shared_session_verification.json)에
+- [Sharedsession 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/shared_session_verification.json)에
   요청/commit순서·허용결과·최종cache/spec동등성을보존했습니다.
-- [Scaledpreview 근거](review_evidence/scaled_preview_verification.json)에실제
+- [Scaledpreview 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/scaled_preview_verification.json)에실제
   viewport/DPR설정·pointer/data·원DPI/state를보존했습니다.
-- [Editor회복 근거](review_evidence/editor_recovery_verification.json)에
+- [Editor회복 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_recovery_verification.json)에
   spec/PNG/history/오류hash·소스보존·export회복을보존했습니다.
-- [Machine/오류 근거](review_evidence/machine_error_verification.json)에실제
+- [Machine/오류 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/machine_error_verification.json)에실제
   route/status/type/error표와numericfieldcontext경계를보존했습니다.
-- [Keyboard/access 근거](review_evidence/keyboard_access_verification.json)에
+- [Keyboard/access 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/keyboard_access_verification.json)에
   Tab횟수·실제pointer0경로·의미/focus검토범위를보존했습니다.
-- [Editorasset 근거](review_evidence/editor_asset_verification.json)에
+- [Editorasset 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_asset_verification.json)에
   served/compiledhash·controlledmismatch·미확인smoke를보존했습니다.
-- [Layerbudget 근거](review_evidence/layer_budget_verification.json)에전체합계상한/
+- [Layerbudget 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/layer_budget_verification.json)에전체합계상한/
   decode·copy전검사/실제HTTP cache보존을기록했습니다.
-- [Effectbudget 근거](review_evidence/effect_budget_verification.json)에DPI/source분리·
+- [Effectbudget 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/effect_budget_verification.json)에DPI/source분리·
   native사전검사·tight/atomic출력/회복을보존했습니다.
-- [구조확장 근거](review_evidence/structure_expansion_verification.json)에
+- [구조확장 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/structure_expansion_verification.json)에
   decode/생성전상한·정상경계·제한자원관찰을보존했습니다.
-- [자원근거](review_evidence/resource_amplification_verification.json)와
-  [pinch UI근거](review_evidence/browser_pinch_activation_verification.json)에제한측정/
+- [자원근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/resource_amplification_verification.json)와
+  [pinch UI근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/browser_pinch_activation_verification.json)에제한측정/
   privatepayload지문/현재CI한계를보존했습니다.
-- [History/provenance 근거](review_evidence/history_improvement_verification.json)와
+- [History/provenance 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_improvement_verification.json)와
   [manifestrecipe](OUTPUT_PROVENANCE.md)에재생/memory/gesture/privacy범위를보존했습니다.
-- [문서근거](review_evidence/documentation_review_verification.json)와
+- [문서근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/documentation_review_verification.json)와
   [잠정review](REVIEW_DECISION.md)에API추가/호환예외/남은gate를구분했습니다.
-- [CI경로/matrix 근거](review_evidence/ci_path_matrix_verification.json)에실제통과/
+- [CI경로/matrix 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/ci_path_matrix_verification.json)에실제통과/
   도구부재skip/필수case실패/job범위를구분했습니다.
-- [E2E성능 근거](review_evidence/e2e_performance_verification.json)와
+- [E2E성능 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/e2e_performance_verification.json)와
   [workload안내](PERFORMANCE.ko.md)에시작/JSON/render/HTTP/cache범위를구분했습니다.
-- [상태/mutation 근거](review_evidence/state_mutation_verification.json)에제한grammar/
+- [상태/mutation 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/state_mutation_verification.json)에제한grammar/
   독립검사/축소trace/실제실패사유를보존했습니다.
-- [Visual계약 근거](review_evidence/visual_contract_verification.json)에수치oracle/
+- [Visual계약 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/visual_contract_verification.json)에수치oracle/
   의미/0diff/고정env지문/작성자승인을보존했습니다.
-- [공급망 근거](review_evidence/supply_chain_verification.json)에정확한구버전release의
+- [공급망 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/supply_chain_verification.json)에정확한구버전release의
   무결성/identity/권한/현재runtime범위를분리했습니다.
-- [150-ID 리뷰 대장](REVIEW_CHECKLIST_STATUS.md): **PASS139/RUNNING6/OPEN4/DEFERRED1**.
+- [150-ID 리뷰 대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS139/RUNNING6/OPEN4/DEFERRED1**.
   CI-01은 새 통합 CI 전 진행 중이며 release-only CI-07은 보류입니다.
   미검증 항목을 통과로 취급하지 않습니다.
 

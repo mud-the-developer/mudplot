@@ -171,13 +171,13 @@ consume later size guide. SetData fills/empties cells without filter/source writ
 29new/1098related/floor196P3397deselected/CLI3/Rust22P6ignored/11checks/full Windows
 nativeHTTP+browser9cases0/LSP13clean; main1/floor1282warnings retained.
 [Scope](SWARM_FACETS.md), new PNG/spec and
-[evidence](review_evidence/swarm_facets_verification.json).
+[evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/swarm_facets_verification.json).
 Exact47d042aCI39493638843 ALL5SUCCESS verifies the security-lock patch and
 unchanged facet runtime. Partial BASE-05 classification53IDs(52 scoped existing
 evidence, JSON-09 additional meaning tests)/97 unclassified. Recorded863 passed
 Python nodes rechecked, not a new863-case run. Historical12 optional skips remain;
 a separate declared uv overlay95P0skip executed them later. Original statuses remain.
-[Publication evidence](review_evidence/review_map_publication_post_audit.json).
+[Publication evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_publication_post_audit.json).
 No new fields/deps/versions or release claim; Loop8 active.
 
 ### Earlier review phase 90
@@ -191,7 +191,7 @@ facet/dropna/empty cells/style/date/y2 still reject. Validate per-layer2000/pool
 nativeHTTP+browser8cases0. Active changedLSP12clean (earlier neighbor5unconfirmed,
 not whole-workspace proof); main1/floor1058warnings retained.
 [Scope](SWARM_SHARED_SIZE.md), separate PNG/spec and
-[evidence](review_evidence/swarm_named_size_verification.json).
+[evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/swarm_named_size_verification.json).
 Exactee876CI39441022593 ALL5SUCCESS is categorical baseline, not this new runtime.
 Publish for fresh wholeCI; no new fields/deps/versions; Loop8 active.
 
@@ -205,7 +205,7 @@ Pure rank helper moved with exact AST body+args, reused by scatter/line/swarm.
 33new/1051related/floor149P3397deselected/CLI2/Rust22P6ignored/11checks/full Windows
 nativeHTTP+browser7layer0/LSP12clean. Main1/floor1058warnings(1057Pyparsing+1native
 invalidsetter) retained. [Scope](SWARM_CATEGORICAL_SIZE.md) and
-[evidence](review_evidence/swarm_categorical_size_verification.json).
+[evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/swarm_categorical_size_verification.json).
 Exact1dbCI39431316561 ALL5SUCCESS is numeric baseline, not new categorical runtime.
 Publish for fresh wholeCI; no new fields/deps/versions; Loop8 active.
 
@@ -219,7 +219,7 @@ dropna/named scales/semantic hue-style/categorical size/date/y2/scalar override 
 unrepresentable positive areas. [Scope](SWARM_SIZE.md), real separate PNG/spec.
 31new/1018related/floor116P3397deselected/CLI2/Rust22P6ignored/11checks/full Windows
 nativeHTTP+browser6layer0/LSP11clean. Main1/floor834warnings(833Pyparsing+1native
-invalid setter) retained. [Evidence](review_evidence/swarm_numeric_size_verification.json).
+invalid setter) retained. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/swarm_numeric_size_verification.json).
 Exact3d51CI39421985154 ALL5SUCCESS validates prior native fix, not new public
 runtime. Publish for fresh wholeCI; no new fields/dependencies/versions. Loop8 active.
 
@@ -232,7 +232,7 @@ inversion/cycling and warn-once crowd retention. Invalid or nonrepresentable
 native arrays reject before offset mutation; no public size-semantic API added.
 30new/616related/floor83P3399deselected; main1native-setter warning/floor642warnings
 (641Pyparsing+1same deliberate invalid setter),8checks/LSP3clean.
-[Evidence](review_evidence/swarm_native_sizes_verification.json): measured native
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/swarm_native_sizes_verification.json): measured native
 pair gap18.750001875→52.083338542px for required52.083333333px, source unchanged.
 Exact24cdCI39415317017 finished ALL5SUCCESS. Heldb7350de source/checks are
 verified unchanged and published now for fresh wholeCI, without cancelling jobs.
@@ -247,7 +247,7 @@ representable distinct float endpoints; reject 2**53 unit collapse/overflow, zer
 negative duration-height and unsupported date/log/group/facet mappings.
 39new/613related/floor41P3411deselected13Pyparsing/CLI2/Rust22P6ignored/11checks/
 full Windows nativeHTTP+browser5layercases0/LSP11clean. [Scope](BROKEN_BARH.md),
-real PNG/spec, [evidence](review_evidence/v11_interval_band_verification.json).
+real PNG/spec, [evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_interval_band_verification.json).
 Exact8eeCI39408472076 completed ALL5SUCCESS. The held local480068a unit is
 verified unchanged and published now; this interval runtime still needs fresh wholeCI.
 No new model/action/spec fields, dependencies, locks or versions; Loop8 stays active.
@@ -263,7 +263,7 @@ sorts artist positions, not source. Strictly reject group/h/date/log/facet/weigh
 full Windows nativeHTTP+browser0/LSP11clean. First floor zero-width dashed legend
 failure is retained; invisible dash pattern only removed at width0, no epsilon or
 label removal, positive-width dash preserved. [Scope](EVENTPLOT.md), real PNG/spec,
-[evidence](review_evidence/v11_eventplot_verification.json).
+[evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_eventplot_verification.json).
 Exact5eCI39399554406ALL5SUCCESS validates prior HTMX wait, not new event runtime.
 Publish this subset for fresh wholeCI; versions/dependencies/locks/schema fields unchanged.
 
@@ -277,7 +277,7 @@ Keep it, then wait for request/swapping/settling classes to disappear. Preserve 
 recovery assertions/timeouts; add normal+delayed cases. Before1P1F→after2P;
 all eight helper-importing browser files42P on main3.12 and isolated locked3.10.
 A first3.10robust-compare1F remains recorded/notclaimedfixed; later isolated/core/
-full checks pass. [Evidence](review_evidence/browser_htmx_settle_verification.json).
+full checks pass. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/browser_htmx_settle_verification.json).
 No app/schema/dependency changes; current Linux/fullCI still required.
 
 ### Earlier review phase 81
@@ -288,7 +288,7 @@ alone left earlier history. Baseline6dCI39280267725failed the same assertion on
 Windows and Python3.12's native browser step (its4151P/46skip pytest had passed).
 Reproduce the failure, then run history boundaries first; no product behavior,
 assertion or timeout change. Full Windows native HTTP+browser0,118connectedP,
-Rust22P6ignored/10checks/LSP1clean. [Evidence](review_evidence/native_smoke_history_isolation.json).
+Rust22P6ignored/10checks/LSP1clean. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/native_smoke_history_isolation.json).
 One overall900s tool budget ended after the successful887s native run; remaining
 checks completed separately, not counted as an interrupted pass. New CI required.
 
@@ -301,7 +301,7 @@ floor100P/Rust22P6ignored/nativeHTTP3/13qualitychecks and three Python lock audi
 pass. A stairs required-bins fixture omission is fixed. Initial browser and Rust
 elapsed-time failures remain recorded; unchanged serial/full rechecks pass, not a
 claimed fix to timing flakiness. Cargo-audit unavailable; Windows Rust1.99 is not
-LinuxMSRV1.88 proof. [Evidence](review_evidence/merged_dependencies_verification.json).
+LinuxMSRV1.88 proof. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/merged_dependencies_verification.json).
 Publish the integrated source for fresh wholeCI; not entire v1.1/tag approval.
 
 ### Earlier review phase 79
@@ -313,7 +313,7 @@ SetData; require finite numeric1..10000heights/strict finite increasing edges wi
 representable widths. Reject unsupported fill/open/log/group/facet/semantic options.
 [Scope](STAIRS.md), real PNG/spec/source.29new/382related/floor31passes/
 3348deselected/13Pyparsing warnings,CLI2/nativeHTTP3cases/Rust22P6ignored/12checks,
-activeLSP11clean. [Evidence](review_evidence/v11_stairs_verification.json).
+activeLSP11clean. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_stairs_verification.json).
 Baseline24bafCI ended cancelled:minimumPASS/RustLinuxFAIL/other3cancelled—notpass.
 Publish queued native count-contract fix plus stairs for fresh Linux/MSRV/fullCI.
 No new model/action/spec fields/dependencies/locks/versions/tag/publish authority.
@@ -328,7 +328,7 @@ explicit stem/weighted-regplot contracts; all previous visual controls remain.
 
 LocalRust1.99 tests22P/6ignored,Python291P,actualownedWindowsnativeHTTPstem/WLS
 JSON/PNG/titleapply/undo-redo cache restoration and11quality checks pass,LSP2clean.
-[Evidence](review_evidence/v11_native_contract_verification.json). Linux/MSRV1.88/
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_native_contract_verification.json). Linux/MSRV1.88/
 fullnativeGUI still need CI; no new runtime/schema/dependencies or stairs feature.
 Keep this verification unit local while current jobs finish, then fresh whole CI.
 
@@ -340,7 +340,7 @@ primary/y2 and positive log axes are preserved. Reject missing/nonfinite/bool da
 outside1..10000rows, invalid baseline/styles and unsupported horizontal/group/
 semantic/facet/polar/3D mappings. [Scope](STEM.md), real executable gallery assets.
 34new/343related/floor36passes/3313deselected/205Pyparsing warnings,CLI3/8checks,
-activeLSP11clean. [Evidence](review_evidence/v11_stem_verification.json).
+activeLSP11clean. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_stem_verification.json).
 Baseline2dCI39246899201FAILED one generated gallery weights-list drift (full4082P,
 minimum3275P,3.12cancel,bothRustP). Regenerate actual gallery and add it to the
 cheap schema checker with real drift/restore tests; no weakened guard. An initial
@@ -356,7 +356,7 @@ facet/y2/SetData/JSON/actions, legacy unweighted paths and row limits. Missing/n
 inputs, unrepresentable relative weights, weighted bands/bootstrap/advanced models
 and weighted joint marginals are explicit failures, not invented inference.
 35new/467related/floor35passes/3278deselected/13Pyparsing warnings, CLI3/8checks,
-activeLSP10clean. [Evidence](review_evidence/v11_weighted_regression_verification.json).
+activeLSP10clean. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_weighted_regression_verification.json).
 ExactefdcCI39238007230ALL5SUCCESS validates previous ECDF grids, not new WLS paths.
 This bounded B5 subset needs fresh whole CI; weighted inference/other batches remain.
 No model/action/spec fields, version/dependency/lock/tag/publish changes.
@@ -371,7 +371,7 @@ weighted/complementary configuration are rejected, not silently converted.
 27new/328related/floor27passes/3251deselected/CLI2/8checks andactiveLSP6clean.
 Floor201warnings are10Pyparsing deprecations;1connected overflow warning belongs
 to the unchanged plain-ECDF extreme-count ticker path, not a warning-free claim.
-[Evidence](review_evidence/v11_ecdf_grid_verification.json). Exact3f2CI39227715054
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_ecdf_grid_verification.json). Exact3f2CI39227715054
 ALL5SUCCESS validates binned joint support; publish this subset for fresh wholeCI.
 Other v1.1 remainders/release gates stay open; no versions/dependencies/locks changed.
 
@@ -383,7 +383,7 @@ Complete x/y rows, original data, SetData refresh and independent density axes a
 preserved. General binned facet filters, hue_order/group/weights/colorbars remain
 explicitly unsupported; center grid/density settings are not marginal settings.
 17new/198related/floor17passes/3234deselected/13Pyparsing warnings,2CLIapply-render
-flows and8quality checks pass; activeLSP6clean. [Evidence](review_evidence/v11_binned_joint_verification.json).
+flows and8quality checks pass; activeLSP6clean. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_binned_joint_verification.json).
 This completes only this bounded B4 subset, not all remaining batches/gates.
 Exactfa1CI39218632870ALL5SUCCESS validates prior state/visual tests; publish queued
 supply-chain validation and new runtime for fresh whole CI. Versions/locks stay.
@@ -404,8 +404,8 @@ CI/TeX read-only permissions, scoped build OIDC/publisher writes and fail-closed
 source guards are tested; three locked Python audits have no ignored advisories.
 
 6new/34related/floor6passes/3228deselected/13Pyparsing warnings and10checks pass,
-activeLSP2clean. [Evidence](review_evidence/supply_chain_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS139/RUNNING6/OPEN4/DEFERRED1**.
+activeLSP2clean. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/supply_chain_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS139/RUNNING6/OPEN4/DEFERRED1**.
 CI-08/09 PASS is integrity/provenance/policy scope, not current runtime security
 approval. Keep unit local duringfa1CI39218632870; runtime/versions/dependencies/
 locks/tag/deploy unchanged. Finish only stabilization within the narrowed scope.
@@ -421,8 +421,8 @@ Four NEW evidence images were viewed/diff-reviewed as author representative
 baselines; no older baseline was replaced and no automatic rebaseline is added.
 
 3new/76related/floor3passes/3225deselected/13Pyparsing warnings and9checks pass,
-activeLSP2clean. [Evidence](review_evidence/visual_contract_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS137/RUNNING6/OPEN6/DEFERRED1**.
+activeLSP2clean. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/visual_contract_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS137/RUNNING6/OPEN6/DEFERRED1**.
 CI-04 PASS is not independent human AT/aesthetic or dense-low-DPI LAY-09 approval.
 Exactce717CI39212306093ALL5SUCCESS validates the prior command-contract correction
 and required JUnit paths; publish queued state/mutation+visual tests for freshCI.
@@ -441,7 +441,7 @@ unmodified-control passes, with23intentional test failures. Real runtime was
 never patched; import isolation and original hashes agree. This is selected
 contract sensitivity, not whole-line mutation coverage.9new/52related/floor9/
 3216deselected/13Pyparsing warnings and9checks pass, activeLSP2clean.
-[Evidence](review_evidence/state_mutation_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/state_mutation_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS136/RUNNING6/OPEN7/DEFERRED1**. CI-03/05 are PASS only in this bounded scope.
 Keep test unit local duringce717CI39212306093; no runtime/dependency/lock/version/
 tag/deploy changes or release approval inferred.
@@ -459,7 +459,7 @@ Rust's two Python children/action and larger HTML differ from resident Python.
 aggregation, null timings for stopped large histories and no streaming/automatic
 history cut. Existing checkpoint/source/contracts support PERF-05/07/08 PASS.
 79related/floor15passes/3201deselected/13Pyparsing warnings,9checks/activeLSP3clean.
-[Evidence](review_evidence/e2e_performance_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/e2e_performance_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS134/RUNNING6/OPEN9/DEFERRED1**.21dCI39207855660FAILED one old literal-run
 format assertion (3983passed/required tools passed);3.12cancelled,min/Rustpassed.
 The test now reads actual folded command while retaining full-suite/60min/timing/
@@ -479,7 +479,7 @@ Controlled absence yields3skips/pytest0/gate1; actual browser/PGF/four TeX route
 6pass/all4profiles0. Concurrent original/shuffled lanes each41pass/same IDs/new
 order; no arbitrary-order or thread-safety guarantee.20new/37related/floor20/
 3190deselected/13Pyparsing warnings and10checks pass, activeLSP3clean.
-[Evidence](review_evidence/ci_path_matrix_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/ci_path_matrix_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS131/RUNNING6/OPEN12/DEFERRED1**. Exactd221CI39201840394ALL5SUCCESS
 validates prior layer/checkpoint runtime, not this new gate; publish queued docs+
 CI controls for fresh whole CI. No version/dependency/lock/tag/deploy changes.
@@ -495,8 +495,8 @@ actions32→36), no removals; optional parameters/scatter capture/resource narro
 are classified rather than claimed identical behavior. CLIcommands/flags unchanged.
 
 8newdoccases/63relatedpasses,floor9/3181deselected/13Pyparsing warnings,
-198relativefiletargets and9quality records pass, activeLSP3clean. [Receipt](review_evidence/documentation_review_verification.json),
-[interim review](REVIEW_DECISION.md), [tracker](REVIEW_CHECKLIST_STATUS.md):
+198relativefiletargets and9quality records pass, activeLSP3clean. [Receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/documentation_review_verification.json),
+[interim review](REVIEW_DECISION.md), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS129/RUNNING6/OPEN14/DEFERRED1**. DOC-01/02/03 are PASS in this scope;
 DOC-04/05/06 remain OPEN and the gate decision is NOT RELEASE APPROVED, not an
 independent sign-off. Keep doc unit local duringd221CI39201840394; no runtime/
@@ -515,8 +515,8 @@ A tested [separate manifest recipe](OUTPUT_PROVENANCE.md) records hashes/selecte
 environment without volatile image metadata, path dumps or forced sidecars; output
 bytes repeat and existing directories refuse overwrite. Hashes are not anonymization.
 201related/4actualbrowserpasses/29deselected/floor10/3172deselected/13Pyparsing warnings
-and11checks pass, activeLSP5clean. [Evidence](review_evidence/history_improvement_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS126/RUNNING6/OPEN17/DEFERRED1**.
+and11checks pass, activeLSP5clean. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_improvement_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS126/RUNNING6/OPEN17/DEFERRED1**.
 Exact06fCI39196761559ALL5SUCCESS validates prior044/045; publish queued layer+
 checkpoint effects for fresh whole CI. Versions/dependencies/locks/tag/deploy unchanged.
 
@@ -533,8 +533,8 @@ pair's existing at-most64one-layer cells need no extra rule. Initial12tests8fail
 591related/floor12passes/3160deselected/13Pyparsing warnings,6actualHTTP cases,
 5before/5after guarded outcomes and10checks pass, activeLSP9clean.1024fixture
 ~217MBpeakRSS/~3.2sworker is not all data/artist capacity; text/algorithm/CPU/total
-memory and rawJSON cost remain. [Evidence](review_evidence/layer_budget_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS123/RUNNING6/OPEN20/DEFERRED1**.
+memory and rawJSON cost remain. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/layer_budget_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS123/RUNNING6/OPEN20/DEFERRED1**.
 Keep layer effect local during06fCI39196761559; versions/dependencies/locks/tag/deploy stay.
 
 ### Earlier review phase 65
@@ -549,7 +549,7 @@ old-target/cache/Figure ownership and explicit lower-DPI recovery agree.
 18new/315relatedpasses/4OSsymlinkskips,floor18/3142deselected/13Pyparsing warnings,
 8actualHTTP outcomes and10checks pass, activeLSP5clean. Scope is canvas area,
 not total RAM/CPU/caller-direct-Matplotlib protection; SEC-04 remains RUNNING.
-[Evidence](review_evidence/effect_budget_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/effect_budget_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS123/RUNNING6/OPEN20/DEFERRED1**. Exact2a96CI39191652835ALL5SUCCESS
 validates prior041/042/043 and Linux/browser test fixes; publish queued structure+
 effect runtime for new whole CI. Versions/dependencies/locks/tag/deploy unchanged.
@@ -567,7 +567,7 @@ become11pass; direct constructed specs and oversized indices fail explicitly.
 6actualHTTP preservation cases and11before/13after guarded outcomes complete
 10checks. Actual256panel fixture is~212MBpeakRSS/~5.1sworker—not all max-data
 figure capacity. SEC-04 remains RUNNING for exact export/other complexity policy.
-[Evidence](review_evidence/structure_expansion_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/structure_expansion_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS123/RUNNING6/OPEN20/DEFERRED1**. Preserve local structure effect during
 2a96CI39191652835(Rust/minsuccess,Pythonrunning). Versions/dependencies/locks/tag/deploy stay.
 
@@ -583,10 +583,10 @@ retaining accepted data semantics. Initial11tests7fail/4valid become11pass.
 263related/floor11passes/3120deselected/13Pyparsing warnings,4actualHTTP rejections
 and18measurement records/10commands complete. Job guards are TESTcontainment,
 not installed product limits; other structure/exact-export work still hits them.
-SEC-04 becomes RUNNING, not PASS. [Resource evidence](review_evidence/resource_amplification_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS123/RUNNING6/OPEN20/DEFERRED1**.
+SEC-04 becomes RUNNING, not PASS. [Resource evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/resource_amplification_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS123/RUNNING6/OPEN20/DEFERRED1**.
 cb2CI39187999070failed one CDPpinch Redo click interception; earlier focus/data
-checks passed. [UI activation](review_evidence/browser_pinch_activation_verification.json)
+checks passed. [UI activation](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/browser_pinch_activation_verification.json)
 keeps exact undo/redo expectations via native Enter (local4pass/newLinuxCIneeded),
 not force-click/runtime geometry changes. Versions/dependencies/locks/tag/deploy stay.
 
@@ -603,9 +603,9 @@ Newpure2/176related/floor2passes/3118deselected/13Pyparsing warnings and9quality
 records pass. A focused actual native browser asset check passes; the earlier
 full standard smoke exceeded an OUTER480sQA budget without an exit receipt and
 remains inconclusive, not passed. RUST-07 is PASS only in the documented scope.
-[Evidence](review_evidence/editor_asset_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_asset_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS123/RUNNING5/OPEN21/DEFERRED1**. Baseline489aCI39183500953failed three
-3.10immediate-focus assertions;3.12was cancelled. [Focused synchronization](review_evidence/browser_focus_sync_verification.json)
+3.10immediate-focus assertions;3.12was cancelled. [Focused synchronization](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/browser_focus_sync_verification.json)
 keeps exact expectations with bounded UI-focus waits (local4pass, newLinuxCI
 still required), not a data/runtime change. Publish queued HTML/assets/testfix
 for new whole CI. Versions/dependencies/locks/tag/deploy stay unchanged.
@@ -623,7 +623,7 @@ Pointerdown0, labels/pressed state/focus outline/handle-focus restoration agree.
 warnings and9quality records pass, activeLSP4clean. EDIT-08 is PASS in current
 Python scope, so EDIT01..09 are reviewed—not independent human AT/WCAG/native
 control certification. Long77–86forwardTabpaths remain explicit, no new shortcuts.
-[Evidence](review_evidence/keyboard_access_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/keyboard_access_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS122/RUNNING5/OPEN22/DEFERRED1**. Keep new HTML effect local during489aCI
 39183500953(Rustsuccess/3Pythonrunning); versions/dependencies/locks/tag/deploy stay.
 
@@ -640,7 +640,7 @@ binary exports versus500plain failure without changing routes or auth semantics.
 3106deselected/13Pyparsing warnings and10quality records pass. Two connected
 singleton pointplot interval warnings are classified separately, not suppressed.
 EDIT-07/09 are PASS in support; this is not universal value-redaction certification.
-[Evidence](review_evidence/machine_error_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/machine_error_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS121/RUNNING5/OPEN23/DEFERRED1**. B9CI39178688403is ALL5SUCCESS, validating
 040whole. Publish scaled+recovery+newdecoder effect and obtain new exact whole CI.
 Versions/dependencies/locks/tag/deploy stay unchanged.
@@ -659,7 +659,7 @@ New actual browser1 plus229relatedpasses/6Windows-skips,4realbrowserpasses/
 9quality records pass. Initial browser helper timeout is preserved separately;
 final runs use the existing post-file-read section visibility check. EDIT-06 is
 PASS in current support, not a new export format or complete CLI/agent error audit.
-[Evidence](review_evidence/editor_recovery_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_recovery_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS119/RUNNING5/OPEN25/DEFERRED1**. No runtime change; keep scaled+recovery
 units local duringnewB9CI39178688403. Versions/dependencies/locks/tag/deploy stay.
 
@@ -674,8 +674,8 @@ not all native browser zoom/OS/physical hardware or dense75DPI geometry proof.
 
 New optionalbrowser3 plus178related/8actualbrowserpasses/28deselected/floorpure7/
 3099deselected/289Pyparsing warnings and9quality records pass. EDIT-02 is PASS
-in this scope without runtime changes. [Evidence](review_evidence/scaled_preview_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS118/RUNNING5/OPEN26/DEFERRED1**.
+in this scope without runtime changes. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/scaled_preview_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS118/RUNNING5/OPEN26/DEFERRED1**.
 Baseline4bcCI ALL5SUCCESS allowed queued D535response fix+B9tests publication;
 newB9CI39178688403is running and must validate that effect. Keep scaled-test/docs
 local meanwhile. Versions/dependencies/locks/tag/deploy stay unchanged.
@@ -692,8 +692,8 @@ raw form actions keep HTML responses and no new domain revision is introduced.
 
 New actual browser1 plus169connectedpasses/1OSguard skip,4realbrowserpasses/
 31deselected,floor8passes/3098deselected/13Pyparsing warnings and9quality records
-pass. EDIT-05 is PASS in bounded local scope. [Evidence](review_evidence/shared_session_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS117/RUNNING5/OPEN27/DEFERRED1**.
+pass. EDIT-05 is PASS in bounded local scope. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/shared_session_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS117/RUNNING5/OPEN27/DEFERRED1**.
 No new runtime change; keep this unit with queued response-order effect local
 during4bcCI(Rust/minsuccess,twoPythonrunning). Versions/dependencies/locks/tag/deploy stay.
 
@@ -711,7 +711,7 @@ New browser1/pureHTTP2 and179connected/8realbrowserpasses/26deselected/floor2pas
 Latest DOM/spec and real browser preview pixel SHA agree; focus/scroll/nudge/panel
 regressions remain intact. EDIT-03/04 are PASS in local supported scope, not live
 cross-tab collaboration or all zoom/highDPI access certification.
-[Evidence](review_evidence/response_order_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/response_order_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS116/RUNNING5/OPEN28/DEFERRED1**. Keep runtime effect local during4bcCI
 (2Rustsuccess/3Pythonrunning); versions/dependencies/locks/tag/deploy stay unchanged.
 
@@ -728,7 +728,7 @@ New pure5/browser1 stay separate:209connectedpasses/1non-Windowsguard skip,
 6realbrowserpasses/27deselected, floor17passes/3087deselected/289Pyparsing warnings,
 10quality records and activeLSP6clean. PLOT-11 is PASS in current supported scope;
 PLOT01..12 are reviewed, not universal API/native UI/preview-parity certification.
-[Evidence](review_evidence/coordinate_frame_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/coordinate_frame_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS114/RUNNING5/OPEN30/DEFERRED1**. Baselineb8CI39171315500 is ALL5SUCCESS;
 publish queued alpha+coordinate effects and obtain new exact whole CI.
 Versions/dependencies/locks/tag/deploy stay unchanged.
@@ -746,8 +746,8 @@ Signed/dodged/duplicate bars and asymmetric errors, native signed stack boundari
 and raw unsorted band edges match manual expectations.245related/floor12passes/
 3087deselected/13Pyparsingwarnings and9quality records pass, activeLSP3clean.
 PLOT-09/12 are PASS in supported scope, not a new zorder/clip/coordinate API.
-[Evidence](review_evidence/overlay_alpha_verification.json), [comparison](review_evidence/annotation_alpha.png),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS113/RUNNING5/OPEN31/DEFERRED1**.
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/overlay_alpha_verification.json), [comparison](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/annotation_alpha.png),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS113/RUNNING5/OPEN31/DEFERRED1**.
 Keep this runtime effect local duringb8CI(Rust/minsuccess,twoPytestrunning);
 PLOT-11drag/browser coordinates and fresh alpha-source CI remain separate.
 Versions/dependencies/locks/tag/deploy stay unchanged.
@@ -765,7 +765,7 @@ warnings split1841Pyparsing+2Matplotlib3.8constant1e308image guard warnings.
 A targeted8case run locates them; a separate pixel probe confirms expected RGB/raw
 data and strict-warning output/resource preservation. Documented backend limit,
 not a new silent suppression or data rewrite. PLOT-05/10 are PASS in this scope.
-[Evidence](review_evidence/axis_domain_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/axis_domain_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS111/RUNNING5/OPEN33/DEFERRED1**. Exact3bCI39166807390 is ALL5SUCCESS
 including the numerical fix runtime. Publish queued distribution/pairing/axis docs;
 versions/dependencies/locks/tag/deploy stay unchanged and new docs CI is separate.
@@ -782,8 +782,8 @@ original rows4/5/6/8. No validator/estimator/data-drop policy changes.
 Boundary-selected388passes/444deselected and floor388passes/2699deselected/
 489classified Pyparsing deprecations plus9quality records pass—not a new whole
 suite count. STAT-08 is PASS in supported scope; STAT01..08 are now reviewed in
-those documented corpora, not all statistics/adapters/UI. [Evidence](review_evidence/observation_pairs_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS109/RUNNING5/OPEN35/DEFERRED1**.
+those documented corpora, not all statistics/adapters/UI. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/observation_pairs_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS109/RUNNING5/OPEN35/DEFERRED1**.
 Keep distribution+pairing docs local during3bCI(2Rustsuccess/3Pythonrunning);
 new numeric effect whole CI, versions/dependencies/locks/tag/deploy remain separate.
 
@@ -800,7 +800,7 @@ PNG/PDF/SVG hashes and NumPy/Python global RNG state for the same spec/environme
 Existing408related/floor407passes/2680deselected/1649warnings and9quality records
 pass. All1649are Pyparsing deprecations, collected in the same floor run.
 STAT-06/07 are PASS in supported scope, not every quantile convention/environment.
-[Evidence](review_evidence/distribution_jitter_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/distribution_jitter_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS108/RUNNING5/OPEN36/DEFERRED1**. No new runtime/API/tests/framework.
 Keep docs local during3bCI(2Rustsuccess/3Pythonrunning); numeric fix still needs
 that exact whole result. Versions/dependencies/locks/tag/deploy stay.
@@ -816,8 +816,8 @@ stays in the common denominator. A4095point bimodal curve has two peaks near±3.
 Existing285KDE1D/2D/grid cases rerun:359related/floor285passes/2802deselected/
 317warnings; repeat285floorcases classify all317as Pyparsing deprecations.
 Nine quality records pass. STAT-05 is PASS in supported corpus without new
-runtime/kernel/fallback/tests. [Evidence](review_evidence/kde_integral_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS106/RUNNING5/OPEN38/DEFERRED1**.
+runtime/kernel/fallback/tests. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/kde_integral_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS106/RUNNING5/OPEN38/DEFERRED1**.
 BaselineefCI39162647649 is ALL5SUCCESS; publish queued numeric+histogram+KDE
 units for new effect-source CI. Versions/dependencies/locks/tag/deploy stay.
 
@@ -833,8 +833,8 @@ dodge uses original statistical bin widths and unsupported frequency CDF stays r
 Related269/floor186passes/2901deselected/257warnings and9quality records pass.
 A second186case floor pass classifies all257as Pyparsing deprecations, not product
 numeric warnings. No normalization/runtime/newtest change. STAT-04 is PASS in
-scope. [Evidence](review_evidence/histogram_normalization_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS105/RUNNING5/OPEN39/DEFERRED1**.
+scope. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/histogram_normalization_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS105/RUNNING5/OPEN39/DEFERRED1**.
 BaselineefCI has4success/3.10Pytestrunning; retain queued numeric/docs units locally.
 Versions/dependencies/locks/tag/deploy stay unchanged.
 
@@ -851,8 +851,8 @@ Independent closed-form OLS and all200band/path points agree for three response
 scales/legacy+typed; large predictor helper values and explicit invalid-input
 boundaries pass. This is not universal huge-axis Matplotlib layout support.
 Related201/floor19passes/3068deselected/13warnings and8quality/package records pass.
-STAT-03 is PASS in this corpus. [Evidence](review_evidence/regression_degenerate_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS104/RUNNING5/OPEN40/DEFERRED1**.
+STAT-03 is PASS in this corpus. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/regression_degenerate_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS104/RUNNING5/OPEN40/DEFERRED1**.
 Keep this effect unit local duringefCI(2Rustsuccess/3Pythonrunning);
 versions/dependencies/locks/tag/deploy stay unchanged.
 
@@ -868,8 +868,8 @@ not a fabricated colourbar or row selection.
 
 Related229/floor12passes/3056deselected/13warnings and8quality/package records pass.
 PLOT-07/08 are PASS for currently supported combinations, not every projection/
-scale option. [Evidence](review_evidence/projection_colour_verification.json),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS103/RUNNING5/OPEN41/DEFERRED1**.
+scale option. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/projection_colour_verification.json),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS103/RUNNING5/OPEN41/DEFERRED1**.
 Runtime/API/schema are unchanged. Baselineb777CI has4success/last3.10sitebuild
 running; keep this unit and preparation docs local until it completes.
 Versions/dependencies/locks/tag/deploy stay unchanged.
@@ -887,7 +887,7 @@ journal/HEX/pattern/PGF/tool distribution/native subset/release boundaries witho
 new compatibility authority. Existing313tests/2expected warnings and7quality checks
 pass;19explicit paths exist. BASE-06/07 are PASS in this bounded preparation scope;
 BASE-05's full150-ID symbol/test mapping remains RUNNING. [Preparation](REVIEW_PREPARATION.md),
-[evidence](review_evidence/preparation_audit_verification.json), [tracker](REVIEW_CHECKLIST_STATUS.md):
+[evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/preparation_audit_verification.json), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS101/RUNNING5/OPEN43/DEFERRED1**. Keep this docs unit local duringb777CI;
 product runtime/versions/dependencies/locks/tag/deploy stay unchanged.
 
@@ -902,8 +902,8 @@ validation, not a newly tightened enum contract.
 
 Related231/floor4passes/3052deselected/13warnings and8quality/package records pass.
 JSON-11 is PASS for sync/registry corpus, not all nullable UI meanings or BASE
-mapping/privacy audits. [Evidence](review_evidence/generated_drift_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS99/RUNNING7/OPEN43/DEFERRED1**.
+mapping/privacy audits. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/generated_drift_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS99/RUNNING7/OPEN43/DEFERRED1**.
 Runtime/artifact contents are unchanged; keep test/docs local during161CI.
 Versions/dependencies/locks/tag/deploy stay unchanged.
 
@@ -919,8 +919,8 @@ leak-freedom proof; PERF-04 remains separate.
 
 Related128passes/6OSskips/8expected MPL warnings and floor17passes/3035deselected/
 13warnings plus8quality records pass. OUT-04/05 are PASS in corpus, not every OS/
-ACL permission certification. [Evidence](review_evidence/output_lifecycle_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS98/RUNNING8/OPEN43/DEFERRED1**.
+ACL permission certification. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/output_lifecycle_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS98/RUNNING8/OPEN43/DEFERRED1**.
 Runtime is unchanged; keep this unit local during161CI. Versions/locks/releases stay.
 
 ### Earlier review phase 43
@@ -936,8 +936,8 @@ Bilingual/generated/docstring/gallery claims now state finite cycles and measure
 scope. Gallery uses paper5 and correctly describes3CVDrows plus normal/grey, not
 all-row certification.77related/site9/floor8passes/3027deselected/13warnings and
 9quality records pass. COLOR-06/07/09/10 are PASS for this corpus/review.
-[Evidence](review_evidence/encoding_print_verification.json), [comparison](review_evidence/one_column_encoding.png),
-[tracker](REVIEW_CHECKLIST_STATUS.md): **PASS96/RUNNING10/OPEN43/DEFERRED1**.
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/encoding_print_verification.json), [comparison](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/one_column_encoding.png),
+[tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS96/RUNNING10/OPEN43/DEFERRED1**.
 Baseline16aCI39148609011 is ALL5SUCCESS before queued report/gallery changes;
 publish both units and obtain current CI. Versions/dependencies/locks/tag/deploy stay.
 
@@ -953,8 +953,8 @@ Authors' Machado Table1 matrices, N-1/N/N+1 metrics/pairs and deterministic tie/
 fresh-process checks pass. This is measured scope, not broader certification;
 soft6 may measure pass beyond preverifiedN5. Related141/floor18passes/3009deselected/
 13warnings and8quality records pass. COLOR-03/04/05/08 are PASS; remaining colour
-pattern/readability/wording gates stay open. [Evidence](review_evidence/palette_report_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS92/RUNNING10/OPEN47/DEFERRED1**.
+pattern/readability/wording gates stay open. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/palette_report_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS92/RUNNING10/OPEN47/DEFERRED1**.
 Keep this effect unit local during16aCI; versions/dependencies/locks/tag/deploy stay.
 
 ### Earlier review phase 41
@@ -969,8 +969,8 @@ LAY-08 is PASS in this owned scope. FIND-035 replaces fixed pixel margins with
 Editor600DPI source/capped2000x1000preview differs from final geometry by<=.00334inch
 and retains1.5pt lines/final720x360pt SVG. However75DPI dense layout still differs
 .14594inch: LAY-09 is RUNNING, not universal WYSIWYG certification. Related88/floor6
-passes/3003deselected/13warnings and8quality records pass. [Evidence](review_evidence/style_dpi_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS88/RUNNING10/OPEN51/DEFERRED1**.
+passes/3003deselected/13warnings and8quality records pass. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/style_dpi_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS88/RUNNING10/OPEN51/DEFERRED1**.
 Baseline5caCI39142799672 is ALL5SUCCESS before queued guide/pad effects; publish
 both units and inspect fresh CI. Versions/dependencies/locks/tag/deploy stay.
 
@@ -986,8 +986,8 @@ Manual anchors, data/style/source and physical canvas remain unchanged.
 Supported8x3.5/6x3bbox and actual PNG/PDF/SVG draw-event checks avoid data/label
 coverage; the4.5x2.8secondary limit still warns.14newcases/185related passes and
 floor14passes/2989deselected/13warnings plus8quality/package records pass. LAY-05
-is PASS in measured scope. [Evidence](review_evidence/mixed_guide_verification.json),
-[baseline](review_evidence/mixed_guides_baseline.png), [tracker](REVIEW_CHECKLIST_STATUS.md):
+is PASS in measured scope. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/mixed_guide_verification.json),
+[baseline](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/mixed_guides_baseline.png), [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS87/RUNNING9/OPEN53/DEFERRED1**. Keep this effect unit local during current5caCI;
 versions/dependencies/locks/tag/deploy stay unchanged.
 
@@ -1005,7 +1005,7 @@ complement English/multiline/unbroken support/warning fixtures. LAY-04/07 are PA
 within this corpus; system-font tests skip explicitly if those families are absent.
 Related97passes/14expected glyph/layout warnings, floor5passes/2984deselected/
 26warnings and8quality/package records pass without product runtime change.
-[Evidence](review_evidence/font_boundary_verification.json) and [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/font_boundary_verification.json) and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS86/RUNNING9/OPEN54/DEFERRED1**. Baseline66feCI39139498998 is ALL5SUCCESS before
 queued layout diagnostics; publish both units and inspect fresh CI, not retroactive
 proof. Versions/dependencies/locks/tag/deploy stay unchanged.
@@ -1022,7 +1022,7 @@ CLI diagnostics and warning-as-error rollback/lifecycle are verified.
 Related145passes/8expected impossible-fixture MPL warnings and floor9passes/
 2975deselected/21warnings pass with8quality/package records. LAY-06 is PASS for
 this detection policy; LAY-04 is RUNNING for CJK/fonts/other combinations.
-[Evidence](review_evidence/layout_boundary_verification.json) and [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/layout_boundary_verification.json) and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS84/RUNNING10/OPEN55/DEFERRED1**. The805run ended with the known type failure
 and successful floor/native jobs; hotfix5918/preset66fe are already published.
 Current CI39139498998 predates this effect change. Keep this unit local during it;
@@ -1043,7 +1043,7 @@ change. The old generic API doc overstated font-last-setter behavior; docs now
 match the established implementation instead of adding flags/changing calibration.
 Related58passes/floor24passes/2951deselected/13warnings and8quality/package records
 pass, including both global platform type targets. LAY-03 is PASS in scope.
-[Evidence](review_evidence/preset_geometry_verification.json) and [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/preset_geometry_verification.json) and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS83/RUNNING9/OPEN57/DEFERRED1**. Keep this test/docs unit and the platform hotfix
 local while prior floor runs; runtime behavior/versions/dependencies/locks/releases stay.
 
@@ -1059,7 +1059,7 @@ fresh PID sampling/CloseHandle/Linux reading.
 Both global Linux/Windows Pyright targets now pass; sampler/history4passes/1local
 OSskip and7quality/package records pass. The new non-Windows runtime regression
 still needs Linux execution in the next CI; this is not a retroactive green result.
-[Evidence](review_evidence/platform_guard_verification.json) and [tracker](REVIEW_CHECKLIST_STATUS.md)
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/platform_guard_verification.json) and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)
 retain **PASS82/RUNNING9/OPEN58/DEFERRED1**. Layout work was postponed for this
 actual failure. Keep the tooling hotfix local until the remaining prior jobs settle;
 product runtime/versions/dependencies/locks/tag/deploy stay unchanged.
@@ -1077,8 +1077,8 @@ cross-format mutation is introduced; backend text-policy comments are clarified.
 Connected72passes/no skips, floor6passes/2945deselected/185warnings and7quality/
 package checks pass. All185warnings in this observed subset are recorded upstream
 PyparsingDeprecationWarning, not globally suppressed or extrapolated to older runs.
-OUT-09 is PASS in scope. [Evidence](review_evidence/string_boundary_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS82/RUNNING9/OPEN58/DEFERRED1**.
+OUT-09 is PASS in scope. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/string_boundary_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS82/RUNNING9/OPEN58/DEFERRED1**.
 Baseline06dCI39131994074 is ALL5SUCCESS; publish queued tooling/tests with their
 separate local checks and inspect a new run. Versions/deps/locks/tag/deploy stay.
 
@@ -1096,8 +1096,8 @@ All70connected cases pass without skips, including actual tectonic, pdflatex+
 bibtex, lualatex+bibtex and lualatex+biblatex. Reference numbers/text pass; installed
 Poppler reports5embedded fonts and the DOI annotation in each compiled PDF. OUT-08
 is PASS for this installed matrix, not every font/OS. Floor6passes/2939deselected/
-13warnings and6quality/package records pass. [Evidence](review_evidence/output_reference_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS81/RUNNING9/OPEN59/DEFERRED1**.
+13warnings and6quality/package records pass. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/output_reference_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS81/RUNNING9/OPEN59/DEFERRED1**.
 Runtime is unchanged; keep this test/docs unit local during06dCI. Versions/locks/
 releases and separate string/permission/resource gaps remain unchanged.
 
@@ -1114,8 +1114,8 @@ without rendering. Lazy binding/type reuse fixes that observer growth while each
 PID value/handle is still fresh/closed; warm control adds0types/2objects. A new
 regression and63related passes/2OSskips plus6quality/package records pass. The
 corrected whole session was rerun; product renderer/state are unchanged.
-PERF-04 remains RUNNING for longer horizons/other native workloads. [Evidence](review_evidence/session_resource_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS77/RUNNING9/OPEN63/DEFERRED1**.
+PERF-04 remains RUNNING for longer horizons/other native workloads. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/session_resource_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS77/RUNNING9/OPEN63/DEFERRED1**.
 Keep this local tooling/docs unit during06dCI; versions/dependencies/locks/releases stay.
 
 ### Earlier review phase 32
@@ -1131,8 +1131,8 @@ are preferable for parallel drawing, not fork-during-threaded-render assumptions
 Six controlled/nested/three-format/two-session cases,231connected passes,9site
 passes and floor6passes/2937deselected/13warnings pass in8recorded quality checks.
 LSP8paths confirm clean; exact PNG/PDF/SVG serial/concurrent hashes agree. PERF-06
-is PASS for this supported owned-call corpus. [Evidence](review_evidence/concurrent_render_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS77/RUNNING8/OPEN64/DEFERRED1**.
+is PASS for this supported owned-call corpus. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/concurrent_render_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS77/RUNNING8/OPEN64/DEFERRED1**.
 Current31eCI still runs before this effect change; keep the local unit, preserve
 state/core dependencies/versions/locks/releases, and obtain later current-source CI.
 
@@ -1150,7 +1150,7 @@ Peak observed worker working set53,571,584bytes includes baseline, not renderer 
 PERF-02 is PASS for this bounded corpus. No alias/replay/checkpoint rewrite or
 unmeasured-cell extrapolation is added; existing label None/empty handling also
 needed no rewrite. Related62passes/2OSskips and6quality/package checks pass.
-[Evidence](review_evidence/history_cost_verification.json) and [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_cost_verification.json) and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS76/RUNNING8/OPEN65/DEFERRED1**. Keep the local script/test/docs unit while31eCI
 runs; core runtime/versions/dependencies/locks/tag/deploy stay unchanged.
 
@@ -1167,7 +1167,7 @@ stays RUNNING. Compact fixtures preserve meaning without duplicating full specs.
 
 Related266passes/2known singleton interval warnings, floor79passes/2858deselected/
 15warnings, native22passes/6helpers ignored and10quality/codec/package records pass.
-[Evidence](review_evidence/render_token_verification.json) and [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/render_token_verification.json) and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS75/RUNNING8/OPEN66/DEFERRED1**. Baselineea1CI39125371498 is ALL5SUCCESS before
 this renderer change, not its verification. Publish this with queued performance
 evidence and inspect a fresh run. Versions/dependencies/locks/tag/deploy stay.
@@ -1186,9 +1186,9 @@ Snapshot safety stays; no speculative zero-copy or long-history rewrite is added
 
 Exactea1Linux/Windows logs now pass foreground descendant/MSRV controls (20/21tests,
 5/6helpers ignored), including Windows cleanup-tool failure recovery. RUST-04 is
-PASS only for that supported foreground policy. [Performance](review_evidence/performance_verification.json)
-and [cleanup evidence](review_evidence/remote_cleanup_verification.json) retain limits.
-Related59passes/2OSskips and6quality/package checks pass. [Tracker](REVIEW_CHECKLIST_STATUS.md):
+PASS only for that supported foreground policy. [Performance](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/performance_verification.json)
+and [cleanup evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/remote_cleanup_verification.json) retain limits.
+Related59passes/2OSskips and6quality/package checks pass. [Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS75/RUNNING8/OPEN66/DEFERRED1**. Full current CI still runs; save this script/docs
 unit locally without cancelling it. Core runtime/versions/locks/releases remain unchanged.
 
@@ -1205,8 +1205,8 @@ Current Windows lib20+main1passes/6ignored helpers, controlled cleanup-tool fail
 recovery and a normal focused native bridge pass;9format/lint/type/contract/package
 records pass. Unix/current MSRV remain unexecuted locally, so RUST-04 stays RUNNING.
 Baselinee728CI39122032427 is now ALL5SUCCESS before this change, not its validation.
-Publish the queued local units and inspect a new run. [Evidence](review_evidence/descendant_cleanup_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS72/RUNNING9/OPEN68/DEFERRED1**.
+Publish the queued local units and inspect a new run. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/descendant_cleanup_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS72/RUNNING9/OPEN68/DEFERRED1**.
 Library timeout/body limits, versions/dependencies/locks/tag/deploy stay unchanged.
 
 ### Earlier review phase 27
@@ -1222,8 +1222,8 @@ Both completed Linux/Windows native logs show18lib+1main passes/3helpers ignored
 and the fixed HTTP path/header corpus. These complement prior Windows ownership/
 path probes, so SEC-06 is PASS for the measured supported policies and limits.
 The regular Python jobs still run; CI-01 remains RUNNING and no new privacy-only
-test is retroactively included. [Evidence](review_evidence/remote_floor_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS72/RUNNING9/OPEN68/DEFERRED1**.
+test is retroactively included. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/remote_floor_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS72/RUNNING9/OPEN68/DEFERRED1**.
 Keep this evidence-only unit local during CI; runtime/versions/locks/releases stay.
 
 ### Earlier review phase 26
@@ -1239,8 +1239,8 @@ One permanent Python regression and211related passes/floor1pass/2898deselected/
 Three committed Python-lock audits return no known vulnerabilities; official OSV
 querybatch returns no advisory for69Cargo registry crate/version pairs. This is
 not cargo-audit/all-RustSec category execution, a timeless guarantee or coverage
-of future dependency resolution. SEC-08 is PASS for the measured scope. [Evidence](review_evidence/privacy_audit_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS71/RUNNING10/OPEN68/DEFERRED1**.
+of future dependency resolution. SEC-08 is PASS for the measured scope. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/privacy_audit_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS71/RUNNING10/OPEN68/DEFERRED1**.
 Thee728five-job CI is still active; save this test/docs unit locally without
 cancelling it. Versions/dependencies/locks/tag/deploy remain unchanged.
 
@@ -1258,8 +1258,8 @@ the full matrix retains browser coverage. Both suites now report25slowest timing
 New CI separation/runner guards pass, including complete argv and return-code
 propagation. Local CI/release7passes, real critical floor39passes/4symlink skips/
 2855deselected/13warnings, Ruff222/types/contracts/packaging and3pathLSP checks pass.
-The full new5job remote run is still required; CI-01 remains RUNNING. [Evidence](review_evidence/ci_floor_split_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS70/RUNNING10/OPEN69/DEFERRED1**.
+The full new5job remote run is still required; CI-01 remains RUNNING. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/ci_floor_split_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS70/RUNNING10/OPEN69/DEFERRED1**.
 Publish this with the queued ownership fix/docs; library/runtime/request limits,
 versions/dependencies/locks/tag/deploy stay unchanged. No v1 completion is claimed.
 
@@ -1277,8 +1277,8 @@ pickle sink guards show zero attempts for normal PNG/PDF/SVG after backend warmu
 Unsafe link/citation input is rejected. SEC-07 is PASS for these supported paths;
 explicit TeX/PGF and caller-chosen export directories retain separate trust limits.
 Related128passes/6OSskips, floor80passes/4skips/2814deselected/13warnings, native
-focused HTTP and7style/type/contract/package records pass. [Evidence](review_evidence/file_sink_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS70/RUNNING10/OPEN69/DEFERRED1**.
+focused HTTP and7style/type/contract/package records pass. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/file_sink_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS70/RUNNING10/OPEN69/DEFERRED1**.
 
 Baseline621CI cancelled after1hour in3.10: full Pytest already passed in36minutes,
 then minimum step exhausted its remaining23minutes; annotation117639290243 confirms
@@ -1301,7 +1301,7 @@ metadata and336-character source preservation with shortTMP/longTEMP. Together
 with earlier PowerShell path/lock tests, PKG-06 is PASS for the observed supported
 configuration and explicit limits; RUST-04 general descendant cleanup stays open.
 Related47checks and style/types/contracts/packaging pass in6recorded commands.
-[Evidence](review_evidence/windows_tmp_boundary_verification.json) and [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/windows_tmp_boundary_verification.json) and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS69/RUNNING9/OPEN71/DEFERRED1**. Hold docs publication while621CI runs;
 versions/dependencies/locks/tag/deploy and broader completion limits stay unchanged.
 
@@ -1321,8 +1321,8 @@ artifact snapshot; HTML/spec/PNG/htmx/0BSD assets pass and owned processes stop.
 The wheel deliberately lacks dashboard/Rust sources. PKG-08 is PASS. FIND-025
 corrects stale 'Linux CI not observed' README text by citing the actuale14run.
 No runtime code changed. Related12passes and style/types/contracts/final packaging
-pass; private build/consumer/editor receipts retain exact scope. [Evidence](review_evidence/isolation_source_editor_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS68/RUNNING10/OPEN71/DEFERRED1**.
+pass; private build/consumer/editor receipts retain exact scope. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/isolation_source_editor_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS68/RUNNING10/OPEN71/DEFERRED1**.
 Keep the docs unit local while621CI is active; versions/deps/locks/tag/deploy stay.
 
 ### Earlier review phase 21
@@ -1344,8 +1344,8 @@ failed and a native long-TEMP readiness probe was incomplete; PKG-06 stays RUNNI
 
 Baselinee14CI39111782233 succeeded in all4jobs, including Python3.10/3.12 and
 Rust Linux/Windows. It predates these optional-error guards, not current all-green
-proof. CI-01 remains RUNNING pending the next integrated run. [Evidence](review_evidence/installed_matrix_verification.json)
-and [tracker](REVIEW_CHECKLIST_STATUS.md): **PASS66/RUNNING10/OPEN73/DEFERRED1**.
+proof. CI-01 remains RUNNING pending the next integrated run. [Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/installed_matrix_verification.json)
+and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS66/RUNNING10/OPEN73/DEFERRED1**.
 Versions/dependencies/locks/tag/deploy and broader completion limits remain unchanged.
 
 ### Earlier review phase 20
@@ -1368,7 +1368,7 @@ run39108112974 completed cancelled; annotation117618247815 says it exceeded45m.
 Both Rust and3.12 passed. Keep full tests, use finite60minutes and--durations=25;
 remote success under the new budget is not yet observed. Publishing the queued
 local core unit can now resume. Versions/dependencies/locks/tag/deploy remain.
-[Evidence](review_evidence/json_semantics_verification.json) and [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/json_semantics_verification.json) and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS64/RUNNING10/OPEN75/DEFERRED1**. This is not v1 or release completion.
 
 ### Earlier review phase 19
@@ -1384,9 +1384,9 @@ normalized state hash. Core calls block data-file/write/network/subprocess effec
 and optional imports; readonly Python source imports remain allowed, not sandboxed.
 STATE-07/08/09 are PASS. Related **195 passed**, floor **35 passed/2628 deselected/
 13warnings**; Ruff220/format/Pyright/contracts/packaging passed in7commands.
-[Evidence](review_evidence/core_boundary_verification.json) retains source/log hashes.
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/core_boundary_verification.json) retains source/log hashes.
 
-[Tracker](REVIEW_CHECKLIST_STATUS.md): **PASS63/RUNNING11/OPEN75/DEFERRED1**.
+[Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS63/RUNNING11/OPEN75/DEFERRED1**.
 Current work is committed locally; publishing waits for baseline063 CI completion
 because the configured cancel-in-progress would otherwise cancel its active run.
 No later full/browser/native/OS approval is implied. Versions/locks/tag/deploy remain.
@@ -1407,7 +1407,7 @@ also times out then recovers, but RUST-04 descendant ownership remains RUNNING.
 Recorded native **19passed/3helpers ignored**, Clippy/fault checker/Ruff219/format/
 Pyright/contracts/packaging pass in8commands. The snapshot JSON exception diagnostic
 was marked false-positive because malformed verification snapshots must fail.
-[Evidence](review_evidence/bridge_fault_verification.json) and [tracker](REVIEW_CHECKLIST_STATUS.md):
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/bridge_fault_verification.json) and [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS60/RUNNING11/OPEN78/DEFERRED1**. Baselinefe4449d CI39104961495 finished
 cancelled: both Rust and3.12 passed,3.10 cancelled. This is not later-change proof.
 Versions/dependencies/locks/tag/deploy stay unchanged; v1 is still unfinished.
@@ -1427,8 +1427,8 @@ RUST-05/06 are PASS. Native18tests passed with2helpers ignored; Clippy, focused
 preview, Ruff219/format/Pyright/clean packaging passed in7recorded commands.
 A full smoke foreground240s timeout is not credited as success.
 
-[Evidence](review_evidence/bridge_preview_verification.json) preserves scope.
-[Tracker](REVIEW_CHECKLIST_STATUS.md): **PASS59/RUNNING12/OPEN78/DEFERRED1**.
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/bridge_preview_verification.json) preserves scope.
+[Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS59/RUNNING12/OPEN78/DEFERRED1**.
 Versions/dependencies/locks/tag/deploy remain unchanged; broader P1/P2 and v1
 completion remain unfinished. No current full/browser/OS rerun is inferred.
 
@@ -1446,9 +1446,9 @@ corrupt/deep/large JSON recovery are partial evidence, so JSON-09/12 stay RUNNIN
 Recorded checks: **291 related passes**, minimum **61 passed/2567 deselected/
 201warnings**, native **16 passed/1 helper ignored**; Ruff219/format/Pyright/
 contracts/packaging pass in8commands. LSP confirmed4of6paths;2were inconclusive.
-[Evidence](review_evidence/data_json_policy_verification.json) records exact scope.
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/data_json_policy_verification.json) records exact scope.
 
-[Tracker](REVIEW_CHECKLIST_STATUS.md): **PASS57/RUNNING10/OPEN82/DEFERRED1**.
+[Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS57/RUNNING10/OPEN82/DEFERRED1**.
 Earlier full-suite/P0 evidence does not validate this later renderer change.
 Versions/dependencies/locks/tag/deploy stay unchanged; v1 completion is not claimed.
 
@@ -1467,13 +1467,13 @@ cases separately pass on both current and floor stacks. Minimum coverage is
 files, not a single ordered run. A real no-dependency wheel install outside the
 repository passed core/schema/validate/JSON and console/module CLI checks.
 
-[Evidence](review_evidence/completion_p0_verification.json) preserves toolchain,
+[Evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/completion_p0_verification.json) preserves toolchain,
 font/lock/artifact/log hashes and incomplete attempts. The initial interrupted
 minimum run and a timed-out native-browser attempt are not credited. Audit/style/
 types/schema/native units/clean packaging passed. Baseline92238f3 CI39057547031
 succeeded in all four jobs, but is not retroactive proof of later QA changes.
 
-[Tracker](REVIEW_CHECKLIST_STATUS.md): **PASS52/RUNNING8/OPEN89/DEFERRED1**.
+[Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS52/RUNNING8/OPEN89/DEFERRED1**.
 CI-01 stays RUNNING pending a new integrated run; CI-07 exact release/tag/publish
 approval is explicitly deferred. Versions/core dependencies/locks/tags/deploy
 remain unchanged. Remaining P1/P2 and vague broader-parity roadmap items are not
@@ -1500,8 +1500,8 @@ Ruff213formatted/Pyright/LSP5paths/contracts/packaging pass in9recorded commands
 Observed remote781f3f5 Rust Linux/Windows jobs, including MSRV1.88/interpreter/
 body probes, both succeeded; RUST-02 is now PASS. Python3.12 also succeeded but
 Python3.10 was cancelled, so workflow39050108296 was cancelled, not fully green.
-The remote result does not validate this later UI change. See [phase14 receipts](review_evidence/history_policy_verification.json).
-[Tracker](REVIEW_CHECKLIST_STATUS.md): **PASS34/RUNNING12/OPEN104**. Version/lock/
+The remote result does not validate this later UI change. See [phase14 receipts](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_policy_verification.json).
+[Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS34/RUNNING12/OPEN104**. Version/lock/
 tag/deploy/source checklist unchanged; broader CI/release/performance gates remain.
 
 ### Earlier review phase 13
@@ -1524,9 +1524,9 @@ pass; RUST-02 stays RUNNING pending observed Linux rerun.
 Recorded target **1116 passed/27 skipped**, optional overlay **244 passed/no
 skips**, minimum subset **354 passed/25 skipped/2142 deselected/481warnings**;
 Ruff212formatted/Pyright/LSP5paths/contracts/packaging and path probe pass in9
-commands. [Phase13 evidence](review_evidence/scalar_provenance_verification.json)
+commands. [Phase13 evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/scalar_provenance_verification.json)
 preserves exact scope and sanitized failed-job-log digest. No new browser/native
-unit counts are claimed. [Tracker](REVIEW_CHECKLIST_STATUS.md):
+unit counts are claimed. [Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS30/RUNNING14/OPEN106**. Original checklist/versions/locks/tag/deploy stay
 unchanged; whole-suite/OS/MSRV/audit/resource/release completion is not implied.
 
@@ -1551,8 +1551,8 @@ An isolated all-extra smoke passes locally; remote rerun success remains pending
 Recorded target **1045 passed/27 skipped**, optional overlays **173 passed/no
 skips**, minimum subset **283 passed/25 skipped/2142 deselected/481warnings**.
 Ruff211formatted/Pyright/LSP5paths/contracts/packaging also pass. Nine receipts
-are in [phase12 evidence](review_evidence/temporal_ci_verification.json). New
-browser/native-unit counts are not inferred. [Tracker](REVIEW_CHECKLIST_STATUS.md):
+are in [phase12 evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/temporal_ci_verification.json). New
+browser/native-unit counts are not inferred. [Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS29/RUNNING14/OPEN107**, with DATA-05 closed for the observed conversion scope.
 Original checklist/versions/core dependencies/locks/tag/deploy stay unchanged;
 full current suite/OS/MSRV/resource/security/release gates remain incomplete.
@@ -1580,9 +1580,9 @@ Recorded results: **993 passed/20 skipped**, Python browser **31 passed**;
 minimum subset **232 passed/18 skipped/2142 deselected/481 warnings**; native Rust
 **15 passed/1 helper ignored**, actual Rust HTTP/browser, Clippy/fmt, Ruff209/
 Pyright/LSP7paths/contracts/clean sdist→wheel pass.13commands and39observations
-are in [phase11 receipts](review_evidence/body_boundary_verification.json).
+are in [phase11 receipts](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/body_boundary_verification.json).
 CI is configured, not a remote/Linux/MSRV result. No runtime dependency/lock/
-version/tag/deploy changes. [Tracker](REVIEW_CHECKLIST_STATUS.md):
+version/tag/deploy changes. [Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md):
 **PASS28/RUNNING14/OPEN108**; broader release/resource/security gates remain open.
 
 ### Earlier review phase 10
@@ -1606,12 +1606,12 @@ Project regression subset: **980 passed/20 skipped** (18 optional-only,2Windows)
 Minimum data-only subset: **95 passed/18 optional skips/2266 deselected/13warnings**,
 not a repeat of the broader earlier minimum suite. The actual optional tests ran
 separately without skips. Ruff207formatted/Pyright/LSP6paths/contracts/clean
-sdist→wheel pass;9commands and environment cleanup are in [phase10 receipts](review_evidence/table_sql_verification.json).
+sdist→wheel pass;9commands and environment cleanup are in [phase10 receipts](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/table_sql_verification.json).
 The dedicated venv was removed, original project optional imports remain absent,
 and project dependencies/locks remain unchanged. Browser/native Rust below are
 historical, not new runs. Remote optional CI is configured, not observed.
 
-[Tracker](REVIEW_CHECKLIST_STATUS.md): **PASS27/RUNNING15/OPEN108**. Source checklist,
+[Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS27/RUNNING15/OPEN108**. Source checklist,
 versions/tags/deploy remain unchanged. Full suite/minimum/MSRV/Linux/security/
 body-memory/release gates remain incomplete.
 
@@ -1636,10 +1636,10 @@ Recorded focused results: **968 passed/4 skipped**, minimum subset **207 passed/
 2 skipped/2142 deselected/481 warnings**, native Rust **15 passed/1helper ignored**.
 Ruff205formatted/Pyright/LSP6paths/Clippy/fmt/contracts/packaging pass.12primary
 commands and5QA-isolation/style/package followups have separate source revisions
-in [phase9 receipts](review_evidence/codec_path_verification.json). Browser31below
+in [phase9 receipts](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/codec_path_verification.json). Browser31below
 is historical, not a new run. No product bug or runtime rewrite was needed.
 
-[Tracker](REVIEW_CHECKLIST_STATUS.md): **PASS25/RUNNING16/OPEN109**. Source checklist,
+[Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS25/RUNNING16/OPEN109**. Source checklist,
 versions/core dependencies/tags/deploy remain unchanged. Full suite/minimum/
 Linux/MSRV/audit/release gates are not claimed complete.
 
@@ -1656,7 +1656,7 @@ agent and supported forms at every state, including log axes, layout, styles,
 references and typed heatmap. Both editors retain spec/PNG/redo across invalid
 actions, damaged JSON and real rendering failures. Native IPv6 listener/HTTP,
 Host/Origin matrices, all application-response headers and actual browser CSP
-observations are recorded in [phase8 receipts](review_evidence/editor_boundary_verification.json).
+observations are recorded in [phase8 receipts](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_boundary_verification.json).
 
 Final results: **899 passed/4 skipped**, Python browser **31 passed**; minimum
 subset **138 passed/2 skipped/2142 deselected/481 warnings**. A visible-warning
@@ -1669,7 +1669,7 @@ An earlier combined attempt failed with Windows10053 during body-carrying early
 rejection, then log decoding failed; it was not credited as complete. Denied
 Origin probes now separately require403 before body upload/decoding; allowed
 origins still send real payloads. The transport cause is not claimed fixed.
-[Tracker](REVIEW_CHECKLIST_STATUS.md): **PASS24/RUNNING16/OPEN110**, with SEC-03
+[Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS24/RUNNING16/OPEN110**, with SEC-03
 still RUNNING. Original checklist/version/tag/deploy and core dependencies stay
 unchanged; full suite/minimum/Linux/MSRV/security audit/release gates are open.
 
@@ -1697,8 +1697,8 @@ An initial Rust probe incorrectly treated open as clearing history; the probe
 was corrected, not the product. Python open/reset starts fresh history; Rust
 open/reset is undoable. Existing behavior is now explicitly documented.
 
-[Tracker](REVIEW_CHECKLIST_STATUS.md): **PASS17/RUNNING15/OPEN118**. The portable
-[phase7 receipt](review_evidence/missing_state_verification.json) includes source/
+[Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS17/RUNNING15/OPEN118**. The portable
+[phase7 receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/missing_state_verification.json) includes source/
 log fingerprints, exact command scopes and canonical cursor hashes. Full suite/
 minimum/MSRV/Linux/security/release gates remain open. Original checklist,
 package/editor/spec versions, tags and deployment are unchanged.
@@ -1722,8 +1722,8 @@ include required x/y/group errors, pandas duplicate columns, malformed protocol
 columns, and invalid editor import/action preserving state/history/PNG/redo plus
 CLI source/output bytes. Actual PyArrow/polars are not installed or certified.
 
-[Tracker](REVIEW_CHECKLIST_STATUS.md): **PASS12/RUNNING13/OPEN125**. A path-redacted
-[phase6 receipt](review_evidence/data_shape_verification.json) preserves results/
+[Tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS12/RUNNING13/OPEN125**. A path-redacted
+[phase6 receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/data_shape_verification.json) preserves results/
 source hashes beyond local temp logs. Original checklist/version/tag/release state
 is unchanged. Rust/full-browser counts below predate this Python-only change;
 full suite/minimum/MSRV/Linux/security audit remain incomplete.
@@ -1747,7 +1747,7 @@ Recorded Agg contract results: **597 passed, 2 Windows-only skips**; Rust all
 native targets **lib13+main1 passed, 1 intentional helper ignored**, real HTTP/
 browser corpus passed. Native Clippy-Dwarnings/fmt, Ruff200formatted/Pyright,
 activeLSP6paths/schema/clean sdist→wheel pass. Compiler1.99 is NOTMSRV1.88.
-See [tracker](REVIEW_CHECKLIST_STATUS.md) for manifests/logs/receipts and exact
+See [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md) for manifests/logs/receipts and exact
 scope. JSON-02/06/07 are now PASS; tracker **PASS11/RUNNING14/OPEN125**. No
 whole-checklist/release/OS/security/performance guarantee or version/tag/deploy
 change is implied. Full suite/minimum/MSRV/Linux remain deferred.
@@ -1758,7 +1758,7 @@ change is implied. Full suite/minimum/MSRV/Linux remain deferred.
 rows and DB cursor rows mismatched to description now fail before pivoting with
 row index/actual/expected width. Before-fix fixture reported7fail/1pass; normal
 rows/order/source inputs remain unchanged. No padding/truncation/default coercion
-was introduced. See FIND-003 in the [tracker](REVIEW_CHECKLIST_STATUS.md).
+was introduced. See FIND-003 in the [tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md).
 
 The recorded Agg contract set reports **404 passed, 2 Windows-only skips**;
 minimum Python3.10/NumPy1.23 adapter cases **25 passed, 2142 deselected,
@@ -1776,7 +1776,7 @@ deployment changes. Full suite/minimum/MSRV/Linux/GUI/security audit are deferre
 ### Earlier review phases 2/3
 
 **Review phases 2/3 complete for their bounded contracts.**
-[Evidence tracker](REVIEW_CHECKLIST_STATUS.md) now has PASS7/RUNNING17/OPEN126.
+[Evidence tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md) now has PASS7/RUNNING17/OPEN126.
 JSON-03 recursive equal/different duplicate rejection, JSON-04 signed integer
 structural fidelity and OUT-03 single-file fault isolation are newly PASS based
 on Python/API/CLI/editor/Rust/HTTP evidence. JSON-06/07 and OUT-04 stay RUNNING
@@ -1803,7 +1803,7 @@ release gate approval are NOT inferred from these focused runs.
 ### Earlier review phase 1 and clustermap integration
 
 **Operator review checklist adopted.** The 2026-10-16 source remains unchanged;
-[150-ID evidence tracker](REVIEW_CHECKLIST_STATUS.md) links candidate code/tests
+[150-ID evidence tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md) links candidate code/tests
 without treating them as verification. HEAD matches checklist SHA c4f40ab; local
 uncommitted/untracked additions are fingerprinted separately. New batch/listener/
 output fault regressions add 17 tests. A recorded core-contract subset reports

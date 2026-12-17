@@ -110,5 +110,5 @@ It saves a global linear example and a category-normalized log-stack example
 as PNG/SVG/PDF (explicit opt-in smart layout) and JSON, reopens JSON and
 checks data/state preservation.
 Regressions are in `tests/test_weighted_counts.py` and
-`tests/test_count_scopes.py`. [Batch evidence](review_evidence/v2_count_scopes.json)
+`tests/test_count_scopes.py`. [Batch evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_count_scopes.json)
 distinguishes feature checks from final v2 qualification.

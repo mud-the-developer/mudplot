@@ -88,4 +88,4 @@ Route: `GET /`, `/fig.{png,pdf,svg}`, `/spec.json`,
 control은 `/control/*`와 `/layers`, `/open`·`/action/raw`·`/undo`·`/redo`·
 `/reset`은 `#app` htmx fragment를 반환한다.
 
-다중 사용자 session/auth와 native Rust renderer는 계속 범위 밖입니다. CND01의 실제 누락 비교로 위 특수 제어를 구현했으며 설치 bridge·실제 browser 검사와 한계는 [기능 근거](../docs/review_evidence/v2_rust_specialized_controls.json)에 기록합니다. 전체 v2 catalogue, 모든 행의 E01 또는 최종 release qualification 완료는 아닙니다.
+다중 사용자 session/auth와 native Rust renderer는 계속 범위 밖입니다. CND01의 실제 누락 비교로 위 특수 제어를 구현했으며 설치 bridge·실제 browser 검사와 한계는 [기능 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_rust_specialized_controls.json)에 기록합니다. 전체 v2 catalogue, 모든 행의 E01 또는 최종 release qualification 완료는 아닙니다.

@@ -7,10 +7,10 @@ Matplotlib 기반의 Python 라이브러리로 논문 그림을 만듭니다.
 
 ## 설치
 
-**v4.0.0** · Python 3.11 이상 · [GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases)
+**v4.0.1** · Python 3.11 이상 · [GitHub 릴리스](https://github.com/mud-the-developer/mudplot/releases)
 
 ```sh
-python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v4.0.0/mudplot-4.0.0-py3-none-any.whl'
+python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mudplot/releases/download/v4.0.1/mudplot-4.0.1-py3-none-any.whl'
 ```
 
 ## 논문 그림 만들기

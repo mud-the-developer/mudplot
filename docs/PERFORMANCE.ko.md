@@ -3,9 +3,9 @@
 *[English](PERFORMANCE.md)*
 
 제한된합성측정이지 **SLA/streaming/수백만행지원약속이아닙니다**.
-[현재E2E receipt](review_evidence/e2e_performance_verification.json)에source/env/log지문을
-보존하며[이전coreprofile](review_evidence/performance_verification.json)/
-[replay-memory비교](review_evidence/history_improvement_verification.json)는별도실험입니다.
+[현재E2E receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/e2e_performance_verification.json)에source/env/log지문을
+보존하며[이전coreprofile](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/performance_verification.json)/
+[replay-memory비교](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_improvement_verification.json)는별도실험입니다.
 문서를썼다고옛측정의소스가갱신된것으로보지않습니다.
 
 ## 같은데이터/action, 다른경로
@@ -68,7 +68,7 @@ tradeoff이지 zero-copy가 아니며 기존 data/request/algorithm 상한은 �
 관찰했습니다. 공유 host 측정이지 SLA/통제한 dispatch 개선이 아니며 optimized
 run의 dispatch는 더 느렸습니다. 단일 dispatch tracemalloc은 추적 시작 전에
 존재한 이전 graph 보관 비용을 측정하지 않습니다.
-[v2 근거](review_evidence/v2_history_immediate.json)는 정확한 source/workload와
+[v2 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_history_immediate.json)는 정확한 source/workload와
 별도 통합 main 검사를 구분합니다. Python Store만 바뀌며 Rust의 독립 snapshot
 history는 불변입니다.
 

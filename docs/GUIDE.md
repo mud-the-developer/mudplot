@@ -28,4 +28,4 @@ The fluent builder dispatches actions to a `Store`. The reducer does not mutate 
 
 ## Version and compatibility
 
-**v4.0.0** keeps FigureSpec **0.1** and Matplotlib. [Compare paper styles and automatic sizing](PUBLICATION.md#paper-styles). Existing valid figures need no migration. [Unknown fields](COMPATIBILITY.md) stop loading rather than disappearing. For a submission, [check citations](../examples/preflight_sources.py) and [prepare a coauthor handoff](OUTPUT_PROVENANCE.md). See the [changelog](../CHANGELOG.md), [roadmap](../ROADMAP.md) and [security policy](../SECURITY.md).
+**v4.0.1** keeps FigureSpec **0.1** and Matplotlib. [Compare paper styles and automatic sizing](PUBLICATION.md#paper-styles). Existing valid figures need no migration. [Unknown fields](COMPATIBILITY.md) stop loading rather than disappearing. For a submission, [check citations](../examples/preflight_sources.py) and [prepare a coauthor handoff](OUTPUT_PROVENANCE.md). See the [changelog](../CHANGELOG.md), [roadmap](../ROADMAP.md) and [security policy](../SECURITY.md).

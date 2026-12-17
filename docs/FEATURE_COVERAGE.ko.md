@@ -804,7 +804,7 @@ Seed는 bool 아닌 [0,2**32-1] 정수이며 global RNG·관측값은 바뀌지 
 명시 날짜는 [시간 계약](TEMPORAL_AXES.ko.md)을 재사용하고 문자열 기본값을
 자동 날짜로 바꾸지 않습니다. [실행 예제](../examples/strip_categories.py)는
 편집 가능한 JSON·PNG/SVG/PDF를 저장합니다.
-[제한 종결 근거](review_evidence/v2_strip_categories_closure.json)는 실제
+[제한 종결 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_strip_categories_closure.json)는 실제
 Rust/browser history·재개방·설치 최소 환경 API/CLI와 고정 소스 계보를 기록합니다.
 F01·REL01·v2 전체 완료는 아닙니다.
 
@@ -827,7 +827,7 @@ JSON·PNG/SVG/PDF를 저장합니다. 아래 strip/ECDF 증분이 4계열 workfl
 나머지 모든 명명한 계열 adapter·설치/browser·최종 관문은 계속 필수입니다.
 
 증분의 정확한 source/검사/실패 계보는
-[F01 guide 근거](review_evidence/v2_semantic_colourbars.json)에 기록합니다.
+[F01 guide 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_semantic_colourbars.json)에 기록합니다.
 
 ## F01 strip·경험 곡선 adapter (진행 중)
 

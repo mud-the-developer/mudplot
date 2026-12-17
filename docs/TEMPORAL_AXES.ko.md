@@ -160,12 +160,12 @@ PNG/SVG/PDF를 생성한다. Day당 밀도를 명시하고 전체 ISO tick을 �
 실제 Chromium/Rust에서 ISO 생성→숫자 unit/origin/timezone 편집→raw
 SetTemporalAxis→undo/redo→download JSON 재개방→PNG/SVG/PDF를 검사했다.
 잘못된 선언은 상태·preview를 보존한다. Checkout 밖 설치 wheel에서도 시간축
-생성·JSON/action·CLI 렌더를 검사했다. [Core 근거](review_evidence/v2_temporal_core.json)를 참조한다.
+생성·JSON/action·CLI 렌더를 검사했다. [Core 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_core.json)를 참조한다.
 
 F02 전체는 **미완료**다. Raw/native·ISO joint/pair와 위의 y2 부분집합은 수치
 기준과 실제 편집·재개방·내보내기를 검사했다.
-[Grid 근거](review_evidence/v2_temporal_grids.json)와
-[y2 근거](review_evidence/v2_temporal_secondary.json)를 참조한다.
+[Grid 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_grids.json)와
+[y2 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_secondary.json)를 참조한다.
 N01–N06·G02/G03·F01/D06의 더 넓은 기능은 계속 필수다. ECDF의 추가 의미 매핑과
 이변량 누적 분포도 남아 있다. 제외나 임의 후속 버전 이관이 아니다.
 

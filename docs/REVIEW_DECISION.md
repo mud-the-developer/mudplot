@@ -7,7 +7,7 @@ reviewer sign-off** or final handoff. DOC-04/05/06 and outstanding gates stay op
 The code base reviewed here is `d221188b709ef8c3eb99e7b9239db8a7646cfdcf`
 (layer guard plus the checkpoint work); this report's commit adds
 document/example corrections. Exact file fingerprints/commands are in the
-[documentation receipt](review_evidence/documentation_review_verification.json).
+[documentation receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/documentation_review_verification.json).
 Package/editor1.0.0 and serialized spec0.1 remain unchanged; new checkout work is
 Unreleased and is not retroactively part of the published v1.0.0 wheel.
 
@@ -29,7 +29,7 @@ not proof that every parameter combination or all behavior is identical.
 | Diagnostics/performance | Class.field errors; one internal default Store checkpoint | Error kinds/public data/history/listener rules retained; exact error text and replay implementation are not new serialized contracts. |
 
 See [compatibility](COMPATIBILITY.md) / [한글](COMPATIBILITY.ko.md) for limits and
-[actual error/route evidence](review_evidence/machine_error_verification.json).
+[actual error/route evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/machine_error_verification.json).
 New resource restrictions affect large workloads: partition/reduce work explicitly.
 They are not claimed to be purely additive acceptance or an OS memory/CPU sandbox.
 
@@ -38,7 +38,7 @@ They are not claimed to be purely additive acceptance or an OS memory/CPU sandbo
 - **Reproduced production defect:** linked before/after regressions and source
   fingerprints, for example numeric covariance, ignored annotation alpha, wrong
   y2 drag frame, late HTML and resource amplification. A fixed corpus is not a
-  universal correctness probability; the [ledger](REVIEW_CHECKLIST_STATUS.md)
+  universal correctness probability; the [ledger](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)
   distinguishes non-production fixture/CI findings.
 - **Reproduced documentation/example issue:** unconditional print-safe wording
   versus finite pattern cycles; examples that discarded open save Figures.

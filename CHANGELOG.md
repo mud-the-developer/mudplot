@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [4.0.1]
+
+- Source archives now omit internal review records and their checklist.
+  Documentation links still point to the corresponding records on GitHub.
+  소스 압축 파일에서 내부 검토 기록과 점검표를 제외했습니다.
+  문서의 링크로 GitHub에 보관된 해당 기록을 볼 수 있습니다.
+- Updated the Rust editor's serialization dependencies and the Python test
+  dependency Hypothesis. The figure format is unchanged.
+  Rust 편집기의 직렬화 라이브러리와 Python 테스트 도구 Hypothesis를
+  업데이트했습니다. 그림 파일 형식은 그대로입니다.
+
 ## [4.0.0]
 
 - Opt into `layout_policy="balanced"` when rendering or checking a figure to

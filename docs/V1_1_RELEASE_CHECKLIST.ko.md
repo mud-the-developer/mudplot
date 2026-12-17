@@ -68,8 +68,8 @@ Runtime·테스트·config·lock은 최종 고정 snapshot과 같습니다. 이�
 체크리스트·생성 report의 안내문 두 곳·새 receipt뿐입니다. PNG 8개와 측정값은
 바이트 단위로 같습니다.
 
-현재 근거: [수치·출력 품질 receipt](review_evidence/v1_1_numeric_export_quality.json).
-[이전 배포](review_evidence/v1_1_distribution_quality.json)·[런타임](review_evidence/v1_1_quality_hardening.json)
+현재 근거: [수치·출력 품질 receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_numeric_export_quality.json).
+[이전 배포](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_distribution_quality.json)·[런타임](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_quality_hardening.json)
 receipt는 각 snapshot의 근거로 그대로 유지합니다. Raw report/log·최종 hash는 현재
 receipt에 적힌 ignored 폴더에 보존하며, `.pi`·`artifacts`·비공개 출력 임시 파일과
 백업은 배포물에서 제외합니다. Windows·원격 CI 검증을 주장하지 않습니다.
@@ -98,12 +98,12 @@ receipt에 적힌 ignored 폴더에 보존하며, `.pi`·`artifacts`·비공개 
 ## 과거 근거와 남은 한계
 
 이전 실패·skip 기록은 그대로 유지합니다:
-[최초 의존성 차단](review_evidence/v1_1_dependency_blocker.json),
-[보안 해결](review_evidence/v1_1_security_resolution.json),
-[이전 로컬 checkpoint](review_evidence/v1_1_local_validation.json),
-[이전 로컬 후보](review_evidence/v1_1_local_candidate.json),
-[정수 추천](review_evidence/v1_1_agent_precision.json),
-[ISO 정밀도](review_evidence/v1_1_agent_precision_iso.json).
+[최초 의존성 차단](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_dependency_blocker.json),
+[보안 해결](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_security_resolution.json),
+[이전 로컬 checkpoint](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_local_validation.json),
+[이전 로컬 후보](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_local_candidate.json),
+[정수 추천](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_agent_precision.json),
+[ISO 정밀도](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_agent_precision_iso.json).
 새로운 clean 결과로 과거 snapshot을 green으로 바꿔 표시하지 않습니다.
 
 QA는 결정적 구성 검사이며 접근성·통계 인증이나 실제 논문·도메인 검토를 대신하지
@@ -112,4 +112,4 @@ QA는 결정적 구성 검사이며 접근성·통계 인증이나 실제 논문
 
 [과학 그림 품질](SCIENTIFIC_QUALITY.md), [호환성](COMPATIBILITY.ko.md),
 [기능 범위](FEATURE_COVERAGE.ko.md), [개발 이력](V1_1_PLAN.ko.md),
-[감사 장부](REVIEW_CHECKLIST_STATUS.md), [개발자 실행 방법](../CONTRIBUTING.ko.md)을 참고하세요.
+[감사 장부](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md), [개발자 실행 방법](../CONTRIBUTING.ko.md)을 참고하세요.

@@ -12,7 +12,8 @@ with incompatible spec/default or required capabilities fails through the real
 bridge startup checks. A compatible runtime with a different package label can
 still start, so use the matching checkout rather than treating acceptance as a
 cross-release compatibility guarantee. Controlled version/capability probes and
-served htmx hashes are recorded in `docs/review_evidence/editor_asset_verification.json`;
+served htmx hashes are recorded in the
+[editor asset report](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_asset_verification.json);
 these are not tests of every historical published Python distribution.
 
 ## Run
@@ -119,4 +120,4 @@ Exports are PNG/PDF/SVG media on success; a bridge vector-export failure is
 500text/plain. Check status and Content-Type before decoding—not every route or
 failure is JSON, and the UI form endpoints intentionally return HTML/redirects.
 
-Multi-user sessions/authentication and a native Rust renderer remain outside this local editor's scope. CND01's concrete missing-control comparison triggered the specialized controls above; [the feature receipt](../docs/review_evidence/v2_rust_specialized_controls.json) records actual installed-bridge/browser checks and their limits. This does not close the full v2 catalogue, E01 across every row, or final release qualification.
+Multi-user sessions/authentication and a native Rust renderer remain outside this local editor's scope. CND01's concrete missing-control comparison triggered the specialized controls above; [the feature receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_rust_specialized_controls.json) records actual installed-bridge/browser checks and their limits. This does not close the full v2 catalogue, E01 across every row, or final release qualification.

@@ -4,9 +4,9 @@
 
 These are bounded synthetic observations, **not an SLA or a streaming/million-row
 support promise**. Source/environment fingerprints and raw-log hashes are in the
-[E2E receipt](review_evidence/e2e_performance_verification.json). The earlier
-[core profile](review_evidence/performance_verification.json) and
-[replay/memory comparison](review_evidence/history_improvement_verification.json)
+[E2E receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/e2e_performance_verification.json). The earlier
+[core profile](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/performance_verification.json) and
+[replay/memory comparison](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_improvement_verification.json)
 remain separate experiments, not results silently refreshed by this document.
 
 ## Same data/action, different paths
@@ -80,7 +80,7 @@ The matched isolated workload observed undo 1524.9 â†’ 27.4 ms and redo 1305.9 â
 These are shared-host observations, not an SLA or controlled dispatch speedup;
 dispatch was slower in the optimized run. A one-dispatch tracemalloc trial does
 not measure an old graph retained from before tracing. See the
-[v2 evidence](review_evidence/v2_history_immediate.json) for exact source/workload
+[v2 evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_history_immediate.json) for exact source/workload
 identities and distinct integrated-main checks. This optimization affects Python
 Store history, not Rust's independent snapshot history.
 

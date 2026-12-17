@@ -157,12 +157,12 @@ collection/관측guide없이알려진categoryslot만유지합니다. 전체reser
 여전히거절하며빈cell의잘못된옵션/열/scale/선언area도검사합니다. 빈첫layer가뒤sizeguide를소비하지않고
 SetData로cell을채웠다비워도filter/source를다시쓰지않습니다. 새29/관련1098/floor196P3397deselected/
 CLI3/Rust22P6ignored/품질11명령/전체WindowsnativeHTTP·browser9case0/LSP13clean·주환경경고1/floor1282를
-보존하며[범위](SWARM_FACETS.ko.md)·새PNG/spec와[근거](review_evidence/swarm_facets_verification.json)를남깁니다.
+보존하며[범위](SWARM_FACETS.ko.md)·새PNG/spec와[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/swarm_facets_verification.json)를남깁니다.
 정확한47d042a의CI39493638843 5job모두성공으로보안lockpatch와동일facetruntime을확인했습니다.
 문서매핑으로Runtime/테스트는바꾸지않았습니다. BASE-05분류53ID(기존확인경계52·JSON-09추가의미검사1)/
 미분류97개·기록된863통과node원본지문재확인이지새863실행이아닙니다. 과거optional12skip은그대로보존하고
 별도선언uv overlay95P0skip으로나중실제실행했으며원대장상태는유지합니다.
-[게시근거](review_evidence/review_map_publication_post_audit.json)를남기며새필드/의존성/버전·release완료주장없이Loop8을유지합니다.
+[게시근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_publication_post_audit.json)를남기며새필드/의존성/버전·release완료주장없이Loop8을유지합니다.
 
 ### 이전 리뷰90차
 
@@ -172,7 +172,7 @@ CLI3/Rust22P6ignored/품질11명령/전체WindowsnativeHTTP·browser9case0/LSP13
 검사합니다. 새18/관련1069/floor167P3397deselected/CLI2/Rust22P6ignored/품질11명령/전체WindowsnativeHTTP·
 browser8case0입니다. ActivechangedLSP12clean이지만이전neighbor5미확인을보존하고전체workspace완료로
 확대하지않으며주환경경고1/floor1058도기록합니다. [범위](SWARM_SHARED_SIZE.ko.md)·별도PNG/spec와
-[근거](review_evidence/swarm_named_size_verification.json)를남깁니다. 정확한ee876CI39441022593의5job성공은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/swarm_named_size_verification.json)를남깁니다. 정확한ee876CI39441022593의5job성공은
 이전categorical이지새runtime증명이아니므로게시뒤새전체CI를받습니다. 새필드/의존성/버전없이Loop8유지합니다.
 
 ### 이전 리뷰89차
@@ -182,7 +182,7 @@ browser8case0입니다. ActivechangedLSP12clean이지만이전neighbor5미확인
 숨기지않고source/cohort/유효행2000/packing을보존합니다. Pure rankhelper는본문/인자AST동일이동으로
 scatter/line/swarm에서재사용합니다. 새33/관련1051/floor149P3397deselected/CLI2/Rust22P6ignored/품질11명령/
 전체WindowsnativeHTTP·browser7layer0/LSP12clean·주환경경고1/floor1058(1057Pyparsing+기존invalidsetter1)을
-보존하고[범위](SWARM_CATEGORICAL_SIZE.ko.md)와[근거](review_evidence/swarm_categorical_size_verification.json)를남깁니다.
+보존하고[범위](SWARM_CATEGORICAL_SIZE.ko.md)와[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/swarm_categorical_size_verification.json)를남깁니다.
 정확한1dbCI39431316561의5job성공은이전numeric이지새categorical runtime증명이아니며게시뒤새전체CI를받습니다.
 새필드/의존성/버전없이Loop8은유지합니다.
 
@@ -194,7 +194,7 @@ missing-size동일cohort/한layer정규화/관측좌표없는정확한guide를�
 categoricalsize/date/y2/scalaroverride·양수면적표현불가는거절합니다. [범위](SWARM_SIZE.ko.md)와별도실제PNG/spec,
 새31/관련1018/floor116P3397deselected/CLI2/Rust22P6ignored/품질11명령/전체WindowsnativeHTTP·browser6layer0/
 LSP11clean입니다. 주환경경고1/floor834(833Pyparsing+nativeinvalidsetter1)를보존하고
-[근거](review_evidence/swarm_numeric_size_verification.json)를남깁니다. 정확한3d51CI39421985154의5job성공은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/swarm_numeric_size_verification.json)를남깁니다. 정확한3d51CI39421985154의5job성공은
 이전native보정이지새publicruntime증명이아니므로게시뒤새전체CI를받습니다. 새필드/의존성/버전없이Loop8유지합니다.
 
 ### 이전 리뷰86차
@@ -203,7 +203,7 @@ LSP11clean입니다. 주환경경고1/floor834(833Pyparsing+nativeinvalidsetter1
 Non-dodgedhue공동배치/source·raw값/uniformoffsetoracle/DPI/layout/log/반전/짧은배열순환/과밀보존·
 warn-once를유지하고잘못되거나표현불가한배열은offset변경전에거절합니다. 공개size-semanticAPI는없습니다.
 새30/관련616/floor83P3399deselected·주환경nativeinvalidsetter경고1/floor642(641Pyparsing+동일setter1),
-품질8명령/LSP3clean,[근거](review_evidence/swarm_native_sizes_verification.json)를남깁니다. 실제native쌍간격은
+품질8명령/LSP3clean,[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/swarm_native_sizes_verification.json)를남깁니다. 실제native쌍간격은
 18.750001875→52.083338542px로필요52.083333333px를충족하고source는유지했습니다. 정확한24cdCI39415317017의
 5job이모두성공해대기b7350de의source/검사불변을확인하고게시해새전체CI를받습니다. 이전job을취소하지않았고
 B2b공개size/style/date매핑은계속미완료입니다.
@@ -215,7 +215,7 @@ B2b공개size/style/date매핑은계속미완료입니다.
 표현가능·구별가능float끝점이필요하며2**53단위폭붕괴/overflow·0/음수duration-height/date/log/group/facet은
 거절합니다. 새39/관련613/floor41P3411deselected/Pyparsing13/CLI2/Rust22P6ignored/품질11명령/
 전체WindowsnativeHTTP·browser5layer0/LSP11clean,[범위](BROKEN_BARH.ko.md)·실제PNG/spec와
-[근거](review_evidence/v11_interval_band_verification.json)를남깁니다. 정확한8eeCI39408472076의5job이
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_interval_band_verification.json)를남깁니다. 정확한8eeCI39408472076의5job이
 모두성공해대기로컬480068a의source불변을확인하고게시합니다. 새intervalruntime은새전체CI가필요합니다.
 새model/action/specfield·의존성/lock/버전은없으며Loop8은활성유지합니다.
 
@@ -226,7 +226,7 @@ B2b공개size/style/date매핑은계속미완료입니다.
 linearCartesianprimary-y2만지원하고중복/원본/SetData/JSON/actions는보존합니다. Nativeartist만정렬하고
 source는정렬하지않으며group/h/date/log/facet/weights는거절합니다. 새32/관련572/floor34P/
 3378deselected/Pyparsing13·CLI2/Rust22P6ignored/품질11명령/전체WindowsnativeHTTP·browser0/
-LSP11clean,[범위](EVENTPLOT.ko.md)·실제PNG/spec와[근거](review_evidence/v11_eventplot_verification.json)를
+LSP11clean,[범위](EVENTPLOT.ko.md)·실제PNG/spec와[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_eventplot_verification.json)를
 남깁니다. 첫floor0폭dashedlegend실패를보존하고폭0의보이지않는dash만제거해0stroke/source설정/
 양수폭dash를유지했습니다. Epsilon이나label제거는없습니다. 정확한5eCI39399554406의5job성공은이전
 HTMX보완이지새eventruntime증명이아니며새전체CI를받습니다. 버전/의존성/lock/schema필드는유지합니다.
@@ -239,7 +239,7 @@ HTMX보완이지새eventruntime증명이아니며새전체CI를받습니다. 버
 class가사라지길기다리며기존recoveryassertion/timeout값은유지합니다. 일반+지연검사는1P1F→2P,
 공통helper를쓰는8browser파일42P를기존3.12와별도locked3.10에서확인했습니다. 최초3.10robust비교1F는
 보존하고후속단독/core/fullP를그원인수정으로주장하지않습니다.
-[근거](review_evidence/browser_htmx_settle_verification.json). App/schema/의존성변경없이새Linux/전체CI를받습니다.
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/browser_htmx_settle_verification.json). App/schema/의존성변경없이새Linux/전체CI를받습니다.
 
 ### 이전 리뷰81차
 
@@ -248,7 +248,7 @@ open기록이남았습니다. Spec/PNG복구만으로history가비워지지않�
 Python3.12nativebrowser단계가같은assert로실패했습니다(4151P/46skippytest는통과). 실패를재현한뒤
 history검사를처음으로옮기고제품동작/assertion/timeout은유지했습니다. 실제Windows전체nativeHTTP/
 브라우저0·연결118P/Rust22P6ignored·10검사/LSP1clean,
-[근거](review_evidence/native_smoke_history_isolation.json)를남깁니다. 887초native성공후전체900초
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/native_smoke_history_isolation.json)를남깁니다. 887초native성공후전체900초
 도구예산에서중단된나머지검사는별도완료했고중단을통과로세지않습니다. 새CI는필요합니다.
 
 ### 이전 리뷰80차
@@ -258,7 +258,7 @@ history검사를처음으로옮기고제품동작/assertion/timeout은유지했�
 최소100P/Rust22P6ignored/nativeHTTP3/품질13명령/Python3lock감사가맞고stairsfixture의bins누락을
 고쳤습니다. 최초browser/Rust시간실패는보존하며변경없는직렬/전체재검사는통과했지만flakiness수정은
 아닙니다. Cargo-audit미설치/로컬WindowsRust1.99는LinuxMSRV1.88증명이아니며
-[근거](review_evidence/merged_dependencies_verification.json)를남깁니다. 통합소스를게시해새전체CI를받되
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/merged_dependencies_verification.json)를남깁니다. 통합소스를게시해새전체CI를받되
 전체v1.1완료/tag권한으로보지않습니다.
 
 ### 이전 리뷰79차
@@ -268,7 +268,7 @@ history검사를처음으로옮기고제품동작/assertion/timeout은유지했�
 SetData를보존합니다. 유한1..10000높이·엄격증가/표현가능edge폭이필요하며fill/open/log/group/facet/
 semantic은거절합니다. [범위](STAIRS.ko.md)와실제PNG/spec/source,새29/관련382/floor31/
 3348deselected/Pyparsing13경고·CLI2/nativeHTTP3/Rust22P6ignored·품질12명령/activeLSP11clean,
-[근거](review_evidence/v11_stairs_verification.json)를남깁니다. 기준24bafCI는cancelled종료/minimum성공/
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_stairs_verification.json)를남깁니다. 기준24bafCI는cancelled종료/minimum성공/
 RustLinux실패/나머지3cancel이며통과로세지않습니다. 대기native계약수정+stairs를게시해새Linux/MSRV/
 전체CI를받고새model/action/specfield·의존성/lock/버전/tag/publish는변경하지않습니다.
 
@@ -279,7 +279,7 @@ Windowscancel/Python진행을그대로기록합니다. Parser오류로보지않�
 보존과명시stem/weightedregplot계약으로고쳤으며기존visual검사는유지했습니다.
 
 로컬Rust1.99의22P/6ignored·Python291P/실제소유WindowsnativeHTTPstem/WLS의JSON/PNG/titleapply/
-undo-redocache복구·품질11명령/LSP2clean,[근거](review_evidence/v11_native_contract_verification.json)를
+undo-redocache복구·품질11명령/LSP2clean,[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_native_contract_verification.json)를
 남깁니다. Linux/MSRV1.88/전체nativeGUI는CI가필요하고runtime/schema/의존성/새stairs추가는없습니다.
 현재job종료를보호해unit은로컬보존후새전체CI를받습니다.
 
@@ -289,7 +289,7 @@ undo-redocache복구·품질11명령/LSP2clean,[근거](review_evidence/v11_nati
 반복위치/원본/SetData/style·primary/y2·양수log를보존합니다. 결측/비유한/bool·1..10000외행/
 잘못된baseline/style·horizontal/group/semantic/facet/polar/3D는거절합니다. [범위](STEM.ko.md)와실제
 실행gallery예제가있습니다. 새34/관련343/floor36/3313deselected/Pyparsing205경고·CLI3·품질8명령/
-activeLSP11clean,[근거](review_evidence/v11_stem_verification.json)를남겼습니다.
+activeLSP11clean,[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_stem_verification.json)를남겼습니다.
 기준2dCI39246899201은galleryweights목록누락1개로실패(full4082P/minimum3275P/3.12cancel/양RustP)했고
 실제gallery재생성+빠른schema checker의gallerydrift/restore추가로고쳤지guard를완화하지않았습니다.
 첫packagingSVG위치실패도보존하고새vector만이미지root로옮겨전체로컬검사를통과했습니다. 새전체CI를
@@ -302,7 +302,7 @@ activeLSP11clean,[근거](review_evidence/v11_stem_verification.json)를남겼�
 SetData/JSON/actions·unweighted기본/rowlimit을보존하고결측·비유한·상대weights표현불가·가중band/
 bootstrap/advancedmodel·가중joint는추론을발명하지않고거절합니다. 새35/관련467/floor35/
 3278deselected/Pyparsing13경고·CLI3·품질8명령/activeLSP10clean,
-[근거](review_evidence/v11_weighted_regression_verification.json)를남겼습니다. 정확한efdcCI39238007230의
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_weighted_regression_verification.json)를남겼습니다. 정확한efdcCI39238007230의
 5job성공은이전ECDFgrid이지새WLS증명이아닙니다. 이번B5subset은새전체CI를받고가중추론/다른배치는
 남아있으며model/action/specfield·버전/의존성/lock/tag/publish변경은없습니다.
 
@@ -313,7 +313,7 @@ paired/단변량행·반복최소값jump·양수log관측·독립stat축을지�
 density/weighted·complementary설정을거절하며묵시변환하지않습니다. 새27/관련328/floor27/
 3251deselected/CLI2·품질8명령/activeLSP6clean입니다. Floor201은10종Pyparsing이고연결1overflow는
 변경하지않은plainECDF극단count의ticker경로이지무경고보장은아닙니다.
-[근거](review_evidence/v11_ecdf_grid_verification.json),정확한3f2CI39227715054의5job모두성공으로
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_ecdf_grid_verification.json),정확한3f2CI39227715054의5job모두성공으로
 binnedjoint를확인했고이번subset은새전체CI를받습니다. 남은v1.1remainder/releasegate는유지하며
 버전/의존성/lock은변경하지않았습니다.
 
@@ -323,7 +323,7 @@ binnedjoint를확인했고이번subset은새전체CI를받습니다. 남은v1.1r
 기존pairedhist/KDE주변과구성합니다. 동일x/y완전행·원본·SetData갱신/독립density축을유지하고
 일반binnedfacetfilter/hue_order/group/weights/colorbar는명시거절합니다. 중심grid/density와주변설정을
 혼동하지않습니다. 새17/관련198/floor17/3234deselected/Pyparsing13경고·CLI2·품질8명령/
-activeLSP6clean,[근거](review_evidence/v11_binned_joint_verification.json)를남겼습니다.
+activeLSP6clean,[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v11_binned_joint_verification.json)를남겼습니다.
 이B4subset만완료한것이지모든remainder/gate완료는아닙니다. 정확한fa1CI39218632870의5job모두성공으로
 이전state/visual검사를확인했고대기공급망검증+새runtime을게시해새전체CI를받습니다. 버전/lock은유지합니다.
 
@@ -340,7 +340,7 @@ publish권한을주는것은아닙니다.
 3lockedPythonaudit의예외없음을확인했습니다.
 
 새6/관련34/floor6/3228deselected/Pyparsing13경고·품질10명령·activeLSP2clean,
-[근거](review_evidence/supply_chain_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/supply_chain_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS139/RUNNING6/OPEN4/DEFERRED1**입니다. CI-08/09PASS는무결성/출처/정책범위이지현재runtime
 안전승인이아닙니다. fa1CI39218632870중unit은로컬보존하고runtime/버전/의존성/lock/tag/배포는유지하며
 좁힌v1안정화내기존회귀/검증만마무리합니다.
@@ -353,7 +353,7 @@ publish권한을주는것은아닙니다.
 새4증거이미지를작성자가열어diff검토했으며기존baseline교체/자동재생성은없습니다.
 
 새3/관련76/floor3/3225deselected/Pyparsing13경고·품질9명령·activeLSP2clean,
-[근거](review_evidence/visual_contract_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/visual_contract_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS137/RUNNING6/OPEN6/DEFERRED1**입니다. CI-04PASS는독립사람AT/미관/LAY-09저DPI전체승인이
 아닙니다. 정확한ce717CI39212306093의5job모두성공으로이전명령검사수정/JUnit필수경로를확인했고
 대기state·mutation+visual검사를게시해새전체CI를받습니다. Runtime/버전/의존성/lock/tag/배포는유지합니다.
@@ -367,7 +367,7 @@ Greedy삭제shrinker의검토redo2fixture는deletion-minimal이지전역최소/�
 소유copy의축/group/duplicate/atomic/redo5mutant는25control통과뒤23의도test실패로검출했습니다.
 실제runtime은patch하지않고isolatedimport/원SHA를확인했지모든line mutationcoverage는아닙니다.
 새9/관련52/floor9/3216deselected/Pyparsing13경고·품질9명령·activeLSP2clean,
-[근거](review_evidence/state_mutation_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/state_mutation_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS136/RUNNING6/OPEN7/DEFERRED1**입니다. CI-03/05는이제한범위PASS이고ce717CI39212306093중
 unit은로컬보존하며runtime/의존성/lock/버전/tag/배포변경이나release승인은없습니다.
 
@@ -381,7 +381,7 @@ pixel은같았고warmAPIpublicsave·close·read530/553ms/PythonHTTP+PNG561/597ms
 [성능안내](PERFORMANCE.ko.md)/[English](PERFORMANCE.md)는명시집계의원본/count/미완료history의
 null시간과streaming/자동절단없음을보존합니다. 기존checkpoint/source/계약으로PERF-05/07/08은
 범위PASS이고관련79/floor15/3201deselected/Pyparsing13경고·품질9명령·activeLSP3clean입니다.
-[근거](review_evidence/e2e_performance_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/e2e_performance_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS134/RUNNING6/OPEN9/DEFERRED1**입니다. 21dCI39207855660은literal-run포맷assert1실패/
 3983통과/필수tool통과·3.12cancel/min·Rust성공으로종료했습니다. 기존test는실제folded명령을읽되
 fullsuite/60분/timing/JUnit/selector금지를유지하도록수정했습니다. Gate/runtime/버전/의존성/lock/
@@ -397,7 +397,7 @@ upload가실패job을복구하지않게하며matrix/source report/cache를분리
 제한된absence는3skip/pytest0/gate1,실제browser/PGF/4TeX는6pass/4profile0입니다. 동시
 원순서/shuffle41씩통과/sameID/order다름은임의순서/thread보장이아닙니다. 새20/관련37/floor20/
 3190deselected/Pyparsing13경고·품질10명령·activeLSP3clean,
-[근거](review_evidence/ci_path_matrix_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/ci_path_matrix_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS131/RUNNING6/OPEN12/DEFERRED1**입니다. 정확한d221CI39201840394의5job모두성공으로
 이전layer/checkpoint전체를확인했지만새gate실행으로소급하지않고대기문서+CI를게시해새전체CI를받습니다.
 버전/의존성/lock/tag/배포는유지합니다.
@@ -411,8 +411,8 @@ actions32→36추가/삭제없음을기록하고optionalparameter/scattercapture
 구분했지전행동동일을가정하지않았습니다. CLI명령/flag는그대로입니다.
 
 새doc8/관련63/floor9/3181deselected/Pyparsing13경고·relativefile198·품질9명령·activeLSP3clean,
-[receipt](review_evidence/documentation_review_verification.json)/ [잠정review](REVIEW_DECISION.md)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS129/RUNNING6/OPEN14/DEFERRED1**입니다.
+[receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/documentation_review_verification.json)/ [잠정review](REVIEW_DECISION.md)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS129/RUNNING6/OPEN14/DEFERRED1**입니다.
 DOC-01/02/03은이범위PASS이며DOC-04/05/06은OPEN/gate판정NOTRELEASEAPPROVED로독립승인이
 아닙니다. d221CI39201840394중문서unit은로컬보존하고runtime/버전/의존성/lock/tag/배포는변경하지않습니다.
 
@@ -427,7 +427,7 @@ Store만이전64경계state한개에서재생하며customreducer/history/noop/li
 검사한[별도manifestrecipe](OUTPUT_PROVENANCE.md)는image휘발metadata/pathdump/강제sidecar없이
 hash/선택env를기록하고재출력bytes/기존directory거절이맞습니다. Hash익명화보장은아닙니다.
 관련201/browser4통과/29deselected/floor10/3172deselected/Pyparsing13경고·품질11명령·activeLSP5clean,
-[근거](review_evidence/history_improvement_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_improvement_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS126/RUNNING6/OPEN17/DEFERRED1**입니다. 정확한06fCI39196761559의5job모두성공으로
 044/045전체를확인했고대기layer+checkpoint효과를게시해새전체CI를받습니다. 버전/의존성/
 lock/tag/배포는유지합니다.
@@ -442,7 +442,7 @@ lock/tag/배포는유지합니다.
 관련591/floor12/3160deselected/Pyparsing13경고·실제HTTP6·제한측정before/after5·품질10명령·
 activeLSP9clean입니다. 1024fixture약217MB/3.2sworker가모든data/artist보장은아니며text/
 다른algorithm/CPU/총memory/rawJSON비용이남아SEC-04는RUNNING입니다.
-[근거](review_evidence/layer_budget_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/layer_budget_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS123/RUNNING6/OPEN20/DEFERRED1**입니다. 06fCI39196761559중layer효과는로컬보존하고
 버전/의존성/lock/tag/배포는유지합니다.
 
@@ -455,7 +455,7 @@ SVGfixture/이전target·cache·Figure소유권/명시DPI회복이맞습니다.
 
 새18/관련315/OS4symlinkskip·floor18/3142deselected/Pyparsing13경고·실제HTTP8·품질10명령·
 activeLSP5clean입니다. Canvasarea상한이지전체RAM/CPU/직접MatPlot보장은아니라SEC-04는
-RUNNING입니다. [근거](review_evidence/effect_budget_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+RUNNING입니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/effect_budget_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS123/RUNNING6/OPEN20/DEFERRED1**입니다. 정확한2a96CI39191652835의5job모두성공으로
 이전041/042/043과Linux/browsertest를확인했고대기구조+effectruntime을게시해새전체CI를
 받으며버전/의존성/lock/tag/배포는유지합니다.
@@ -470,7 +470,7 @@ Rawarray는개별paneldecode전거절하며99→100/255→256자동생성/경계
 관련489/OS2skip·floor11/3131deselected/Pyparsing13경고·실제HTTP6·제한측정before11/
 after13·품질10명령이맞습니다. 실제256panelfixture약212MBpeakRSS/5.1sworker가모든
 최대datafigure보장은아니며SEC-04는정확한export/다른복잡도정책때문에RUNNING입니다.
-[근거](review_evidence/structure_expansion_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/structure_expansion_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS123/RUNNING6/OPEN20/DEFERRED1**입니다. 2a96CI39191652835의Rust/min성공·양Python진행을
 보호해구조효과를로컬보존하고버전/의존성/lock/tag/배포는유지합니다.
 
@@ -483,9 +483,9 @@ memory/CPU를suspendedchildresume전에할당해peakRSS/commit/time/exit와budge
 
 관련263/floor11통과/3120deselected/Pyparsing13경고·실제HTTP4·측정18/10명령완료이지모든
 제품case성공은아닙니다. Job은시험격리일뿐구조/정확한export는여전히budget에걸려SEC-04는
-RUNNING입니다. [자원근거](review_evidence/resource_amplification_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+RUNNING입니다. [자원근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/resource_amplification_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS123/RUNNING6/OPEN20/DEFERRED1**입니다. cb2CI39187999070은focus/data검사뒤pinch
-Redo클릭가로막힘1실패이며[UI활성화근거](review_evidence/browser_pinch_activation_verification.json)는
+Redo클릭가로막힘1실패이며[UI활성화근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/browser_pinch_activation_verification.json)는
 같은버튼Enter/정확한undo-redo값의로컬4통과·새LinuxCI필요를기록합니다. Forceclick/runtime
 geometry변경이아니며버전/의존성/lock/tag/배포는유지합니다.
 
@@ -498,10 +498,10 @@ Releasepreflightmetadata차이는검출하지만runtimepackage-labelhandshake/�
 
 새pure2/관련176/floor2통과/3118deselected/Pyparsing13경고·품질9명령과focused실제native
 browser는통과했습니다. 앞선표준전체smoke는OUTERQA480s한도로exitreceipt없이끝나미확인이지
-통과가아닙니다. RUST-07은명시범위PASS입니다. [근거](review_evidence/editor_asset_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS123/RUNNING5/OPEN21/DEFERRED1**입니다.
+통과가아닙니다. RUST-07은명시범위PASS입니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_asset_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS123/RUNNING5/OPEN21/DEFERRED1**입니다.
 기준489aCI39183500953은3.10focus즉시assert3실패/3.12cancelled로끝났습니다.
-[동기화근거](review_evidence/browser_focus_sync_verification.json)는정확한UI-focus조건wait의
+[동기화근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/browser_focus_sync_verification.json)는정확한UI-focus조건wait의
 로컬4통과/새LinuxCI필요를구분하며data/runtimefix가아닙니다. 대기HTML/자산/testfix를함께
 게시해새전체CI를받고버전/의존성/lock/tag/배포는유지합니다.
 
@@ -515,7 +515,7 @@ Editor왕복을수행하고pointerdown0/label·pressed·outline·handlefocus유�
 관련169/browser6통과/27deselected/floorpure3/3115deselected/Pyparsing13경고·품질9명령·
 activeLSP4clean으로EDIT-08은Python지원범위PASS입니다. EDIT01..09검토가사람의AT/WCAG/
 모든nativecontrol인증은아니며긴77~86forwardTab과새shortcut없음을명시합니다.
-[근거](review_evidence/keyboard_access_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/keyboard_access_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS122/RUNNING5/OPEN22/DEFERRED1**입니다. 489aCI39183500953양Rust성공/3Python진행을
 보호해HTML효과는로컬보존하며버전/의존성/lock/tag/배포는유지합니다.
 
@@ -528,7 +528,7 @@ JSONfile/stdout·HTML/JSON·binaryexport/500plain실패를구분하고route/auth
 
 관련386/OS2skip·실제browser3통과/30deselected·floor9/3106deselected/Pyparsing13경고·품질10명령이
 통과했고연결pointplotsingletoninterval2경고는별도분류했습니다. EDIT-07/09는지원범위PASS이지
-보편valueredaction인증은아닙니다. [근거](review_evidence/machine_error_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+보편valueredaction인증은아닙니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/machine_error_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS121/RUNNING5/OPEN23/DEFERRED1**입니다. B9CI39178688403의5job모두성공으로040전체를
 확인했으며확대+회복+새decoder효과를게시해정확한새전체CI를받습니다. 버전/의존성/lock/tag/배포는유지합니다.
 
@@ -542,7 +542,7 @@ PNG편집은계속되고fault해제후SVG200/최신title과현재state동일JSON
 새실제browser1·관련229/Windows6skip·browser4통과/29deselected·floor43통과/4symlinkskip/
 3059deselected/Pyparsing13경고·품질9명령이며초기helpertimeout은별도보존하고file-read후
 section재확인한최종실행과구분했습니다. EDIT-06은지원범위PASS이지새export형식/CLI·agent
-오류정책전체검토는아닙니다. [근거](review_evidence/editor_recovery_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+오류정책전체검토는아닙니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_recovery_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS119/RUNNING5/OPEN25/DEFERRED1**입니다. Runtime없이newB9CI39178688403중확대+
 회복검증을로컬보존하며버전/의존성/lock/tag/배포는유지합니다.
 
@@ -555,8 +555,8 @@ undo/redo/다른panel/specJSON은그대로입니다. 명시emulation이지모든
 물리hardware/75DPIdensegeometry보장은아닙니다.
 
 새optionalbrowser3·관련178/browser8통과/28deselected/floorpure7/3099deselected/Pyparsing289경고·
-품질9명령으로EDIT-02는범위내PASS이며runtime은바꾸지않았습니다. [근거](review_evidence/scaled_preview_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS118/RUNNING5/OPEN26/DEFERRED1**입니다.
+품질9명령으로EDIT-02는범위내PASS이며runtime은바꾸지않았습니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/scaled_preview_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS118/RUNNING5/OPEN26/DEFERRED1**입니다.
 기준4bcCI5job모두성공해D535응답수정+B9test를먼저게시했고newB9CI39178688403진행중이므로
 새효과전체결과는남아있습니다. 확대test/doc은로컬보존하며버전/의존성/lock/tag/배포는유지합니다.
 
@@ -569,8 +569,8 @@ commit해독립field/history/순수apply결과가맞습니다. 최종PNG는새se
 HTML입니다. 새도메인revision/API를만들지않습니다.
 
 새실제browser1·관련169/OSguard1skip·browser4통과/31deselected·floor8통과/3098deselected/
-Pyparsing13경고·품질9명령으로EDIT-05는로컬범위PASS입니다. [근거](review_evidence/shared_session_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS117/RUNNING5/OPEN27/DEFERRED1**입니다.
+Pyparsing13경고·품질9명령으로EDIT-05는로컬범위PASS입니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/shared_session_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS117/RUNNING5/OPEN27/DEFERRED1**입니다.
 새runtime변경없이4bcCI의Rust/min성공·양Python진행을보호해대기응답효과와로컬보존하고
 버전/의존성/lock/tag/배포는유지합니다.
 
@@ -585,7 +585,7 @@ B를먼저전달하고A를나중에풀면DOM만A/spec·PNG는B인상태를재현
 새browser1/pureHTTP2·관련179/실제browser8통과/26deselected/floor2통과/3104deselected/
 Pyparsing13경고·품질9명령·activeLSP5clean입니다. 실제DOM/spec/previewpixelSHA와focus/
 scroll/nudge/panel이맞아EDIT-03/04는로컬지원범위PASS이지livecross-tab/모든zoom인증은아닙니다.
-[근거](review_evidence/response_order_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/response_order_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS116/RUNNING5/OPEN28/DEFERRED1**입니다. 4bcCI양Rust성공/3Python진행을보호해효과unit은
 로컬보존하며버전/의존성/lock/tag/배포는유지합니다.
 
@@ -599,7 +599,7 @@ metadata를해당layer에만전달해primarydata/titleaxes/legendfigure뜻을유
 Pure5/browser1을분리해관련209통과/non-Windowsguard1skip·실제browser6통과/27deselected·
 floor17통과/3087deselected/Pyparsing289경고·품질10명령·activeLSP6clean입니다.
 PLOT-11은지원범위PASS로PLOT01..12검토를마쳤지만보편API/nativeUI/previewparity인증은아닙니다.
-[근거](review_evidence/coordinate_frame_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/coordinate_frame_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS114/RUNNING5/OPEN30/DEFERRED1**입니다. 기준b8CI39171315500은5job모두성공해
 대기alpha+좌표효과를함께게시하고새전체CI를받으며버전/의존성/lock/tag/배포는유지합니다.
 
@@ -612,8 +612,8 @@ SVG/pixel/style이맞고alpha0변경channel은무annotationreference대비9967�
 
 부호/dodge/중복bar·비대칭오차·native부호stack·unsortedbandedge가수작업값과맞습니다.
 관련245/floor12통과/3087deselected/Pyparsing13경고·품질9명령·activeLSP3clean으로
-PLOT-09/12는지원범위PASS이지새zorder/clip/좌표API가아닙니다. [근거](review_evidence/overlay_alpha_verification.json)/
-[비교](review_evidence/annotation_alpha.png)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+PLOT-09/12는지원범위PASS이지새zorder/clip/좌표API가아닙니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/overlay_alpha_verification.json)/
+[비교](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/annotation_alpha.png)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS113/RUNNING5/OPEN31/DEFERRED1**입니다. b8CI의Rust/min성공·양Pytest진행을보호해
 효과unit은로컬보존하고PLOT-11drag좌표와새alpha전체CI를별도로남깁니다. 버전/의존성/lock/tag/배포는유지합니다.
 
@@ -626,7 +626,7 @@ PLOT-09/12는지원범위PASS이지새zorder/clip/좌표API가아닙니다. [근
 선택214/floor214통과/458·2873deselected·11명령으로PLOT-05/10은범위내PASS입니다.
 Floor1843경고는1841Pyparsing+2MPL3.8상수1e308imageguard로별도8case에서특정했고
 pixel대조는기대RGB/원자료/Werror출력보존이맞았습니다. Backend한계를기록했지숨기거나
-자료를바꾸지않습니다. [근거](review_evidence/axis_domain_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+자료를바꾸지않습니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/axis_domain_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS111/RUNNING5/OPEN33/DEFERRED1**입니다. 기준3bCI39166807390의5job모두성공해
 수치수정runtime전체검증도확인했고분포/pairing/축문서를함께게시해새문서CI를받습니다.
 버전/의존성/lock/tag/배포는유지합니다.
@@ -640,8 +640,8 @@ scatter는원래row4/5/6/8입니다. Validator/집계/drop정책변경은없습�
 
 관련경계선택388통과/444deselected·floor388통과/2699deselected/분류한Pyparsing489경고·
 품질9명령이며새전체suite수로소급하지않습니다. STAT-08은지원범위PASS로STAT01..08의
-명시corpus검토를마쳤지만모든통계/adapter/UI인증은아닙니다. [근거](review_evidence/observation_pairs_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS109/RUNNING5/OPEN35/DEFERRED1**입니다.
+명시corpus검토를마쳤지만모든통계/adapter/UI인증은아닙니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/observation_pairs_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS109/RUNNING5/OPEN35/DEFERRED1**입니다.
 3bCI양Rust성공/3Python진행을보호해분포+pairing문서는로컬보존하고새수치전체CI/버전/
 의존성/lock/tag/배포는별도유지합니다.
 
@@ -655,7 +655,7 @@ PNG/PDF/SVGhash와전역NumPy/PythonRNG비변경을확인했습니다(같은spec
 
 관련408/floor407통과/2680deselected/경고1649·품질9명령이며1649전부Pyparsing으로같은
 floor실행에서분류했습니다. STAT-06/07은지원범위PASS이지모든분위수법/환경보장은아닙니다.
-[근거](review_evidence/distribution_jitter_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/distribution_jitter_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS108/RUNNING5/OPEN36/DEFERRED1**입니다. 새runtime/API/test/framework없이3bCI
 양Rust성공/3Python진행을보호해문서는로컬보존하고회귀수치수정의그정확한전체결과는남깁니다.
 버전/의존성/lock/tag/배포는유지합니다.
@@ -668,8 +668,8 @@ neff18/7와24Gaussian설정/2049point오차2.22e-16이맞고절단질량/trapezo
 
 기존1D/2D/grid285case와관련359/floor285통과/2802deselected/경고317·품질9명령을확인했고
 floor285재실행으로317전부Pyparsingdeprecation으로분류했습니다. STAT-05는지원범위PASS이며
-새runtime/kernel/fallback/test는없습니다. [근거](review_evidence/kde_integral_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS106/RUNNING5/OPEN38/DEFERRED1**입니다.
+새runtime/kernel/fallback/test는없습니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/kde_integral_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS106/RUNNING5/OPEN38/DEFERRED1**입니다.
 기준efCI39162647649는5job모두성공해대기수치/histogram/KDE를함께게시하고새효과CI를받으며
 버전/의존성/lock/tag/배포는유지합니다.
 
@@ -682,8 +682,8 @@ bin·weights·원시폭·geometry·CDF·legacy/native/출력·RNG를재실행하
 
 관련269/floor186통과/2901deselected/경고257·품질9명령이며별도floor186재통과로257전부
 Pyparsingdeprecation임을확인했습니다. Normalizer/runtime/newtest를바꾸지않고STAT-04는
-지원범위PASS입니다. [근거](review_evidence/histogram_normalization_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS105/RUNNING5/OPEN39/DEFERRED1**입니다.
+지원범위PASS입니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/histogram_normalization_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS105/RUNNING5/OPEN39/DEFERRED1**입니다.
 기준efCI4성공/3.10Pytest진행을보호해대기수치/문서단위는로컬보존하고버전/의존성/lock/tag/배포는유지합니다.
 
 ### 이전 리뷰48차
@@ -695,8 +695,8 @@ scopedrank/산술/nonfinite오류로원단위mean-fitnormalapproximation/출력�
 
 독립OLS공식과3scale×legacy/typed의200grid/bandpolygon·큰predictorhelper·잘못된입력을
 검사했으며모든거대Matplotlib축layout보장은아닙니다. 관련201/floor19통과/3068deselected/
-경고13·품질8명령으로STAT-03은corpusPASS입니다. [근거](review_evidence/regression_degenerate_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS104/RUNNING5/OPEN40/DEFERRED1**입니다.
+경고13·품질8명령으로STAT-03은corpusPASS입니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/regression_degenerate_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS104/RUNNING5/OPEN40/DEFERRED1**입니다.
 efCI양Rust성공/3Python진행을보호해효과unit은로컬보존하고버전/의존성/lock/tag/배포는유지합니다.
 
 ### 이전 리뷰47차
@@ -707,8 +707,8 @@ efCI양Rust성공/3Python진행을보호해효과unit은로컬보존하고버전
 Numerichuebounds는범위밖행도보존하며색상mappinglegend이지임의colorbar/행선택이아닙니다.
 
 관련229/floor12통과/3056deselected/경고13·품질8명령으로PLOT-07/08은현재지원조합PASS이며
-모든projection/scaleoption인증은아닙니다. [근거](review_evidence/projection_colour_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS103/RUNNING5/OPEN41/DEFERRED1**입니다.
+모든projection/scaleoption인증은아닙니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/projection_colour_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS103/RUNNING5/OPEN41/DEFERRED1**입니다.
 Runtime/API/schema변경없이기준b777CI4성공/3.10sitebuild진행을보호해두unit은로컬보존하고
 버전/의존성/lock/tag/배포는유지합니다.
 
@@ -721,8 +721,8 @@ snapshot의hash/size/provenance/입력·결과구분을보존했고제한된prof
 Mutable/snapshot·batch·Figure·size·journal·HEX/pattern·PGF·tool/wheel·native범위·release
 충돌표는기존선택/근거를기록할뿐새호환성권한을만들지않습니다. 기존313통과/예상경고2·품질
 7명령·명시19path존재를확인해BASE-06/07은bounded준비범위PASS이며BASE-05전체150ID
-symbol/test매핑은RUNNING입니다. [준비](REVIEW_PREPARATION.md)/ [근거](review_evidence/preparation_audit_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS101/RUNNING5/OPEN43/DEFERRED1**입니다.
+symbol/test매핑은RUNNING입니다. [준비](REVIEW_PREPARATION.md)/ [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/preparation_audit_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS101/RUNNING5/OPEN43/DEFERRED1**입니다.
 b777CI중문서는로컬보존하고제품runtime/버전/의존성/lock/tag/배포는유지합니다.
 
 ### 이전 리뷰45차
@@ -734,7 +734,7 @@ Action36/field·layer37/생성표현도일치하고kind는구조적string/별도
 
 관련231/floor4통과/3052deselected/경고13·품질8명령으로JSON-11은sync/registry범위PASS이며
 모든nullableUI의미/BASE매핑·privacy감사까지완료한것은아닙니다.
-[근거](review_evidence/generated_drift_verification.json)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/generated_drift_verification.json)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS99/RUNNING7/OPEN43/DEFERRED1**입니다. Runtime/artifact내용변경없이161CI중
 unit은로컬보존하고버전/의존성/lock/tag/배포는유지합니다.
 
@@ -747,8 +747,8 @@ live/openFigure/tmp0·handle215→216/RSS85.5→90.8MB는bounded관찰이지모�
 장시간누수부재증거가아니며PERF-04는별도입니다.
 
 관련128통과/OS6skip/예상MPL경고8·floor17통과/3035deselected/경고13·품질8명령으로
-OUT-04/05는이corpus에서PASS이지모든OS/ACL인증은아닙니다. [근거](review_evidence/output_lifecycle_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS98/RUNNING8/OPEN43/DEFERRED1**입니다.
+OUT-04/05는이corpus에서PASS이지모든OS/ACL인증은아닙니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/output_lifecycle_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS98/RUNNING8/OPEN43/DEFERRED1**입니다.
 Runtime변경없이161CI중unit은로컬보존하며버전/의존성/lock/tag/배포는유지합니다.
 
 ### 이전 리뷰43차
@@ -760,8 +760,8 @@ Runtime변경없이161CI중unit은로컬보존하며버전/의존성/lock/tag/�
 
 양언어/생성doc/docstring/gallery를유한주기·측정범위로좁히고paper5+정상/3CVD/흑백row로
 설명했습니다. 관련77/site9/floor8통과/3027deselected/경고13·품질9명령으로COLOR-06/07/09/10은
-이corpus/검토에서PASS입니다. [근거](review_evidence/encoding_print_verification.json)/
-[comparison](review_evidence/one_column_encoding.png)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+이corpus/검토에서PASS입니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/encoding_print_verification.json)/
+[comparison](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/one_column_encoding.png)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS96/RUNNING10/OPEN43/DEFERRED1**입니다. 기준16aCI39148609011은5job모두성공해
 대기report/gallery단위를게시하고새CI를받으며버전/의존성/lock/tag/배포는유지합니다.
 
@@ -775,8 +775,8 @@ mappedRGB,report는8-bitHEX를평가하고정상/CVD유형/model/fullseverity1/�
 저자MachadoTable1·N±1RGB/pair·결정적tie/독립process가통과했습니다. 측정범위이지
 인증이아니며soft6는사전N5밖에서도측정pass할수있습니다. 관련141/floor18통과/
 3009deselected/경고13·품질8명령을기록해COLOR-03/04/05/08은PASS이며나머지색상패턴/
-가독성/문구gate는남습니다. [근거](review_evidence/palette_report_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS92/RUNNING10/OPEN47/DEFERRED1**입니다.
+가독성/문구gate는남습니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/palette_report_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS92/RUNNING10/OPEN47/DEFERRED1**입니다.
 16aCI를보호해단위는로컬보존하고버전/의존성/lock/tag/배포는유지합니다.
 
 ### 이전 리뷰 41차
@@ -788,8 +788,8 @@ callerrc전부를복구하고같은ambient환경의독립process와PNG/PDF/SVGSH
 
 Editor600DPI/capped2000x1000preview는최대.00334inch차이·1.5pt선폭·720x360ptSVG를
 유지하지만75DPIdense의.14594inch잔차가남아LAY-09는RUNNING입니다. 관련88/floor6통과/
-3003deselected/경고13·품질8명령은 [근거](review_evidence/style_dpi_verification.json)에
-보존했고 [대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS88/RUNNING10/OPEN51/DEFERRED1**입니다.
+3003deselected/경고13·품질8명령은 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/style_dpi_verification.json)에
+보존했고 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS88/RUNNING10/OPEN51/DEFERRED1**입니다.
 기준5caCI39142799672는5job모두성공했으나queuedguide/pad이전이라함께게시해새CI를
 받으며버전/의존성/lock/tag/배포는유지합니다.
 
@@ -802,8 +802,8 @@ guide를공유하며rawgroup/다른identity는유지합니다. 수동anchor/data
 
 8x3.5/6x3bbox·실제PNG/PDF/SVGdraw-event가data/label침범을피하고4.5x2.8secondary는
 한계를경고합니다. 새14/관련185통과·floor14통과/2989deselected/경고13·품질/packaging
-8명령을기록해LAY-05는측정범위PASS입니다. [근거](review_evidence/mixed_guide_verification.json)/
-[baseline](review_evidence/mixed_guides_baseline.png)/ [대장](REVIEW_CHECKLIST_STATUS.md)은
+8명령을기록해LAY-05는측정범위PASS입니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/mixed_guide_verification.json)/
+[baseline](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/mixed_guides_baseline.png)/ [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS87/RUNNING9/OPEN53/DEFERRED1**입니다. 현재5caCI중effect단위는로컬보존하고
 버전/의존성/lock/tag/배포는유지합니다.
 
@@ -818,8 +818,8 @@ download/minus치환은추가하지 않았습니다.
 Installed2font·좁은한글/긴그룹outsidelegendbbox와이전English/멀티라인/무공백지원·경고를
 대조해LAY-04/07은이corpus에서PASS입니다. 해당systemfont부재는명시skip합니다.
 관련97통과/예상glyphlayout경고14·floor5통과/2984deselected/경고26·품질/packaging
-8명령은 [근거](review_evidence/font_boundary_verification.json)에보존했습니다.
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS86/RUNNING9/OPEN54/DEFERRED1**입니다.
+8명령은 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/font_boundary_verification.json)에보존했습니다.
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS86/RUNNING9/OPEN54/DEFERRED1**입니다.
 기준66feCI39139498998은5job전부성공했지만queuedlayout이전이라소급하지않고함께게시해
 새CI를받으며버전/의존성/lock/tag/배포는유지합니다.
 
@@ -832,8 +832,8 @@ suptitle무경고clipping과oversizedoutsidelegend의음수rectsolver경로를�
 
 관련145통과/명시impossiblefixture의MPL경고8·최소9통과/2975deselected/경고21과
 품질/packaging8명령이통과했습니다. LAY-06은감지정책에서PASS,LAY-04는CJK/font등이
-남아RUNNING이며 [근거](review_evidence/layout_boundary_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS84/RUNNING10/OPEN55/DEFERRED1**입니다.
+남아RUNNING이며 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/layout_boundary_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS84/RUNNING10/OPEN55/DEFERRED1**입니다.
 805기준run은알려진type실패·floor/양native성공으로완료됐고hotfix5918/preset66fe는
 게시했습니다. 현재CI39139498998은이번effect이전이므로단위는로컬보존하며버전/
 의존성/lock/tag/배포는유지합니다.
@@ -849,7 +849,7 @@ Journal4priority case는lastsizeaction·기존rcstyle우선을유지하고journa
 명시fontfield가보이는것을확인했습니다. Font후속setter가무조건이긴다는낡은설명만
 고쳐새flag/교정변경은없습니다. 관련58/floor24통과/2951deselected/경고13·양platform
 검사를포함한품질/packaging8명령이통과해LAY-03은범위내PASS입니다.
-[근거](review_evidence/preset_geometry_verification.json)와 [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/preset_geometry_verification.json)와 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS83/RUNNING9/OPEN57/DEFERRED1**입니다. 진행중floor를취소하지않고test/doc과
 platformhotfix는로컬보존하며runtime동작/버전/의존성/lock/tag/배포도유지합니다.
 
@@ -863,7 +863,7 @@ Linux reader는유지합니다.
 
 GlobalLinux/WindowsPyright target모두통과·sampler/history4통과/로컬OS1skip·품질/
 packaging7명령도통과했지만새non-Windows runtime회귀는다음LinuxCI가필요합니다.
-[근거](review_evidence/platform_guard_verification.json)와 [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/platform_guard_verification.json)와 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS82/RUNNING9/OPEN58/DEFERRED1**이며실패를소급해green으로바꾸지않습니다.
 Layout작업보다이실패를먼저처리했고남은baseline job이끝날때까지hotfix는로컬보존하며
 제품runtime/버전/의존성/lock/tag/배포는유지합니다.
@@ -878,8 +878,8 @@ macro탈출은계속거부하며runtime sanitizer/전형식문자변환은도입
 
 관련72통과/no skip·최소6통과/2945deselected/경고185와품질/packaging7명령이통과했습니다.
 현재185경고는upstreamPyparsingDeprecationWarning으로기록하되suppress하거나과거전체로
-extrapolate하지않습니다. OUT-09는범위내PASS이며 [근거](review_evidence/string_boundary_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS82/RUNNING9/OPEN58/DEFERRED1**입니다.
+extrapolate하지않습니다. OUT-09는범위내PASS이며 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/string_boundary_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS82/RUNNING9/OPEN58/DEFERRED1**입니다.
 기준06dCI39131994074는5job전부성공했습니다. 대기도구/test는별도local검증과함께
 게시해새CI를받고버전/의존성/lock/tag/배포는유지합니다.
 
@@ -894,8 +894,8 @@ OUT-02/06/07은 관찰정책에서PASS입니다.
 관련70case가 skip없이 통과했으며 실제tectonic·pdflatex+bibtex·lualatex+bibtex·
 lualatex+biblatex의citation번호/본문과 각PDF의5embeddedfont/DOIannotation을
 설치Poppler로 확인해 OUT-08은 이matrix에서PASS입니다. 모든font/OS 보장은 아닙니다.
-최소6통과/2939deselected/경고13·품질/packaging6명령도 [근거](review_evidence/output_reference_verification.json)에
-기록했고 [대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS81/RUNNING9/OPEN59/DEFERRED1**입니다.
+최소6통과/2939deselected/경고13·품질/packaging6명령도 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/output_reference_verification.json)에
+기록했고 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS81/RUNNING9/OPEN59/DEFERRED1**입니다.
 Runtime은 그대로며06dCI중 test/doc은로컬보존하고 버전/의존성/lock/tag/배포와별도
 문자경계/권한/자원미완료범위도 유지합니다.
 
@@ -910,8 +910,8 @@ FIND-031은 검증 도구 문제입니다. 렌더 없이 sampler20회가 ctypes 
 늘려 binding/type만 lazy reuse하고 sample값/PID handle은 fresh/close로 유지했습니다.
 수정 뒤 warm대조는 새타입0/객체2증가, 회귀·관련63통과/OS2skip·품질/packaging6명령과
 수정 sampler의 전체 세션 재실행도 완료했습니다. 제품renderer/state 변경은 없습니다.
-PERF-04는 긴시간축/다른 native workload가 남아 RUNNING이며 [근거](review_evidence/session_resource_verification.json)/
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS77/RUNNING9/OPEN63/DEFERRED1**입니다.
+PERF-04는 긴시간축/다른 native workload가 남아 RUNNING이며 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/session_resource_verification.json)/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS77/RUNNING9/OPEN63/DEFERRED1**입니다.
 06dCI를 보호해 도구/doc은 로컬 보존하고 버전/의존성/lock/tag/배포는 유지합니다.
 
 ### 이전 리뷰 32차
@@ -924,8 +924,8 @@ caller 소유이며 병렬 drawing은 독립 spawned process를 우선합니다.
 
 Controlled/nested/3format/2session6case·관련231·site9·최소6통과/2937deselected/
 경고13과 품질/packaging8명령·LSP8경로가 통과하고 exact serial/concurrent hash도 같습니다.
-PERF-06은 소유 호출 범위에서 PASS이며 [근거](review_evidence/concurrent_render_verification.json)와
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS77/RUNNING8/OPEN64/DEFERRED1**입니다.
+PERF-06은 소유 호출 범위에서 PASS이며 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/concurrent_render_verification.json)와
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS77/RUNNING8/OPEN64/DEFERRED1**입니다.
 진행 중31eCI는 이 effect 변경 이전이므로 단위는 로컬 보존하고 state/선언적core·버전/
 의존성/lock/tag/배포는 유지하며 후속 current-source CI를 받습니다.
 
@@ -941,8 +941,8 @@ Worker peak53,571,584bytes도 baseline 포함이며 renderer RSS는 아닙니다
 
 PERF-02는 bounded corpus에서 PASS이며 alias/replay/checkpoint를 재설계하거나 미완료
 셀을 extrapolate하지 않습니다. 기존 label None/empty도 불필요하게 고치지 않았습니다.
-관련62통과/OS2skip·품질/packaging6명령은 [근거](review_evidence/history_cost_verification.json)에
-보존했고 [대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS76/RUNNING8/OPEN65/DEFERRED1**입니다.
+관련62통과/OS2skip·품질/packaging6명령은 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_cost_verification.json)에
+보존했고 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS76/RUNNING8/OPEN65/DEFERRED1**입니다.
 31eCI 동안 새script/test/doc은 로컬 보존하고 core/버전/의존성/lock/tag/배포는 유지합니다.
 
 ### 이전 리뷰 30차
@@ -955,8 +955,8 @@ Rust typed→Python·rawJSON editor/HTMX state/PNG40회가 일치했습니다. �
 자동값/visual control 검증은 아니므로 JSON-09는 RUNNING입니다.
 
 관련266통과/기지singleton interval 경고2·최소79통과/2858deselected/경고15·native22통과/
-helper6ignored·품질/codec/packaging10명령은 [근거](review_evidence/render_token_verification.json)에
-기록했습니다. [대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS75/RUNNING8/OPEN66/DEFERRED1**입니다.
+helper6ignored·품질/codec/packaging10명령은 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/render_token_verification.json)에
+기록했습니다. [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS75/RUNNING8/OPEN66/DEFERRED1**입니다.
 기준ea1CI39125371498은5job 모두 성공했지만 renderer 변경 이전이라 소급하지 않습니다.
 대기 성능 단위와 함께 게시해 새 CI를 받고 버전/의존성/lock/tag/배포는 유지합니다.
 
@@ -971,9 +971,9 @@ render/validation호출0이며 Python 할당 peak4,828,472bytes는 native RSS가
 PERF-01/03은 관찰 범위에서 PASS이며 snapshot 안전성·기존 구조를 유지합니다.
 
 정확한ea1의 Linux/Windows foreground 자손/MSRV control도20/21통과(helper5/6ignored),
-Windows 도구 부재/복구까지 확인해 RUST-04는 지원 policy에서 PASS입니다. [성능](review_evidence/performance_verification.json)/
-[정리 근거](review_evidence/remote_cleanup_verification.json)에 한계를 구분합니다. 관련59통과/OS2skip·
-품질/packaging6명령도 통과했으며 [대장](REVIEW_CHECKLIST_STATUS.md)은
+Windows 도구 부재/복구까지 확인해 RUST-04는 지원 policy에서 PASS입니다. [성능](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/performance_verification.json)/
+[정리 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/remote_cleanup_verification.json)에 한계를 구분합니다. 관련59통과/OS2skip·
+품질/packaging6명령도 통과했으며 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS75/RUNNING8/OPEN66/DEFERRED1**입니다. Full CI를 취소하지 않도록 새script/doc은
 로컬에 보존하고 core runtime/버전/의존성/lock/tag/배포는 유지합니다.
 
@@ -989,7 +989,7 @@ Windows 도구 부재/복구까지 확인해 RUST-04는 지원 policy에서 PASS
 fmt/lint/type/계약/packaging9명령이 통과했습니다. 새Unix/MSRV는 로컬 실행하지 않아
 RUST-04는 RUNNING입니다. 기준e728CI39122032427은 이제5job 전부 성공했지만 후속
 runtime 검증은 아니므로 소급하지 않습니다. 로컬 대기 단위와 함께 게시해 새 CI를 받습니다.
-[근거](review_evidence/descendant_cleanup_verification.json)와 [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/descendant_cleanup_verification.json)와 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS72/RUNNING9/OPEN68/DEFERRED1**이며 제품한도/버전/의존성/lock/tag/배포는 유지합니다.
 
 ### 이전 리뷰 27차
@@ -1003,8 +1003,8 @@ biber1이며 staging symlink skip은 없습니다. 정확한 소스·전체 성�
 양OS native lib18+main1통과/helper3ignored와 HTTP path/header corpus도 실제 log에서
 확인해 기존 Windows 파일/경로 probe와 함께 SEC-06은 관찰 범위에서 PASS입니다. Full
 Python2job은 여전히 실행 중이므로 CI-01은 RUNNING이며 후속 privacy-only 회귀도
-소급하지 않습니다. [근거](review_evidence/remote_floor_verification.json)와
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS72/RUNNING9/OPEN68/DEFERRED1**입니다.
+소급하지 않습니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/remote_floor_verification.json)와
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS72/RUNNING9/OPEN68/DEFERRED1**입니다.
 증거 전용 단위는 CI 중 로컬에 보존하며 runtime/버전/의존성/lock/tag/배포는 유지합니다.
 
 ### 이전 리뷰 26차
@@ -1019,8 +1019,8 @@ draft/current-state 응답은 편집 기능이며 사용자 간 기밀성·crede
 세 committed Python lock audit의 알려진 취약점과 official OSV querybatch의 Cargo
 registry69 name/version advisory는0이었습니다. cargo-audit/모든RustSec 범주·영구
 보장·후속 dependency resolution 검사로 확대하지 않습니다. SEC-08은 관찰 범위에서
-PASS이며 [근거](review_evidence/privacy_audit_verification.json)와
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS71/RUNNING10/OPEN68/DEFERRED1**입니다.
+PASS이며 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/privacy_audit_verification.json)와
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS71/RUNNING10/OPEN68/DEFERRED1**입니다.
 기준e728의5job CI를 취소하지 않도록 이 test/doc은 로컬에 보존하며 버전/의존성/lock/
 tag/배포도 유지합니다.
 
@@ -1036,7 +1036,7 @@ floor를 Linux/Python3.10 독립 job으로 옮기고 full3.10/3.12는 유지합�
 두 경로의25slowest timing·runner 전체 argv/반환값 guard를 확인했고 CI/릴리스7통과,
 실제 핵심 floor39통과/4symlink skip/2855deselected/경고13·Ruff222/타입/계약/
 packaging·LSP3경로가 통과했습니다. 새로운5job 원격 완료는 아직 필요해 CI-01은 RUNNING입니다.
-[근거](review_evidence/ci_floor_split_verification.json)와 [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/ci_floor_split_verification.json)와 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS70/RUNNING10/OPEN69/DEFERRED1**입니다. 대기하던 소유권 수정/문서와 함께 게시하되
 제품 한도·버전/의존성/lock/tag/배포는 유지하며 v1 완성은 아닙니다.
 
@@ -1052,8 +1052,8 @@ Python/native HTTP route/query 대조도 파일 노출이나 state 변경 없이
 sink를 시도하지 않았고 위험 href/citation은 거부해 SEC-07은 이 지원 경로에서 PASS입니다.
 명시 TeX/PGF·사용자 export directory는 별도 신뢰 경계입니다. 관련128통과/OS6skip,
 최소80통과/4skip/2814deselected/경고13·native집중HTTP·스타일/타입/계약/packaging
-7명령은 [근거](review_evidence/file_sink_verification.json)에 기록했습니다.
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS70/RUNNING10/OPEN69/DEFERRED1**입니다.
+7명령은 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/file_sink_verification.json)에 기록했습니다.
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS70/RUNNING10/OPEN69/DEFERRED1**입니다.
 
 기준621CI의3.10은 Pytest36분 성공 뒤 최소환경 step이 남은23분을 쓰다1h job 한도로
 취소됐습니다. Annotation117639290243을 확인했으며 다른3job은 성공입니다. 다음 단위에서
@@ -1072,8 +1072,8 @@ pipe/file·base/venv·site·TMP/TEMP의12대조를 각각6초로 제한했습니
 336문자 source 보존도 통과했습니다. 기존 PowerShell 파일/lock 검사와 함께 지원한
 구성·한계를 구분해 PKG-06은 PASS, RUST-04의 일반 자손 정리는 미완료입니다.
 Runtime/OS 설정/자동 fallback 변경은 없고 관련47·스타일/타입/계약/packaging6명령이
-통과했습니다. [근거](review_evidence/windows_tmp_boundary_verification.json)와
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS69/RUNNING9/OPEN71/DEFERRED1**입니다.
+통과했습니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/windows_tmp_boundary_verification.json)와
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS69/RUNNING9/OPEN71/DEFERRED1**입니다.
 621CI 실행 중에는 이 문서 단위를 게시하지 않고 버전/의존성/lock/tag/배포도 유지합니다.
 
 ### 이전 리뷰 22차
@@ -1089,7 +1089,7 @@ Matching621 source/artifact에서 문서 command로 두 편집기를 실제 시�
 PNG/htmx/0BSD 자산·소유 process 정리를 확인했습니다. Wheel에 없는 UI/source 경계를
 명시해 PKG-08은 PASS이며 FIND-025는 'Linux CI 미관찰' 문구를 실제e14run 범위로 고쳤습니다.
 이번 runtime 변경은 없고 관련12·스타일/타입/계약/최종 packaging이 통과했습니다.
-[근거](review_evidence/isolation_source_editor_verification.json)와 [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/isolation_source_editor_verification.json)와 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS68/RUNNING10/OPEN71/DEFERRED1**입니다. 기준621CI가 실행 중일 때는 이 문서 단위를
 로컬에 보존하고 버전/의존성/lock/tag/배포도 유지합니다.
 
@@ -1109,7 +1109,7 @@ ready probe 미완료가 남아 PKG-06은 RUNNING입니다.
 
 기준e14CI39111782233은 Python3.10/3.12·양OS Rust의4job 모두 성공했습니다.
 후속 optional 오류 안내의 원격 검증은 아니므로 CI-01은 다음 통합 실행 전 RUNNING입니다.
-[근거](review_evidence/installed_matrix_verification.json)와 [대장](REVIEW_CHECKLIST_STATUS.md)은
+[근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/installed_matrix_verification.json)와 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS66/RUNNING10/OPEN73/DEFERRED1**이며 버전/의존성/lock/tag/배포·미완료 범위는 유지합니다.
 
 ### 이전 리뷰 20차
@@ -1129,7 +1129,7 @@ API/CLI의 잘린/UTF-8오류/깊이3000에서 기존 출력/복구를 확인하
 취소됐고 check117618247815 annotation으로 확인했습니다. 양 Rust/3.12는 성공했습니다.
 전체 검사는 그대로 두고 유한60분과--durations=25로 다음 실행을 측정하며 아직 원격
 재성공은 아닙니다. 기준 실행이 끝나 로컬cf95b78과 이번 수정의 게시를 재개합니다.
-[증거](review_evidence/json_semantics_verification.json)와 [대장](REVIEW_CHECKLIST_STATUS.md)은
+[증거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/json_semantics_verification.json)와 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS64/RUNNING10/OPEN75/DEFERRED1**이며 버전/의존성/lock/tag/배포는 유지하고 v1은 미완료입니다.
 
 ### 이전 리뷰 19차
@@ -1142,9 +1142,9 @@ TypeError로 새는 문제입니다. 공통 reducer 검사3줄로 거부하고 �
 스타일 순서를 바꾼 새 프로세스 상태 hash가 같았습니다. Core의 데이터 파일/쓰기/네트워크/
 subprocess·선택 import를 막되 Python code의 readonly import는 허용하며 sandbox는 아닙니다.
 STATE-07/08/09는 PASS, 관련195통과·최소35통과/2628deselected/경고13,
-Ruff220/format·Pyright·계약·packaging의7명령 통과를 [근거](review_evidence/core_boundary_verification.json)에 보존합니다.
+Ruff220/format·Pyright·계약·packaging의7명령 통과를 [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/core_boundary_verification.json)에 보존합니다.
 
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS63/RUNNING11/OPEN75/DEFERRED1**입니다.
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS63/RUNNING11/OPEN75/DEFERRED1**입니다.
 현재 작업은 로컬 커밋하고 baseline063 CI를 끊는 cancel-in-progress를 피하려고 완료 전
 게시를 보류합니다. 후속 전체/browser/native/양 OS 완료는 아니며 버전/lock/tag/배포도 유지합니다.
 
@@ -1162,7 +1162,7 @@ exit0 child의 빈 PNG도 정상으로 commit하던 문제이며 공통 render t
 Native19통과/helper3ignored·Clippy·fault checker·Ruff219/format·Pyright·계약·
 packaging의8기록 명령이 통과했습니다. Snapshot JSON exception은 검증 실패를
 숨기지 않으려는 의도로 진단1건을 false-positive 분류했습니다.
-[증거](review_evidence/bridge_fault_verification.json)와 [대장](REVIEW_CHECKLIST_STATUS.md)은
+[증거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/bridge_fault_verification.json)와 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS60/RUNNING11/OPEN78/DEFERRED1**입니다. 기준fe4449d CI39104961495는 양 Rust/
 3.12 성공,3.10 취소로 전체 cancelled이며 후속 변경을 소급 검증하지 않습니다.
 버전/의존성/lock/tag/배포는 유지하며 v1은 아직 미완료입니다.
@@ -1180,7 +1180,7 @@ session/cache 필드도 보존되어 RUST-05/06은 PASS입니다. Native18통과
 Clippy·focused preview·Ruff219파일/format·Pyright·packaging의7명령이 통과했습니다.
 Full smoke foreground240초 timeout은 통과로 세지 않았습니다.
 
-[증거](review_evidence/bridge_preview_verification.json)와 [대장](REVIEW_CHECKLIST_STATUS.md)은
+[증거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/bridge_preview_verification.json)와 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS59/RUNNING12/OPEN78/DEFERRED1**입니다. 버전/의존성/lock/tag/배포는 유지하며
 새 전체/browser/양 OS 실행이나 v1 완성을 주장하지 않습니다.
 
@@ -1196,8 +1196,8 @@ key/Unicode를 검증했습니다. Optional marker와 제한 Python child의 손
 복구는 부분 근거이므로 JSON-09/12는 RUNNING입니다. 관련 **291통과**, 최소
 **61통과/2567deselected/경고201**, native **16통과/helper1ignored**이며 Ruff219파일/
 format·Pyright·계약·packaging까지8명령이 통과했습니다. LSP는6중4clean/2inconclusive로
-구분합니다. [근거](review_evidence/data_json_policy_verification.json)와
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS57/RUNNING10/OPEN82/DEFERRED1**입니다.
+구분합니다. [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/data_json_policy_verification.json)와
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS57/RUNNING10/OPEN82/DEFERRED1**입니다.
 과거 전체/P0 검사를 이번 renderer 수정의 검증으로 확대하지 않습니다. 버전/의존성/lock/
 tag/배포는 유지하며 v1 완성 선언은 아닙니다.
 
@@ -1214,9 +1214,9 @@ banner를 고쳤으며 신규72개를 현재/최소 stack에서 다시 통과시
 **2573통과/선택25skip**을 확인했으며 단일 순서 실행과는 다릅니다. 실제 무의존 wheel을
 저장소 밖 uv venv에 설치해 core/schema/validate/JSON·console/module CLI도 확인했습니다.
 
-[통합 증거](review_evidence/completion_p0_verification.json)에 toolchain/font/lock/artifact/
+[통합 증거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/completion_p0_verification.json)에 toolchain/font/lock/artifact/
 log hash와 중단 시도를 구분했습니다. 92238f3 원격 CI는 네 job 모두 성공했지만 후속
-QA 변경을 소급 검증하지 않습니다. [대장](REVIEW_CHECKLIST_STATUS.md)은
+QA 변경을 소급 검증하지 않습니다. [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS52/RUNNING8/OPEN89/DEFERRED1**이며 CI-01은 새 통합 CI 전 RUNNING,
 CI-07 exact publish/tag는 명시적 보류입니다. 원문/버전/의존성/lock/tag/배포는 유지합니다.
 남은 P1/P2와 넓은 parity roadmap을 조용히 완료 처리하거나 v1 완성을 선언하지 않습니다.
@@ -1239,8 +1239,8 @@ Ruff213파일/format·Pyright·LSP5경로·계약·packaging의9명령을 기록
 원격781f3f5 Rust Linux/Windows jobs는 MSRV1.88/interpreter/body 단계까지 모두
 성공해 RUST-02를 PASS 처리했습니다. Python3.12도 성공했지만3.10이 취소되어
 workflow39050108296 전체는 cancelled이지 green이 아닙니다. 이 결과를 후속 UI 변경의
-원격 통과로 소급하지 않습니다. [14차 증거](review_evidence/history_policy_verification.json)와
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS34/RUNNING12/OPEN104**이며 원문/버전/
+원격 통과로 소급하지 않습니다. [14차 증거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_policy_verification.json)와
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS34/RUNNING12/OPEN104**이며 원문/버전/
 lock/tag/배포는 유지하고 전체 CI/릴리스/성능 gate는 남깁니다.
 
 ### 이전 리뷰 13차
@@ -1260,8 +1260,8 @@ lookup 가정을 피하고 기존 executable/prefix/version/argv assertion은 �
 
 기록한 대상 **1116통과/27skip**, optional **244통과/skip0**, 최소 대상 **354통과/
 25skip/2142deselected/경고481**, Ruff212파일/format·Pyright·LSP5경로·계약·
-packaging·경로 probe의9명령은 [13차 증거](review_evidence/scalar_provenance_verification.json)에
-있습니다. 새 browser/native unit count를 주장하지 않습니다. [대장](REVIEW_CHECKLIST_STATUS.md)은
+packaging·경로 probe의9명령은 [13차 증거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/scalar_provenance_verification.json)에
+있습니다. 새 browser/native unit count를 주장하지 않습니다. [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS30/RUNNING14/OPEN106**이며 원문/버전/lock/tag/배포는 유지합니다. 전체 suite/OS/
 MSRV/보안감사/자원/릴리스 완료는 아닙니다.
 
@@ -1283,8 +1283,8 @@ Python3.10/3.12는 성공, Linux Rust MSRV/lint/unit도 성공했지만 advanced
 
 기록한 대상 **1045통과/27skip**, optional overlay **173통과/skip0**, 최소 대상
 **283통과/25skip/2142deselected/경고481**, Ruff211파일/format·Pyright·LSP5경로·
-계약·packaging을 포함한9명령은 [12차 증거](review_evidence/temporal_ci_verification.json)에
-있습니다. Browser/native unit의 새 count로 확대하지 않습니다. [대장](REVIEW_CHECKLIST_STATUS.md)은
+계약·packaging을 포함한9명령은 [12차 증거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/temporal_ci_verification.json)에
+있습니다. Browser/native unit의 새 count로 확대하지 않습니다. [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 **PASS29/RUNNING14/OPEN107**, DATA-05는 관찰한 변환 범위에서 PASS입니다.
 원문/버전/core 의존성/lock/tag/배포는 유지하며 현재 전체 suite/OS/MSRV/자원/보안/릴리스
 gate는 여전히 남아 있습니다.
@@ -1309,9 +1309,9 @@ SEC-03은 PASS, 계산량/성능인 SEC-04/PERF는 남깁니다.
 기록한 대상 **993통과/20skip**, 브라우저 **31통과**, 최소 대상 **232통과/18skip/
 2142deselected/경고481**, native Rust **15통과/helper1ignored**입니다. 실제 Rust
 HTTP/browser·Clippy/fmt·Ruff209파일·Pyright·LSP7경로·계약·clean sdist→wheel을
-포함한13명령/39관찰은 [11차 증거](review_evidence/body_boundary_verification.json)에
+포함한13명령/39관찰은 [11차 증거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/body_boundary_verification.json)에
 있습니다. CI는 구성만 했고 Linux/MSRV 결과가 아닙니다. 의존성/lock/버전/tag/배포는
-유지하며 [대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS28/RUNNING14/OPEN108**입니다.
+유지하며 [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS28/RUNNING14/OPEN108**입니다.
 더 넓은 릴리스/자원/보안 gate가 완료된 것은 아닙니다.
 
 ### 이전 리뷰 10차
@@ -1332,11 +1332,11 @@ cursor도 유지합니다. 소유권10개 검사 통과, DATA-07은 PASS입니�
 **95통과/선택18skip/2266deselected/경고13**입니다. 과거의 더 넓은 최소 환경 반복이
 아니며 실제 optional 검사는 별도로 skip 없이 수행했습니다. Ruff207파일/format·
 Pyright·LSP6경로·계약·clean sdist→wheel을 포함한9명령과 정리 결과는
-[10차 증거](review_evidence/table_sql_verification.json)에 있습니다. 전용 venv는 제거했고
+[10차 증거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/table_sql_verification.json)에 있습니다. 전용 venv는 제거했고
 프로젝트의 optional 부재/의존성·lock 비변경을 확인했습니다. 아래 browser/Rust 결과는
 새 실행이 아니며 원격 optional CI도 구성만 했습니다.
 
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS27/RUNNING15/OPEN108**입니다. 원문/버전/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS27/RUNNING15/OPEN108**입니다. 원문/버전/
 tag/배포는 유지하며 전체 suite/최소환경/MSRV/Linux/보안/body memory/릴리스 gate는 남아 있습니다.
 
 ### 이전 리뷰 9차
@@ -1357,11 +1357,11 @@ RUST-02는 RUNNING입니다.
 기록된 대상 **968통과/4skip**, 최소 환경 **207통과/2skip/2142deselected/경고481**,
 Rust native **15통과/helper1ignored**입니다. Ruff205파일/format·Pyright·LSP6경로·
 Clippy/fmt·계약·packaging도 통과했습니다. 기본12명령과 QA-isolation/style/package
-후속5명령의 source revision을 [9차 증거](review_evidence/codec_path_verification.json)에
+후속5명령의 source revision을 [9차 증거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/codec_path_verification.json)에
 분리했으며 아래 브라우저31개는 과거 결과이지 새 실행이 아닙니다. 이번에 제품 결함이나
 runtime 재작성이 필요했던 것은 아닙니다.
 
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS25/RUNNING16/OPEN109**입니다. 원문/버전/
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS25/RUNNING16/OPEN109**입니다. 원문/버전/
 core 의존성/tag/배포는 그대로이며 전체 suite/최소환경/Linux/MSRV/보안감사/릴리스
 gate가 완료된 것은 아닙니다.
 
@@ -1377,7 +1377,7 @@ Host/Origin 거부 응답에 공통 no-store/CSP가 빠지는 문제를 수정�
 매 상태를 비교했습니다. Log 축/layout/style/reference/typed heatmap과 실제
 validation/JSON/render 실패 뒤 양 editor의 spec/PNG/redo 보존을 확인했습니다.
 실제 native IPv6 listener/HTTP·Host/Origin matrix·application header·브라우저
-CSP 관찰은 [8차 실행 요약](review_evidence/editor_boundary_verification.json)에 있습니다.
+CSP 관찰은 [8차 실행 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_boundary_verification.json)에 있습니다.
 
 최종 **899통과/4skip**, Python 브라우저 **31통과**, 최소 환경 대상 **138통과/
 2skip/2142deselected/경고481**입니다. 별도 경고 가시화 조사에서 이전 Matplotlib/
@@ -1389,7 +1389,7 @@ exit0입니다. MSRV1.88 검증은 아닙니다.
 이전 묶음은 body 포함 조기 거부의 Windows10053 및 log decode 실패로 중단되어
 완료로 세지 않았습니다. 거부 Origin은 업로드/해석 전403을 요구하는 header-only로
 분리하고 정상 origin은 실제 payload를 사용합니다. Transport 원인이 해결됐다고
-주장하지 않습니다. [대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS24/RUNNING16/OPEN110**,
+주장하지 않습니다. [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS24/RUNNING16/OPEN110**,
 SEC-03은 진행 중입니다. 원문/버전/tag/배포/core 의존성은 유지하며 전체 suite/최소환경/
 Linux/MSRV/보안 감사/릴리스 gate는 남아 있습니다.
 
@@ -1412,8 +1412,8 @@ DATA-01, 더 넓은 reset/dirty/저장 대상을 검토해야 하는 HIST-04는 
 첫 Rust probe의 open=이력초기화 가정은 잘못되어 테스트만 고쳤습니다. 제품 이력 코드는
 바꾸지 않고 Python open/reset의 fresh history와 Rust의 undoable 정책을 문서화했습니다.
 
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS17/RUNNING15/OPEN118**입니다.
-[7차 검증 요약](review_evidence/missing_state_verification.json)에 명령 범위·소스/log
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS17/RUNNING15/OPEN118**입니다.
+[7차 검증 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/missing_state_verification.json)에 명령 범위·소스/log
 지문·canonical 커서 해시도 남겼습니다. 전체 suite/최소환경/MSRV/Linux/보안/릴리스
 gate는 남아 있고 원문 체크리스트·package/editor/spec version·tag/배포는 유지합니다.
 
@@ -1433,8 +1433,8 @@ Ruff200파일/format·Pyright·계약·clean sdist→wheel도 통과합니다. A
 실패 뒤 state/history/PNG/redo·CLI 입력/출력 bytes 보존을 검사했습니다. 실제
 PyArrow/polars는 설치하지 않았고 전체 호환성으로 확대하지 않습니다.
 
-[대장](REVIEW_CHECKLIST_STATUS.md)은 **PASS12/RUNNING13/OPEN125**입니다.
-[6차 검증 요약](review_evidence/data_shape_verification.json)으로 로컬 temp log 외에도
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은 **PASS12/RUNNING13/OPEN125**입니다.
+[6차 검증 요약](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/data_shape_verification.json)으로 로컬 temp log 외에도
 결과/소스 지문을 보존합니다. 원문 체크리스트·version/tag/release 상태는 유지합니다.
 아래 Rust/전체 브라우저 결과는 이번 Python 변경 이전이며 전체 suite/최소환경/MSRV/
 Linux/보안 감사는 아직 남아 있습니다.
@@ -1457,7 +1457,7 @@ corpus 자체에도 회귀 검사를 넣었습니다. Sdist의 smoke fixture 포
 **lib13+main1통과/의도한 helper1ignored**이며 실제 HTTP/browser corpus도 통과했습니다.
 Clippy-Dwarnings/fmt·Ruff200파일/format·Pyright·activeLSP6경로·계약·clean
 sdist→wheel도 통과합니다. Compiler1.99 결과이지 MSRV1.88 검증이 아닙니다.
-[대장](REVIEW_CHECKLIST_STATUS.md)에 환경/log/명령·종료 증거를 기록했고 JSON-02/06/07을
+[대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)에 환경/log/명령·종료 증거를 기록했고 JSON-02/06/07을
 PASS로 닫아 **PASS11/RUNNING14/OPEN125**입니다. 전체 검토/릴리스/OS/보안/성능
 보장은 아니며 version/tag/배포는 유지합니다. 전체 suite/최소환경/MSRV/Linux는 남았습니다.
 
@@ -1466,7 +1466,7 @@ PASS로 닫아 **PASS11/RUNNING14/OPEN125**입니다. 전체 검토/릴리스/OS
 **리뷰 4차에서 DATA-02의 조용한 데이터 손실을 수정했습니다.** Positional ragged
 row와 cursor description/행 길이 불일치를 pivot 전에 index/실제 수/기대 수가 있는
 오류로 처리합니다. 수정 전7fail/1pass fixture를 확보했고 정상 값/순서/입력은
-유지하며 padding/truncation/coercion은 넣지 않았습니다. [대장](REVIEW_CHECKLIST_STATUS.md)의
+유지하며 padding/truncation/coercion은 넣지 않았습니다. [대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)의
 FIND-003을 참고하세요.
 
 기록한 Agg 계약 검사는 **404통과, Windows조건2skip**, 최소 Python3.10/NumPy1.23
@@ -1483,7 +1483,7 @@ tag/배포는 그대로이며 전체 suite/최소환경/MSRV/Linux/GUI/보안 �
 
 ### 이전 리뷰 2/3차
 
-**리뷰 2/3차의 한정 계약 검증을 마쳤습니다.** [증거 대장](REVIEW_CHECKLIST_STATUS.md)은
+**리뷰 2/3차의 한정 계약 검증을 마쳤습니다.** [증거 대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)은
 PASS7/RUNNING17/OPEN126입니다. 재귀적인 동일/상이 duplicate 거부 JSON-03,
 signed 정수 구조 보존 JSON-04, 단일 파일 실패 격리 OUT-03을 Python/API/CLI/
 editor/Rust/HTTP 실제 증거로 PASS 처리했습니다. JSON-06/07·OUT-04의 더 넓은
@@ -1507,7 +1507,7 @@ Manifest/JUnit/명령·종료/log/실제 수정 전 실패 요약은 대장의 t
 ### 이전 리뷰 1차와 clustermap 통합
 
 **사용자 리뷰 체크리스트를 반영했습니다.** 2026-10-16 원문은 그대로 보존하고
-[150-ID 증거 대장](REVIEW_CHECKLIST_STATUS.md)에 구현/테스트 후보와 실제 결과를
+[150-ID 증거 대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)에 구현/테스트 후보와 실제 결과를
 분리했습니다. HEAD는 기준 c4f40ab와 같고 로컬 미커밋/새 파일은 별도 지문으로
 기록합니다. Batch/listener/출력 실패 회귀 17개를 추가했고 기록한 core-contract
 대상 검사는 **127 통과, Windows 조건 2 skip, exit0**입니다. 환경/tree hash·

@@ -71,9 +71,9 @@ are limited to this bilingual checklist, the generated report's two advisory
 suggestion strings, and the new receipt. The eight PNGs and their measurements
 remain byte-identical.
 
-Current evidence: [numeric/export-quality receipt](review_evidence/v1_1_numeric_export_quality.json).
-Previous [distribution](review_evidence/v1_1_distribution_quality.json) and
-[runtime](review_evidence/v1_1_quality_hardening.json) receipts retain their own
+Current evidence: [numeric/export-quality receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_numeric_export_quality.json).
+Previous [distribution](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_distribution_quality.json) and
+[runtime](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_quality_hardening.json) receipts retain their own
 snapshot scope. Raw reports/logs and final hashes remain in the ignored directory
 named in the current receipt; `.pi`, `artifacts`, and private export stages/writes/
 backups are excluded from distributions. Windows and remote CI are not claimed.
@@ -104,12 +104,12 @@ backups are excluded from distributions. Windows and remote CI are not claimed.
 ## Historical evidence and remaining limits
 
 Earlier failed/skipped runs remain unchanged:
-[initial dependency blocker](review_evidence/v1_1_dependency_blocker.json),
-[security resolution](review_evidence/v1_1_security_resolution.json),
-[earlier local checkpoint](review_evidence/v1_1_local_validation.json),
-[previous local candidate](review_evidence/v1_1_local_candidate.json),
-[integer advice](review_evidence/v1_1_agent_precision.json),
-[ISO precision](review_evidence/v1_1_agent_precision_iso.json).
+[initial dependency blocker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_dependency_blocker.json),
+[security resolution](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_security_resolution.json),
+[earlier local checkpoint](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_local_validation.json),
+[previous local candidate](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_local_candidate.json),
+[integer advice](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_agent_precision.json),
+[ISO precision](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_agent_precision_iso.json).
 The new clean reports do not rewrite those older snapshots as green.
 
 QA is a deterministic composition proxy, not an accessibility/statistical
@@ -119,4 +119,4 @@ CPU/RAM/history/inline-data limits still apply; no streaming or sandbox SLA.
 
 See [scientific quality](SCIENTIFIC_QUALITY.md), [compatibility](COMPATIBILITY.md),
 [coverage](FEATURE_COVERAGE.md), [development history](V1_1_PLAN.md),
-[the audit ledger](REVIEW_CHECKLIST_STATUS.md) and [contributor commands](../CONTRIBUTING.md).
+[the audit ledger](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md) and [contributor commands](../CONTRIBUTING.md).

@@ -178,12 +178,12 @@ The actual Chromium/Rust workflow has verified ISO creation, numeric
 unit/origin/timezone edits, raw SetTemporalAxis, undo/redo, downloaded JSON
 reopening and PNG/SVG/PDF export. Invalid declarations preserve state/preview.
 The installed-wheel smoke also verifies temporal creation, JSON/actions and CLI
-rendering outside the checkout. See [core evidence](review_evidence/v2_temporal_core.json).
+rendering outside the checkout. See [core evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_core.json).
 
 F02 is **not complete**. Raw/native, ISO joint/pair and the secondary-y subset
 above have targeted numerical references and real edit/reopen/export checks.
-See the [grid checkpoint](review_evidence/v2_temporal_grids.json) and
-[secondary-y checkpoint](review_evidence/v2_temporal_secondary.json).
+See the [grid checkpoint](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_grids.json) and
+[secondary-y checkpoint](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_secondary.json).
 Broader N01–N06, G02/G03 and F01/D06 workflows remain separately required,
 including ECDF's wider semantics and bivariate cumulative workflow. These are
 remaining work, not exclusions or deferrals.

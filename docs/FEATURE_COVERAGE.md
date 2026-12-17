@@ -905,7 +905,7 @@ non-bool integers in [0,2**32-1]; global RNG and measured values stay untouched.
 Explicit date clocks reuse [the temporal contract](TEMPORAL_AXES.md), not
 implicit string coercion. [Executable example](../examples/strip_categories.py)
 exports editable JSON and PNG/SVG/PDF.
-[Bounded closure evidence](review_evidence/v2_strip_categories_closure.json)
+[Bounded closure evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_strip_categories_closure.json)
 records real Rust/browser history/reopen, installed minimum API/CLI and exact
 frozen-source lineage. This is not F01, REL01 or whole-v2 completion.
 
@@ -934,7 +934,7 @@ adds a four-family scenario; all other named applicable adapters and final
 installed/browser/product qualification remain mandatory.
 
 Exact source/check/failure lineage for this increment is recorded in
-[F01 guide evidence](review_evidence/v2_semantic_colourbars.json).
+[F01 guide evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_semantic_colourbars.json).
 
 ## F01 strip and empirical-curve adapters (in progress)
 

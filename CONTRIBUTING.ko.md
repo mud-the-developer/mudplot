@@ -101,7 +101,7 @@ buildprovenance/악성test방어/전체runtime정확성인증이아닙니다.
 ## 리뷰 체크리스트와 증거
 
 [2026-10-16 상세 체크리스트](mudplot_review_checklist_detailed_2026-10-16.md)와
-[ID/증거 대장](docs/REVIEW_CHECKLIST_STATUS.md)을 함께 사용합니다. 150개는 검증
+[ID/증거 대장](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md)을 함께 사용합니다. 150개는 검증
 과제이지 확인된 결함 수가 아닙니다. Batch/listener/JSON/출력 계약을 유지하고,
 ID를 닫기 전에 HEAD+로컬 변경·환경·명령·종료 코드·skip·증거를 기록합니다.
 부족한 검증은 OPEN으로 두며 과거 대상 통과를 전체 릴리스 gate 통과로 바꾸지 않습니다.
@@ -109,7 +109,7 @@ ID를 닫기 전에 HEAD+로컬 변경·환경·명령·종료 코드·skip·증
 ## Visual baseline과수치의미
 
 고정환경이미지와독립data/group/axis/canvasassert를함께쓰고이미지유사도만으로통과시키지않습니다.
-[대표근거](docs/review_evidence/visual_contract_verification.json)는pixel이같아도group의미가틀린
+[대표근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/visual_contract_verification.json)는pixel이같아도group의미가틀린
 control/색만다른diff를포함합니다. 같은pinned환경repeat는0pixeldelta,이fixture의정확한integer좌표/
 canvas는수치slack이필요없습니다. 이를다른font/OS/backend의포괄오차로확대하지마세요. 전체평균오차는
 작지만중요한영역을숨길수있고1channelnoisecontrol은그점수이하의모든차이승인이아닙니다.

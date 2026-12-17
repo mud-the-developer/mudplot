@@ -15,7 +15,7 @@ because a related layer name already exists.
 - Baseline source, tracked working-tree patch and hashes are preserved locally in
   `artifacts/v2_baseline_20261030/`. Private `.pi` state remains in place and is
   deliberately absent from that archive. No commit or remote action was made.
-- Baseline evidence: [numeric/export qualification](review_evidence/v1_1_numeric_export_quality.json).
+- Baseline evidence: [numeric/export qualification](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_numeric_export_quality.json).
 - Scope sources: [ROADMAP §§1–5](../ROADMAP.md),
   [FEATURE_COVERAGE §1](FEATURE_COVERAGE.md#1-seaborn-function-interface),
   [§2](FEATURE_COVERAGE.md#2-matplotlib-plotting-and-customization),
@@ -203,8 +203,8 @@ not mapped above as a scope blocker instead of silently excluding it.
   facets, preserved legacy JSON, orientations/native axes, actual Chromium/Rust
   editing/history/export, CLI and installed-wheel rendering. See
   [the numerical contract](WEIGHTED_COUNTS.md) and
-  [completed feature evidence](review_evidence/v2_count_scopes.json).
-  The [earlier partial receipt](review_evidence/v2_weighted_counts.json) remains
+  [completed feature evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_count_scopes.json).
+  The [earlier partial receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_weighted_counts.json) remains
   historical evidence, not a claim of completion at that earlier checkpoint.
 - This is one required feature unit, not completion of the statistics task,
   G01/E01/Q01/DOC01/REL01 or the v2 candidate. Full supported-Python/Linux/TeX,
@@ -215,22 +215,22 @@ not mapped above as a scope blocker instead of silently excluding it.
   schema/JSON, raw/statistical/categorical/distribution/regression time views,
   local calendar ticks, actual Chromium/Rust metadata editing/history/export
   and installed-wheel/CLI checks are recorded in
-  [core evidence](review_evidence/v2_temporal_core.json) and
+  [core evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_core.json) and
   [the clock contract](TEMPORAL_AXES.md). The
-  [pure groundwork receipt](review_evidence/v2_temporal_groundwork.json) remains
+  [pure groundwork receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_groundwork.json) remains
   historical. Source values, offsets, units and original selected IDs survive.
 - **F02 raw/native extension verified:** bar/errorbar/band/stackplot/rug/hexbin
   time coordinates, absolute uncertainty endpoints, duration scaling without
   origin, and stem/stairs/event/start-duration paths have numerical and missing-
   data regressions, minimum-environment coverage, actual native Chromium/Rust
   history/reopen/export and installed-wheel/CLI proof in
-  [raw/native evidence](review_evidence/v2_temporal_raw_native.json).
+  [raw/native evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_raw_native.json).
   This temporal integration does not complete the broader N01–N06/D07 units.
 - **F02 ISO joint/pair extension verified:** explicit variable clocks, clock-
   matched marginals/diagonals, group selection and pairwise missingness have
   numeric-day geometry references, real Chromium/Rust raw-action/edit/history/
   reopen/export and installed-wheel/CLI proof in
-  [grid evidence](review_evidence/v2_temporal_grids.json).
+  [grid evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_grids.json).
   Broader G02/G03 workflows remain required, not exclusions or postponed
   versions. No F02/E01/REL01 completion is claimed.
 - **F02 secondary-y subset verified:** vertical hist/KDE/ECDF keep their shared
@@ -239,7 +239,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   source/JSON/action checks and real Chromium/Rust edit/history/reopen/three-
   format export proof. Independent review found primary-y category leakage and
   omitted y2 quality diagnostics; both were reproduced and corrected with
-  regressions. See [secondary-y evidence](review_evidence/v2_temporal_secondary.json).
+  regressions. See [secondary-y evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_secondary.json).
   Wider F01/D06 semantics, ECDF bivariate cumulative workflow and the remaining
   catalogue are still required; this does not close those rows or REL01.
 - **D02 step+dodge subset verified:** unfilled grouped steps use the same raw
@@ -247,7 +247,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   empty reservations, inverted log axes, horizontal orientation and date/y2
   intersections. Native-stairs numeric references, actual Chromium/Rust human
   geometry editing/history/reopen/three-format export and installed API/CLI
-  checks are recorded in [step+dodge evidence](review_evidence/v2_histogram_step_dodge.r2.json).
+  checks are recorded in [step+dodge evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_step_dodge.r2.json).
   Other D02 units remain required; the row is not complete.
 - **D02 explicit fill subset verified:** optional bool/null `fill` supports filled
   native steps and outline bars across layer/stack/dodge, with unchanged weighted
@@ -256,7 +256,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   Filled-step hatches retain native contrasting strokes; explicit alpha, edge,
   zero width, empty styles, log/date/y2 and rejected-edit preservation have numeric,
   SVG and actual Chromium/Rust lifecycle checks. See
-  [fill evidence](review_evidence/v2_histogram_fill.json). The published schema,
+  [fill evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_fill.json). The published schema,
   field fixture, installed API/CLI and English/Korean guidance are synchronized.
   Other required D02 units remain; see the composition/poly increment below.
 - **D02 composition/poly subset verified:** the owner selected normalization of
@@ -267,18 +267,18 @@ not mapped above as a scope blocker instead of silently excluding it.
   Numeric/native references, overflow/subnormal guards, v/h/log/inversion/date/y2,
   collection hatch diagnostics, API/action/JSON/CLI and actual Chromium/Rust
   edit/history/reopen/three-format export are recorded in
-  [mode evidence](review_evidence/v2_histogram_modes.json). Old default JSON,
+  [mode evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_modes.json). Old default JSON,
   actions and pixels match prior-wheel controls. Discrete/named automatic bins
   and the complete width-coordinate contract remain mandatory, not excluded or
   deferred; D02 and the statistical task are not complete.
-- **D02 bounded binning functional evidence:** Fixed eight named rules, capped pre-allocation counts, weight-independent edge selection, integer/input-unit discrete bins and strict midnight/precision rejection are recorded in [binning evidence](review_evidence/v2_histogram_bins.json). Together with prior fill, modes and step+dodge receipts, the finite D02 functional rows are covered, subject to parent closure review and final RC qualification. Current/minimum core cohorts each passed 563 with zero skips; later interface checks are separate (41 current, 2 minimum), not a new final 563-tree run. Legacy defaults remain unchanged. D02 closure review/final qualification remains; neither the whole statistical goal nor v2.0 release is complete.
-- **D02 bounded acceptance closed:** Parent verification and independent review now accept the frozen D02 functional scope. The [closure record](review_evidence/v2_histogram_bins_closure.json) links the immutable binning snapshot and prior geometry receipts, records current source lineage, actual browser/file checks, visual inspection and unchanged legacy defaults. This closes functional acceptance only: final frozen-source qualification, other catalogue rows and the local 2.0.0 release remain incomplete.
+- **D02 bounded binning functional evidence:** Fixed eight named rules, capped pre-allocation counts, weight-independent edge selection, integer/input-unit discrete bins and strict midnight/precision rejection are recorded in [binning evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_bins.json). Together with prior fill, modes and step+dodge receipts, the finite D02 functional rows are covered, subject to parent closure review and final RC qualification. Current/minimum core cohorts each passed 563 with zero skips; later interface checks are separate (41 current, 2 minimum), not a new final 563-tree run. Legacy defaults remain unchanged. D02 closure review/final qualification remains; neither the whole statistical goal nor v2.0 release is complete.
+- **D02 bounded acceptance closed:** Parent verification and independent review now accept the frozen D02 functional scope. The [closure record](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_bins_closure.json) links the immutable binning snapshot and prior geometry receipts, records current source lineage, actual browser/file checks, visual inspection and unchanged legacy defaults. This closes functional acceptance only: final frozen-source qualification, other catalogue rows and the local 2.0.0 release remain incomplete.
 - **C01 categorical strip functional batch — in progress:** opt-in category × hue
   order/dodge reservations, v/h, native numeric/log/date spacing and typed local
   uniform/none jitter are implemented while omitted controls retain the legacy
   raw-x path/JSON. The exact slot-fraction/seed contract, 399-case targeted cohort,
   real editable JSON and PNG/SVG/PDF example exports are recorded in
-  [functional evidence](review_evidence/v2_strip_categories.json). C01 remains
+  [functional evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_strip_categories.json). C01 remains
   open for actual browser/Rust edit/history/reopen/export, installed API/CLI,
   supported-minimum and parent acceptance; no F01 or v2 closure is implied.
 
@@ -287,31 +287,31 @@ not mapped above as a scope blocker instead of silently excluding it.
   No structural split/reorganization is justified. The separate English/Korean
   correction describing the existing 64-action Store checkpoint is accuracy
   maintenance, not triggered reorganization. See
-  [navigation evaluation](review_evidence/v2_design_navigation.json).
+  [navigation evaluation](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_design_navigation.json).
   This closes only CND03's required evaluation. CND01/CND02 have separate
   condition, implementation and qualification receipts.
 
-- **CND01: condition triggered; specialized Rust controls implemented.** Actual Chromium comparison found no usable Rust second-panel axis forms or movement handles. Active-panel x/y/y2/z controls and supported native-coordinate title/legend/text/annotation movement now use the installed Python boundary, retaining generic layer/raw-action access. [The local feature receipt](review_evidence/v2_rust_specialized_controls.json) preserves attempts, installed/browser lifecycle results, native pixel references, and source/artifact hashes. This is scoped CND01/E01 evidence, not completion of E01 across every catalogue row or REL01. Package 1.1.0, schema 0.1, source measurements, and dependency floors remain unchanged.
+- **CND01: condition triggered; specialized Rust controls implemented.** Actual Chromium comparison found no usable Rust second-panel axis forms or movement handles. Active-panel x/y/y2/z controls and supported native-coordinate title/legend/text/annotation movement now use the installed Python boundary, retaining generic layer/raw-action access. [The local feature receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_rust_specialized_controls.json) preserves attempts, installed/browser lifecycle results, native pixel references, and source/artifact hashes. This is scoped CND01/E01 evidence, not completion of E01 across every catalogue row or REL01. Package 1.1.0, schema 0.1, source measurements, and dependency floors remain unchanged.
 - **M01 annotation/rotation subset — in progress:** optional same-shaped custom
   annotation strings and tick rotations preserve scalar colour values, masks
   and original row/column identity through clustermap reorder. The reviewed
   isolated patch is integrated; current-main numerical/artist/editor-history
   tests and the actual create/save/reopen/CLI/PNG/SVG/PDF workflow are recorded
-  in [subset evidence](review_evidence/v2_heatmap_annotations.json).
+  in [subset evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_heatmap_annotations.json).
   Wider norm/colourbar/layout controls, full Rust/browser/installed qualification
   and final Linux gates remain required. This does not close M01.
 
 - **C01 bounded functional acceptance closed:** parent source/raster/vector-
   structure review, actual Rust/browser layer editing/history/reopen/export and
   the single frozen C01+M01-subset+CND02 installed/minimum snapshot are accepted.
-  [Closure evidence](review_evidence/v2_strip_categories_closure.json) preserves
+  [Closure evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_strip_categories_closure.json) preserves
   the earlier partial receipt, exact commands, source/wheel hashes, corrected
   harness failure lineage and distinct current 407/minimum 369 cohorts.
   Full frozen-product Linux/REL01 qualification and wider F01 roles remain.
 - **CND02 triggered evaluation resolved:** the approved immediate default-Store
   undo/redo improvement is integrated and accepted with alias/isolation/custom-
   replay/failure-boundary tests, the same complete 100k×1000 workload and installed
-  core evidence. [History evidence](review_evidence/v2_history_immediate.json)
+  core evidence. [History evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_history_immediate.json)
   preserves the provisional opinion, pre-implementation trigger decision and
   distinct isolated/integrated measurements. One extra retained graph, unchanged
   limits and nontransactional deeper-undo failure semantics are explicit.
@@ -323,7 +323,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   coordinates, including constants, signed extremes and neighbouring/subnormal
   bounds. Guide intent is planned per logical panel/shared scope before drawing,
   including later requests and primary/y2; conflicting requested labels reject.
-  [Increment evidence](review_evidence/v2_semantic_colourbars.json) preserves
+  [Increment evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_semantic_colourbars.json) preserves
   the initial failures/reproductions, corrected current 197/minimum 30 cases,
   actual example exports and exact source hashes. All named family adapters,
   the four-family scenario and installed/browser/full-product gates remain
@@ -333,7 +333,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   ECDF raw-row domains, mark-specific size units, weighted right-continuous ECDF
   knots and categorical reservations have current and supported-minimum cohorts
   of **726 passed each**, recorded separately in
-  [subset evidence](review_evidence/v2_semantic_families.json). The unsupported
+  [subset evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_semantic_families.json). The unsupported
   horizontal semantic lineplot/y2 guard now precedes temporal conversion; the
   earlier 705-pass/1-failure run is not passing proof. The actual example and CLI
   raster/vector exports were rerun after this correction. Wider F01 remains open.
@@ -341,13 +341,13 @@ not mapped above as a scope blocker instead of silently excluding it.
   configuration no longer displaces the existing positional alpha argument.
   An actual archived 1.1 engine and current engine both bind and visibly render
   alpha 0.25; the consumer regression passes in the separate current/minimum
-  cohorts above. [Supplementary evidence](review_evidence/v2_strip_positional_compatibility.json)
+  cohorts above. [Supplementary evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_strip_positional_compatibility.json)
   preserves lineage without modifying C01's original closure/archive.
 - **D07 complete functional workflow — parent functional acceptance closed:**
   x/primary-y/y2 rugs use live blended observation/axes-fraction transforms,
   finite height and raw-row hue/stroke-point/dash semantics without contaminating
   unrelated data limits or automatic views. Zero height/stroke retains segments.
-  [Workflow evidence](review_evidence/v2_rug.json) records independent native/
+  [Workflow evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_rug.json) records independent native/
   date/log/DPI/layout/group/facet/empty references, actual Rust human-form rejected-
   edit preservation/history/download/reopen/three-format export and reviewed
   rasters. A freshly executed archived engine and frozen current source match
@@ -368,7 +368,7 @@ not mapped above as a scope blocker instead of silently excluding it.
 - **CND01 coordinated integration — parent functional acceptance closed:**
   the reviewed specialized-control patch is merged into current F01/D07 source,
   retaining original renderer layer indices, shared guides, rugs and clocks.
-  [Integrated evidence](review_evidence/v2_cnd01_integration.json) distinguishes
+  [Integrated evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_cnd01_integration.json) distinguishes
   current source **413 passed**, installed current **144 passed**, installed
   pinned minimum **16 passed, zero skips**, fractional native-pixel references,
   Rust **20 library + 1 binary passed / 5 helper tests ignored**, Rust 1.88,
@@ -388,7 +388,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   panel/axis-local cross-layer packing are implemented with the unchanged
   2,000-usable-row/layer limit and a separately profiled, explicit new
   4,000-physical-instance/scope bound (not an SLA or CND02 limit lift).
-  [Whole-row evidence](review_evidence/v2_swarm_workflow.json) records independent
+  [Whole-row evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_swarm_workflow.json) records independent
   native path/stroke/measurement geometry, date/log/orientation/y2, redraw/DPI/
   layout/facet lifecycle, retained crowded instances, eight actual archived-
   engine exact legacy comparisons, installed actions/JSON/CLI/no-dependency
@@ -414,7 +414,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   edits, native per-cell geometry, rejection preservation and history are in the
   same C02 receipt. Wider G01 families/combinations remain mandatory.
 - **N11 coordinated integration — parent final functional acceptance closed:**
-  [Integrated spectral evidence](review_evidence/v2_signal_spectra_integration.json)
+  [Integrated spectral evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_signal_spectra_integration.json)
   binds the reviewed source patch and seven native signal kinds to the same
   single C02+N11 wheel. Explicit sampling/window/FFT/parity/units, independent
   numerical references, weak even-bin coherence followed by well-conditioned
@@ -433,7 +433,7 @@ not mapped above as a scope blocker instead of silently excluding it.
 - **C03 whole functional workflow — parent final functional acceptance closed:**
   the existing box layer now supports typed column-reference `bxp`, raw seeded
   median bootstrap CI, final-body-fraction caps and exact raw-key per-hue
-  components. [Complete evidence](review_evidence/v2_box_workflow.json) binds all
+  components. [Complete evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_box_workflow.json) binds all
   **64 engine modules** to one immutable wheel/source archive, independent native/
   cbook/seeded/Fraction geometry, correct primary/y2/date/log/v-h paths, availability
   and component ownership, real source/Rust/installed lifecycle and exact
@@ -464,7 +464,7 @@ not mapped above as a scope blocker instead of silently excluding it.
 - **N12 coordinated integration — parent final functional acceptance closed:**
   the approved finite tick locator/formatter, native
   scale-parameter and derived-axis contracts are integrated without replacing
-  newer C03/C02/live code. [Integrated evidence](review_evidence/v2_axis_controls_integrated.json)
+  newer C03/C02/live code. [Integrated evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_axis_controls_integrated.json)
   binds **66 engine modules** to one new wheel, source archive, current/minimum
   installed prefixes and independent native references. The immutable isolated
   N12 and accepted C03 archives remain distinct evidence.
@@ -495,7 +495,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   no whole F01/F02/G01/E01/Q01/DOC01/REL01/v2 or N13 closure is claimed.
 
 - **C04 whole workflow — parent final functional acceptance closed:**
-  [Receipt](review_evidence/v2_violin.json) binds paired-half lanes (including
+  [Receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_violin.json) binds paired-half lanes (including
   one/odd/reserved hues), weighted normalization, real inner/component traits,
   body-outline stroke-point size, actual style glyphs, date/native/log/y2 and
   frozen live-template edits to one **69-module / 94de3f91… wheel**. Native raw
@@ -523,7 +523,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   rebuild. Package1.1.0/schema0.1, own MIT/full notices and floors remain unchanged.
 
 - **N13 coordinated integration — parent final functional acceptance closed:**
-  [Integrated receipt](review_evidence/v2_panel_layout_integrated.json) is distinct
+  [Integrated receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_panel_layout_integrated.json) is distinct
   from accepted isolated r4 evidence. The same combined wheel exercises one flat
   bounded graph, stable IDs, spans/ratios, real child insets and sharing, selector-
   stable partial live grids, explicit-only native Tight layout and opt-in unit
@@ -542,7 +542,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   F01/F02/G01/E01/Q01/DOC01/REL01 or the full v2 catalogue.
 
 - **C05 whole Main workflow — parent final functional acceptance closed:**
-  [Receipt](review_evidence/v2_boxen_workflow.json) preserves corrected R4's
+  [Receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_boxen_workflow.json) preserves corrected R4's
   complete isolated evidence separately from the new **de3fe109… wheel /
   71-module aa6243b8… runtime**. Both fresh installed profiles exercise independent
   weighted LEFT bands/tails, typed True/1 roles, actual BODY stroke/flier glyphs,
@@ -554,7 +554,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   the whole C05 row; broader catalogue gates remain open.
 
 - **C07 whole workflow — parent final functional acceptance closed:**
-  [Same-artifact receipt](review_evidence/v2_statistical_workflow.json) binds the
+  [Same-artifact receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_statistical_workflow.json) binds the
   **de3fe109… wheel / 71-module aa6243b8… runtime**, the full immutable 906-file
   source-design SDK and corrected final SOURCE/SDIST-only consumer/docs lineage.
   Both frozen source profiles passed **3010 cases / 22 explicit TeX/CJK skips**
@@ -577,7 +577,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   F01/F02/G01/E01/Q01/DOC01/REL01/v2 closure is claimed.
 
 - **C06 whole workflow and final-source lineage — parent accepted/closed:**
-  [Companion](review_evidence/v2_count_scopes_final_source.json) keeps the original
+  [Companion](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_count_scopes_final_source.json) keeps the original
   accepted owner decisions/cohorts/visual/editor evidence immutable and binds the
   current 71-module aa6243b8… runtime/de3fe109… wheel/corrected 908-file source.
   New matched current/minimum public native consumers independently verify all/
@@ -587,7 +587,7 @@ not mapped above as a scope blocker instead of silently excluding it.
   rerun to confirm or relabelled as current; no new count feature was added.
 
 - **D02 bounded whole workflow and final-source lineage — parent accepted/closed:**
-  [Companion](review_evidence/v2_histogram_final_source.json) retains bounded whole
+  [Companion](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_final_source.json) retains bounded whole
   D02 acceptance and the original eight-rule/native/visual/editor evidence.
   Both final-wheel installed smoke paths actually exercise weighted nonuniform
   filled step+dodge, outlines, fill/poly, auto/discrete/time-unit and date/y2

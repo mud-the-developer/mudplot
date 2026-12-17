@@ -258,7 +258,7 @@ Completed work:
 - The crate is intentionally local/single-user and rejects non-loopback binds/
   HTTP Hosts plus cross-origin browser mutations; it has no authentication.
 
-CND01's actual Python/Rust comparison found missing specialized axis controls and drag handles. The Rust editor now has active-panel x/y/y2/z controls and native-coordinate title/legend/text/annotation movement where supported. [The local feature receipt](docs/review_evidence/v2_rust_specialized_controls.json) records installed-bridge, browser, history, rejection, reopen, export, and coordinate evidence without claiming full-v2 completion.
+CND01's actual Python/Rust comparison found missing specialized axis controls and drag handles. The Rust editor now has active-panel x/y/y2/z controls and native-coordinate title/legend/text/annotation movement where supported. [The local feature receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_rust_specialized_controls.json) records installed-bridge, browser, history, rejection, reopen, export, and coordinate evidence without claiming full-v2 completion.
 
 Cookie-keyed sessions/authentication remain conditional on real remote-use requirements. A native Rust renderer remains optional; strongly typing every schema field still depends on Rust owning reduction or rendering.
 

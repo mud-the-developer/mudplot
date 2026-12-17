@@ -1,2 +1,6 @@
 # Preserve the exact upstream bytes verified by scripts/check_wheel.py.
 dashboard/static/htmx.min.js -text
+
+# Review records belong in the repository, not in source archives.
+docs/review_evidence export-ignore
+docs/REVIEW_CHECKLIST_STATUS.md export-ignore

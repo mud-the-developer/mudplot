@@ -36,7 +36,7 @@ coding session. Package/editor **1.0.0** and spec **0.1** remain unchanged.
   critical certifi advisory in the audit tool's own lock; Python3.10 cancelled,
   not passed. Selective certifi2026.10.19/generated lock revision5 passes all three
   local audits, release tests3P and packaging. Exact47d042aCI39493638843 now ALL5SUCCESS; no ignore.
-  [Scoped evidence](review_evidence/audit_certifi_patch_verification.json).
+  [Scoped evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/audit_certifi_patch_verification.json).
 - Swarm facets/selected empty frames:29new/1098related/floor196P/CLI3/full native
   HTTP+browser pass. Empty frames add no data/guides, share original size domains;
   plain empty still invalid and SetData/filter/option boundaries remain. Exact52acc3f
@@ -46,7 +46,7 @@ coding session. Package/editor **1.0.0** and spec **0.1** remain unchanged.
   source receipts rechecked, not a new863-case run. Historical12 optional skips stay
   recorded; separate declared uv overlay95P0skip actually executed those cases.
   Runtime/tests remain unchanged by mapping docs; exact47d042aCI39493638843 ALL5SUCCESS.
-  [Publication evidence](review_evidence/review_map_publication_post_audit.json).
+  [Publication evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_publication_post_audit.json).
 - Named Swarm-only sizes:18new/1069related/floor167P/CLI2/full nativeHTTP+browser
   pass; original-row pooling/limits share sizes/guides only, local colours/rows keep.
   Mixed-family/facet/empty/style/date remain rejected. Exactee876CI ALL5P is prior
@@ -481,157 +481,157 @@ coding session. Package/editor **1.0.0** and spec **0.1** remain unchanged.
   limits. Compiler **1.99.0** is not MSRV verification. The earlier Windows
   transport abort cause is not claimed fixed.
 - Ruff/Pyright, generated-contract sync and clean sdist-to-wheel checks passed.
-- [Portable verification receipts](review_evidence/verification_receipts.json)
+- [Portable verification receipts](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/verification_receipts.json)
   preserve path-redacted result summaries, environment/source fingerprints and
   original-log hashes. Raw logs remain local; the summary is not a fresh run.
-- [Adapter receipt](review_evidence/data_shape_verification.json) and latest
-  [missing/state receipt](review_evidence/missing_state_verification.json)
+- [Adapter receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/data_shape_verification.json) and latest
+  [missing/state receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/missing_state_verification.json)
   record source hashes, command scopes, results and cursor samples.
-- [Editor-boundary receipt](review_evidence/editor_boundary_verification.json)
+- [Editor-boundary receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_boundary_verification.json)
   records the latest13 successful commands and shared state hashes, retaining
   limits and prior failed-run notes rather than erasing them.
-- [Codec/path receipt](review_evidence/codec_path_verification.json) records
+- [Codec/path receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/codec_path_verification.json) records
   24 models/272 fields, typed Python→Rust→Python round-trips and redacted child
   argv from a separate Windows venv. Later Linux/Windows proof is in phase14.
-- [Table/SQL receipt](review_evidence/table_sql_verification.json) records
+- [Table/SQL receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/table_sql_verification.json) records
   real optional-library versions, format/ownership scopes and cleanup of the
   isolated venv, without changing project packages/locks.
-- [Body-boundary receipt](review_evidence/body_boundary_verification.json)
+- [Body-boundary receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/body_boundary_verification.json)
   preserves framing/size/status/state and corrected worker-PID observations.
-- [Temporal/CI receipt](review_evidence/temporal_ci_verification.json) records
+- [Temporal/CI receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/temporal_ci_verification.json) records
   precision and CI dependency fixes. Published359277c CI had successful Python
   jobs but failed Linux Rust smoke/cancelled Windows; remote rerun is pending.
-- [Scalar/provenance receipt](review_evidence/scalar_provenance_verification.json)
+- [Scalar/provenance receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/scalar_provenance_verification.json)
   records explicit unsupported-value rejection and the non-shadowed test recorder.
   Linux914a402 failed provenance; later781f3f5 Rust jobs succeeded on both OSes.
-- [History-policy receipt](review_evidence/history_policy_verification.json)
+- [History-policy receipt](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_policy_verification.json)
   records current document/no-op/replay/UI checks. Remote781f3f5 Linux/Windows
   Rust jobs and Python3.12 passed; Python3.10 cancelled, so the full workflow
   was cancelled. Remote success is not retroactive proof of the later UI fix.
-- [P0 completion evidence](review_evidence/completion_p0_verification.json)
+- [P0 completion evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/completion_p0_verification.json)
   connects independent numeric/geometry/export references, floor batches, installed
   artifacts and baseline92238f3 CI success. Incomplete attempts are not counted.
-- [Data/JSON policy evidence](review_evidence/data_json_policy_verification.json)
+- [Data/JSON policy evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/data_json_policy_verification.json)
   connects group identity, empty/singleton/order and structural JSON checks.
-- [Bridge/preview evidence](review_evidence/bridge_preview_verification.json)
+- [Bridge/preview evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/bridge_preview_verification.json)
   records bounded failure output and native preview/session contracts.
-- [Bridge fault evidence](review_evidence/bridge_fault_verification.json) records
+- [Bridge fault evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/bridge_fault_verification.json) records
   isolated failure injection and baselinefe4449d CI cancelled(3.10 cancelled;
   both Rust/3.12 passed), not proof of the later artifact guard.
-- [Core boundary evidence](review_evidence/core_boundary_verification.json)
+- [Core boundary evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/core_boundary_verification.json)
   records reference/type failures, cross-process hashes and current/floor checks.
-- [JSON semantics evidence](review_evidence/json_semantics_verification.json)
+- [JSON semantics evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/json_semantics_verification.json)
   records139field meanings, marker forwarding, bounded input recovery and CI timeout.
-- [Installed matrix evidence](review_evidence/installed_matrix_verification.json)
+- [Installed matrix evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/installed_matrix_verification.json)
   connects actual extras, wheel/source hashes, outside CLI and bounded Windows paths.
-- [Isolation/source editor evidence](review_evidence/isolation_source_editor_verification.json)
+- [Isolation/source editor evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/isolation_source_editor_verification.json)
   separates lock, fresh-range drift, isolated backend and actual matching-source startup.
-- [Windows TMP boundary evidence](review_evidence/windows_tmp_boundary_verification.json)
+- [Windows TMP boundary evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/windows_tmp_boundary_verification.json)
   records interpreter/capture/environment controls and the same-interpreter bridge result.
-- [File/sink evidence](review_evidence/file_sink_verification.json) records owned
+- [File/sink evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/file_sink_verification.json) records owned
   staging, route policies, offline sink controls and separate CI budget exhaustion.
-- [CI floor-split evidence](review_evidence/ci_floor_split_verification.json)
+- [CI floor-split evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/ci_floor_split_verification.json)
   records unchanged scope/prerequisites and local runner/critical-subset checks.
-- [Privacy/advisory evidence](review_evidence/privacy_audit_verification.json)
+- [Privacy/advisory evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/privacy_audit_verification.json)
   records default synthetic log probes, exact lock snapshots and audit limitations.
-- [Remote floor/native evidence](review_evidence/remote_floor_verification.json)
+- [Remote floor/native evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/remote_floor_verification.json)
   retains completed-job log hashes, skip scopes and source-based symlink inference.
-- [Descendant cleanup evidence](review_evidence/descendant_cleanup_verification.json)
+- [Descendant cleanup evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/descendant_cleanup_verification.json)
   records controlled Windows timeout/failure/recovery plus limits and pre-change CI.
-- [Performance evidence](review_evidence/performance_verification.json) retains
+- [Performance evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/performance_verification.json) retains
   stage median/p95, repeat counts and separate Python allocation/profile caveats.
-- [Current remote cleanup](review_evidence/remote_cleanup_verification.json) checks
+- [Current remote cleanup](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/remote_cleanup_verification.json) checks
   exact source/MSRV/controlled cases on both OSes without all-job completion claims.
-- [Render-token evidence](review_evidence/render_token_verification.json) retains
+- [Render-token evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/render_token_verification.json) retains
   explicit normalization, CLI/codec/rawUI scopes and the remaining all-field gap.
-- [History-cost evidence](review_evidence/history_cost_verification.json) retains
+- [History-cost evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_cost_verification.json) retains
   completed/stopped targets, exact budgets/RSS scopes and checkpoint-error tests.
-- [Owned-concurrency evidence](review_evidence/concurrent_render_verification.json)
+- [Owned-concurrency evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/concurrent_render_verification.json)
   records exact serial/concurrent bytes, current/floor checks and ownership limits.
-- [Session-resource evidence](review_evidence/session_resource_verification.json)
+- [Session-resource evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/session_resource_verification.json)
   separates current RSS/handle/Figure/cache observations from observer self-growth.
-- [Output/reference evidence](review_evidence/output_reference_verification.json)
+- [Output/reference evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/output_reference_verification.json)
   retains hashes, compiler/JUnit/sidecar cases and actual PDF font/URI inspection.
-- [String-context evidence](review_evidence/string_boundary_verification.json)
+- [String-context evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/string_boundary_verification.json)
   records exact HTML/SVG values, compiled trusted TeX and current warning categories.
-- [Platform-guard evidence](review_evidence/platform_guard_verification.json)
+- [Platform-guard evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/platform_guard_verification.json)
   records the exact failed CI step and separate current platform checks.
-- [Preset geometry evidence](review_evidence/preset_geometry_verification.json)
+- [Preset geometry evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/preset_geometry_verification.json)
   retains exact file boxes, TeX-unit definitions and current size/font priorities.
-- [Layout-boundary evidence](review_evidence/layout_boundary_verification.json)
+- [Layout-boundary evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/layout_boundary_verification.json)
   retains before/after bounds, actionable-warning and CLI/rollback controls.
-- [Font-boundary evidence](review_evidence/font_boundary_verification.json)
+- [Font-boundary evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/font_boundary_verification.json)
   retains actual family/glyph/bbox diagnostics without font binaries or broad promises.
-- [Mixed-guide evidence](review_evidence/mixed_guide_verification.json) and
-  [visual baseline](review_evidence/mixed_guides_baseline.png) retain bounds and renderer events.
-- [Style/DPI evidence](review_evidence/style_dpi_verification.json) retains rc/hash
+- [Mixed-guide evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/mixed_guide_verification.json) and
+  [visual baseline](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/mixed_guides_baseline.png) retain bounds and renderer events.
+- [Style/DPI evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/style_dpi_verification.json) retains rc/hash
   comparisons, physical padding measurements and explicit low-DPI residuals.
-- [Palette-report evidence](review_evidence/palette_report_verification.json)
+- [Palette-report evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/palette_report_verification.json)
   retains final RGB pairs, model/representation conditions and boundary measurements.
-- [Encoding/print evidence](review_evidence/encoding_print_verification.json) and
-  [comparison](review_evidence/one_column_encoding.png) retain patterns/settings/limits.
-- [Output lifecycle evidence](review_evidence/output_lifecycle_verification.json)
+- [Encoding/print evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/encoding_print_verification.json) and
+  [comparison](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/one_column_encoding.png) retain patterns/settings/limits.
+- [Output lifecycle evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/output_lifecycle_verification.json)
   retains OS failure cases and bounded ownership/RSS/handle measurements.
-- [Generated-drift evidence](review_evidence/generated_drift_verification.json)
+- [Generated-drift evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/generated_drift_verification.json)
   retains real checker failure/recovery and registry coverage.
-- [Review preparation](REVIEW_PREPARATION.md) and [inventory](review_evidence/preparation_audit_verification.json)
+- [Review preparation](REVIEW_PREPARATION.md) and [inventory](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/preparation_audit_verification.json)
   retain fixture consumers, evidence boundaries and contract conflict decisions.
-- [Projection/colour evidence](review_evidence/projection_colour_verification.json)
+- [Projection/colour evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/projection_colour_verification.json)
   retains independent coordinates, explicit domains and unsupported-case boundaries.
-- [Regression-boundary evidence](review_evidence/regression_degenerate_verification.json)
+- [Regression-boundary evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/regression_degenerate_verification.json)
   retains before/after values, normalized design condition/rank and closed-form OLS.
-- [Histogram normalization evidence](review_evidence/histogram_normalization_verification.json)
+- [Histogram normalization evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/histogram_normalization_verification.json)
   retains independent bins/mass/area and current scoped warning classifications.
-- [KDE integral evidence](review_evidence/kde_integral_verification.json)
+- [KDE integral evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/kde_integral_verification.json)
   retains exact moments, finite-support mass and explicit singular/clip boundaries.
-- [Distribution/jitter evidence](review_evidence/distribution_jitter_verification.json)
+- [Distribution/jitter evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/distribution_jitter_verification.json)
   retains hand summaries, paired rows, profile equations and process/RNG/hash scope.
-- [Observation-pair evidence](review_evidence/observation_pairs_verification.json)
+- [Observation-pair evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/observation_pairs_verification.json)
   retains original indices, required-role columns, exact means and rejection policies.
-- [Axis-domain evidence](review_evidence/axis_domain_verification.json)
+- [Axis-domain evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/axis_domain_verification.json)
   retains per-panel settings, log outcomes and the actual backend warning limit.
-- [Overlay/alpha evidence](review_evidence/overlay_alpha_verification.json) and
-  [limited comparison](review_evidence/annotation_alpha.png) retain actual pixel/style boundaries.
-- [Coordinate-frame evidence](review_evidence/coordinate_frame_verification.json)
+- [Overlay/alpha evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/overlay_alpha_verification.json) and
+  [limited comparison](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/annotation_alpha.png) retain actual pixel/style boundaries.
+- [Coordinate-frame evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/coordinate_frame_verification.json)
   retains axis-specific metadata, actual browser drag and previous-state boundaries.
-- [Response-order evidence](review_evidence/response_order_verification.json)
+- [Response-order evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/response_order_verification.json)
   retains actual delivery/commit/DOM/pixel timelines and internal generation limits.
-- [Shared-session evidence](review_evidence/shared_session_verification.json)
+- [Shared-session evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/shared_session_verification.json)
   retains request/commit order, allowed outcomes and final cache/spec equivalence.
-- [Scaled-preview evidence](review_evidence/scaled_preview_verification.json)
+- [Scaled-preview evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/scaled_preview_verification.json)
   retains actual viewport/DPR settings, pointer/data values and original DPI/state.
-- [Editor-recovery evidence](review_evidence/editor_recovery_verification.json)
+- [Editor-recovery evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_recovery_verification.json)
   retains spec/PNG/history/error hashes, source-file preservation and export recovery.
-- [Machine/error evidence](review_evidence/machine_error_verification.json)
+- [Machine/error evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/machine_error_verification.json)
   retains actual route/status/type/error tables and numeric field context boundaries.
-- [Keyboard/access evidence](review_evidence/keyboard_access_verification.json)
+- [Keyboard/access evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/keyboard_access_verification.json)
   retains Tab counts, real zero-pointer journey and semantic/focus-review limits.
-- [Editor-asset evidence](review_evidence/editor_asset_verification.json)
+- [Editor-asset evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/editor_asset_verification.json)
   retains served/compiled hashes, controlled mismatch outcomes and incomplete smoke.
-- [Layer-budget evidence](review_evidence/layer_budget_verification.json)
+- [Layer-budget evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/layer_budget_verification.json)
   retains total-across-panels limits, pre-copy/decode assertions and real HTTP cache.
-- [Effect-budget evidence](review_evidence/effect_budget_verification.json)
+- [Effect-budget evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/effect_budget_verification.json)
   retains DPI/source separation, native preflight, tight/atomic output and recovery.
-- [Structure-expansion evidence](review_evidence/structure_expansion_verification.json)
+- [Structure-expansion evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/structure_expansion_verification.json)
   retains pre-decode/pre-construction limits, accepted boundaries and guarded costs.
-- [Resource evidence](review_evidence/resource_amplification_verification.json) and
-  [pinch UI evidence](review_evidence/browser_pinch_activation_verification.json)
+- [Resource evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/resource_amplification_verification.json) and
+  [pinch UI evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/browser_pinch_activation_verification.json)
   retain bounded outcomes, private payload fingerprints and current CI limits.
-- [History/provenance evidence](review_evidence/history_improvement_verification.json)
+- [History/provenance evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_improvement_verification.json)
   and [manifest recipe](OUTPUT_PROVENANCE.md) retain replay/memory/gesture/privacy limits.
-- [Documentation evidence](review_evidence/documentation_review_verification.json)
+- [Documentation evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/documentation_review_verification.json)
   and [interim review](REVIEW_DECISION.md) retain additions/compatibility exceptions/gaps.
-- [CI path/matrix evidence](review_evidence/ci_path_matrix_verification.json)
+- [CI path/matrix evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/ci_path_matrix_verification.json)
   separates real passes, tool-absence skips, required-case failures and job scopes.
-- [E2E performance evidence](review_evidence/e2e_performance_verification.json)
+- [E2E performance evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/e2e_performance_verification.json)
   and [workload guide](PERFORMANCE.md) separate startup/JSON/render/HTTP/cache scopes.
-- [State/mutation evidence](review_evidence/state_mutation_verification.json)
+- [State/mutation evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/state_mutation_verification.json)
   retains exact bounded grammar, independent checks, shrunk traces and failure reasons.
-- [Visual-contract evidence](review_evidence/visual_contract_verification.json)
+- [Visual-contract evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/visual_contract_verification.json)
   records numeric oracles, meaningful/zero diffs, fixed-env hashes and author approval.
-- [Supply-chain evidence](review_evidence/supply_chain_verification.json)
+- [Supply-chain evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/supply_chain_verification.json)
   separates exact old-release integrity/identity, permissions and current runtime scope.
-- [150-ID review tracker](REVIEW_CHECKLIST_STATUS.md): **PASS139/RUNNING6/OPEN4/
+- [150-ID review tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md): **PASS139/RUNNING6/OPEN4/
   DEFERRED1**. CI-01 awaits a new integrated run; release-only CI-07 is deferred. Unchecked items are not silently considered verified.
 
 Earlier feature/minimum/browser receipts have their own scope and predate later

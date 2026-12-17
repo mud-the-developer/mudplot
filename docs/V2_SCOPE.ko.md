@@ -16,7 +16,7 @@
 - 기존 Linux 검증은 locked Python 3.11/3.12 각각 4,547 통과, 최소 환경
   3,735 통과입니다. 이 결과를 아직 구현하지 않은 v2의 통과로 재사용하지 않습니다.
 - 범위 근거: [로드맵](../ROADMAP.md), [기능 커버리지](FEATURE_COVERAGE.md),
-  [기존 수치·출력 검증](review_evidence/v1_1_numeric_export_quality.json).
+  [기존 수치·출력 검증](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v1_1_numeric_export_quality.json).
 - 비교 기준은 문서의 Seaborn **0.13.2**, Matplotlib **3.11.2**입니다.
   실제 최소 의존성을 자동으로 올린다는 뜻이 아닙니다.
 - **Linux 실행 검증 필수**, Windows/macOS는 보류·미검증으로 명시합니다.
@@ -156,8 +156,8 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   log 누적을 구현했습니다. 극단적 수치의 양의 질량·빈 선택 facet·기존 JSON·
   방향/native 축·실제 Chromium/Rust 편집/history/export·CLI·설치 wheel의
   렌더를 검사했습니다. [수치 계약](WEIGHTED_COUNTS.ko.md)과
-  [완료 기능 근거](review_evidence/v2_count_scopes.json)를 참조하세요.
-  [초기 부분 작업 근거](review_evidence/v2_weighted_counts.json)는 그대로 보존하며,
+  [완료 기능 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_count_scopes.json)를 참조하세요.
+  [초기 부분 작업 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_weighted_counts.json)는 그대로 보존하며,
   그 이전 시점의 전체 완료 주장으로 해석하지 않습니다.
 - 이는 필수 기능 한 개이며 통계 task나 G01/E01/Q01/DOC01/REL01·v2 후보 전체의
   완료가 아닙니다. 고정 제품의 지원 Python/Linux/TeX·보안·설치 matrix·독립 재빌드
@@ -166,18 +166,18 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
 - **F02 — 진행 중, core Cartesian 경로 검증:** API/action/schema/JSON,
   raw·통계·범주·분포·회귀의 시간 view, local calendar tick, 실제 Chromium/Rust
   metadata 편집/history/export와 설치 wheel·CLI 검사를
-  [core 근거](review_evidence/v2_temporal_core.json)와 [시간 계약](TEMPORAL_AXES.ko.md)에
-  기록했습니다. [순수 파서 근거](review_evidence/v2_temporal_groundwork.json)는
+  [core 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_core.json)와 [시간 계약](TEMPORAL_AXES.ko.md)에
+  기록했습니다. [순수 파서 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_groundwork.json)는
   과거 기록으로 유지합니다. 원문·offset·단위·선택된 원본 ID를 보존합니다.
 - **F02 raw/native 확장 검증:** bar/errorbar/band/stackplot/rug/hexbin 시간 좌표,
   절대 uncertainty 끝점·origin 없는 기간 변환·stem/stairs/event/start-duration을
   수치·결측·최소 환경·실제 native Chromium/Rust history/reopen/export와 설치
-  wheel·CLI로 검사했습니다. [Raw/native 근거](review_evidence/v2_temporal_raw_native.json)를
+  wheel·CLI로 검사했습니다. [Raw/native 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_raw_native.json)를
   참조하세요. N01–N06/D07의 더 넓은 고유 기능 완료를 뜻하지는 않습니다.
 - **F02 ISO joint/pair 확장 검증:** 변수별 명시 clock·marginal/diagonal 축·그룹 선택·
   쌍별 결측에 숫자 day geometry 기준과 실제 Chromium/Rust raw-action/편집/history/
   reopen/export·설치 wheel/CLI 근거가 있습니다.
-  [Grid 근거](review_evidence/v2_temporal_grids.json)를 참조하세요.
+  [Grid 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_grids.json)를 참조하세요.
   더 넓은 G02/G03 기능은 계속 필수이며 제외나 후속 버전 이관이 아닙니다.
   F02/E01/REL01 전체 완료를 주장하지 않습니다.
 - **F02 보조 y축 부분집합 검증:** 수직 hist/KDE/ECDF는 관측값의 공유 x clock을
@@ -185,20 +185,20 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   기존 raw y2 경로에 숫자 day geometry·원본/JSON/action 보존과 실제 Chromium/Rust
   편집/history/reopen·3종 export 근거가 있습니다. 독립 검토에서 주 y축 범주 검증에
   y2가 섞이는 문제와 y2 품질 진단 누락을 발견해 재현·수정하고 회귀 검사를 추가했습니다.
-  [보조 y축 근거](review_evidence/v2_temporal_secondary.json)를 참조하세요.
+  [보조 y축 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_temporal_secondary.json)를 참조하세요.
   F01/D06의 추가 의미 매핑·ECDF 이변량 누적 분포와 나머지 catalogue는 계속 필수이며
   해당 행이나 REL01 전체 완료가 아닙니다.
 - **D02 step+dodge 부분집합 검증:** 빈 그룹의 예약 자리까지 기존 dodged bar와 같은
   raw hue 슬롯·가중/누적 높이를 사용합니다. 반전 log·가로 방향·날짜/y2 교차 경로의
   native-stairs 수치 기준과 실제 Chromium/Rust 인간 도형 편집/history/reopen·3종
-  export·설치 API/CLI 검사를 [step+dodge 근거](review_evidence/v2_histogram_step_dodge.r2.json)에
+  export·설치 API/CLI 검사를 [step+dodge 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_step_dodge.r2.json)에
   기록했습니다. 나머지 D02 단위는 계속 필수이며 해당 행 전체 완료가 아닙니다.
 - **D02 명시 fill 부분집합 검증:** 선택 bool/null `fill`로 채운 native step과 outline
   막대를 layer/stack/dodge에서 지원하며 가중 높이·질량은 바꾸지 않습니다. 생략 시 이전
   여섯 필드 JSON·생성자를 보존하고, 이전 wheel의 기본값 7개에서 spec/action JSON과
   렌더 픽셀이 정확히 일치합니다. 채운 step의 해칭 대비, 명시 alpha/edge·0 두께·빈
   스타일 자리·log/date/y2·거부한 편집의 상태 보존을 수치·SVG·실제 Chromium/Rust
-  수명주기로 검사했습니다. [Fill 근거](review_evidence/v2_histogram_fill.json)를 참조하세요.
+  수명주기로 검사했습니다. [Fill 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_fill.json)를 참조하세요.
   공개 schema·필드 fixture·설치 API/CLI·영한 안내를 동기화했습니다. 나머지 D02
   필수 단위는 아래 구성비/poly 확장과 미완료 항목에 구분합니다.
 - **D02 구성비/poly 부분집합 검증:** 사용자가 선택한 계약대로 기존
@@ -208,17 +208,17 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   추정·jitter·빈 레이어의 축 범위 오염을 추가하지 않습니다. 수치/native 기준,
   overflow/subnormal 보호, v/h/log/반전/date/y2, collection 해칭 진단과
   API/action/JSON/CLI·실제 Chromium/Rust 편집/history/reopen·3종 export를
-  [모드 근거](review_evidence/v2_histogram_modes.json)에 기록합니다. 이전 wheel
+  [모드 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_modes.json)에 기록합니다. 이전 wheel
   기본값의 JSON/action/픽셀 일치도 확인했습니다. Discrete/명명 자동 bin과 전체
   width-coordinate 계약은 계속 필수이며 제외·후속 버전 이관이 아닙니다. D02와
   통계 task 전체 완료를 주장하지 않습니다.
-- **D02 제한 binning 기능 근거:** 고정된 8종 명명 규칙, 할당 전 개수 상한, 가중치 크기와 독립적인 경계 선택, 정수/입력 단위 discrete bin 및 엄격한 자정·정밀도 거부를 [binning 근거](review_evidence/v2_histogram_bins.json)에 기록합니다. 기존 fill·모드·step+dodge 근거와 함께 유한 D02 기능 행을 다루되 부모의 종결 검토와 최종 RC 자격 검증이 남습니다. current/minimum core는 각각 563 통과·skip 0이며 이후 interface 41 current·2 minimum은 별도 결과로 최종 전체 트리 563 재실행이 아닙니다. 기존 기본값은 불변입니다. D02 종결 검토/최종 자격 검증이 남으며 통계 목표 전체나 v2.0 출시 완료를 주장하지 않습니다.
-- **D02 제한 인수 종결:** 부모 검증과 독립 검토로 동결된 D02 기능 범위의 인수를 종결했습니다. [종결 기록](review_evidence/v2_histogram_bins_closure.json)은 불변 binning 스냅샷·이전 geometry 근거와 현재 소스 계보, 실제 브라우저·파일 검사, 시각 확인 및 기존 기본값 보존을 연결합니다. 기능 인수만 종결하며 최종 고정 소스 자격 검증·다른 catalogue 행·로컬 2.0.0 후보 완성은 아직 남아 있습니다.
+- **D02 제한 binning 기능 근거:** 고정된 8종 명명 규칙, 할당 전 개수 상한, 가중치 크기와 독립적인 경계 선택, 정수/입력 단위 discrete bin 및 엄격한 자정·정밀도 거부를 [binning 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_bins.json)에 기록합니다. 기존 fill·모드·step+dodge 근거와 함께 유한 D02 기능 행을 다루되 부모의 종결 검토와 최종 RC 자격 검증이 남습니다. current/minimum core는 각각 563 통과·skip 0이며 이후 interface 41 current·2 minimum은 별도 결과로 최종 전체 트리 563 재실행이 아닙니다. 기존 기본값은 불변입니다. D02 종결 검토/최종 자격 검증이 남으며 통계 목표 전체나 v2.0 출시 완료를 주장하지 않습니다.
+- **D02 제한 인수 종결:** 부모 검증과 독립 검토로 동결된 D02 기능 범위의 인수를 종결했습니다. [종결 기록](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_bins_closure.json)은 불변 binning 스냅샷·이전 geometry 근거와 현재 소스 계보, 실제 브라우저·파일 검사, 시각 확인 및 기존 기본값 보존을 연결합니다. 기능 인수만 종결하며 최종 고정 소스 자격 검증·다른 catalogue 행·로컬 2.0.0 후보 완성은 아직 남아 있습니다.
 - **C01 범주 strip 기능 배치 — 진행 중:** 명시한 category×hue order/dodge 빈 슬롯,
   v/h·native 숫자/log/날짜 간격·typed local uniform/none jitter를 구현하고 새 제어
   생략 시 기존 raw-x 경로·JSON을 유지합니다. 슬롯 비율·seed 계약과 targeted
   399개 검사, 실제 편집 JSON·PNG/SVG/PDF 예제 출력을
-  [기능 근거](review_evidence/v2_strip_categories.json)에 기록합니다.
+  [기능 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_strip_categories.json)에 기록합니다.
   실제 browser/Rust 편집·history·재개방·export와 설치 API/CLI·지원 최소 환경·
   부모 인수 전에는 C01을 종결하지 않으며 F01·v2 전체 완료도 아닙니다.
 
@@ -226,27 +226,27 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   결과 구체적인 목차 장애가 없어서 분리·재구성을 정당화하지 못했습니다.
   기존 Store 64-action checkpoint를 정확히 기술한 영한 문구 수정은 별도 정확성
   유지이며 구조 재구성 조건의 발동이 아닙니다.
-  [탐색 평가](review_evidence/v2_design_navigation.json)는 CND03의 필수 평가만
+  [탐색 평가](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_design_navigation.json)는 CND03의 필수 평가만
   종결합니다. CND01/CND02의 조건·구현·검증은 각각 별도 근거에서 다룹니다.
 
-- **CND01: 조건 발동 및 Rust 특수 제어 구현.** 실제 Chromium 비교에서 Rust 두 번째 패널 축 제어와 이동 핸들이 없거나 사용할 수 없음을 확인했습니다. 활성 패널 x/y/y2/z와 지원하는 native 제목·범례·text/annotate 이동을 설치 Python 경계로 제공하고 generic layer/raw action 접근을 유지합니다. [로컬 기능 근거](review_evidence/v2_rust_specialized_controls.json)에 시도·설치/browser 수명주기 결과·native pixel 기준·소스와 산출물 hash를 보존합니다. CND01과 관련 E01의 근거이며 전체 catalogue의 E01이나 REL01 완료가 아닙니다. Package 1.1.0·schema 0.1·원자료·의존성 하한은 유지합니다.
+- **CND01: 조건 발동 및 Rust 특수 제어 구현.** 실제 Chromium 비교에서 Rust 두 번째 패널 축 제어와 이동 핸들이 없거나 사용할 수 없음을 확인했습니다. 활성 패널 x/y/y2/z와 지원하는 native 제목·범례·text/annotate 이동을 설치 Python 경계로 제공하고 generic layer/raw action 접근을 유지합니다. [로컬 기능 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_rust_specialized_controls.json)에 시도·설치/browser 수명주기 결과·native pixel 기준·소스와 산출물 hash를 보존합니다. CND01과 관련 E01의 근거이며 전체 catalogue의 E01이나 REL01 완료가 아닙니다. Package 1.1.0·schema 0.1·원자료·의존성 하한은 유지합니다.
 - **M01 annotation/회전 부분집합 — 진행 중:** 같은 모양의 사용자 문자열 주석과
   tick 회전은 숫자 색상값·mask·원래 행/열 ID를 보존하고 clustermap과 함께
   재배열됩니다. 검토한 isolated patch를 통합했으며 현재 main의 수치/artist/
   editor-history 검사와 실제 생성·저장·재개방·CLI·PNG/SVG/PDF 흐름은
-  [부분집합 근거](review_evidence/v2_heatmap_annotations.json)에 기록합니다.
+  [부분집합 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_heatmap_annotations.json)에 기록합니다.
   추가 norm/colourbar/layout·전체 Rust/browser/설치 검증·최종 Linux 관문은
   계속 필수이며 M01 전체 종결이 아닙니다.
 
 - **C01 제한 기능 인수 종결:** 부모의 source/raster/vector 구조 검토와 실제
   Rust/browser layer 편집·history·재개방·export, 하나의 C01+M01 부분집합+CND02
   고정 snapshot 설치·최소 환경을 인수했습니다.
-  [종결 근거](review_evidence/v2_strip_categories_closure.json)는 앞선 부분 근거,
+  [종결 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_strip_categories_closure.json)는 앞선 부분 근거,
   명령·source/wheel hash·harness 실패 수정 계보와 별도 current 407/minimum 369
   cohort를 보존합니다. 최종 제품 Linux/REL01과 넓은 F01 역할은 여전히 필수입니다.
 - **CND02 조건 발동 평가 해결:** 승인된 기본 Store 즉시 undo/redo 개선을 통합하고
   alias/격리/custom 재생/실패 경계, 동일 100k×1000 완료 workload·설치 core 근거로
-  인수했습니다. [History 근거](review_evidence/v2_history_immediate.json)는 잠정
+  인수했습니다. [History 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_history_immediate.json)는 잠정
   의견·구현 전 발동 결정·별도 isolated/integrated 측정을 보존합니다. 이전 graph
   하나 추가 보관·상한 불변·깊은 undo 실패의 기존 비원자성을 명시하며 Rust history/
   CND01·최종 REL01의 완료를 뜻하지 않습니다.
@@ -256,7 +256,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   같은 안정적 map/cmap·정확한 raw tick을 쓰며 상수·signed extreme·이웃/subnormal
   경계를 유지합니다. 그리기 전에 논리 panel/shared scope를 계획해 후순위 요청/
   primary/y2를 함께 처리하고 충돌한 요청 label은 거부합니다.
-  [증분 근거](review_evidence/v2_semantic_colourbars.json)는 초기 실패·재현과 수정한
+  [증분 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_semantic_colourbars.json)는 초기 실패·재현과 수정한
   current 197/minimum 30 검사·실제 예제 출력·소스 hash를 보존합니다. 모든 명명한
   적용 계열 adapter·4계열 시나리오·설치/browser·최종 관문은 계속 필수이며 F01
   전체 종결이 아닙니다.
@@ -264,17 +264,17 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
 - **F01 4계열 부분집합 검증 — 전체 종결 아님:** scatter/line/strip/ECDF의 원본
   row domain·mark별 물리 단위·가중 우연속 knot·범주 예약을 서로 다른 current/
   minimum **726 통과** cohort로 검증했습니다.
-  [부분집합 근거](review_evidence/v2_semantic_families.json)는 temporal 변환 전에
+  [부분집합 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_semantic_families.json)는 temporal 변환 전에
   지원하지 않는 수평 semantic lineplot/y2를 거부하는 guard와 실제 예제/CLI를
   기록합니다. 이전 705 통과/1 실패는 통과 근거가 아니며 넓은 F01은 열려 있습니다.
 - **C01 positional 호환 보충:** 선택 strip 필드를 기존 필드 뒤에 두어 이전
   positional alpha를 보존합니다. 실제 archived/current engine 모두 0.25로
-  bind·render되며 [보충 근거](review_evidence/v2_strip_positional_compatibility.json)는
+  bind·render되며 [보충 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_strip_positional_compatibility.json)는
   원래 C01 종결/보관본을 덮어쓰지 않습니다.
 - **D07 전체 기능 workflow — 부모 기능 인수 종결:** x/기본-y/y2 rug의
   live blended 관측/axes-fraction 변환·유한 높이·raw-row hue/point-stroke/dash는
   독립 dataLim·자동 범위를 오염시키지 않습니다. 높이/stroke 0도 segment를
-  보존합니다. [Workflow 근거](review_evidence/v2_rug.json)는 독립 native/날짜/
+  보존합니다. [Workflow 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_rug.json)는 독립 native/날짜/
   log/DPI/layout/group/facet/빈 셀 참조와 실제 Rust human form의 잘못된 편집
   보존·history·download·재개방·PNG/SVG/PDF 및 검토한 raster를 기록합니다.
   실제 archived engine과 고정 current source를 새로 실행해 기존 4개 사례의
@@ -292,7 +292,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
 
 - **CND01 조정 통합 — 부모 기능 인수 종결:** 검토한 특수 제어 patch를
   현재 F01/D07에 통합하고 원래 layer index·공유 guide·rug·clock을 보존합니다.
-  [통합 근거](review_evidence/v2_cnd01_integration.json)는 source current **413 통과**,
+  [통합 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_cnd01_integration.json)는 source current **413 통과**,
   설치 current **144 통과**, pinned minimum **16 통과/skip 0**, 실제 fractional
   native pixel 기준, Rust **library 20 + binary 1 통과/helper 5 ignored**,
   Rust 1.88·clippy/format·생성물 동기화·프로젝트 타입 검사를 구분합니다.
@@ -310,7 +310,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   원본 행 hue/지름/style, panel/실제 축 로컬의 명시 레이어 간 packing을 구현했습니다.
   기존 layer당 usable 2,000행 상한은 그대로이며 별도 profile 근거의 새 scope당
   physical instance 4,000개 상한은 SLA나 CND02에 따른 기존 상한 인상이 아닙니다.
-  [전체 행 근거](review_evidence/v2_swarm_workflow.json)에 독립 native path/stroke/
+  [전체 행 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_swarm_workflow.json)에 독립 native path/stroke/
   측정값, date/log/방향/y2, redraw/DPI/layout/facet, 혼잡 시 모든 instance 유지,
   실제 이전 engine의 8개 exact legacy 비교, 설치 action/JSON/CLI/무의존 경로와
   실제 Rust 사람 편집/history/reopen/PNG/SVG/PDF를 기록합니다.
@@ -332,7 +332,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   recipe를 해제합니다. 실제 reopen 이후 Rust 편집·cell별 native geometry·거절
   보존·history는 같은 C02 근거에 있으며 넓은 G01 계열/조합은 계속 필수입니다.
 - **N11 조정 통합 — 부모 최종 기능 인수 종결:**
-  [통합 spectral 근거](review_evidence/v2_signal_spectra_integration.json)는 검토 patch와
+  [통합 spectral 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_signal_spectra_integration.json)는 검토 patch와
   7종 native 신호를 같은 단일 C02+N11 wheel에 연결합니다. 명시 sampling/window/
   FFT/parity/unit, 독립 수치 참조, 작은 even-bin coherence 후 양호한 odd padding,
   실제 Rust generic form과 설치 current/minimum을 검증했습니다. 별도 통합 offline
@@ -347,7 +347,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
 
 - **C03 전체 기능 workflow — 부모 최종 기능 인수 종결:** 기존 box layer에
   typed column 참조 `bxp`·원자료 seeded 중앙값 bootstrap CI·최종 body 폭 비율 cap·
-  정확한 raw key의 hue별 component를 연결했습니다. [전체 근거](review_evidence/v2_box_workflow.json)는
+  정확한 raw key의 hue별 component를 연결했습니다. [전체 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_box_workflow.json)는
   **engine 64개 module**을 단일 immutable wheel/source archive에 연결하고 독립
   native/cbook/seeded/Fraction geometry·primary/y2/date/log/v-h·선택 mark availability·
   역할 소유권·실제 Rust/설치 수명주기와 실제 이전 engine **12개 exact legacy
@@ -373,7 +373,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
 - **N12 조정 통합 — 부모 최종 기능 인수 종결:**
   유한한 tick locator/formatter·native scale parameter·derived axis 계약을
   최신 C03/C02/live 코드를 보존하여 통합했습니다.
-  [통합 근거](review_evidence/v2_axis_controls_integrated.json)는 **engine66개 module**을
+  [통합 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_axis_controls_integrated.json)는 **engine66개 module**을
   새 단일 wheel/source archive·current/minimum 설치 prefix·독립 native 참조에
   연결합니다. 기존 isolated N12와 인수한 C03 archive 근거는 별도로 보존합니다.
   고정 source 두 환경은 **각2019 통과/host PGF skip2**입니다. 원래 설치 cohort는
@@ -400,7 +400,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   인수했습니다. 전체 F01/F02/G01/E01/Q01/DOC01/REL01/v2나 N13 완료를 주장하지 않습니다.
 
 - **C04 전체 workflow — 부모 최종 기능 인수 종결:**
-  [근거](review_evidence/v2_violin.json)는 하나·홀수·예약 hue의 paired-half,
+  [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_violin.json)는 하나·홀수·예약 hue의 paired-half,
   가중 정규화, 실제 inner/component, BODY 윤곽 stroke pt SIZE와 실제 STYLE
   glyph, date/native/log/y2·고정 live-template 편집을 **69개 모듈/94de3f91…
   단일 wheel**에 연결합니다. Native raw 상속과 최소 버전의 no-line 처리는
@@ -425,7 +425,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   다시 만들지 않습니다. Package1.1.0/schema0.1·own MIT/전체 notice·floor는 같습니다.
 
 - **N13 조정 통합 — 부모 최종 기능 인수 종결:**
-  [통합 근거](review_evidence/v2_panel_layout_integrated.json)는 isolated r4와
+  [통합 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_panel_layout_integrated.json)는 isolated r4와
   구별합니다. 같은 wheel에서 단일 flat 유한 graph·안정 ID·span/ratio·실제
   child inset·sharing·부분 live grid selector·명시적 native Tight와 opt-in 단위
   검사를 실행하며 기존 no-opt-in 공유는 바꾸지 않습니다. 두 설치 환경에서
@@ -441,7 +441,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   바꾸지 않습니다. 두 행은 전체 F01/F02/G01/E01/Q01/DOC01/REL01/v2 완료가 아닙니다.
 
 - **C05 Main 전체 workflow — 부모 최종 기능 인수 종결:**
-  [근거](review_evidence/v2_boxen_workflow.json)는 corrected R4의 전체 isolated
+  [근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_boxen_workflow.json)는 corrected R4의 전체 isolated
   근거와 새 **de3fe109… wheel/71모듈 aa6243b8… runtime**을 구별합니다. 두 새
   설치 환경에서 독립 가중 LEFT band/tail·True/1 역할·실제 BODY pt/flier glyph·
   원본 ID·date/log/y2의 선택/empty live 셀·로컬/전체 template 교체·undo/redo/
@@ -452,7 +452,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   gate는 열린 상태입니다.
 
 - **C07 전체 workflow — 부모 최종 기능 인수 종결:**
-  [같은 artifact 근거](review_evidence/v2_statistical_workflow.json)는
+  [같은 artifact 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_statistical_workflow.json)는
   **de3fe109… wheel/71모듈 aa6243b8… runtime**·불변 SDK906파일·최종
   SOURCE/SDIST 전용 consumer/docs 수정 lineage를 연결합니다. 두 frozen source는
   각각 **3010통과/명시적 TeX·CJK skip22**이며 합산하지 않습니다. 원래 설치
@@ -473,7 +473,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   완료는 주장하지 않습니다.
 
 - **C06 전체 workflow·최종 source lineage — 부모 인수 종결:**
-  [보충 근거](review_evidence/v2_count_scopes_final_source.json)는 기존 owner
+  [보충 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_count_scopes_final_source.json)는 기존 owner
   결정·cohort·visual/editor 근거를 보존하고 현재 71모듈 aa6243b8…/de3fe109…
   wheel/수정 SDK908파일에 연결합니다. 두 맞는 설치 환경의 새 public native
   consumer는 all/category/group 분모·raw log-stack top·선택된 panel-local/
@@ -482,7 +482,7 @@ metadata track이 일치해야 합니다. Joint/pair/facet 통계의 실제 사�
   재실행하거나 현재 결과로 바꾸지 않았고 새 count 기능을 추가하지 않았습니다.
 
 - **D02 bounded 전체 workflow·최종 source lineage — 부모 인수 종결:**
-  [보충 근거](review_evidence/v2_histogram_final_source.json)는 기존 전체 bounded
+  [보충 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_histogram_final_source.json)는 기존 전체 bounded
   D02 인수·여덟 규칙/native/visual/editor 근거를 보존합니다. 두 최종 wheel
   설치 smoke는 가중 비균일 filled step+dodge·outline·fill/poly·auto/discrete/
   time-unit·date/y2 geometry와 CLI/action/reopen을 실제 실행하며 Python-S는

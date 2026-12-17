@@ -215,7 +215,7 @@ api.py 빌더 → 테스트 → 스키마/문서 재생성 → 일치성 테스�
 - 인증 없는 로컬 단일 session이며 non-loopback bind/HTTP Host와
   cross-origin browser mutation을 거부
 
-CND01 실제 Python/Rust 비교에서 특수 축 제어와 이동 핸들의 누락을 확인하여 조건이 발동했습니다. Rust에 활성 패널 x/y/y2/z 제어와 지원하는 native 제목·범례·text/annotate 이동을 구현했습니다. 설치 bridge·실제 browser·history·거부 복구·재개방·export·좌표 증거는 [로컬 기능 근거](docs/review_evidence/v2_rust_specialized_controls.json)에 있으며 전체 v2 완료를 뜻하지 않습니다.
+CND01 실제 Python/Rust 비교에서 특수 축 제어와 이동 핸들의 누락을 확인하여 조건이 발동했습니다. Rust에 활성 패널 x/y/y2/z 제어와 지원하는 native 제목·범례·text/annotate 이동을 구현했습니다. 설치 bridge·실제 browser·history·거부 복구·재개방·export·좌표 증거는 [로컬 기능 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_rust_specialized_controls.json)에 있으며 전체 v2 완료를 뜻하지 않습니다.
 
 원격 사용용 cookie session/auth는 실제 요구가 있을 때 검토합니다. Native Rust renderer와 전체 schema 강타입화는 Rust가 reduction/rendering을 맡을 때만 검토합니다.
 

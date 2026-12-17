@@ -110,7 +110,7 @@ build provenance, malicious-test protection or runtime correctness certification
 ## Review checklist and evidence
 
 Use the [2026-10-16 detailed checklist](mudplot_review_checklist_detailed_2026-10-16.md)
-with the [ID/evidence tracker](docs/REVIEW_CHECKLIST_STATUS.md). The 150 entries
+with the [ID/evidence tracker](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md). The 150 entries
 are verification tasks, not 150 confirmed bugs. Preserve existing batch/listener/
 JSON/output contracts; record HEAD plus local changes, environment, command,
 exit code, skips and evidence before closing an ID. Missing coverage stays open.
@@ -119,7 +119,7 @@ Full release gates and historical focused receipts are not interchangeable.
 ## Visual baselines and numeric meaning
 
 Use fixed-environment images with independent data/group/axis/canvas assertions,
-not image similarity alone. The [representative evidence](docs/review_evidence/visual_contract_verification.json)
+not image similarity alone. The [representative evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/visual_contract_verification.json)
 includes a pixel-identical wrong-group control and a colour-only difference.
 Repeat renders in the same pinned setup use zero pixel delta; exact integer data
 coordinates/canvas in this fixture need no numeric slack. This is not a blanket

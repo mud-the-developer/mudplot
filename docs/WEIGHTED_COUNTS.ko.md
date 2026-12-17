@@ -100,4 +100,4 @@ python examples/weighted_counts.py --out artifacts/weighted_counts
 전체 분모의 선형 그림과 범주별 정규화 log 누적 그림을 PNG/SVG/PDF·JSON으로
 명시적 opt-in smart 배치로 저장하고 재개방·상태·입력 보존을 검사한다. 회귀 검사는
 `tests/test_weighted_counts.py`와 `tests/test_count_scopes.py`에 있다.
-[배치 근거](review_evidence/v2_count_scopes.json)는 기능 검사와 최종 v2 검증을 구분한다.
+[배치 근거](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/v2_count_scopes.json)는 기능 검사와 최종 v2 검증을 구분한다.

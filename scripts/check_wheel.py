@@ -1208,6 +1208,7 @@ def main() -> int:
         for forbidden in (
             ".pi",
             "artifacts",
+            "docs/review_evidence",
             ".hypothesis",
             "mudplot-editor/target",
             "src/pretext",
@@ -1216,6 +1217,10 @@ def main() -> int:
         ):
             if any(f"/{forbidden}/" in name for name in sdist_names):
                 missing.append(f"sdist must not contain {forbidden}")
+        if any(
+            name.endswith("/docs/REVIEW_CHECKLIST_STATUS.md") for name in sdist_names
+        ):
+            missing.append("sdist must not contain the review ledger")
 
         for prefix in (".mudplot-pgf-", ".mudplot-write-", ".mudplot-backup-"):
             if any(

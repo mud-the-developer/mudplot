@@ -16,7 +16,7 @@ separate; no automatic candidate-test ranking is presented as executed coverage.
 | `tests/fixtures/review_render_tokens.json` | Fixed representative empty/omitted/automatic marker/style semantics; not all 139 nullable meanings or all visual controls. | `tests/test_review_json_policies.py`; raw editor probes |
 
 Source hashes, sizes, parsed root keys and the exact shared JSON snapshot are in
-[the preparation audit](review_evidence/preparation_audit_verification.json).
+[the preparation audit](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/preparation_audit_verification.json).
 Earlier randomized history verification uses local `random.Random` seeds
 20261016 and24301 in `tests/test_review_history_policies.py`. Performance scripts
 state their own fixed row/history workloads; they do not silently substitute real
@@ -26,7 +26,8 @@ research data or turn an uncompleted target into a zero measurement.
 
 - `tests/fixtures/` contains minimal synthetic **inputs**, including intentional
   malformed inputs. They are not logs or successful-render certificates.
-- `docs/review_evidence/` contains bounded **results**: source/environment
+- The [review directory on GitHub](https://github.com/mud-the-developer/mudplot/tree/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence)
+  contains bounded **results**: source/environment
   fingerprints, commands/exit codes, metrics, scoped limitations and raw-log
   hashes. Historical source hashes are historical, not current-suite proof.
 - Owned local Temp directories retain raw stdout/stderr, runtime files, images

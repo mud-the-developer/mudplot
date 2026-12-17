@@ -1,27 +1,27 @@
 # Checklist implementation/test map — partial
 
 Original: [2026-10-16 checklist](../mudplot_review_checklist_detailed_2026-10-16.md).
-Candidate inventory/status: [review ledger](REVIEW_CHECKLIST_STATUS.md).
-Execution/source fingerprints: [first five state IDs](review_evidence/review_map_state_core.json),
-[determinism/indices/effect boundaries](review_evidence/review_map_state_boundaries.json),
-[cross-path fixture and retained Native provenance](review_evidence/review_map_state_paths.json),
-[history boundary/branch/failure provenance](review_evidence/review_map_history_core.json),
-[open/reset/no-op policy and Python browser proof](review_evidence/review_map_document_policy.json),
-[bounded replay/gesture/checkpoint evidence](review_evidence/review_map_history_design.json),
-[strict JSON input and Rust codec evidence](review_evidence/review_map_json_input.json),
-[JSON-09 structural evidence and remaining semantic work](review_evidence/review_map_default_semantics_gap.json),
-[modeled-field cross-language codec and additive metadata evidence](review_evidence/review_map_structural_codec.json),
-[render-range/canonical/drift/recovery evidence](review_evidence/review_map_json_effects.json),
-[table-structure and SQL ownership evidence](review_evidence/review_map_data_boundaries.json),
-[available-adapter/missing-cohort and explicit optional-skip evidence](review_evidence/review_map_adapter_missing.json),
-[legacy group identity and scalar conversion evidence](review_evidence/review_map_groups_scalars.json),
-[temporal precision and per-layer boundary/order evidence](review_evidence/review_map_data_policies.json),
-[real optional-adapter execution in an unchanged-base uv overlay](review_evidence/review_map_optional_execution.json),
-[dynamic registered-layer execution smoke and separate meaning controls](review_evidence/review_map_layer_smoke.json),
-[independent coordinate/matrix/projection/colour oracles](review_evidence/review_map_plot_oracles.json),
-[coordinate spaces/actual browser drag/annotation alpha evidence](review_evidence/review_map_coordinates_alpha.json),
-[shared-axis/raw-overlay/log policy evidence](review_evidence/review_map_axis_overlay_log.json),
-[independent polynomial mean-fit CI and degeneracy evidence](review_evidence/review_map_regression_oracles.json).
+Candidate inventory/status: [review ledger](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/REVIEW_CHECKLIST_STATUS.md).
+Execution/source fingerprints: [first five state IDs](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_state_core.json),
+[determinism/indices/effect boundaries](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_state_boundaries.json),
+[cross-path fixture and retained Native provenance](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_state_paths.json),
+[history boundary/branch/failure provenance](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_history_core.json),
+[open/reset/no-op policy and Python browser proof](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_document_policy.json),
+[bounded replay/gesture/checkpoint evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_history_design.json),
+[strict JSON input and Rust codec evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_json_input.json),
+[JSON-09 structural evidence and remaining semantic work](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_default_semantics_gap.json),
+[modeled-field cross-language codec and additive metadata evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_structural_codec.json),
+[render-range/canonical/drift/recovery evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_json_effects.json),
+[table-structure and SQL ownership evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_data_boundaries.json),
+[available-adapter/missing-cohort and explicit optional-skip evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_adapter_missing.json),
+[legacy group identity and scalar conversion evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_groups_scalars.json),
+[temporal precision and per-layer boundary/order evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_data_policies.json),
+[real optional-adapter execution in an unchanged-base uv overlay](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_optional_execution.json),
+[dynamic registered-layer execution smoke and separate meaning controls](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_layer_smoke.json),
+[independent coordinate/matrix/projection/colour oracles](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_plot_oracles.json),
+[coordinate spaces/actual browser drag/annotation alpha evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_coordinates_alpha.json),
+[shared-axis/raw-overlay/log policy evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_axis_overlay_log.json),
+[independent polynomial mean-fit CI and degeneracy evidence](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/review_map_regression_oracles.json).
 
 ## Scope and classification
 
@@ -237,7 +237,7 @@ form/action routes compare intermediate specs. This is state semantics, not an
 identical fluent event order or UI-only history/dirty/active-panel contract.
 Four failure tests were deselected and are not evidence assigned to this ID here.
 
-The previously executed [full native proof](review_evidence/swarm_facets_verification.json)
+The previously executed [full native proof](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/swarm_facets_verification.json)
 ran `scripts/rust_editor_smoke_test.py::_review_state_paths` for both agent and
 hybrid supported-form routes. Its source hashes28/raw receipts and fixture match
 current runtime; Rust lib/bridge source is unchanged since that execution base.
@@ -476,7 +476,7 @@ before replay, falls back before the cached prefix, and invalidates it on an old
 branch. Custom reducers keep full replay/call counts. All history/redo/no-op/
 listener/snapshot semantics remain; no public memory limit or history truncation.
 
-The [historical profile/design record](review_evidence/history_improvement_verification.json)
+The [historical profile/design record](https://github.com/mud-the-developer/mudplot/blob/a11fa650fe938982484cb573def04769152b5d15/docs/review_evidence/history_improvement_verification.json)
 includes fixed9-case before/after and two memory comparisons. Six relevant store/
 reducer/gesture/checkpoint/profiler hashes still match, but the old timing is not
 rerun or promoted to current performance. Three large targets remain stopped/
