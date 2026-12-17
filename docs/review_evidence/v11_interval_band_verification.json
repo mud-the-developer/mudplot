@@ -39,7 +39,7 @@
   ],
   "native_full": {
     "argv": [
-      "C:\\Users\\mud\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe",
+      "%USERPROFILE%\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe",
       "-u",
       "scripts/rust_editor_smoke_test.py",
       "--browser"

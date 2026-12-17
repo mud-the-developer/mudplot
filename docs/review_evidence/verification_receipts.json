@@ -505,7 +505,7 @@
           "exit_code": 0,
           "log_sha256": "2b7ac22636775400c3e1ef376f2436b37dc2ff4780dda3a21506177a10156605",
           "results": [
-            "distribution packaging OK: C:\\Users\\mud\\AppData\\Local\\Temp\\tmpb25djik8\\mudplot-1.0.0.tar.gz, C:\\Users\\mud\\AppData\\Local\\Temp\\tmpb25djik8\\mudplot-1.0.0-py3-none-any.whl"
+            "distribution packaging OK: %USERPROFILE%\\AppData\\Local\\Temp\\tmpb25djik8\\mudplot-1.0.0.tar.gz, %USERPROFILE%\\AppData\\Local\\Temp\\tmpb25djik8\\mudplot-1.0.0-py3-none-any.whl"
           ]
         }
       ]
@@ -673,7 +673,7 @@
           "exit_code": 0,
           "log_sha256": "753bb7bbf97ee2a1b4f5778203527b53a4e5adb1b186845215539b64a0590911",
           "results": [
-            "distribution packaging OK: C:\\Users\\mud\\AppData\\Local\\Temp\\tmps_9la_0p\\mudplot-1.0.0.tar.gz, C:\\Users\\mud\\AppData\\Local\\Temp\\tmps_9la_0p\\mudplot-1.0.0-py3-none-any.whl"
+            "distribution packaging OK: %USERPROFILE%\\AppData\\Local\\Temp\\tmps_9la_0p\\mudplot-1.0.0.tar.gz, %USERPROFILE%\\AppData\\Local\\Temp\\tmps_9la_0p\\mudplot-1.0.0-py3-none-any.whl"
           ]
         }
       ],

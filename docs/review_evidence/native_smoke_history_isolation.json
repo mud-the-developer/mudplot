@@ -19,7 +19,7 @@
     {
       "name": "native-browser",
       "argv": [
-        "C:\\Users\\mud\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe",
+        "%USERPROFILE%\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe",
         "-u",
         "scripts/rust_editor_smoke_test.py",
         "--browser"
@@ -42,7 +42,7 @@
     {
       "name": "connected",
       "argv": [
-        "C:\\Users\\mud\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe",
+        "%USERPROFILE%\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe",
         "-m",
         "pytest",
         "-q",
@@ -54,7 +54,7 @@
         "tests/test_stairs.py",
         "tests/test_regression_weights.py",
         "--junitxml",
-        "C:\\Users\\mud\\AppData\\Local\\Temp\\mudplot-ci-6d-review-fwjec2n1\\connected.xml"
+        "%USERPROFILE%\\AppData\\Local\\Temp\\mudplot-ci-6d-review-fwjec2n1\\connected.xml"
       ],
       "exit_code": 0,
       "seconds": 70.80633974075317,
@@ -167,7 +167,7 @@
     {
       "name": "schema",
       "argv": [
-        "C:\\Users\\mud\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe",
+        "%USERPROFILE%\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe",
         "scripts/check_schema_sync.py"
       ],
       "exit_code": 0,
@@ -183,14 +183,14 @@
     {
       "name": "wheel",
       "argv": [
-        "C:\\Users\\mud\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe",
+        "%USERPROFILE%\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe",
         "scripts/check_wheel.py"
       ],
       "exit_code": 0,
       "seconds": 18.34661102294922,
       "results": [
         "Successfully built mudplot-1.0.0.tar.gz and mudplot-1.0.0-py3-none-any.whl",
-        "distribution packaging OK: C:\\Users\\mud\\AppData\\Local\\Temp\\tmpw3nyi7we\\mudplot-1.0.0.tar.gz, C:\\Users\\mud\\AppData\\Local\\Temp\\tmpw3nyi7we\\mudplot-1.0.0-py3-none-any.whl"
+        "distribution packaging OK: %USERPROFILE%\\AppData\\Local\\Temp\\tmpw3nyi7we\\mudplot-1.0.0.tar.gz, %USERPROFILE%\\AppData\\Local\\Temp\\tmpw3nyi7we\\mudplot-1.0.0-py3-none-any.whl"
       ],
       "log_sha256": "2b1bf7d973af82ff2db10b8d1ea6582dba11beba7b26cf573b05acb1ad548da6"
     }

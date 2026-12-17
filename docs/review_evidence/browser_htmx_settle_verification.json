@@ -119,7 +119,7 @@
       "iteration": 1,
       "passed": false,
       "seconds": 5.514999999955762,
-      "error": "Traceback (most recent call last):\n  File \"C:\\Users\\mud\\AppData\\Local\\Temp\\mudplot-ci-py310-review-ajxz89mp\\probe_delayed.py\", line 29, in <module>\n    with pytest.MonkeyPatch.context() as mp:scenario(Watched(),mp,folder)\n                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\mud\\Desktop\\repo\\mudplot\\tests\\test_review_editor_recovery_browser.py\", line 132, in test_file_failures_and_vector_export_failures_preserve_state_then_recover\n    assert page.locator(\".error\").count() == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+      "error": "Traceback (most recent call last):\n  File \"%USERPROFILE%\\AppData\\Local\\Temp\\mudplot-ci-py310-review-ajxz89mp\\probe_delayed.py\", line 29, in <module>\n    with pytest.MonkeyPatch.context() as mp:scenario(Watched(),mp,folder)\n                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"%USERPROFILE%\\Desktop\\repo\\mudplot\\tests\\test_review_editor_recovery_browser.py\", line 132, in test_file_failures_and_vector_export_failures_preserve_state_then_recover\n    assert page.locator(\".error\").count() == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
     }
   ],
   "raw_sha256": {

@@ -11,7 +11,7 @@
     "scipy": "1.18.1"
   },
   "tex": {
-    "tectonic": "C:\\Users\\mud\\.local\\bin\\tectonic.EXE",
+    "tectonic": "%USERPROFILE%\\.local\\bin\\tectonic.EXE",
     "pdflatex": "C:\\texlive\\2026\\bin\\windows\\pdflatex.EXE",
     "lualatex": "C:\\texlive\\2026\\bin\\windows\\lualatex.EXE",
     "biber": "C:\\texlive\\2026\\bin\\windows\\biber.EXE",

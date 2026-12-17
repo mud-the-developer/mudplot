@@ -45,7 +45,7 @@
     "no_product_failure_inference": "These harness corrections are not hidden, rerun test counts are not summed, and an original failing script is not labelled PASS."
   },
   "browser_rust": {
-    "server_command": "cargo run --locked --manifest-path mudplot-editor/Cargo.toml -- --bind127.0.0.1:8793 --python/home/mud/repo/mudplot/.venv/bin/python",
+    "server_command": "cargo run --locked --manifest-path mudplot-editor/Cargo.toml -- --bind127.0.0.1:8793 --python$HOME/repo/mudplot/.venv/bin/python",
     "runtime": "ActualRust debugbinary+freshPythonbridge children, Chromium150.0.7871.100 via isolatedheadless CDP9227; no installedRust binary qualification or all-row UI claim",
     "create": "Visiblegeneric layer form created panel0 and three RawJSONAction AddLayers created panels1-3; fetched spec structurally equals saved four-panel API example.",
     "edit": "VisibleFigureSpec form edited actual strip policy none/seed29/dodge1/jitter.3/order treated,empty,control; undo restored original and redo restored edit; source8 rows/timestamps unchanged.",

@@ -14,7 +14,7 @@
 - 날짜/환경: 실제 environment.json 참조; Windows 11, Python3.12.15, NumPy2.5.2, Matplotlib3.11.1.
 - 1차 명령: `uv run --no-sync python -m pytest -q tests/test_review_state_contracts.py tests/test_review_output_contracts.py tests/test_reducer.py tests/test_spec_roundtrip.py tests/test_json_schema_compat.py tests/test_schema_export.py tests/test_no_deps.py tests/test_stabilization.py tests/test_cli_apply.py tests/test_cli_migrate.py --junitxml=<evidence>/contracts.xml`.
 - 실제 결과: **127 passed, 2 Windows-only skips, exit 0**, 25.33s. skip: symlink privilege/POSIX mode bits.
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-2026-10-16-88esbi7s` (임시 경로; 보관이 필요하면 별도 복사).
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-2026-10-16-88esbi7s` (임시 경로; 보관이 필요하면 별도 복사).
 - 파일: environment.json(버전/원문 SHA256/변경 파일 SHA256), git-status.txt, tracked-diff.patch, contracts.log, contracts.xml, receipt.json.
 - 담당: coding assistant; 관련 PR/tag/배포 없음. 기존 변경 전체를 이번 작업으로 귀속하지 않습니다.
 
@@ -633,7 +633,7 @@
 - 사용자가목표를 **v1안정화까지만** 으로좁혔습니다. 신규기능/API/추측최적화/v1.1확장은중단하고
   기존기능회귀/설치·출력보존/현재CI와필요한안전성확인에집중합니다. 옛loop의v1완성문구로
   이새scope를확장하지않으며남은전체150항목통과나tag/publish를자동조건으로추정하지않습니다.
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-supply-review-egfcnb4c`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-supply-review-egfcnb4c`와
   [기존asset/certificate/권한/audit](review_evidence/supply_chain_verification.json)을 보존합니다.
 - 기존v1.0.0wheel/sdist/SHA256SUMS3개를읽기전용다운로드해GitHubassetdigest와checksum을맞췄습니다.
   검증한attestation의certificate는정확한repo/release.yml@refs/tags/v1.0.0/OIDCissuer/986a168source/
@@ -656,7 +656,7 @@
 
 ## 72차 — 고정환경visualbaseline·의미oracle·diff검토기록
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-visual-baseline-svb3skvz`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-visual-baseline-svb3skvz`와
   [fixedenv/numeric/diff/approval](review_evidence/visual_contract_verification.json),
   [새baseline](review_evidence/ci_visual_baseline.png)/[appearancecontrol](review_evidence/ci_visual_appearance_control.png)/
   [appearance×8diff](review_evidence/ci_visual_appearance_diff_x8.png)/[semantic×8diff](review_evidence/ci_visual_semantic_diff_x8.png)를 보존합니다.
@@ -680,7 +680,7 @@
 
 ## 71차 — 독립상태oracle·축소fixture·격리선정mutant검사
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-state-mutations-xvltk6yv`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-state-mutations-xvltk6yv`와
   [상태공간/선정mutant/checkout무변경](review_evidence/state_mutation_verification.json),
   `tests/fixtures/state_machine_regressions.json`의검토한두trace를보존합니다.
 - 고정seed외에8event/depth1..4의4680trace와64/128checkpointprefix의3eventsuffix1024trace,
@@ -706,7 +706,7 @@
 
 ## 70차 — API/Python/Rust비용과대형지원범위·CI명령검사보존
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-e2e-costs-azds8gdv`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-e2e-costs-azds8gdv`와
   [동일state/pixel/cold-warm/component](review_evidence/e2e_performance_verification.json),
   [성능안내](PERFORMANCE.ko.md)/[English](PERFORMANCE.md)를 보존합니다.
 - 같은4×3inch/100DPIrawline3columns/1k·10k행/제목action5개를directAPI·Pythonform·Rusttitleform에
@@ -735,7 +735,7 @@
 
 ## 69차 — 필수browser/TeX실행gate와matrix/순서증거
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-ci-paths-drubgwvw`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-ci-paths-drubgwvw`와
   [도구유무/실제JUnit/병렬matrix](review_evidence/ci_path_matrix_verification.json)을 보존합니다.
 - 선택pytest는도구가없으면정상skip/exit0일수있습니다. Privatechild만실제Playwrightlaunch를
   없는exe로유도/TeX탐색을숨긴경우3skip/pytest0였고새requiredgate는exit1로거절했습니다.
@@ -763,7 +763,7 @@
 
 ## 68차 — 문서정합/API변화/증거수준의작성자검토
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-doc-review-hdbzn_ev`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-doc-review-hdbzn_ev`와
   [문서/API/예제receipt](review_evidence/documentation_review_verification.json),
   [잠정작성자판단](REVIEW_DECISION.md)을 보존합니다. 독립reviewer/최종release승인이아닙니다.
 - 한글/영문README의무조건흑백식별문구를finitecycle/실제크기조건으로맞추고현재checkout의
@@ -788,7 +788,7 @@
 
 ## 67차 — gesture경계·단일checkpoint·선택manifest
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-history-provenance-ibkva6i9`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-history-provenance-ibkva6i9`와
   [전후profile/gesture/memory](review_evidence/history_improvement_verification.json),
   [manifest예시](OUTPUT_PROVENANCE.md)/[합성결과](review_evidence/provenance_manifest_example.json)를 보존합니다.
 - 실제browser두drag는각100move중요청0/release1commit이었고중간title편집을합치지않아
@@ -817,7 +817,7 @@
 
 ## 66차 — 총layer의decode/add/facet/joint확장상한
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-layer-budget-hv8c7vza`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-layer-budget-hv8c7vza`와
   [before/after5·copy/decode·HTTP6](review_evidence/layer_budget_verification.json)을 보존합니다.
 - **FIND-046:** 명시color는자동palette계산을건너뛰므로후보720한도가layer방어가아닙니다.
   작은비교입력의256/512/1024coloredscatter는실제render되고큰raw배열은기존시험wallbudget에
@@ -839,7 +839,7 @@
 
 ## 65차 — source보존과effectpixelbudget의분리
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-effect-budget-keyuqfhr`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-effect-budget-keyuqfhr`와
   [before/after7·tight/atomic·HTTP8](review_evidence/effect_budget_verification.json)을 보존합니다.
 - **FIND-045:** valid한큰DPI/작은spec도정확한render/save의Agg/layout/SVGimage작업에서
   privateJobmemorybudget에걸렸습니다. Spec/DPIvalidator로막으면안전한cappedpreview까지
@@ -862,7 +862,7 @@
 
 ## 64차 — Panel/layout/decode확장의사전상한
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-structure-budget-eg46hd7n`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-structure-budget-eg46hd7n`와
   [before11/after13자원·decode/constructor·HTTP](review_evidence/structure_expansion_verification.json)을 보존합니다.
 - **FIND-044:** 작은index/layout/rawpanelarray가대량PanelSpec/native구조로확장됐습니다.
   공통MAX_FIGURE_PANELS256을두어_ensure_panel이생성전에검사하고AddPanel/SetLayout도
@@ -884,7 +884,7 @@
 
 ## 63차 — 제한process의자원증폭측정과bivariate상한
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-resource-guard-bsx7rf8a`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-resource-guard-bsx7rf8a`와
   [sanitized RSS/commit/time·before/after·HTTP](review_evidence/resource_amplification_verification.json)을 보존합니다.
   미패치구조/export의구체payload와probe소스는private이며공개요약에는종료/크기/hash만남깁니다.
 - WindowsJob을먼저설정하고CREATE_SUSPENDED child를assign한뒤에만resume했습니다.
@@ -912,7 +912,7 @@
 
 ## 62차 — 공유static/license와matchingcheckout경계
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-editor-assets-kff9yi0o`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-editor-assets-kff9yi0o`와
   [자산hash/라이선스·4runtime·미확인smoke](review_evidence/editor_asset_verification.json)을 보존합니다.
 - 추적htmx는dashboard/static의JS/0BSDlicense2경로뿐이며Rustinclude_bytes는같은JS를
   씁니다. 실제Python/RustHTTP및nativeChromiumwindow.htmx1.9.12의응답SHA가원본과같고
@@ -938,7 +938,7 @@
 
 ## 61차 — keyboard경로와alert/current상태의미
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-keyboard-access-w5uvdwsx`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-keyboard-access-w5uvdwsx`와
   [Tab순서·pointer0·error/handle/nav검토](review_evidence/keyboard_access_verification.json)을 보존합니다.
 - **FIND-042:** 보이는오류문자에는alert의미가없고활성Editor/Docs는CSSclass뿐이었습니다.
   초기pure3회귀가전부실패했고오류에role=alert/현재link에만aria-current=page를덧붙였습니다.
@@ -960,7 +960,7 @@
 
 ## 60차 — field오류위치와실제machine응답계약
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-machine-contracts-5kqxu18l`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-machine-contracts-5kqxu18l`와
   [before/after26응답·route/CLI/agent표](review_evidence/machine_error_verification.json)을 보존합니다.
 - **FIND-041:** width/height잘못된string의CLI설명이둘다expectednumbergotstr로동일해
   field가사라졌고Rustagent도같은설명을받았습니다. 초기8회귀5실패/3정상union통과를확인하고
@@ -986,7 +986,7 @@
 
 ## 59차 — 파일open/실패/export후정상편집회복
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-editor-recovery-6n1ph96d`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-editor-recovery-6n1ph96d`와
   [spec/PNG/history·오류·다운로드timeline](review_evidence/editor_recovery_verification.json)을 보존합니다.
 - 실제filepicker로유효A를열어편집후malformedJSON/validJSON의missingcolumnspec을열면
   기존spec/PNG/history/layout과화면그림은그대로이며오류/draft는보존됩니다. 유효B는fresh
@@ -1008,7 +1008,7 @@
 
 ## 58차 — DPR/확대preview의drag·키보드·undo/redo
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-scaled-preview-1p1d6dg4`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-scaled-preview-1p1d6dg4`와
   [3scale별실제pointer/data/frame](review_evidence/scaled_preview_verification.json)을 보존합니다.
 - 실제Chromiumcontext의[DPR1/CSS1/page1],[DPR2/CSS1.25/page1],[DPR2/CSS1/page1.25]를
   검사했습니다. CSSzoom과CDPEmulation.setPageScaleFactor의visualViewport확대를정확히
@@ -1030,7 +1030,7 @@
 
 ## 57차 — 두tab/rawaction의공유session직렬화
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-shared-session-jmjawfeq`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-shared-session-jmjawfeq`와
   [도착/commit/spec·PNGtimeline](review_evidence/shared_session_verification.json)을 보존합니다.
 - 실제browser두page와rawJSONactionformclient를같은session에연결했습니다. 첫후보render를
   lock안에서보류한동안B/rawbody도착은관찰됐지만commit0/state·PNG초기는그대로입니다.
@@ -1052,7 +1052,7 @@
 
 ## 56차 — 늦은HTMLfragment의최신view덮어쓰기복구
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-response-order-gz8ecguk`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-response-order-gz8ecguk`와
   [실제before/after요청·DOM·pixeltimeline](review_evidence/response_order_verification.json)을 보존합니다.
 - **FIND-040:** servercommit이직렬이어도첫HTML응답을브라우저route에서보류하고둘째를
   먼저전달한뒤첫째를풀면DOMtitle은older-first로되돌아가고spec/PNG는newer-second였습니다.
@@ -1077,7 +1077,7 @@
 
 ## 55차 — y2datahandle의실제좌표frame복구
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-coordinate-frames-blyo8vp1`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-coordinate-frames-blyo8vp1`와
   [15frame대조·실제browser·roundtrip](review_evidence/coordinate_frame_verification.json)을 보존합니다.
 - **FIND-039:** Pythoneditor의모든text/annotate가primaryylim/scale을받아유효y2log100이
   primary축상단에clamp됐고실제drag의기대y199.526대신2.605139를저장했습니다. 초기5회귀가
@@ -1102,7 +1102,7 @@
 
 ## 54차 — annotationalpha누락복구와overlay정렬
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-overlay-alpha-dm2wvg0w`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-overlay-alpha-dm2wvg0w`와
   [artist/수작업·before/after](review_evidence/overlay_alpha_verification.json)/
   [제한비교그림](review_evidence/annotation_alpha.png)을 보존합니다.
 - **FIND-038:** annotate의유효alpha가Text/arrowprops에전달되지않아alpha0도불투명했습니다.
@@ -1127,7 +1127,7 @@
 
 ## 53차 — sharedaxes/독립축과log유효영역
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-axis-contracts-jrvsnxzu`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-axis-contracts-jrvsnxzu`와
   [9축표·3충돌·8log결과·backendpixel](review_evidence/axis_domain_verification.json)을 보존합니다.
 - Col공유의0/2와1/3은limits/ticks가같고empty도같은group입니다. 마지막명시bounds의
   역방향200..2는해당col만갱신하며독립y범위/labels/y2log1..10000을덮어쓰지않습니다.
@@ -1151,7 +1151,7 @@
 
 ## 52차 — 통계전처리의관측index/원래쌍보존
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-observation-pairs-4tmw6l_y`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-observation-pairs-4tmw6l_y`와
   [12경로/원래row·정확mean·거절](review_evidence/observation_pairs_verification.json)을 보존합니다.
 - 고정10행의x/y/group/weight/unit/style/size결측위치를다르게뒀습니다. ECDF/hist/KDE1D는
   row0/1/6/7/8/9,xyKDE2D/lineplot은0/6/7/8/9,weightedcat집계/violin은0/2/6/7/8/9,
@@ -1173,7 +1173,7 @@
 
 ## 51차 — box/violin수작업기준과jitter재현성
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-distribution-jitter-320_pdy8`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-distribution-jitter-320_pdy8`와
   [8box/24profile·위치·hash/RNG](review_evidence/distribution_jitter_verification.json)을 보존합니다.
 - Odd[0,1,2,3,100]Q1/median/Q3=1/2/3·1.5IQRwhisker0/3·outlier100,even[0,1,2,3]
   =.75/1.5/2.25·whisker0/3,단일7/상수4를수작업값과대조했습니다. 양orientation의실제
@@ -1197,7 +1197,7 @@
 
 ## 50차 — KDEbandwidth/적분/퇴화입력의독립대조
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-kde-review-7k93qkbn`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-kde-review-7k93qkbn`와
   [분수moment·24mixture·grid/적분·두mode](review_evidence/kde_integral_verification.json)을 보존합니다.
 - Weightedx[-1,2,4]/w[1,2,3]의정확한분수mean5/2·unbiasedvariance117/22·neff18/7을
   Scott/Silverman/명시factor.5×adjust1.25와대조했습니다. Common/개별·PDF/CDF·clip유무의
@@ -1220,7 +1220,7 @@
 
 ## 49차 — histogram경계/weights/density독립질량대조
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-histogram-review-t8dyma2q`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-histogram-review-t8dyma2q`와
   [Decimal38행·기존회귀·경고분류](review_evidence/histogram_normalization_verification.json)을 보존합니다.
 - 중복test를추가하지않고기존histogram186case의경계값/비균일bins/선택hue/원시log폭/
   stack·dodge·bars·step/빈곡선/큰weights/단조CDF/legacyNumPy대조/codec/editor/3format·RNG를
@@ -1240,7 +1240,7 @@
 
 ## 48차 — 퇴화회귀와covariance단위손실복구
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-regression-degenerate-hpq0st5v`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-regression-degenerate-hpq0st5v`와
   [before/after·조건수·독립OLS공식](review_evidence/regression_degenerate_verification.json)을 보존합니다.
 - **FIND-037:** legacyhelper의rawresponsecovariance는1e-250에서underflow해정규화band최대폭
   3.13594가0이되고1e250에서는nonfiniteband가소실된채성공했습니다. Clustereddegree10은
@@ -1262,7 +1262,7 @@
 
 ## 47차 — projection좌표와연속색상guide의실제의미
 
-- 로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-projection-colours-ciamlju_`와
+- 로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-projection-colours-ciamlju_`와
   [독립좌표/색상기대값·회귀](review_evidence/projection_colour_verification.json)을 보존합니다.
 - Quiver명시scale1/width.005와비대칭6×3inch·x0..4/y0..2에서세axis/diagonal벡터의
   실제polygon끝을independenttransData(x+u,y+v)와1e-5displaypixel이내로대조했습니다.
@@ -1285,7 +1285,7 @@
 ## 46차 — fixture/evidence분리와계약결정기록
 
 - [준비감사표](REVIEW_PREPARATION.md)와 [inventory/검사](review_evidence/preparation_audit_verification.json),
-  로컬 `C:\Users\mud\AppData\Local\Temp\mudplot-preparation-audit-hmenwe0p`를보존합니다.
+  로컬 `%USERPROFILE%\AppData\Local\Temp\mudplot-preparation-audit-hmenwe0p`를보존합니다.
 - 고정reviewfixture5개를실제consumer/생성방식/codec-only·renderable범위로분리했습니다.
   SourceJSON과공유evidenceJSON42개의snapshotSHA/size/parse결과를보존했고profile절대경로/
   대표privatekey/token패턴은0hit입니다. 이는모든임의텍스트의비밀부재인증이아니며입력scope도
@@ -1304,7 +1304,7 @@
 
 ## 45차 — 생성표현의의도적drift회귀
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-generated-drift-hejhydoe`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-generated-drift-hejhydoe`와
   [drift/registry/복구 요약](review_evidence/generated_drift_verification.json)을 보존합니다.
 - 먼저기존check_schema_sync.py를실행했습니다. 세생성artifact만소유tmp사본에복사해
   baselineexit0→의도json/textdriftexit1+artifact별재생성명령→원bytes복구exit0을검사했습니다.
@@ -1320,7 +1320,7 @@
 
 ## 44차 — 출력권한/잠금과callerFigure소유권
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-output-lifecycle-1cdspizk`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-output-lifecycle-1cdspizk`와
   [Windows실패/80Figure/자원시계열](review_evidence/output_lifecycle_verification.json)을 보존합니다.
 - JSON/PNG/PDF/SVG의읽기전용target·실제WindowsCreateFileWdeny-delete잠금8case는
   PermissionError로끝나기존bytes/다른파일을보존하고소유Figure/tmp를회수했습니다.
@@ -1341,7 +1341,7 @@
 
 ## 43차 — 유한pattern·1-column컬러/흑백·대외문구
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-print-review-iiok6ccg`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-print-review-iiok6ccg`와
   [78group/pattern표·물리설정·검토](review_evidence/encoding_print_verification.json),
   [컬러/흑백contact](review_evidence/one_column_encoding.png)을 보존합니다.
 - 기본hatch6종을7group의bar/box/violin·marker8/style4를9group의line/scatter에서2panel
@@ -1366,7 +1366,7 @@
 
 ## 42차 — 최종RGB팔레트지표와평가조건
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-palette-report-u5wf2on9`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-palette-report-u5wf2on9`와
   [최종RGB/pair/조건/범주경계](review_evidence/palette_report_verification.json)를 보존합니다.
 - **FIND-036:** report는nominalLCH명도차3으로paper7/vivid7을grayscale_safe로표시했지만
   실제HEX출력은각2.7920868975(pair1,2)/2.7972618066(pair0,1)였습니다. 새18회귀중13개가
@@ -1389,7 +1389,7 @@
 
 ## 41차 — style격리와물리DPI간격
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-style-dpi-dgaoc39s`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-style-dpi-dgaoc39s`와
   [rc/hash/DPI/preview 요약](review_evidence/style_dpi_verification.json)을 보존합니다.
 - Publication/minimal/paper-grid+journal을callerambientrc에서번갈아저장해전체rcParams의
   changedkey0·실패복구를확인했습니다. PNG/PDF/SVG×3variant의반복/독립processSHA가
@@ -1410,7 +1410,7 @@
 
 ## 40차 — 외부legend/다중colorbar/share/y2 복합guide
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-mixed-layout-pjwb8yt3`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-mixed-layout-pjwb8yt3`와
   [before/after bbox·실제출력renderer](review_evidence/mixed_guide_verification.json),
   [visualbaseline](review_evidence/mixed_guides_baseline.png)을 보존합니다.
 - **FIND-034:** 동일ungroupedseries의line/scatter범례가반복됐고6x3의2panel+2colorbar+
@@ -1433,7 +1433,7 @@
 
 ## 39차 — systemfont/glyph/fallback과한글 layout
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-font-scope-kguux7cu`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-font-scope-kguux7cu`와
   [fontfile/glyph/bbox/진단 요약](review_evidence/font_boundary_verification.json)을 보존합니다.
 - 없는family는strictfindfont에서거부되고defaulteffect에서는DejaVu로fallbacklog를남깁니다.
   요청spec.family/text는바뀌지않습니다. BundledDejaVuSans의Hangul누락도warning/mathtext
@@ -1455,7 +1455,7 @@
 
 ## 38차 — automatic text의 불가능 layout 진단
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-layout-probe-izllqm3k`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-layout-probe-izllqm3k`와
   [bbox/경고/CLI/rollback 요약](review_evidence/layout_boundary_verification.json)을 보존합니다.
 - **FIND-033:** 공백없는긴자동title/suptitle이잘려도경고없던2case를재현했습니다. Tiny
   multiline은기존Matplotlibwarning이있어별도새오류로세지않습니다. 추가outsidelegend는
@@ -1476,7 +1476,7 @@
 
 ## 37차 — 전체 TeX preset·columns의 실제 출력 크기
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-preset-geometry-mteetbd9`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-preset-geometry-mteetbd9`와
   [20조합 file/preview 표](review_evidence/preset_geometry_verification.json)를 보존합니다.
 - 실제TEX_PRESETS5개×columns1/2×fraction0.75/1.0의20조합에서vectorpreview·mockimage
   폭·spec·render·PNG/PDF/SVG실제box가일치했습니다. TeX폭은72.27pt/in,vector는72pt/in,
@@ -1496,7 +1496,7 @@
 
 ## 36차 — Linux Pyright의 Windows API factory 경계 복구
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-ci805-failure-y9h_wgda`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-ci805-failure-y9h_wgda`와
   [실패step/양platform 검사 요약](review_evidence/platform_guard_verification.json)을 보존합니다.
 - **FIND-032 (검증 도구/type):** 기준805CI39136943043의3.10job117703259929가 Pyright
   단계에서 ctypes.WinDLL2오류로실패했고 matrix3.12는취소됐습니다. 제품renderer/test실패나
@@ -1515,7 +1515,7 @@
 
 ## 35차 — HTML/SVG data·명시 PGF TeX 문자열 문맥
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-string-boundary-_1kovvmy`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-string-boundary-_1kovvmy`와
   [문자열 경계/현재 경고 분류](review_evidence/string_boundary_verification.json)를 보존합니다.
 - &,<,>,따옴표,backslash,Ω·무해script문자열의 HTML attribute/draft JSON은 한번 decode해
   원문/spec와 같고 trustedscript본문은늘지 않습니다. SVGtext-mode XML도 원문과href를
@@ -1538,7 +1538,7 @@
 
 ## 34차 — 실제 출력 metadata·PGF bundle·문서 참조
 
-- 로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-output-reference-45nnpl7g`와
+- 로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-output-reference-45nnpl7g`와
   [출력/참조/폰트/URI 요약](review_evidence/output_reference_verification.json)을 보존합니다.
 - Reference를 가진 동일 spec의 PNG/PDF/SVG를 시간 간격·새 process로 반복해3hash가
   각 형식에서 같았습니다. PDF CreationDate/ModDate·SVG dc:date는 없고 SVG ID는 unique/
@@ -1562,7 +1562,7 @@
 
 ## 33차 — bounded 세션 자원·observer 자체 누수 분리
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-session-resources-5uznsuts`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-session-resources-5uznsuts`,
   [RSS/객체/handle/cache 시계열](review_evidence/session_resource_verification.json)을 보존합니다.
 - 500행·30history-growth+30fixed-history/open-replace cycle·실패 effect10회 등 최소
  240render의137.016초 관찰입니다. 15checkpoint에서 GC후 live/openFigure0·handle198·
@@ -1587,7 +1587,7 @@
 
 ## 32차 — owned Matplotlib effect 직렬화
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-concurrent-proof-wdl6qvz2`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-concurrent-proof-wdl6qvz2`,
   [동시/단독 byte 비교](review_evidence/concurrent_render_verification.json)를 보존합니다.
 - **FIND-030:** 서로 다른font/제목 그림의 동시 public PNG/SVG save2case가 serial
   bytes와 달랐습니다. 별도 rc/font 관찰1case는 현재 버전에서 통과했으므로 특정 font
@@ -1611,7 +1611,7 @@
 ## 31차 — bounded rows×history와 worker RSS
 
 - 실행: `uv run --no-sync python scripts/profile_history_costs.py`.
-  로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-history-verified-9637jcvy`와
+  로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-history-verified-9637jcvy`와
   [matrix/checkpoint 요약](review_evidence/history_cost_verification.json)을 보존합니다.
 - 1천/1만/10만 행×10/100/1000 action의9조합을 독립 core-only child로 실행했습니다.
   Child12초·dispatch2.5초·RSS관찰512MiB 예산이며 OS hard memory/CPU 한도가 아닙니다.
@@ -1634,7 +1634,7 @@
 
 ## 30차 — 명시 빈 marker/style의 의미 보존
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-render-token-probe-r9gzppx_`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-render-token-probe-r9gzppx_`,
   [token 의미 대조](review_evidence/render_token_verification.json)를 보존합니다.
 - **FIND-029:** schema/JSON이 보존한 marker/line_style 빈문자열을 renderer가 자동값으로
   바꾸던6artist case를 재현했습니다(동일 초기사례2개는 통과). 공통 renderer는 None만
@@ -1661,7 +1661,7 @@
 ## 29차 — 편집/직렬화/렌더 비용 측정·자손 정리 원격 확인
 
 - 실행: `uv run --no-sync python scripts/profile_state_costs.py`.
-  로컬 증거 `C:\Users\mud\AppData\Local\Temp\mudplot-state-profile-e02g_zfu`와
+  로컬 증거 `%USERPROFILE%\AppData\Local\Temp\mudplot-state-profile-e02g_zfu`와
   [성능 요약](review_evidence/performance_verification.json)을 보존합니다. Synthetic3열
   1천/1만/10만 행·4x3inch/72DPI·warm 경로이며 core20회/render10회·nearest-rank p95입니다.
 - Title dispatch median/p95(ms)는0.803/0.841,6.993/7.687,67.867/69.090입니다.
@@ -1686,7 +1686,7 @@
 
 ## 28차 — foreground 자손 timeout 정리
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-descendant-lj9xrjfm`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-descendant-lj9xrjfm`,
   [child tree·정리 실패·복구 요약](review_evidence/descendant_cleanup_verification.json)도 보존합니다.
 - **FIND-028:** controlled parent의2초 timeout 뒤 직접 child는 끝났지만 추가 child가
  4초 완료 marker를 계속 기록하는 회귀1개가 수정 전 실패했습니다. 실패 raw는 harness
@@ -1713,7 +1713,7 @@
 
 - CI39122032427/e728의 minimum job117659400040은11:08:28Z→11:25:16Z에 성공했습니다.
   [원격 floor 요약](review_evidence/remote_floor_verification.json)과 로컬 raw log
-  `C:\Users\mud\AppData\Local\Temp\mudplot-ci-floor-proof-0no59qr_`를 보존합니다.
+  `%USERPROFILE%\AppData\Local\Temp\mudplot-ci-floor-proof-0no59qr_`를 보존합니다.
 - 정확한 checkout SHA와 Python3.10.22/NP1.23/MPL3.8/SM0.14.1/SciPy1.10 banner,
   ordered60파일 완료 결과를 확인했습니다: **2872통과/26skip/경고3906,943.69초**입니다.
   Skip은 pyarrow/polars 선택 adapter25개와 biber1개뿐이며 새 staging symlink skip은
@@ -1734,7 +1734,7 @@
 
 ## 26차 — 기본 오류 로그·현재 lock advisory 검토
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-private-errors-wb54fsyh`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-private-errors-wb54fsyh`,
   [민감값 probe/lock 조회 요약](review_evidence/privacy_audit_verification.json)도 보존합니다.
 - 합성 token/연구 행만 사용해 실제 Python/Rust 서버의 invalid action/import/render/
   unknown-route 오류를 주입했습니다. 기본 stdout/stderr에 marker나 traceback이 없고
@@ -1757,7 +1757,7 @@
 
 ## 25차 — full/floor CI 실행 예산 분리
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-ci-floor-lxto_ug4`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-ci-floor-lxto_ug4`,
   [동일성/runner/부분 실행 요약](review_evidence/ci_floor_split_verification.json)도 보존합니다.
 - **FIND-027 (CI 배치):** full Pytest 성공 뒤 최소환경이 남은 job 시간을 쓰다 취소된
   기준621의1h annotation을 근거로 floor를 독립 Linux/Python3.10 job으로 옮겼습니다.
@@ -1777,7 +1777,7 @@
 
 ## 24차 — staging 소유권·HTTP 경로·offline sink
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-file-sinks-_n7m1pz3`.
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-file-sinks-_n7m1pz3`.
 - **FIND-026:** 강제 nonce 충돌4case에서 JSON 실패 cleanup이 기존 파일을 삭제하고
   PNG/PDF/SVG가 덮어쓰는 것을 재현했습니다. 공통 atomic helper에서 cleanup 범위 전에
   exclusive touch로 소유한 entry를 예약하고 text writer는 그 파일에 쓰도록 바꿨습니다.
@@ -1805,7 +1805,7 @@
 
 ## 23차 — Windows 긴 TMP의 interpreter/capture 분리
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-longtmp-epe7glbh`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-longtmp-epe7glbh`,
   [해시/12대조/bridge control](review_evidence/windows_tmp_boundary_verification.json)도 보존합니다.
 - 긴TMP 실패를 제품/OS/capture 중 하나로 먼저 단정하지 않고 print/capabilities·pipe/file·
   base/venv·site on/off·TMP/TEMP 분리의12case를 각각6초로 제한했습니다. Short63문자
@@ -1830,7 +1830,7 @@
 
 ## 22차 — lock/격리 build·matching source 편집기 실행
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-isolation-8zpvxkk4`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-isolation-8zpvxkk4`,
   [격리/source-editor 요약](review_evidence/isolation_source_editor_verification.json)도 보존합니다.
 - 별도 `UV_PROJECT_ENVIRONMENT`의 실제 `uv sync --locked --extra dev`43package가
   lock 버전과 일치했고 같은 명령 반복 후 버전 snapshot도 같았습니다. 기존 개발 venv/
@@ -1857,7 +1857,7 @@
 
 ## 21차 — 설치 wheel·extras·외부 CLI 경계
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-installed-hvei5uef`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-installed-hvei5uef`,
   [설치 matrix/경로 제한 요약](review_evidence/installed_matrix_verification.json)도 보존합니다.
 - **FIND-024:** core6surface와 color-only CLI/adapter3surface가 설치 extra 안내 없이
   missing-module만 내던 회귀를 재현했습니다. 기대한 numpy/matplotlib/cycler 부재만
@@ -1889,7 +1889,7 @@
 
 ## 20차 — optional 의미·손상 JSON 복구·CI 시간 진단
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-json-semantics-harf1qd7`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-json-semantics-harf1qd7`,
   [139필드 표/입력 행/실행 요약](review_evidence/json_semantics_verification.json)도 보존합니다.
 - **FIND-022:** 허용된 marker size0이7개 경로에서 기본6/4로 바뀌고3D line이 지정
   크기도 무시함을9실패/18통과로 재현했습니다. 7truthy fallback을 None 검사로 바꾸고
@@ -1919,7 +1919,7 @@
 
 ## 19차 — 코어 결정성·참조 index·효과 경계
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-core-3cmovymj`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-core-3cmovymj`,
   [경로 제거 코어 요약](review_evidence/core_boundary_verification.json)도 보존합니다.
 - **FIND-021:** RemoveLayer/SetColorbar/SetLayerAt의 bool index가 실제0/1 layer를
   선택하거나 다른 noninteger가 내부 TypeError로 새는 것을18case 불일치로 재현했습니다.
@@ -1945,7 +1945,7 @@
 
 ## 18차 — 실제 bridge 실패 주입·빈 산출물 commit 방지
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-bridge-faults-final-ifnu5yl2`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-bridge-faults-final-ifnu5yl2`,
   [경로 제거 실패 행렬 요약](review_evidence/bridge_fault_verification.json)도 보존합니다.
 - **FIND-020:** exit0 child가 빈 PNG를 만들면 `/action`이200으로 상태를 commit함을
   수정 전에 재현했습니다. 공통 `render_format`에서 빈 bytes를 거부해 cache와 이력을
@@ -1971,7 +1971,7 @@
 
 ## 17차 — bridge stderr 제한·preview·실패 cache
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-bridge-c9w45r3t`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-bridge-c9w45r3t`,
   [경로 제거 bridge/preview 근거](review_evidence/bridge_preview_verification.json)도 보존합니다.
 - **FIND-019:** 실패 child의1MiB stderr가 그대로 UI error에 들어감을 새 회귀1개 실패로
   확보했습니다. 실패 출력만 raw64KiB+1 확인 뒤64KiB로 자르고 표시를 붙입니다. 성공 stdout은
@@ -1994,7 +1994,7 @@
 ## 16차 — 혼합 그룹·데이터 경계·JSON 정책
 
 - 기반b16f1de 위에서 수행했습니다. 로컬 증거는
-  `C:\Users\mud\AppData\Local\Temp\mudplot-review-data-json-6kiccy6h`,
+  `%USERPROFILE%\AppData\Local\Temp\mudplot-review-data-json-6kiccy6h`,
   [경로 제거 정책 요약](review_evidence/data_json_policy_verification.json)도 보존합니다.
 - **FIND-018 (raw group):** `["1",1]`이 NumPy 문자열 추론으로 합쳐지고 None을
   넣으면 분리되는 것을 수정 전4fail/2pass로 확보했습니다. 공통 `_series_masks`의
@@ -2041,14 +2041,14 @@
   LAY-01/02, OUT-01, PKG-01/03/05를 관찰한 지원 범위에서 PASS 처리합니다.
   CI-01은 후속 변경의 새 통합 CI 확인 전 RUNNING이며, CI-07 exact publish/tag gate는
   버전·릴리스 유지 요청에 따라 DEFERRED입니다. 태그 생성/배포를 승인·실행하지 않았습니다.
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-completion-mmo9xjlf`.
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-completion-mmo9xjlf`.
   Runtime `.pi/loops`는 사용자 실행 상태이므로 커밋/삭제하지 않습니다. 반복 Loop1은 계속 유지합니다.
   P1/P2와 vague broader-parity roadmap이 남아 있어 v1 전체 완료로 선언하지 않습니다.
 
 ## 14차 — 문서 이력·no-op·long replay와 원격 Rust 확인
 
 - 기반781f3f5 위에서 기존 정책을 검증했습니다. 로컬 증거는
-  `C:\Users\mud\AppData\Local\Temp\mudplot-review-history-final-5yqwup_o`,
+  `%USERPROFILE%\AppData\Local\Temp\mudplot-review-history-final-5yqwup_o`,
   [경로 제거 이력/원격 job 요약](review_evidence/history_policy_verification.json)도 보존합니다.
 - Python open/reset은 새 이력, Rust open/reset은 undo 가능한 snapshot이며 reset은 시작
   기본 문서로 돌아갑니다. A의 미저장 편집/future가 있는 상태에서 B를 열고 export·undo/
@@ -2080,7 +2080,7 @@
 ## 13차 — 미지원 scalar 거부·가려지지 않는 probe 계측
 
 - 기반914a402 위에서 진행했습니다. 로컬 증거는
-  `C:\Users\mud\AppData\Local\Temp\mudplot-review-scalars-j2l4rnhk`,
+  `%USERPROFILE%\AppData\Local\Temp\mudplot-review-scalars-j2l4rnhk`,
   [경로 제거 scalar/계측 요약](review_evidence/scalar_provenance_verification.json)도 보존합니다.
 - **FIND-015 (DATA-06):** Decimal NaN/일부 custom 객체의 self-inequality가 null로
   바뀌고 sNaN은 InvalidOperation, longdouble/새 same-type·순환 item은 RecursionError로
@@ -2109,7 +2109,7 @@
 
 - 6~11차 변경46파일을 `359277c6c7ee6862a85a158eb32ba9d4cf4dcf87`로 커밋하고
   origin/main에 푸시한 뒤 진행했습니다. 태그/버전/릴리스 상태는 바꾸지 않았습니다.
-  현재 phase의 로컬 증거는 `C:\Users\mud\AppData\Local\Temp\mudplot-review-temporal-9n9cnwba`,
+  현재 phase의 로컬 증거는 `%USERPROFILE%\AppData\Local\Temp\mudplot-review-temporal-9n9cnwba`,
   [경로 제거 temporal/CI 요약](review_evidence/temporal_ci_verification.json)도 보존합니다.
 - **FIND-013 (DATA-05):** NumPy datetime64 ns/ps/fs/as가 epoch 정수로 바뀌고 Polars
   ns가 microsecond로 잘리는 것을 수정 전36fail/16pass로 확보했습니다. dtype을 유지해
@@ -2136,7 +2136,7 @@
 
 ## 11차 — 실제 body 경계·framing·서버 PID 메모리
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-body-boundaries-3c7c1_st`,
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-body-boundaries-3c7c1_st`,
   [경로 제거 body/메모리/실행 요약](review_evidence/body_boundary_verification.json)도 보존합니다.
 - 순차 probe **39개 통과**(Python13/Rust26). 실제 form·nested JSON form·JSON
   endpoint의 N-1/N 본문을 전송했고, 알려진 N+1 선언은 업로드 전에 거부했습니다.
@@ -2169,7 +2169,7 @@
 ## 10차 — 실제 optional table·SQL cursor 소유권
 
 - 실제 PyArrow26.0.0/Polars2.0.0을 별도 venv에서 실행했습니다. 로컬 증거는
-  `C:\Users\mud\AppData\Local\Temp\mudplot-review-data-libs-_bgvxl_h`,
+  `%USERPROFILE%\AppData\Local\Temp\mudplot-review-data-libs-_bgvxl_h`,
   [경로 제거 형식/SQL 실행 요약](review_evidence/table_sql_verification.json)도 보존합니다.
 - 격리 환경의 **114개 전부 통과/skip0**, 추가한 CI 명령도 로컬 **114통과**입니다.
   두 결과는 같은 범위의 별도 실행이므로228개 고유 검사로 합산하지 않습니다.
@@ -2197,7 +2197,7 @@
 
 ## 9차 — 모든 모델 필드 codec·Python 실행 경로
 
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-codec-paths-2t3d4dl_`;
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-codec-paths-2t3d4dl_`;
   [경로 제거 실행/child argv/codec 요약](review_evidence/codec_path_verification.json)도 보존합니다.
   기반96a8592와 기존 로컬 변경은 유지했으며 이번에는 새 제품 결함/수정이 재현되지 않았습니다.
 - 전체 dataclass 탐색으로 **24모델/272필드**의 nondefault·대체 union·null/Unicode/
@@ -2230,7 +2230,7 @@
 ## 8차 — 공통 상태 경로·실패 격리·HTTP 경계
 
 - 기반96a8592 위의 로컬 변경(6/7차 포함)을 확인했습니다. 최종 로컬 증거는
-  `C:\Users\mud\AppData\Local\Temp\mudplot-review-editor-boundary-final-hdtdgy50`,
+  `%USERPROFILE%\AppData\Local\Temp\mudplot-review-editor-boundary-final-hdtdgy50`,
   [경로 제거 실행/상태 해시/argv 요약](review_evidence/editor_boundary_verification.json)도 보존합니다.
 - 최종 대상 **899 통과, 4 skip**, Python 실제 브라우저 **31 통과**. 최소 환경 대상은
   **138 통과, 2 skip, 2142 deselected, 경고481**입니다. Skip은 기존 선택 의존성/
@@ -2276,7 +2276,7 @@
 ## 7차 — 결측 좌표·중첩 상태·이력 경계
 
 - 현재 기반96a8592 위의 로컬 변경(6차 포함)을 검사했습니다. 로컬 증거는
-  `C:\Users\mud\AppData\Local\Temp\mudplot-review-missing-history-btis6dds`, 저장소 내
+  `%USERPROFILE%\AppData\Local\Temp\mudplot-review-missing-history-btis6dds`, 저장소 내
   [경로 제거 검증/커서 해시 표](review_evidence/missing_state_verification.json)도 보존합니다.
 - 대상 **859 통과, 4 skip**: 실제 PyArrow/polars 부재2·Windows 조건2입니다. 최소
   Python3.10/NumPy1.23 대상 **98 통과, 선택 의존성2 skip, 2142 deselected, 경고13**.
@@ -2308,7 +2308,7 @@ Rust open의 undo/redo를 따로 확인했습니다. 잘못된 probe를 제품 �
 
 - 기반 commit은 `96a85922293fac14f5aa5e3dcb45b7c9ec66ff1f`이며 그 위의 로컬 변경을
   검사했습니다. 원문 기준 SHA와 현재 검토 기반을 혼동하지 않습니다. 버전/릴리스는 유지합니다.
-- 로컬 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-data-shapes-f2y9mmx2`.
+- 로컬 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-data-shapes-f2y9mmx2`.
   [경로 제거 검증 요약](review_evidence/data_shape_verification.json)에 명령/환경/
   소스·원문 지문/원본 log hash와 결과를 별도 보존합니다.
 - 실제 결과: **677 통과, Windows 조건 2 skip**, 최소 Python3.10/NumPy1.23 adapter
@@ -2336,7 +2336,7 @@ DATA-02를 **PASS**로 닫습니다. 직접 실행한 새/기존 DATA-02 회귀 
 
 ## 5차 — 같은 corpus로 Python/Rust JSON 경계 대조
 
-- 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-cross-json-65s92n46`.
+- 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-cross-json-65s92n46`.
   대상 **597 통과, Windows 조건 2 skip**; Rust all-targets **lib13+main1 통과,
   의도한 helper1 ignored**; 실제 HTTP/browser smoke, Clippy -D warnings/fmt,
   Ruff200파일/format/Pyright/schema sync/clean sdist→wheel 검사 exit0입니다.
@@ -2375,7 +2375,7 @@ OS/성능/지원 MSRV/릴리스 gate로 확대하지 않습니다. DATA-02와 �
 
 ## 4차 — JSON 경계·어댑터 데이터 손실 방지
 
-- 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-data-json-ijbqg6n6`.
+- 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-data-json-ijbqg6n6`.
   현재 로컬 작업 트리/Agg의 **404 통과, Windows 조건 2 skip**, 최소 Python3.10/
   NumPy1.23 adapter **25 통과, 2142 deselected, 경고13**입니다. Ruff199파일/format/
   Pyright/schema sync도 exit0이며 manifest/JUnit/명령/환경 override/log를 보관했습니다.
@@ -2398,10 +2398,10 @@ OS/성능/지원 MSRV/릴리스 gate로 확대하지 않습니다. DATA-02와 �
 
 ## 후속 JSON·출력 검증 — 2/3차
 
-- 2차 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-json-output-mx5owq8x`.
+- 2차 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-json-output-mx5owq8x`.
   Python **338 통과, Windows 조건 2 skip**, Rust lib **11 통과/보조 helper 1 ignored**,
   실제 Rust HTTP/browser smoke·schema sync·Ruff·Pyright·Rust fmt exit0입니다.
-- 3차 증거: `C:\Users\mud\AppData\Local\Temp\mudplot-review-windows-output-gdp35khy`.
+- 3차 증거: `%USERPROFILE%\AppData\Local\Temp\mudplot-review-windows-output-gdp35khy`.
   JSON/출력/에디터 대상 **354 통과, Windows 조건 2 skip**, Ruff/format/Pyright/
   schema sync/clean sdist→wheel 검사 exit0입니다. 명령/로그/JUnit/환경과 source
   hash는 각 `environment.json`, `receipts.json`, `contracts.xml`에 있습니다.

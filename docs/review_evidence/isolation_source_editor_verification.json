@@ -192,7 +192,7 @@
         "--extra",
         "dev",
         "--python",
-        "C:\\Users\\mud\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe"
+        "%USERPROFILE%\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe"
       ],
       "exit_code": 0,
       "results": [],
@@ -207,11 +207,11 @@
         "--out-dir",
         "<evidence>\\isolated-sdist",
         "--python",
-        "C:\\Users\\mud\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe"
+        "%USERPROFILE%\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe"
       ],
       "exit_code": 0,
       "results": [
-        "Successfully built C:\\Users\\mud\\AppData\\Local\\Temp\\mudplot-review-isolation-8zpvxkk4\\isolated-sdist\\mudplot-1.0.0.tar.gz"
+        "Successfully built %USERPROFILE%\\AppData\\Local\\Temp\\mudplot-review-isolation-8zpvxkk4\\isolated-sdist\\mudplot-1.0.0.tar.gz"
       ],
       "log_text_sha256": "f78281f49adaf0881ebe3bfdf6c540674cac5b0db3678d8f605a4bb5f2716536"
     },
@@ -225,11 +225,11 @@
         "--out-dir",
         "<evidence>\\isolated-wheel",
         "--python",
-        "C:\\Users\\mud\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe"
+        "%USERPROFILE%\\Desktop\\repo\\mudplot\\.venv\\Scripts\\python.exe"
       ],
       "exit_code": 0,
       "results": [
-        "Successfully built C:\\Users\\mud\\AppData\\Local\\Temp\\mudplot-review-isolation-8zpvxkk4\\isolated-wheel\\mudplot-1.0.0-py3-none-any.whl"
+        "Successfully built %USERPROFILE%\\AppData\\Local\\Temp\\mudplot-review-isolation-8zpvxkk4\\isolated-wheel\\mudplot-1.0.0-py3-none-any.whl"
       ],
       "log_text_sha256": "5e5803e8379f0af4c11c6beba9f4fdcd97bc96ca576c42d5f8655e0762f0446f"
     },
