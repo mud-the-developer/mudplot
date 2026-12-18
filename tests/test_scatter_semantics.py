@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import xml.etree.ElementTree as ET
 
 import matplotlib
 
@@ -508,7 +509,9 @@ def test_schema_editor_exports_and_global_rng_unchanged(tmp_path):
         plt.close(p.save(str(a)))
         plt.close(p.save(str(b)))
         assert a.read_bytes() == b.read_bytes()
-    assert "https://example.org" in (tmp_path / "a.svg").read_text(encoding="utf-8")
+    links = ET.parse(tmp_path / "a.svg").iter("{http://www.w3.org/2000/svg}a")
+    href = "{http://www.w3.org/1999/xlink}href"
+    assert any(a.get(href) == "https://example.org" for a in links)
     after = np.random.get_state()
     assert before[0] == after[0] and before[2:] == after[2:]
     np.testing.assert_array_equal(before[1], after[1])

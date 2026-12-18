@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use serde::de::{self, DeserializeOwned, MapAccess, SeqAccess, Visitor};
+use serde::de::{self, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
@@ -93,14 +93,32 @@ fn default_spec_version() -> String {
         .to_owned()
 }
 
-pub(crate) fn from_json_strict<T: DeserializeOwned>(text: &str) -> Result<T, serde_json::Error> {
-    // ponytail: two bounded passes preserve arbitrary precision; use one custom
-    // deserializer only if 16 MiB request parsing profiles hot.
-    let mut deserializer = serde_json::Deserializer::from_str(text);
-    StrictJson::deserialize(&mut deserializer)?;
-    deserializer.end()?;
+// Only decode the editor's data types, never a caller-supplied Deserialize
+// implementation. Validate the entire immutable input before decoding fields;
+// a Value intermediate would lose duplicate keys and copy large datasets.
+fn checked_json(
+    text: &str,
+) -> serde_json::Result<serde_json::Deserializer<serde_json::de::StrRead<'_>>> {
+    if text.len() > crate::MAX_BODY_BYTES {
+        return Err(de::Error::custom("JSON exceeds the 16 MiB limit"));
+    }
+    let mut check = serde_json::Deserializer::from_str(text);
+    StrictJson::deserialize(&mut check)?;
+    check.end()?;
     reject_reserved_keys(text)?;
-    serde_json::from_str(text)
+    Ok(serde_json::Deserializer::from_str(text))
+}
+
+pub(crate) fn parse_spec(text: &str) -> serde_json::Result<FigureSpec> {
+    FigureSpec::deserialize(&mut checked_json(text)?)
+}
+
+pub(crate) fn parse_action(text: &str) -> serde_json::Result<Action> {
+    Action::deserialize(&mut checked_json(text)?)
+}
+
+pub(crate) fn parse_value(text: &str) -> serde_json::Result<Value> {
+    Value::deserialize(&mut checked_json(text)?)
 }
 
 fn reject_reserved_keys(mut text: &str) -> Result<(), serde_json::Error> {
@@ -203,26 +221,79 @@ impl<'de> Visitor<'de> for StrictJsonVisitor {
 mod tests {
     use super::*;
 
+    fn parse_capabilities(text: &str) -> serde_json::Result<Capabilities> {
+        Capabilities::deserialize(&mut checked_json(text)?)
+    }
+
     #[test]
     fn omitted_spec_version_uses_the_embedded_current_default() {
         let expected: FigureSpec = serde_json::from_str(DEFAULT_SPEC).unwrap();
-        let actual: FigureSpec = from_json_strict(r#"{"suptitle":"omitted version"}"#).unwrap();
+        let actual = parse_spec(r#"{"suptitle":"omitted version"}"#).unwrap();
         assert_eq!(actual.version, expected.version);
         assert_eq!(actual.fields["suptitle"], "omitted version");
-        assert!(from_json_strict::<FigureSpec>(r#"{"version":null}"#).is_err());
+        assert!(parse_spec(r#"{"version":null}"#).is_err());
+    }
+
+    #[test]
+    fn envelopes_reject_ambiguous_or_trailing_data_before_decoding() {
+        let capabilities = include_str!("../../schemas/capabilities.json");
+        let fields = capabilities.trim().strip_prefix('{').unwrap();
+        let integer = "1234567890123456789012345678901234567890";
+        let valid = format!(r#"{{"type":"SetTitle","id":{integer},{fields}"#);
+        assert_eq!(
+            parse_action(&valid).unwrap().fields["id"].to_string(),
+            integer
+        );
+        assert_eq!(
+            parse_spec(&valid).unwrap().fields["id"].to_string(),
+            integer
+        );
+        assert_eq!(parse_value(&valid).unwrap()["id"].to_string(), integer);
+        assert_eq!(
+            parse_capabilities(&valid).unwrap(),
+            parse_capabilities(capabilities).unwrap()
+        );
+
+        for bad in [
+            format!(r#"{{"extra":{{"x":1,"\u0078":2}},{}"#, &valid[1..]),
+            format!(
+                r#"{{"extra":{{"\u0024serde_json::private::Number":"1"}},{}"#,
+                &valid[1..]
+            ),
+            format!("{valid} {{}}"),
+        ] {
+            assert!(parse_action(&bad).is_err());
+            assert!(parse_spec(&bad).is_err());
+            assert!(parse_value(&bad).is_err());
+            assert!(parse_capabilities(&bad).is_err());
+        }
+    }
+
+    #[test]
+    fn json_limit_applies_to_whitespace_as_well_as_fields() {
+        let mut text = String::from(r#"{"type":"SetTitle"}"#);
+        text.extend(std::iter::repeat_n(' ', crate::MAX_BODY_BYTES - text.len()));
+        assert_eq!(parse_action(&text).unwrap().kind, "SetTitle");
+        text.push(' ');
+        assert!(
+            parse_action(&text)
+                .unwrap_err()
+                .to_string()
+                .contains("16 MiB")
+        );
     }
 
     #[test]
     fn capabilities_accept_additive_top_level_and_layer_metadata() {
         let text = include_str!("../../schemas/capabilities.json");
-        let expected: Capabilities = from_json_strict(text).unwrap();
-        let mut expanded: Value = from_json_strict(text).unwrap();
+        let expected = parse_capabilities(text).unwrap();
+        let mut expanded = parse_value(text).unwrap();
         expanded["future_metadata"] = serde_json::json!({"version": 123});
         let layers = expanded["layers"].as_object_mut().unwrap();
         for layer in layers.values_mut() {
             layer["future_layer_field"] = serde_json::json!(["extra", null]);
         }
-        let actual: Capabilities = from_json_strict(&expanded.to_string()).unwrap();
+        let actual = parse_capabilities(&expanded.to_string()).unwrap();
         assert_eq!(actual, expected);
     }
 
@@ -246,7 +317,7 @@ mod tests {
 
     #[test]
     fn full_field_fixture_preserves_types_values_and_array_order() {
-        let fixture: Value = from_json_strict(include_str!(
+        let fixture = parse_value(include_str!(
             "../../tests/fixtures/review_full_spec_fields.json"
         ))
         .expect("shared full-field fixture");
@@ -255,9 +326,9 @@ mod tests {
         let mut restored = Vec::new();
         for (index, original) in figures.iter().enumerate() {
             let text = serde_json::to_string(original).unwrap();
-            let spec: FigureSpec = from_json_strict(&text).unwrap();
+            let spec = parse_spec(&text).unwrap();
             let encoded = serde_json::to_string(&spec).unwrap();
-            let actual: Value = from_json_strict(&encoded).unwrap();
+            let actual = parse_value(&encoded).unwrap();
             assert_eq!(&actual, original, "structural fixture {index}");
             restored.push(actual);
         }
@@ -269,7 +340,7 @@ mod tests {
 
     #[test]
     fn render_token_fixture_preserves_omission_null_empty_and_explicit_values() {
-        let fixture: Value = from_json_strict(include_str!(
+        let fixture = parse_value(include_str!(
             "../../tests/fixtures/review_render_tokens.json"
         ))
         .unwrap();
@@ -278,8 +349,8 @@ mod tests {
         let mut restored = Vec::new();
         for case in cases {
             let original = &case["spec"];
-            let spec: FigureSpec = from_json_strict(&original.to_string()).unwrap();
-            let actual: Value = from_json_strict(&serde_json::to_string(&spec).unwrap()).unwrap();
+            let spec = parse_spec(&original.to_string()).unwrap();
+            let actual = parse_value(&serde_json::to_string(&spec).unwrap()).unwrap();
             assert_eq!(&actual, original, "token fixture {}", case["id"]);
             restored.push(serde_json::json!({"id":case["id"],"spec":actual}));
         }
@@ -292,12 +363,12 @@ mod tests {
     fn figure_spec_round_trip_preserves_arbitrary_precision_json_integers() {
         let integer = "1234567890123456789012345678901234567890";
         let json = format!(r#"{{"version":"0.1","future_id":{integer}}}"#);
-        let spec: FigureSpec = from_json_strict(&json).unwrap();
+        let spec = parse_spec(&json).unwrap();
         assert_eq!(spec.fields["future_id"].to_string(), integer);
         assert!(serde_json::to_string(&spec).unwrap().contains(integer));
 
         let reserved = r#"{"version":"0.1","future":{"$serde_json::private::Number":"literal"}}"#;
-        assert!(from_json_strict::<FigureSpec>(reserved).is_err());
+        assert!(parse_spec(reserved).is_err());
     }
 
     #[test]
@@ -308,16 +379,13 @@ mod tests {
             r#"{"outer":[{"$serde_json::private::Number":"1"}]}"#,
             r#"{"outer":[{"\u0024serde_json::private::Number":"1"}]}"#,
         ] {
-            assert!(
-                from_json_strict::<Value>(input).is_err(),
-                "accepted {input}"
-            );
+            assert!(parse_value(input).is_err(), "accepted {input}");
         }
         for text in [
             r#"{"text":"$serde_json::private::Number: literal, not a key"}"#,
             r#"{"text":"{\"$serde_json::private::Number\":\"1\"}"}"#,
         ] {
-            assert!(from_json_strict::<Value>(text).is_ok());
+            assert!(parse_value(text).is_ok());
         }
     }
 
@@ -331,7 +399,7 @@ mod tests {
             r#"{"outer":[{"x":1,"x":1}]}"#,
             r#"{"outer":[{"x":1,"x":2}]}"#,
         ] {
-            let error = from_json_strict::<Value>(input).expect_err("duplicate key must fail");
+            let error = parse_value(input).expect_err("duplicate key must fail");
             assert!(
                 error
                     .to_string()
@@ -356,16 +424,16 @@ mod tests {
                 let number = format!("{sign}{integer}");
                 let input =
                     format!(r#"{{"version":"0.1","data":{{"columns":{{"unused":[{number}]}}}}}}"#);
-                let spec: FigureSpec = from_json_strict(&input).unwrap();
+                let spec = parse_spec(&input).unwrap();
                 let output = serde_json::to_string(&spec).unwrap();
-                let restored: Value = from_json_strict(&output).unwrap();
+                let restored = parse_value(&output).unwrap();
                 assert_eq!(restored["data"]["columns"]["unused"][0].to_string(), number);
             }
         }
-        let value: Value = from_json_strict(r#"{"text":"한글 Ω \ud83d\ude00"}"#).unwrap();
+        let value = parse_value(r#"{"text":"한글 Ω \ud83d\ude00"}"#).unwrap();
         assert_eq!(value["text"], "한글 Ω 😀");
         for invalid in [r#"{"text":"\ud800"}"#, r#"{"text":"\udfff"}"#] {
-            assert!(from_json_strict::<Value>(invalid).is_err());
+            assert!(parse_value(invalid).is_err());
         }
     }
 

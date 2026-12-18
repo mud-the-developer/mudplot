@@ -404,8 +404,7 @@ impl Session {
     }
 
     fn open(&mut self, bridge: &PythonBridge, draft: &str) -> Result<(), String> {
-        let spec = model::from_json_strict::<FigureSpec>(draft)
-            .map_err(|e| format!("invalid FigureSpec JSON: {e}"))?;
+        let spec = model::parse_spec(draft).map_err(|e| format!("invalid FigureSpec JSON: {e}"))?;
         let (png, layouts) = bridge.preview_draft(draft).map_err(|e| e.to_string())?;
         self.history.push(std::mem::replace(&mut self.spec, spec));
         self.future.clear();
@@ -1063,7 +1062,7 @@ async fn action_json(State(state): State<AppState>, headers: HeaderMap, body: By
     }
     let action = match std::str::from_utf8(&body)
         .map_err(|e| e.to_string())
-        .and_then(|text| model::from_json_strict(text).map_err(|e| e.to_string()))
+        .and_then(|text| model::parse_action(text).map_err(|e| e.to_string()))
     {
         Ok(action) => action,
         Err(message) => {
@@ -1102,8 +1101,7 @@ async fn action_raw(
     let layer = origin.as_ref().ok().copied().flatten();
     let result = origin
         .and_then(|_| {
-            model::from_json_strict::<Action>(&form.json)
-                .map_err(|e| format!("invalid action JSON: {e}"))
+            model::parse_action(&form.json).map_err(|e| format!("invalid action JSON: {e}"))
         })
         .and_then(|action| session.apply(&state.bridge, &action));
     if let Err(message) = result {
@@ -1257,8 +1255,8 @@ async fn add_layer(
         if !registered {
             return Err(format!("unknown layer type {:?}", form.layer_type));
         }
-        let Value::Object(mut layer) = model::from_json_strict::<Value>(&form.fields)
-            .map_err(|e| format!("invalid layer JSON: {e}"))?
+        let Value::Object(mut layer) =
+            model::parse_value(&form.fields).map_err(|e| format!("invalid layer JSON: {e}"))?
         else {
             return Err("layer fields must be a JSON object".into());
         };

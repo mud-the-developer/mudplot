@@ -8,7 +8,7 @@ license = "MIT"
 description = "Local Rust/htmx editor for mudplot FigureSpec JSON"
 
 [dependencies]
-askama = "0.16"
+askama = { version = "0.16", default-features = false, features = ["derive", "std"] }
 axum = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision"] }
