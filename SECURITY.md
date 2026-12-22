@@ -122,3 +122,10 @@ snapshot also covers registry crates in Cargo.lock; local/git/private sources an
 non-advisory categories require separate review. A clean snapshot means no known
 advisory was returned for the queried versions at that time, not security approval
 or coverage of later user dependency resolution.
+
+Temporary exception: the Python audit ignores CVE-2026-137940
+(GHSA-rr9w-vmjp-9cg9) for Pillow 13.0.0 only, because no fixed Pillow has been
+released. The flaw can crash a process that runs ImageMath integer division or
+modulo on a crafted image; mudplot's own code does not use ImageMath. The
+exception applies to every workflow that runs the audit, including releases, and
+ends on 2027-01-15 (UTC), when the audit fails again. All other advisories still fail.

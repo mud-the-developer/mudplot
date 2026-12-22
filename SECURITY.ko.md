@@ -107,3 +107,10 @@ sandbox를 제공하지 않습니다.
 Cargo.lock의 registry crate도 대조하지만 local/git/private source와 advisory 외 범주는
 별도 검토해야 합니다. Clean snapshot은 조회 당시 버전에 알려진 advisory가 반환되지
 않았다는 뜻이며 보안 승인이나 후속 사용자 dependency resolution의 보장이 아닙니다.
+
+임시 예외: 수정된 Pillow가 아직 배포되지 않아 Python 의존성 검사에서 Pillow 13.0.0의
+CVE-2026-137940(GHSA-rr9w-vmjp-9cg9)만 무시합니다. 조작된 이미지에 ImageMath 정수
+나눗셈이나 나머지 연산을 실행하면 프로세스가 종료될 수 있는 문제이며, mudplot 자체
+코드는 ImageMath를 사용하지 않습니다. 예외는 릴리스를 포함해 이 검사를 실행하는 모든
+workflow에 적용되고 2027-01-15(UTC)에 끝나며, 그날부터 검사는 다시 실패합니다. 다른
+취약점은 지금도 모두 실패로 처리합니다.
