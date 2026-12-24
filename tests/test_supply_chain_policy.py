@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -312,6 +313,73 @@ def test_audit_covers_every_lock_and_off_host_pin_without_resolving(monkeypatch)
     assert exports["minimum"][exports["minimum"].index("--python") + 1] == "3.11"
     first, second = (f"sample=={v} --hash=sha256:{digest}\n" for v in (1, 2))
     assert audited == {"root": [first, second], "minimum": [first], "audit": [first]}
+
+
+def _audit_pins(monkeypatch, tmp_path, today, pins, fail_on=None):
+    lock = tmp_path / "pylock.root.toml"
+    lock.write_text(
+        "".join(
+            f'[[packages]]\nname="{name}"\nversion="{version}"\n'
+            f'index="https://pypi.org/simple"\nsdist={{hashes={{sha256="ab"}}}}\n'
+            for name, version in pins
+        )
+    )
+    calls = []
+
+    def run(argv, *, check, cwd):
+        assert check and cwd == ROOT
+        assert {"--strict", "--require-hashes", "--disable-pip"} <= set(argv)
+        lines = Path(argv[argv.index("--requirement") + 1]).read_text().splitlines()
+        audited = [line.split()[0] for line in lines]
+        ignored = [argv[i + 1] for i, arg in enumerate(argv) if arg == "--ignore-vuln"]
+        calls.append((audited, ignored))
+        if fail_on in audited:
+            raise subprocess.CalledProcessError(1, argv)
+
+    monkeypatch.setattr(audit, "_today", lambda: today)
+    monkeypatch.setattr(audit.subprocess, "run", run)
+    if fail_on:
+        with pytest.raises(subprocess.CalledProcessError):
+            audit._audit_lock(lock)
+    else:
+        audit._audit_lock(lock)
+    return calls
+
+
+def test_audit_exception_covers_only_the_excepted_pin(monkeypatch, tmp_path):
+    pins = [
+        ("other", "13.0.0"),
+        ("pillow", "13.0.0"),
+        ("pillow", "13.0.0.post1"),
+        ("pillow", "13.0.1"),
+        ("pillow", "13.0.0"),
+    ]
+    day_before = date(2027, 1, 14)
+    assert _audit_pins(monkeypatch, tmp_path, day_before, pins) == [
+        (["other==13.0.0", "pillow==13.0.0.post1"], []),
+        (["pillow==13.0.1"], []),
+        (["pillow==13.0.0"], ["CVE-2026-137940"]),
+        (["pillow==13.0.0"], ["CVE-2026-137940"]),
+    ]
+
+
+@pytest.mark.parametrize("today", [date(2027, 1, 15), date(2027, 1, 16)])
+def test_audit_exception_expires(monkeypatch, tmp_path, today):
+    pins = [("other", "1"), ("pillow", "13.0.0")]
+    assert _audit_pins(monkeypatch, tmp_path, today, pins) == [
+        (["other==1", "pillow==13.0.0"], [])
+    ]
+
+
+def test_other_advisory_on_the_excepted_pin_still_fails(monkeypatch, tmp_path):
+    calls = _audit_pins(
+        monkeypatch,
+        tmp_path,
+        date(2027, 1, 14),
+        [("pillow", "13.0.0")],
+        fail_on="pillow==13.0.0",
+    )
+    assert calls == [(["pillow==13.0.0"], ["CVE-2026-137940"])]
 
 
 @pytest.mark.parametrize("fail_at", ["export", "audit"])
