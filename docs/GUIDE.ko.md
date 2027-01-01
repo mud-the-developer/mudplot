@@ -30,4 +30,4 @@ Fluent 빌더는 `Store`에 action을 전달합니다. Reducer는 입력을 변�
 
 ## 버전과 호환성
 
-**v4.0.1**도 FigureSpec **0.1**과 Matplotlib을 사용합니다. [논문 스타일과 자동 크기 조절](PUBLICATION.ko.md#논문용-스타일)을 비교해 보세요. 기존의 유효한 그림은 변환할 필요가 없습니다. [모르는 필드](COMPATIBILITY.ko.md)가 있으면 버리지 않고 위치를 알립니다. [인용 키 수정 예제](../examples/preflight_sources.py)와 [공저자에게 넘길 그림 묶음](AUTOMATION.ko.md#공저자에게-그림-묶음-전달하기)을 참고하세요. [변경 기록](../CHANGELOG.md), [로드맵](../ROADMAP.ko.md), [보안 정책](../SECURITY.ko.md)도 있습니다.
+**v4.1.0**도 FigureSpec **0.1**과 Matplotlib을 사용합니다. 기존의 유효한 그림은 변환할 필요가 없습니다. [일부는 다르게 그려지고, 새 설정은 4.1이 있어야 열립니다](COMPATIBILITY.ko.md#41-새-설정과-다시-그리는-그림). [논문 스타일과 자동 크기 조절](PUBLICATION.ko.md#논문용-스타일)도 비교해 보세요. [모르는 필드](COMPATIBILITY.ko.md)가 있으면 버리지 않고 위치를 알립니다. [인용 키 수정 예제](../examples/preflight_sources.py)와 [공저자에게 넘길 그림 묶음](AUTOMATION.ko.md#공저자에게-그림-묶음-전달하기)을 참고하세요. [변경 기록](../CHANGELOG.md), [로드맵](../ROADMAP.ko.md), [보안 정책](../SECURITY.ko.md)도 있습니다.

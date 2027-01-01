@@ -78,7 +78,7 @@ Try `classic` for an open frame, `modern` for comparing heights across groups,
 starting points, not venue rules.
 
 **Compare your own figure.** The wheel does not include examples. Open the
-root of the [v4.0.1 source](https://github.com/mud-the-developer/mudplot/tree/v4.0.1)
+root of the [v4.1.0 source](https://github.com/mud-the-developer/mudplot/tree/v4.1.0)
 and run `python examples/paper_styles.py previews --spec figure.mplot.json`.
 Choose a new output directory. The [example](../examples/paper_styles.py)
 keeps the axis scales, limits, data and dimensions. It writes five editable

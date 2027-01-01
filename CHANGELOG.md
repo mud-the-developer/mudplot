@@ -4,6 +4,93 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [4.1.0]
+
+- Numbers, names and tags of a figure follow the data instead of sitting at fixed
+  coordinates; see the [paper figure guide](docs/PAPER_FIGURES.md).
+  `value_labels=".1f"` writes the value at each bar, point or error bar.
+  `interval()` draws estimates with supplied bounds, also as a list down the
+  page. `legend(location="direct")` names the curves in place and `label_at`
+  names a reference line on the line. `panel_tags()` and `shared_legend()` serve
+  figures with several panels.
+  그림 속 숫자와 이름, 패널 기호가 고정된 좌표가 아니라 데이터를 따라 움직입니다.
+  `value_labels`는 막대·점·오차 막대에 값을 적고, `interval()`은 직접 준 오차
+  범위를 그리며 목록처럼 눕힐 수도 있습니다. `legend(location="direct")`는 곡선
+  옆에, `label_at`은 기준선 위에 이름을 적습니다. `panel_tags()`와
+  `shared_legend()`는 여러 패널 그림의 기호와 공용 범례입니다.
+  [안내](docs/PAPER_FIGURES.ko.md)를 보세요.
+- `series_styles({...})` gives each named method one colour, marker, line style
+  and hatch in every panel. `highlight("Proposed")` colours one method and turns
+  the others grey.
+  `series_styles({...})`로 방법마다 색·마커·선 모양·무늬를 한 번 정하면 모든
+  패널에 같게 적용됩니다. `highlight("Proposed")`는 한 방법만 색으로, 나머지는
+  회색으로 그립니다.
+- `layout_policy("balanced")` stores the sizing policy in the figure. Render,
+  save, lint, view, bundles and both editors then follow it, and `off` ignores it.
+  `edit_layer()` and `edit_legend()` change single settings and keep the others.
+  `layout_policy("balanced")`로 크기 조절 방식을 그림에 저장하면 출력, 검사,
+  미리보기, 그림 묶음과 두 편집기가 모두 따르고 `off`로 끌 수 있습니다.
+  `edit_layer()`와 `edit_legend()`는 나머지를 두고 설정 하나만 바꿉니다.
+- `mudplot create` makes more of a paper figure in one command: `--kind interval`,
+  `--lower`/`--upper`, `--value-labels`, `--facet`, `--date`, `--highlight`,
+  `--series-styles`, `--legend`, `--size` and `--layout-policy`. Grouped
+  histograms share their bins, and `barh` lists the first row on top.
+  `capabilities --section models` lists every field with its type, default and
+  choices.
+  `mudplot create` 명령 하나로 오차 범위, 값 표시, 패널 나누기, 날짜 축, 강조, 범례
+  위치, 크기까지 정할 수 있습니다. 그룹 히스토그램은 구간을 함께 쓰고 `barh`는 첫
+  행을 맨 위에 놓습니다. `capabilities --section models`는 모든 필드의 타입과
+  기본값, 선택지를 보여 줍니다.
+- Both editors have forms for the legend, one shared legend, panel tags, the look
+  of each series, numbers, error columns and the sizing policy. Applying one form
+  keeps what you typed in the others, **Reset** can be undone, and refusals appear
+  where you are working.
+  두 편집기에서 범례, 공용 범례, 패널 기호, 방법별 모양, 숫자, 오차 열, 크기 조절
+  방식을 폼으로 고칩니다. 한 폼을 적용해도 다른 폼에 쓰던 내용이 남고,
+  **Reset**을 되돌릴 수 있으며, 거부된 이유가 작업하던 자리에 나옵니다.
+- **Some figures look different, saved ones too.** Long names, categories and
+  dates no longer leave the figure or run into each other. Outside legends keep a
+  fixed distance and use the columns that fit. Reference lines are grey and take
+  no series colour. Error bars and bands follow the colour of their curve. Bars on
+  numbers are as wide as their spacing allows, and formulas use the typeface of
+  the text. Files do not change; [all differences](docs/COMPATIBILITY.md#41-new-settings-and-redrawn-figures).
+  **저장된 그림을 포함해 일부 그림의 모양이 달라집니다.** 긴 이름과 범주, 날짜가
+  그림을 벗어나거나 겹치지 않습니다. 바깥 범례는 일정한 간격을 두고 들어갈 수 있는
+  열 수로 놓입니다. 기준선은 회색이며 계열 색을 쓰지 않고, 오차 막대와 띠는 자기
+  곡선의 색을 따릅니다. 숫자 축의 막대 폭은 간격에 맞고 수식은 본문 글꼴을
+  씁니다. 파일은 바뀌지 않습니다.
+  [달라지는 점 전체](docs/COMPATIBILITY.ko.md#41-새-설정과-다시-그리는-그림)
+- PDF files embed TrueType fonts instead of Type 3, which some publishers reject.
+  일부 출판사가 받지 않는 Type 3 대신 TrueType 글꼴을 PDF에 넣습니다.
+- Visual checks report what readers would miss or misread: hidden bars, cut bar
+  axes, values lost on a log axis, histograms with different bins, a name with two
+  looks, text over data, pale text and Type 3 fonts. They raise far fewer false
+  alarms about colour, contrast, hatches and overlapping text. `lint` also reports
+  a figure that cannot be drawn.
+  시각 검사가 가려진 막대, 0에서 시작하지 않는 막대 축, 로그 축에서 빠진 값, 구간이
+  다른 히스토그램, 모양이 둘인 이름, 데이터 위의 글자, 옅은 글자, Type 3 글꼴을
+  알려 줍니다. 색·대비·무늬·글자 겹침의 잘못된 경고는 크게 줄었습니다. `lint`는
+  그릴 수 없는 그림도 알립니다.
+- `smart` names the axis that shows a column, also for horizontal plots, and merges
+  legends only if every name keeps one look. `balanced` is no longer held back by
+  one close pair of points, tries larger type and moves a legend that covers data.
+  `recommend()` suggests settings with reasons.
+  `smart`는 눕힌 그림에서도 맞는 축에 이름을 붙이고, 이름마다 모양이 하나일 때만
+  범례를 합칩니다. `balanced`는 가까운 점 한 쌍 때문에 전체를 줄이지 않고, 글자를
+  키워 보며, 데이터를 가리는 범례를 옮깁니다. `recommend()`는 설정을 이유와 함께
+  제안합니다.
+- `validate()` rejects unknown colours, markers, line styles and journals, text in
+  a number column and an order that names no existing group. Before, these failed
+  later or drew nothing.
+  모르는 색·마커·선 모양·학술지 이름, 숫자 열에 든 글자, 있는 그룹을 가리키지 않는
+  순서를 `validate()`가 거부합니다. 전에는 나중에 실패하거나 아무것도 그리지
+  않았습니다.
+- Builder methods accept NumPy numbers everywhere. `labels(title=...)` keeps the
+  citation and link of the title, and `secondary_yaxis()` and `zlabel()` keep the
+  limits, scale and ticks that a call does not mention.
+  모든 메서드에 NumPy 숫자를 넣을 수 있습니다. `labels(title=...)`은 제목의 인용과
+  링크를, `secondary_yaxis()`와 `zlabel()`은 말하지 않은 범위·척도·눈금을 그대로
+  둡니다.
 - Updated the Rust editor's `rustix` dependency to address an extended-attribute buffer safety issue.
   Rust 편집기에서 확장 속성 버퍼의 안전성 문제를 해결한 `rustix` 버전으로 업데이트했습니다.
 

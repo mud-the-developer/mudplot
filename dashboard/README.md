@@ -87,6 +87,11 @@ needing a separate `dashboard build` process.
   a raw JSON action (the same shape an AI agent uses). The preview, layer
   list, and action log update **in place** after every change (an htmx partial
   swap of `#app-body`, not a full page navigation).
+- Forms cover the everyday edits: legend, one shared legend, panel tags, the look
+  of each named series, numbers at marks, error columns, grid lines and the stored
+  sizing policy. They dispatch the actions of the
+  [paper figure guide](../docs/PAPER_FIGURES.md). Applying one form keeps what you
+  typed in the others, and **Reset** can be undone.
 - Errors (bad theme name, missing column, malformed JSON, invalid spec, or
   render failure) are caught before committing the action/import and shown as
   a banner instead of crashing the server or corrupting editor history.
