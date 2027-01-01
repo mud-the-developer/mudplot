@@ -1,0 +1,177 @@
+"""One command from a table to a finished paper figure."""
+
+import json
+import subprocess
+import sys
+
+import mudplot as mp
+import pytest
+
+BARS = """method,snr,gain,lo,hi,secret
+Base,0,2.0,1.7,2.4,s1
+Base,5,2.6,2.3,3.0,s2
+Ours,0,4.4,4.1,4.8,s3
+Ours,5,5.7,5.4,6.1,s4
+"""
+DAYS = "day,v,g\n2024-03-09,3,A\n2024-01-03,4,A\n\n2024-02-01,6,A\n"
+
+
+@pytest.fixture
+def create(tmp_path):
+    (tmp_path / "bars.csv").write_text(BARS)
+    (tmp_path / "days.csv").write_text(DAYS)
+
+    def run(table, *options, status="ok"):
+        (tmp_path / "out.mplot.json").unlink(missing_ok=True)
+        done = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "mudplot",
+                "create",
+                table,
+                *options,
+                "--json",
+                "-o",
+                "out.mplot.json",
+            ],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+        )
+        result = json.loads(done.stdout)
+        assert result["status"] == status, done.stdout + done.stderr
+        if status != "ok":
+            assert not (tmp_path / "out.mplot.json").exists()
+            return result
+        spec = mp.load_spec(tmp_path / "out.mplot.json")
+        assert mp.validate(spec) == []
+        return spec, result
+
+    run.folder = tmp_path
+    return run
+
+
+ROLES = ["--x", "snr", "--y", "gain", "--group", "method"]
+BOUNDS = ["--lower", "lo", "--upper", "hi"]
+
+
+def test_grouped_bars_with_bounds_labels_and_highlight(create):
+    options = ["--value-labels", ".1f dB", "--highlight", "Ours", "--legend"]
+    spec, _ = create(
+        "bars.csv", "--kind", "bar", *ROLES, *BOUNDS, *options, "outside top"
+    )
+    bars, ranges = spec.panels[0].layers
+    assert (bars.value_labels, bars.label_format) == (True, ".1f dB")
+    assert ranges.interval is not None and ranges.group == "method"
+    assert spec.panels[0].legend.location == "outside top"
+    assert set(spec.theme.series_styles) == {"Base", "Ours"}
+    assert set(spec.data.columns) == {"snr", "gain", "method", "lo", "hi"}
+
+
+def test_interval_direction_follows_the_category_column(create):
+    spec, _ = create(
+        "bars.csv", "--kind", "interval", "--x", "gain", "--y", "method", *BOUNDS
+    )
+    (layer,) = spec.panels[0].layers
+    assert (layer.x, layer.y, layer.interval.orient) == ("method", "gain", "h")
+
+
+def test_horizontal_bars_start_with_the_first_row(create):
+    (create.folder / "rank.csv").write_text("m,v\nfirst,3\nsecond,\nthird,1\n")
+    spec, _ = create("rank.csv", "--kind", "barh", "--x", "v", "--y", "m")
+    assert spec.panels[0].y.limits == [2.5, -0.5]
+    spec, _ = create("bars.csv", "--kind", "barh", "--x", "gain", "--y", "gain")
+    assert spec.panels[0].y.limits is None  # numbers keep their direction
+
+
+def test_facets_store_their_column_and_share_one_legend(create):
+    spec, _ = create(
+        *("bars.csv", "--kind", "line", "--x", "snr", "--y", "gain"),
+        *("--group", "method", "--facet", "method", "--title", "All", *BOUNDS),
+    )
+    assert len(spec.panels) == 2 and spec.suptitle == "All"
+    assert spec.shared_legend.location == "outside top"
+    assert spec.size[0] > 3.5
+    refused = create(
+        *("bars.csv", "--kind", "barh", "--x", "gain", "--y", "method"),
+        *("--facet", "snr"),
+        status="invalid",
+    )
+    assert "--facet does not take barh" in refused["findings"][0]["message"]
+
+
+def test_dates_are_pointed_out_and_become_an_axis_on_request(create):
+    roles = ["--kind", "line", "--x", "day", "--y", "v"]
+    spec, result = create("days.csv", *roles)
+    assert result["notices"][0]["code"] == "iso-dates"
+    assert spec.panels[0].x.temporal is None
+    assert len(spec.data.columns["day"]) == 3  # the blank line is no row
+    spec, result = create("days.csv", *roles, "--date")
+    assert "notices" not in result
+    assert spec.panels[0].x.temporal.timezone == "UTC"
+
+
+def test_series_styles_come_from_a_file_that_is_checked(create):
+    styles = create.folder / "looks.json"
+    styles.write_text('{"Ours": {"color": "#D02020", "marker": "*"}}')
+    roles = ["--kind", "line", *ROLES, "--series-styles", "looks.json"]
+    spec, _ = create("bars.csv", *roles, "--layout-policy", "balanced")
+    assert spec.theme.series_styles["Ours"].marker == "*"
+    assert spec.layout_policy == "balanced"
+    for text in ('{"Ours": {"colour": "red"}}', '{"Ours": {"color": "bleu"}}', "[1]"):
+        styles.write_text(text)
+        result = create("bars.csv", *roles, status="invalid")
+        assert result["findings"][0]["code"] == "invalid-styles"
+
+
+@pytest.mark.parametrize(
+    "options, message",
+    [
+        (["--kind", "line", *ROLES, "--lower", "lo"], "--upper"),
+        (["--kind", "scatter", *ROLES, *BOUNDS], "--lower/--upper apply to"),
+        (["--kind", "bar", *ROLES, "--date"], "--date does not apply"),
+        (["--kind", "bar", *ROLES, "--value-labels", "{}"], "--value-labels must be"),
+        (["--kind", "bar", *ROLES, "--highlight", "Mine"], "--highlight must name"),
+        (["--kind", "hist", "--x", "method"], "finite number"),
+    ],
+)
+def test_refusals_say_what_to_change(create, options, message):
+    result = create("bars.csv", *options, status="invalid")
+    assert message in result["findings"][0]["message"]
+
+
+def test_a_refusal_never_repeats_a_cell(create):
+    rows = "".join(f"secret-{i},{i},{i}\n" for i in range(70))
+    (create.folder / "many.csv").write_text("name,v,w\n" + rows)
+    result = create(
+        "many.csv", "--kind", "bar", "--x", "name", "--y", "v", status="invalid"
+    )
+    message = result["findings"][0]["message"]
+    assert "64" in message and "secret" not in message
+
+
+def test_the_output_may_not_replace_an_input(create):
+    (create.folder / "looks.json").write_text("{}")
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "mudplot",
+            "create",
+            "bars.csv",
+            "--kind",
+            "line",
+            *ROLES,
+            "--series-styles",
+            "looks.json",
+            "-o",
+            "looks.json",
+            "--json",
+        ],
+        cwd=create.folder,
+        capture_output=True,
+        text=True,
+    )
+    assert json.loads(done.stdout)["error"]["code"] == "output-is-input"
+    assert (create.folder / "looks.json").read_text() == "{}"
