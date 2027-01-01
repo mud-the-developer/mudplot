@@ -73,6 +73,23 @@ class LintReport:
         return "\n".join(str(i) for i in self.issues)
 
 
+# Their ``x`` names categories on an axis.
+_CATEGORY_LAYERS = frozenset(
+    {
+        "bar",
+        "barh",
+        "barplot",
+        "countplot",
+        "pointplot",
+        "box",
+        "boxenplot",
+        "violin",
+        "stripplot",
+        "swarmplot",
+    }
+)
+
+
 def _legend_entry_counts(spec: FigureSpec) -> list[int]:
     counts = []
     for panel in spec.panels:
@@ -195,6 +212,79 @@ def _check_legend_size(spec: FigureSpec, max_entries: int, issues: list) -> None
         )
     else:
         issues.append(LintIssue("ok", f"legend size ({worst} entries) is reasonable"))
+
+
+def _omitted_groups(spec: FigureSpec, panel, layer) -> tuple[int, int]:
+    """Groups and rows that an explicit order leaves out of this panel."""
+    from ._facet import panel_columns
+    from ._semantics import categorical, category_key
+
+    roles = layer.semantics
+    column, order = layer.group, layer.hue_order
+    if roles is not None:
+        if roles.hue_kind != "categorical":
+            return 0, 0
+        column, order = roles.hue, roles.hue_order
+    if order is None or column not in spec.data.columns:
+        return 0, 0
+    kept = {category_key(level) for level in order if categorical(level)}
+    left_out = [
+        key
+        for value in panel_columns(spec.data.columns, panel)[column]
+        if categorical(value) and (key := category_key(value)) not in kept
+    ]
+    return len(set(left_out)), len(left_out)
+
+
+def _check_layers(spec: FigureSpec, issues: list) -> None:
+    """Options that quietly drop data or draw nothing."""
+    for pi, panel in enumerate(spec.panels):
+        for li, layer in enumerate(panel.layers):
+
+            def note(code, message, suggestion, pi=pi, li=li):
+                issues.append(
+                    LintIssue("warning", message, code, suggestion, panel=pi, layer=li)
+                )
+
+            groups, rows = _omitted_groups(spec, panel, layer)
+            if groups:
+                note(
+                    "omitted-groups",
+                    f"hue_order leaves out {groups} group(s) of this panel "
+                    f"({rows} rows).",
+                    "Add them to hue_order, or say in the caption that they are "
+                    "not shown.",
+                )
+            mapped = layer.c is not None or (
+                layer.semantics is not None
+                and layer.semantics.hue is not None
+                and layer.semantics.hue_kind == "numeric"
+            )
+            if (
+                layer.colorbar
+                and layer.type in ("barplot", "pointplot", "scatter")
+                and not mapped
+            ):
+                note(
+                    "missing-colorbar",
+                    f"colorbar=True draws nothing: no numeric column colours this "
+                    f"{layer.type}.",
+                    'Map one with semantics={"hue": ..., "hue_kind": "numeric"}, or '
+                    "remove colorbar.",
+                )
+            if (
+                layer.group is not None
+                and layer.group == layer.x
+                and layer.type in _CATEGORY_LAYERS
+                and panel.legend.show
+                and spec.shared_legend is None
+            ):
+                note(
+                    "repeated-names",
+                    f"The legend repeats the {layer.x!r} names that the axis "
+                    "already shows.",
+                    "Hide it with .legend(show=False).",
+                )
 
 
 def _check_references(spec: FigureSpec, issues: list) -> None:
@@ -332,6 +422,7 @@ def lint_figure(
     _check_dpi(spec, profile, issues)
     _check_font_sizes(spec, effective_min_font, issues)
     _check_legend_size(spec, effective_max_legend, issues)
+    _check_layers(spec, issues)
     _check_references(spec, issues)
     measurements = {}
     slots = {}
@@ -369,7 +460,7 @@ def lint_figure(
             visual_font = (
                 effective_min_font if min_font_pt is not None or profile else 8.0
             )
-            result = assess(figure, spec, min_font_pt=visual_font)
+            result = assess(figure, spec, min_font_pt=visual_font, trace=trace)
             issues.extend(result.issues)
             measurements = result.measurements
             slots = trace.check_marks(spec, figure, issues)

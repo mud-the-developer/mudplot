@@ -21,8 +21,23 @@ def rows(n):
     }
 
 
+MARK_CODES = {
+    "color-separation",
+    "grayscale-separation",
+    "noncolor-cues",
+    "background-contrast",
+}
+
+
 def check(report, code):
     return [i for i in report if i.code == code]
+
+
+def unmeasured(report):
+    """The single note about unread marks; none of the checks may also claim them."""
+    (note,) = check(report, "unmeasured")
+    assert note.measured is False and note.panel == 0 and note.suggestion
+    return note
 
 
 @pytest.mark.parametrize("kind", ["line", "scatter", "bar"])
@@ -270,29 +285,18 @@ def test_invisible_scatter_never_passes_mark_checks(appearance):
     p = mp.plot(rows(2)).scatter("x", "y", group="g", **appearance)
     for visual in (False, True):
         r = p.lint(visual=visual)
-        for code in (
-            "color-separation",
-            "grayscale-separation",
-            "noncolor-cues",
-            "background-contrast",
-        ):
-            assert {i.group for i in check(r, code)} == {"g0", "g1"}
-            assert all(
-                i.measured is False and i.level == "warning" for i in check(r, code)
-            )
+        note = unmeasured(r)
+        assert note.level == "warning" and "2 of 2 series" in note.message
+        assert note.layer == 0
+        assert not MARK_CODES & {i.code for i in r}
 
 
 def test_unmeasured_adaptive_scalar_plot_and_composited_opaque_paper():
     p = mp.plot(rows(2)).scatter("x", "y", c="y")
     r = p.lint(visual=True, layout_policy="smart")
-    for code in (
-        "color-separation",
-        "grayscale-separation",
-        "noncolor-cues",
-        "background-contrast",
-    ):
-        (issue,) = check(r, code)
-        assert issue.measured is False and issue.level == "warning"
+    # Colour stands for a number here, so there are no series to tell apart.
+    assert unmeasured(r).level == "ok"
+    assert not MARK_CODES & {i.code for i in r}
     with mpl.rc_context({"axes.facecolor": "black"}):
         p = mp.plot(rows(2)).scatter("x", "y", color="#FFFFFF", alpha=0.5)
         for visual in (False, True):
@@ -307,8 +311,9 @@ def test_unmeasured_adaptive_scalar_plot_and_composited_opaque_paper():
 def test_no_colour_credit_for_a_single_unmarked_point():
     p = mp.plot({"x": [0], "y": [1]}).line("x", "y", color="#000000")
     for visual in (False, True):
-        (contrast,) = check(p.lint(visual=visual), "background-contrast")
-        assert not contrast.measured and contrast.level == "warning"
+        report = p.lint(visual=visual)
+        assert unmeasured(report).level == "warning"
+        assert not check(report, "background-contrast")
 
 
 def test_displayed_guide_cannot_claim_markers_suppressed_by_native_handler():
@@ -562,13 +567,15 @@ def test_short_dash_cannot_distinguish_short_segment():
     )
     spec = p.spec
     spec.panels[0].x.limits = [0, 10]
-    (issue,) = check(mp.lint_figure(spec, visual=True), "noncolor-cues")
-    assert issue.measured is False and issue.level == "warning"
+    report = mp.lint_figure(spec, visual=True)
+    assert unmeasured(report).level == "warning"
+    assert not check(report, "noncolor-cues")
 
 
 def test_long_dashed_curve_is_not_mistaken_for_its_short_sample_spacing():
     p = mp.plot({"x": list(range(1000)), "a": [1] * 1000, "b": [2] * 1000})
-    p.line("x", "a", color="#444").line("x", "b", color="#444444", line_style="--")
+    p.line("x", "a", label="A", color="#444")
+    p.line("x", "b", label="B", color="#444444", line_style="--")
     report = p.lint(visual=True)
     (cue,) = check(report, "noncolor-cues")
     (color,) = check(report, "color-separation")
@@ -685,8 +692,9 @@ def test_covered_bar_does_not_hide_other_visible_fills_or_create_false_credit():
     assert color.measured and color.level == "warning"
 
     p.ylim(0, 1e8)
-    covered = check(p.lint(visual=True), "noncolor-cues")
-    assert covered and all(not issue.measured for issue in covered)
+    report = p.lint(visual=True)
+    assert "2 of 2 series" in unmeasured(report).message
+    assert not check(report, "noncolor-cues")
 
 
 @pytest.mark.parametrize("kind", ["errorbar", "band"])

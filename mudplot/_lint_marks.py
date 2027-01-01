@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from . import _series_style
 from ._facet import panel_columns
 from ._lint import LintIssue
 from ._native_geometry import extended_geometry
@@ -33,7 +34,20 @@ CODES = {
     "background-contrast": "Choose a stronger colour against the panel background.",
     "noncolor-cues": "Differentiate the marker, dash or hatch; or label data directly.",
 }
-RAW = {"line", "scatter", "bar"}
+RAW = {"line", "scatter", "bar", "errorbar"}
+# Reference lines, remarks and decoration are not compared series.
+GUIDES = {
+    "text",
+    "annotate",
+    "hline",
+    "vline",
+    "hlines",
+    "vlines",
+    "hspan",
+    "vspan",
+    "patch",
+    "table",
+}
 ABSENT = (None, "none", "None", "", " ")
 _HATCH_SYMBOLS = frozenset(r"-+|/\xXoO.*")
 
@@ -71,6 +85,12 @@ class Mark:
     cue: tuple | None = None
     reason: str = "no single visible data-mark style could be resolved"
     group_repr: str | None = None  # typed source key; references use string keys
+    named: bool = False  # by a legend entry or a group value
+    beside: bool = False  # its name is written at the mark itself
+    source: tuple | None = None
+    kind: str = ""  # layer type
+    key_fault: str | None = None  # why its legend key cannot identify it
+    checkable: bool = True  # False for layer types these checks do not read
 
     def where(self):
         text = f"panel {self.panel} layer {self.layer}"
@@ -79,6 +99,11 @@ class Mark:
         if self.slot is not None:
             text += f" legend entry {self.slot}"
         return text
+
+
+def source_key(layer, group):
+    """Identity of plotted numbers: several layers can draw one series."""
+    return layer.axis, layer.x, layer.y, layer.group, type(group), group
 
 
 def composite(rgba, background):
@@ -197,22 +222,29 @@ def _configured(
         v = getattr(style, name, None)
         return fallback if v is None else v
 
-    marker = trait("marker", layer.marker)
-    if marker is None and grouped and theme.markers:
-        marker = theme.markers[index % len(theme.markers)]
+    name = layer.label if mark.group is None else mark.group
+    look = _series_style.style_of(theme, name)
+
+    def cue(kind):
+        """The named look also holds where the theme's cycle does not apply."""
+        listed = look is not None and getattr(look, _series_style.CUES[kind])
+        if listed or (grouped and getattr(theme, kind)):
+            return _series_style.series_cue(theme, kind, name, index)
+        return None
+
+    marker = trait("marker", layer.marker) or cue("markers")
     ms = trait("marker_size", layer.marker_size)
     if layer.type == "bar":
         edge, width = _bar_outline(layer, color, theme)
         if width > 0 and (edge != _BAR_EDGE or width != _bar_line_width(theme)):
             mark.reason = "independent bar edge ink requires the rendered patch"
             return
-        if not area or layer.bar_width == 0 or layer.yerr or layer.y_lower:
+        if not area or layer.bar_width == 0:
             return
-        hatch = (
-            theme.hatches[index % len(theme.hatches)]
-            if grouped and (count > 1 or layer_slot is not None) and theme.hatches
-            else ""
-        )
+        if count == 1 and layer_slot is None:  # A lone series stays plain.
+            hatch = None if look is None else look.hatch
+        else:
+            hatch = cue("hatches")
         if hatch:
             ink = rc.get("hatch.color")
             if ink == "edge":
@@ -231,9 +263,9 @@ def _configured(
         else:
             mark.cue = bar_cue(None)
     else:
-        if layer.type == "scatter":
+        if layer.type in ("scatter", "errorbar"):
             marker = "o" if marker is None else marker
-            ms = 6 if ms is None else ms
+            ms = (6 if layer.type == "scatter" else 4) if ms is None else ms
         else:
             marker = rc.get("lines.marker") if marker is None else marker
             ms = rc.get("lines.markersize") if ms is None else ms
@@ -248,13 +280,7 @@ def _configured(
                     if theme.stroke
                     else rc.get("lines.linewidth")
                 )
-            dash = trait("line_style", layer.line_style)
-            if dash is None:
-                dash = (
-                    theme.line_styles[index % len(theme.line_styles)]
-                    if grouped and theme.line_styles
-                    else "-"
-                )
+            dash = trait("line_style", layer.line_style) or cue("line_styles") or "-"
             if width is None or width <= 0 or dash in ABSENT:
                 dash = None
             else:
@@ -271,7 +297,7 @@ def _configured(
             )
             or (
                 marker
-                and layer.type == "line"
+                and layer.type != "scatter"
                 and any(
                     rc.get(k, "auto") != "auto"
                     for k in ("lines.markerfacecolor", "lines.markeredgecolor")
@@ -332,42 +358,69 @@ def configured_marks(spec):
     )
     for pi, panel in enumerate(spec.panels):
         marks = []
-        cursor = 0
+        pairs = _series_style.companions(panel)
         local = cycle[shared:] or cycle
+        # Unknown after the first layer whose use of the cycle is not known here.
+        colors = _series_style.SeriesColors(spec.theme, local, pairs) if local else None
         columns = panel_columns(spec.data.columns, panel)
         layer_slots = _layer_cue_slots(spec.theme, panel)
         panel_bg = (
             bg
-            if all(l.type in RAW | {"text", "annotate"} for l in panel.layers)
+            if all(
+                l.type in RAW | {"text", "annotate", "hline", "vline"}
+                for l in panel.layers
+            )
             else None
         )
         for li, layer in enumerate(panel.layers):
-            if layer.type in ("text", "annotate"):
-                if cursor is not None and not layer.color:
-                    cursor += 1
+            if layer.type in GUIDES:
                 continue
-            if not _simple(layer, panel):
-                marks.append(
-                    Mark(pi, li, reason=f"unsupported {layer.type} geometry or mapping")
-                )
-                cursor = None
-                continue
+            if colors is not None:
+                colors.enter(li)
+            named = layer.group is not None or bool(layer.label)
+            readable = _simple(layer, panel)
             try:
-                geometry = list(_geometry(columns, layer))
+                geometry = (
+                    list(_geometry(columns, layer)) if readable or li in pairs else []
+                )
             except (KeyError, TypeError, ValueError, OverflowError):
                 geometry = []
-                cursor = None
+                colors = None
+            if li in pairs:
+                # A range shares the look of its curve: one series, one mark.
+                if colors is not None:
+                    for group, *_ in geometry:
+                        colors.take(str(group), group)
+                continue
+            if not readable:
+                marks.append(
+                    Mark(
+                        pi,
+                        li,
+                        reason=f"unsupported {layer.type} geometry or mapping",
+                        named=named,
+                        source=source_key(layer, None),
+                        kind=layer.type,
+                        checkable=layer.type in RAW | {"barh"},
+                    )
+                )
+                if not layer.color:
+                    colors = None
+                continue
             if not any(present for _, present, _, _ in geometry):
-                marks.append(Mark(pi, li, reason="no confirmed visible data"))
+                marks.append(
+                    Mark(pi, li, reason="no confirmed visible data", named=named)
+                )
             for i, (group, present, stroke, area) in enumerate(geometry):
+                name = layer.label if layer.group is None else str(group)
                 color = layer.color
                 if color is None:
                     if layer.raw_guide_id and cycle:
                         color = cycle[i % len(cycle)]
-                    elif cursor is not None and local:
-                        color = local[cursor % len(local)]
-                    if cursor is not None and not layer.raw_guide_id:
-                        cursor += 1
+                    elif colors is not None:
+                        color = colors.take(
+                            name, None if layer.group is None else group
+                        )
                 if present:
                     mark = Mark(
                         pi,
@@ -375,6 +428,9 @@ def configured_marks(spec):
                         str(group) if layer.group is not None else None,
                         background=panel_bg,
                         group_repr=repr(group),
+                        named=named,
+                        source=source_key(layer, group),
+                        kind=layer.type,
                     )
                     _configured(
                         mark,
@@ -416,6 +472,53 @@ def _closest(rgb):
     return best, gray
 
 
+def _distinct(marks):
+    """One mark per series: unnamed layers often redraw or continue another one."""
+    sources, looks, kept = {}, set(), []
+    for mark in sorted(marks, key=lambda mark: not mark.named):
+        look = (mark.rgb, mark.cue) if mark.rgb and mark.cue else None
+        # Points or error bars on a curve of the same columns belong to that curve.
+        redrawn = sources.setdefault(mark.source, set()) - {mark.kind}
+        if not mark.named and (redrawn or look in looks):
+            continue
+        kept.append(mark)
+        sources[mark.source].add(mark.kind)
+        if look is not None:
+            looks.add(look)
+    identities = {id(mark) for mark in kept}
+    return [mark for mark in marks if id(mark) in identities]
+
+
+def _unmeasured(marks, mode):
+    """One note per panel about marks these checks could not read."""
+    unread = [
+        mark
+        for mark in marks
+        if mark.rgb is None
+        or mark.rgb == mark.background
+        or (mark.cue is None and mark.key_fault is None)
+    ]
+    if not unread:
+        return None
+    first = next((mark for mark in unread if mark.checkable), unread[0])
+    layers = {mark.layer for mark in unread}
+    return LintIssue(
+        "warning" if first.checkable else "ok",
+        f"{mode} panel {first.panel}: unmeasured: colour and marker checks skip "
+        f"{len(unread)} of {len(marks)} series; first: {first.where()} "
+        f"({first.reason}).",
+        "unmeasured",
+        "Compare these marks by eye at print size."
+        if mode == "Rendered"
+        else "Use .lint(visual=True) to check the drawn marks.",
+        first.panel,
+        first.layer if len(layers) == 1 else None,
+        first.group if len(unread) == 1 else None,
+        first.slot if len(unread) == 1 else None,
+        False,
+    )
+
+
 def assess_marks(panels, issues, mode):
     def emit(mark, code, level, message, measured=True):
         issues.append(
@@ -433,18 +536,18 @@ def assess_marks(panels, issues, mode):
         )
 
     for marks in panels:
+        marks = _distinct(marks)
+        if (note := _unmeasured(marks, mode)) is not None:
+            issues.append(note)
         for mark in marks:
-            for code in CODES:
-                value = mark.cue if code == "noncolor-cues" else mark.rgb
-                if (
-                    code in ("color-separation", "grayscale-separation")
-                    and value == mark.background
-                ):
-                    value = None
-                if value is None or (
-                    code == "background-contrast" and mark.background is None
-                ):
-                    emit(mark, code, "warning", f"unmeasured ({mark.reason}).", False)
+            if mark.key_fault is not None:
+                emit(
+                    mark,
+                    "noncolor-cues",
+                    "warning",
+                    f"unmeasured ({mark.key_fault}).",
+                    False,
+                )
             if mark.rgb is not None and mark.background is not None:
                 lum = cv.srgb_to_linear([mark.rgb, mark.background]) @ [
                     0.2126,
@@ -459,7 +562,9 @@ def assess_marks(panels, issues, mode):
                     f"{cv.srgb_to_hex(mark.rgb)} on {cv.srgb_to_hex(mark.background)}: "
                     f"{ratio:.2f}:1 (3:1 heuristic, not WCAG certification).",
                 )
-        known = [m for m in marks if m.rgb is not None and m.rgb != m.background]
+        # Only names can be mixed up; unnamed marks are context or rows of an axis.
+        named = [mark for mark in marks if mark.named]
+        known = [m for m in named if m.rgb is not None and m.rgb != m.background]
         if len(known) > 1:
             color, gray = _closest(np.asarray([m.rgb for m in known]))
             vision = ("normal", "protan", "deutan")[color[3]]
@@ -472,7 +577,7 @@ def assess_marks(panels, issues, mode):
                 ),
                 ("grayscale-separation", gray, 3, "L* gap"),
             ):
-                if value < threshold or len(known) == len(marks):
+                if value < threshold or len(known) == len(named):
                     emit(
                         known[i],
                         code,
@@ -481,10 +586,15 @@ def assess_marks(panels, issues, mode):
                         f"(threshold {threshold}).",
                     )
         seen = {}
-        for mark in marks:
+        # A name written beside its curve needs no legend to be recognised.
+        keyed = [mark for mark in marks if not mark.beside]
+        for mark in keyed:
             if mark.cue is None:
                 continue
             peer = seen.get(mark.cue)
+            if peer is not None and not (peer.named and mark.named):
+                seen[mark.cue] = mark if mark.named else peer
+                continue
             if peer is not None:
                 emit(
                     peer,
@@ -496,9 +606,9 @@ def assess_marks(panels, issues, mode):
                 break
             seen[mark.cue] = mark
         else:
-            if len(seen) == len(marks) and len(seen) > 1:
+            if len(seen) == len(keyed) and len(seen) > 1:
                 emit(
-                    marks[0],
+                    keyed[0],
                     "noncolor-cues",
                     "ok",
                     f"all {len(seen)} measured "

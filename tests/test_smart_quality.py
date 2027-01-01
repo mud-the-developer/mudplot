@@ -372,7 +372,7 @@ def test_error_bars_are_retained_and_use_safe_outside_legends():
 
 
 def test_hatch_noise_and_internal_column_labels_have_actionable_warnings():
-    plot = _bars().encoding(hatches=["///", "xxx"])
+    plot = _bars().encoding(hatches=["//////", "xxxxxx"])
     plot.labels(x="condition", y="score", title="Figure 1")
     report = plot.lint(visual=True)
     assert {"hatch-noise", "generic-title"} <= _codes(report)
@@ -414,7 +414,7 @@ def test_before_after_examples_verify_the_actual_publication_pixels(tmp_path):
     assert report["synthetic"] and len(report["cases"]) == 4
     assert len(list(tmp_path.glob("*.png"))) == 8
     expected = {
-        "legend_collision": {"legend-data", "hatch-noise"},
+        "legend_collision": {"legend-data"},
         "shared_legend": {"duplicate-legend"},
         "temporal_scatter": {"overcrowded-data"},
         "metric_semantics": {"axis-description", "generic-title", "small-scale"},

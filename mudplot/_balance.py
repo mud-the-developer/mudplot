@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import re
+import warnings
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
-from itertools import chain, pairwise
-from math import floor, inf, sqrt
+from itertools import pairwise
+from math import inf, sqrt
+from typing import Any
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -15,15 +18,22 @@ from matplotlib.lines import Line2D
 from numpy.typing import NDArray
 
 from ._layout_render import panel_axes
+from ._lint import LintReport
 from ._lint_artists import RenderTrace, _inside
 from ._lint_marks import ABSENT
 from ._native_bars import _bar_has_ink
 from ._quality import assess
-from .spec import AxesSpec, FontSpec, TicksSpec
+from .spec import AxesSpec, FigureSpec, FontSpec, TicksSpec
 from .theme import PAPER_STYLES
 
 _MARKS = {"line", "scatter", "errorbar", "bar", "barh"}
 _RULES = {"hline", "vline"}
+_WORDS = {"text", "annotate"}
+# Tick and label sizes to try in a roomy figure, largest first; the last trial
+# keeps the original type, so larger words alone never cost the better marks.
+_TYPE_SIZES = ((10.0, 11.0), (9.25, 10.5), None)
+# Distances beyond this many points no longer limit a symbol.
+_REACH = 12.0
 
 
 def _eligible(spec):
@@ -35,41 +45,46 @@ def _eligible(spec):
             return False
         for layer in panel.layers:
             if (
-                (layer.type not in _MARKS and layer.type not in _RULES)
+                layer.type not in _MARKS | _RULES | _WORDS
                 or layer.semantics is not None
                 or layer.raw_guide_id is not None
                 or layer.c is not None
                 or layer.line is not None
                 or layer.transforms
-                or layer.path_effects
+                or (layer.path_effects and layer.type not in _WORDS)
             ):
                 return False
     return True
 
 
-def _pitch(clouds):
-    """Closest distinct centres (up to 12 pt) and number of occupied positions.
+def _low(values):
+    """Tenth percentile: the closest of a few, but never one outlier of many."""
+    ordered = np.sort(values)
+    return float(ordered[int(0.1 * (len(ordered) - 1))]) if len(ordered) else inf
 
-    Square bounds protect square as well as circular marks. Stop as soon as
-    even the smallest legible glyph cannot fit, bounding bucket occupancy.
+
+def _pitches(series):
+    """Typical close distance from each series to any other centre, and the count.
+
+    Square bounds protect square as well as circular marks. An exact tie is left
+    out: no symbol size can separate it.
     """
-    cells = defaultdict(list)
-    nearest = 12.0
-    count = 0
-    for x, y in chain.from_iterable(clouds):
-        col, row = floor(x / 12), floor(y / 12)
-        cell = cells[col, row]
-        if (x, y) in cell:
-            continue  # Shrinking an exact tie cannot separate it.
-        for i in (col - 1, col, col + 1):
-            for j in (row - 1, row, row + 1):
-                for a, b in cells.get((i, j), ()):
-                    nearest = min(nearest, max(abs(x - a), abs(y - b)))
-                    if nearest <= 2:
-                        return 2.0, sum(map(len, clouds))
-        cell.append((x, y))
-        count += 1
-    return float(nearest), count
+    if not series:
+        return [], 0
+    everything = np.unique(np.concatenate(series), axis=0)
+    pitches = []
+    for points in series:
+        own = np.unique(points, axis=0)
+        # A few hundred centres settle the percentile of any cloud.
+        own = own[np.linspace(0, len(own) - 1, min(len(own), 300)).astype(int)]
+        nearest = []
+        for x, y in own:
+            low, high = np.searchsorted(everything[:, 0], (x - _REACH, x + _REACH))
+            near = everything[low:high]
+            distance = np.maximum(abs(near[:, 0] - x), abs(near[:, 1] - y))
+            nearest.append(float(np.min(distance, where=distance > 0, initial=_REACH)))
+        pitches.append(_low(nearest))
+    return pitches, len(everything)
 
 
 @dataclass
@@ -79,14 +94,15 @@ class _Space:
     width: float
     height: float
     points: list = field(default_factory=list)
+    clouds: list[bool] = field(default_factory=list)  # one per entry of ``points``
     bars: dict = field(default_factory=lambda: defaultdict(list))
     length: float = 0
     edge: float = 0
     fixed_diameter: float = 0
-    frame_room: float = inf
+    frame_room: list[NDArray[np.float64]] = field(default_factory=list)
     edge_caps: dict[int, float] = field(default_factory=dict)
-    tip_room: float = inf
-    rule_room: float = inf
+    tip_room: list[NDArray[np.float64]] = field(default_factory=list)
+    rule_room: list[NDArray[np.float64]] = field(default_factory=list)
     cap_positions: dict[int, list[NDArray[np.float64]]] = field(
         default_factory=lambda: defaultdict(list)
     )
@@ -117,17 +133,14 @@ class _Space:
                 continue
             delta = np.abs(ends - xy[:, dim, None])
             # A side coincident with its estimate has no separate tip to expose.
-            nearest = float(np.min(delta, where=delta > 0, initial=inf))
-            self.tip_room = min(self.tip_room, nearest)
+            self.tip_room.append(np.min(delta, axis=1, where=delta > 0, initial=inf))
             self.cap_positions[dim].append(xy[:, 1 - dim])
             for rule, half_width in rules[dim]:
-                for positions in (ends, xy[:, dim]):
-                    distance = np.abs(positions - rule)
-                    self.rule_room = min(
-                        self.rule_room,
-                        float(np.min(distance, where=distance > 0, initial=inf))
-                        - half_width,
-                    )
+                distance = np.abs(np.column_stack((ends, xy[:, dim])) - rule)
+                self.rule_room.append(
+                    np.min(distance, axis=1, where=distance > 0, initial=inf)
+                    - half_width
+                )
 
     def collect(self, body, layer, li, rules, scale, bounds):
         if isinstance(body, BarContainer):
@@ -173,6 +186,7 @@ class _Space:
             return
         points = (xy[visible] - bounds.p0) * scale
         self.points.append(points)
+        self.clouds.append(isinstance(body, PathCollection))
         self.edge = max(self.edge, edge)
         if (
             layer.marker_size is not None
@@ -183,18 +197,31 @@ class _Space:
         # At the frame even the smallest glyph may be clipped. Do not enlarge
         # it, but don't shrink the other marks in a futile attempt to fit it.
         minimum_radius = (2.5 + edge) / 2
-        for dim, span in enumerate((self.width, self.height)):
-            for gaps in (points[:, dim], span - points[:, dim]):
-                fits = gaps > minimum_radius
-                if not fits.all():
-                    cap = self.edge_caps.get(li, inf)
-                    self.edge_caps[li] = min(cap, diameter - edge)
-                nearest = float(np.min(gaps, where=fits, initial=inf))
-                self.frame_room = min(self.frame_room, nearest)
+        gaps = np.column_stack((points, (self.width, self.height) - points)).min(axis=1)
+        fits = gaps > minimum_radius
+        if not fits.all():
+            cap = self.edge_caps.get(li, inf)
+            self.edge_caps[li] = min(cap, diameter - edge)
+        self.frame_room.append(gaps[fits])
+
+    def symbol_limits(self, pitches):
+        """Largest symbols that stay apart, or readable ones where none can."""
+        for pitch, cloud in zip(pitches, self.clouds, strict=True):
+            if cloud:
+                # Chance neighbours may touch as long as both centres stay visible.
+                yield max(4.5, 2 * pitch - self.edge)
+                continue
+            clear = min(
+                pitch - self.edge - 1,
+                2 * (pitch - 1) - self.fixed_diameter - self.edge,
+            )
+            # Symbols below this size would still touch, only harder to read.
+            yield clear if clear >= 2.5 else 4.0
+        yield max(4.0, 2 * (_low(_joined(self.frame_room)) - 0.75) - self.edge)
 
     def sizes(self):
         area = self.width * self.height
-        pitch, count = _pitch(self.points)
+        pitches, count = _pitches(self.points)
         # Characteristic open span: room per glyph and between tracks. Sampling
         # an unmarked straight path more frequently must not make it thinner.
         room = min(
@@ -203,21 +230,18 @@ class _Space:
             area / max(1, self.length),
         )
         ratio = min(1.0, max(0.0, (room - 6) / 20))
-        marker = min(
-            2.5 + 3.5 * ratio,
-            pitch - self.edge - 1,
-            2 * (pitch - 1) - self.fixed_diameter - self.edge,
-            2 * (self.frame_room - 0.75) - self.edge,
-        )
-        marker = max(2.5, marker)
+        marker = min(2.5 + 3.5 * ratio, *self.symbol_limits(pitches))
+        tip, rule = _low(_joined(self.tip_room)), _low(_joined(self.rule_room))
         bar = 1.45
         for spans in self.bars.values():
             spans.sort()
             width = min(b - a for a, b in spans)
             gaps = (c - b for (_, b), (c, _) in pairwise(spans))
             gap = min((g for g in gaps if g > 1e-6), default=inf)
-            bar = min(bar, width * 0.13, gap * 0.6, self.bar_depth * 0.25)
-        error = max(0.65, min(0.8 + 0.85 * ratio, self.tip_room / 2, self.rule_room))
+            # One short bar must not thin the outline of all others.
+            depth = max(0.8, self.bar_depth * 0.25)
+            bar = min(bar, width * 0.13, gap * 0.6, depth)
+        error = max(0.8, min(0.8 + 0.85 * ratio, tip / 2, rule))
         cap_pitch = inf
         for positions in self.cap_positions.values():
             separation = np.diff(np.unique(np.concatenate(positions)))
@@ -225,22 +249,26 @@ class _Space:
         return {
             "line": round(min(1.0 + 1.2 * ratio, marker * 0.5), 2),
             "marker": round(marker, 2),
-            "bar": round(max(0.4, bar), 2),
+            "bar": round(float(max(0.4, bar)), 2),
             "error": round(error, 2),
             "error_marker": round(
                 max(
-                    2.0,
+                    min(marker, 4.0),
                     min(
                         marker,
                         5.5,
-                        2 * self.tip_room - error - self.edge - 1,
-                        2 * self.rule_room - self.edge - 1,
+                        2 * tip - error - self.edge - 1,
+                        2 * rule - self.edge - 1,
                     ),
                 ),
                 2,
             ),
-            "cap": round(max(1.5, min(2 + 2.5 * ratio, cap_pitch * 0.4)), 2),
+            "cap": round(max(2.0, min(2 + 2.5 * ratio, cap_pitch * 0.4)), 2),
         }
+
+
+def _joined(parts):
+    return np.concatenate(parts) if parts else np.empty(0)
 
 
 def _measure(ax, panel, index, trace):
@@ -289,14 +317,16 @@ def _size_changes(layer, sizes, pinned, edge_cap):
     return changes
 
 
-def _frame(theme, spec, spaces):
+def _frame(theme, spec, spaces, type_sizes):
+    """Stronger axes, and larger words if the figure still has the default type."""
     if spec.journal or theme.context or theme.font.use_tex:
         return theme
     if any(s.width < 135 or s.height < 95 for s in spaces):
         return theme
     font = theme.font
-    if font == FontSpec(family=font.family):
-        font = replace(font, tick_size=10.0, label_size=11.0)
+    if type_sizes is not None and font == FontSpec(family=font.family):
+        tick, label = type_sizes
+        font = replace(font, tick_size=tick, label_size=label)
     axes, ticks = theme.axes, theme.ticks
     if theme.stroke is None:
         if axes == AxesSpec() or any(axes == p.axes for p in PAPER_STYLES.values()):
@@ -307,13 +337,72 @@ def _frame(theme, spec, spaces):
 
 
 def _risks(spec, figure, trace, report):
+    """What each finding counts, so that a trial may not add to an old problem."""
     issues = list(report.issues)
     trace.check_marks(spec, figure, issues)
-    return Counter(
-        (i.code, i.panel, i.layer, i.group, i.measured)
-        for i in issues
-        if i.level != "ok"
-    )
+    risks = Counter()
+    for issue in issues:
+        if issue.level != "ok":
+            counted = re.match(r"\d+", issue.message)
+            key = issue.code, issue.panel, issue.layer, issue.group, issue.measured
+            risks[key] += int(counted[0]) if counted else 1
+    return risks
+
+
+def _fitted(spec, theme, spaces):
+    """The figure with every unpinned size fitted to ``spaces``, and the notes."""
+    panels, notes = [], []
+    pinned = theme.stroke is not None
+    for i, (panel, space) in enumerate(zip(spec.panels, spaces, strict=True)):
+        sizes = space.sizes()
+        layers = []
+        for li, layer in enumerate(panel.layers):
+            cap = space.edge_caps.get(li, inf)
+            changes = _size_changes(layer, sizes, pinned, cap)
+            layers.append(replace(layer, **changes) if changes else layer)
+        panels.append(replace(panel, layers=layers))
+        notes.append(
+            f"Panel {i}: {space.width:.0f} x {space.height:.0f} pt available; "
+            f"unpinned targets (pt): {sizes}."
+        )
+        for li, cap in space.edge_caps.items():
+            notes.append(
+                f"Panel {i}, layer {li}: marker at frame; capped at {cap:g} pt."
+            )
+    return replace(spec, panels=panels, theme=theme), notes
+
+
+def _crowded(spec, proposed, spaces):
+    """First panel whose marks are larger than its final drawing has room for."""
+    pinned = spec.theme.stroke is not None
+    for i, space in enumerate(spaces):
+        bounds = space.sizes()
+        pairs = zip(proposed.panels[i].layers, spec.panels[i].layers, strict=True)
+        for li, (layer, old) in enumerate(pairs):
+            limits = _size_changes(old, bounds, pinned, space.edge_caps.get(li, inf))
+            if any(getattr(layer, k) > v + 0.25 for k, v in limits.items()):
+                return i
+    return None
+
+
+@dataclass
+class _Trial:
+    """One drawn version of the figure and the warnings it raised."""
+
+    spec: FigureSpec
+    figure: Any
+    trace: RenderTrace
+    report: LintReport
+    warned: list
+
+    def spaces(self):
+        return [
+            _measure(ax, self.spec.panels[i], i, self.trace)
+            for i, ax in enumerate(panel_axes(self.figure))
+        ]
+
+    def risks(self):
+        return _risks(self.spec, self.figure, self.trace, self.report)
 
 
 def render_balanced(spec, fmt):
@@ -327,76 +416,84 @@ def render_balanced(spec, fmt):
         trace = RenderTrace()
         token = _LINT_TRACE.set(trace)
         try:
-            # Trials are plain: a stored policy would start this over.
-            figure = render(source, fmt=fmt, layout_policy="off")
-            owned.append(figure)
-            return figure, trace, assess(figure, source)
+            with warnings.catch_warnings(record=True) as warned:
+                warnings.simplefilter("always")
+                # Trials are plain: a stored policy would start this over.
+                figure = render(source, fmt=fmt, layout_policy="off")
+                owned.append(figure)
+                report = assess(figure, source, trace=trace)
+            return _Trial(source, figure, trace, report, warned)
         finally:
             _LINT_TRACE.reset(token)
 
-    def finish(result, notes):
-        figure, trace, report = result
+    def finish(trial, notes):
+        owned.remove(trial.figure)
         if outer is not None:
-            vars(outer).update(vars(trace))
-        figure.mudplot_quality = {
-            **report.to_dict(),
+            vars(outer).update(vars(trial.trace))
+        trial.figure.mudplot_quality = {
+            **trial.report.to_dict(),
             "policy": "balanced",
             "repairs": notes,
         }
-        owned.remove(figure)
-        return figure
+        # A warning about a discarded trial would describe a figure nobody gets.
+        for item in trial.warned:
+            warnings.warn_explicit(
+                item.message, item.category, item.filename, item.lineno
+            )
+        return trial.figure
 
     try:
         original = draw(spec)
         if not _eligible(spec):
             return finish(original, ["Kept the original: specialized layout or marks."])
-        fig, trace, report = original
-        spaces = [
-            _measure(ax, spec.panels[i], i, trace)
-            for i, ax in enumerate(panel_axes(fig))
-        ]
-        theme = _frame(spec.theme, spec, spaces)
-        panels, notes, widths = [], [], {}
-        pinned = theme.stroke is not None
-        for i, (panel, space) in enumerate(zip(spec.panels, spaces, strict=True)):
-            sizes = space.sizes()
-            layers = []
-            for li, layer in enumerate(panel.layers):
-                cap = space.edge_caps.get(li, inf)
-                changes = _size_changes(layer, sizes, pinned, cap)
-                layers.append(replace(layer, **changes) if changes else layer)
-                if layer.type in ("bar", "barh") and "line_width" in changes:
-                    widths[i, li] = changes["line_width"]
-            panels.append(replace(panel, layers=layers))
-            notes.append(
-                f"Panel {i}: {space.width:.0f} x {space.height:.0f} pt available; "
-                f"unpinned targets (pt): {sizes}."
-            )
-            for li, cap in space.edge_caps.items():
-                notes.append(
-                    f"Panel {i}, layer {li}: marker at frame; capped at {cap:g} pt."
-                )
-        proposed = replace(spec, panels=panels, theme=theme)
-        if proposed == spec:
-            return finish(original, ["Kept the original: sizes already set."])
-        candidate = draw(proposed)
-        new, chosen, after = candidate
-        chosen.bar_widths = widths
-        for i, ax in enumerate(panel_axes(new)):
-            final = _measure(ax, spec.panels[i], i, chosen)
-            bounds = final.sizes()
-            pairs = zip(panels[i].layers, spec.panels[i].layers, strict=True)
-            for li, (layer, old) in enumerate(pairs):
-                cap = final.edge_caps.get(li, inf)
-                limits = _size_changes(old, bounds, pinned, cap)
-                if any(getattr(layer, k) > v + 0.25 for k, v in limits.items()):
-                    reason = f"Kept original: panel {i} lost clearance."
-                    return finish(original, [reason])
-        risks = _risks(proposed, new, chosen, after) - _risks(spec, fig, trace, report)
-        if risks:
-            codes = ", ".join(sorted({key[0] for key in risks}))
-            return finish(original, [f"Kept the original: sizing introduced {codes}."])
-        return finish(candidate, notes)
+        base, moved = original, []
+        covering = {i.panel for i in original.report if i.code == "legend-data"}
+        if covering:
+            cleared = draw(_legends_above(spec, covering))
+            if not cleared.risks() - original.risks():
+                base = cleared
+                moved = [
+                    f"Panel {i}: moved the legend above the axes, off the data."
+                    for i in sorted(covering)
+                ]
+        spaces, risks = base.spaces(), base.risks()
+        reason, previous = "every size is already set", None
+        for type_sizes in _TYPE_SIZES:
+            theme = _frame(base.spec.theme, base.spec, spaces, type_sizes)
+            proposed, notes = _fitted(base.spec, theme, spaces)
+            if proposed in (base.spec, previous):
+                continue
+            previous = proposed
+            trial = draw(proposed)
+            drawn = trial.spaces()
+            if _crowded(base.spec, proposed, drawn) is not None:
+                # Larger words took some room; fit the marks to what is left.
+                proposed, notes = _fitted(base.spec, theme, drawn)
+                trial = draw(proposed)
+                crowded = _crowded(base.spec, proposed, trial.spaces())
+                if crowded is not None:
+                    reason = f"panel {crowded} lost clearance"
+                    continue
+            if added := trial.risks() - risks:
+                codes = ", ".join(sorted({key[0] for key in added}))
+                reason = f"sizing introduced {codes}"
+                continue
+            return finish(trial, moved + notes)
+        return finish(base, [*moved, f"Kept the original sizes: {reason}."])
     finally:
         for figure in owned:
             plt.close(figure)
+
+
+def _legends_above(spec, panels):
+    return replace(
+        spec,
+        panels=[
+            replace(panel, legend=replace(panel.legend, location="outside top"))
+            if i in panels
+            and panel.legend.bbox_to_anchor is None
+            and panel.legend.location != "direct"
+            else panel
+            for i, panel in enumerate(spec.panels)
+        ],
+    )
