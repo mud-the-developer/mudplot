@@ -19,21 +19,32 @@ python -m pip install 'mudplot[render] @ https://github.com/mud-the-developer/mu
 import matplotlib.pyplot as plt
 import mudplot as mp
 
-data = {"load": [10, 30, 50, 70, 90], "delay": [4, 6, 11, 16, 24]}
-plot = (mp.plot(data).line("load", "delay", marker="o")
-        .labels(x="Load (%)", y="Delay (ms)").size(3.5, 2.5).style("technical"))
+data = {
+    "channel": ["Walking", "Driving", "Train"] * 2,
+    "method": ["Proposed"] * 3 + ["Classic"] * 3,
+    "rate": [92, 78, 61, 71, 48, 30],
+}
+plot = (mp.plot(data).bar("channel", "rate", group="method", value_labels=".0f")
+        .labels(y="Throughput (Mbit/s)").size(3.5, 2.5).style("technical")
+        .highlight("Proposed").layout_policy("balanced"))
 mp.save_spec(plot.spec, "fig.mplot.json")
-plt.close(plot.save("fig.pdf", layout_policy="balanced"))
+plt.close(plot.save("fig.pdf"))
 ```
 
-[Compare five paper styles](docs/PUBLICATION.md#paper-styles). `balanced` fits
-marks to the print area without editing the file. Use it again on export:
+Check the saved figure at its print size and export it again at any time:
 
 ```sh
-mudplot lint fig.mplot.json --visual --layout-policy balanced
-mudplot render fig.mplot.json fig.svg --layout-policy balanced
+mudplot lint fig.mplot.json --visual
+mudplot render fig.mplot.json fig.svg
 ```
 
-[Install](docs/INSTALL.md) · [Tables and terminal previews](docs/AUTOMATION.md) · [Gallery](docs/PLOT_GALLERY.md) · [Python reference](docs/REFERENCE.md) · [Share a figure bundle](docs/OUTPUT_PROVENANCE.md)
+![Error curves for three channels with one legend and a caption under each panel](docs/images/paper-figures/error-panels.png)
+
+Numbers on bars, names beside curves, panel tags and one legend for all panels
+[follow the data](docs/PAPER_FIGURES.md) instead of sitting at fixed
+coordinates. [Five paper styles](docs/PUBLICATION.md#paper-styles) set the frame,
+and `balanced` fits lines and symbols to the print size.
+
+[Install](docs/INSTALL.md) · [Paper figures](docs/PAPER_FIGURES.md) · [Tables and terminal previews](docs/AUTOMATION.md) · [Gallery](docs/PLOT_GALLERY.md) · [Python reference](docs/REFERENCE.md) · [Share a figure bundle](docs/OUTPUT_PROVENANCE.md)
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

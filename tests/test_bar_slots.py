@@ -111,6 +111,33 @@ def test_error_bars_on_a_dark_fill_get_a_light_edge():
     assert whites("#401050") > 0 and whites("#a0c0ff") == 0
 
 
+@pytest.mark.parametrize("supplied", ["bar", "interval"])
+def test_error_bars_of_one_panel_share_the_light_edge(supplied):
+    data = {"c": ["a", "a"], "g": ["P", "Q"], "v": [4, 3], "e": [1, 1]}
+    own = "e" if supplied == "bar" else None
+    plot = mp.plot(data).bar("c", "v", group="g", yerr=own)
+    if supplied == "interval":
+        plot.interval("c", "v", yerr="e", group="g")
+    plot.encoding(redundant_encoding=False)
+
+    def whites(dark, pale):
+        plot.series_styles({"P": {"color": dark}, "Q": {"color": pale}})
+        figure = plot.render()
+        figure.canvas.draw()
+        pixels = np.asarray(figure.canvas.buffer_rgba())[::-1]
+        found = []
+        for center, height in ((-0.2, 3.5), (0.2, 2.5)):
+            (left, row), (right, _) = figure.axes[0].transData.transform(
+                [(center - 0.15, height), (center + 0.15, height)]
+            )
+            crossing = pixels[int(row), int(left) : int(right), :3]
+            found.append(int((crossing.min(axis=1) > 200).sum()))
+        return found
+
+    assert min(whites("#401050", "#a0c0ff")) > 0
+    assert whites("#90b0f0", "#a0c0ff") == [0, 0]
+
+
 def test_an_error_bar_with_a_line_style_joins_its_points():
     data = {"x": [1, 2, 3], "y": [1, 3, 2], "e": [0.1] * 3}
     plain, joined = (

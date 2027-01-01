@@ -41,6 +41,14 @@ SDIST_FILES = (
     "docs/GUIDE.ko.md",
     "docs/INSTALL.md",
     "docs/INSTALL.ko.md",
+    "docs/PAPER_FIGURES.md",
+    "docs/PAPER_FIGURES.ko.md",
+    "examples/paper_figure.py",
+    *(
+        f"docs/images/paper-figures/{name}.{extension}"
+        for name in ("throughput", "effects", "error-curve", "error-panels")
+        for extension in ("png", "mplot.json")
+    ),
     "docs/PUBLICATION.md",
     "docs/PUBLICATION.ko.md",
     "docs/AUTOMATION.md",

@@ -15,19 +15,19 @@ import mudplot as mp
 # One look per method for every figure of the paper.
 LOOKS = {
     "Proposed": {"color": "#1975FB", "marker": "o", "line_style": "-"},
-    "Neural": {"color": "#22705C", "marker": "s", "line_style": "--"},
-    "Classic": {"color": "#5B6470", "marker": "^", "line_style": ":"},
+    "Neural": {"color": "#A65300", "marker": "s", "line_style": "--"},
+    "Classic": {"color": "#8A9099", "marker": "^", "line_style": ":"},
 }
 CHANNELS = ("Walking", "Driving", "Train")
 
 
 def styled(data: dict, width: float, height: float) -> mp.Plot:
     plot = mp.plot(data).size(width, height).style("technical").stroke("bold")
-    return plot.font(size=8, label_size=8, title_size=8, tick_size=7.5)
+    return plot.font(size=8, label_size=8, title_size=8, tick_size=8)
 
 
 def throughput() -> mp.Plot:
-    """Grouped bars with supplied intervals and their own numbers."""
+    """Grouped bars with supplied bounds and their own numbers."""
     rates = {"Proposed": (92, 78, 61), "Neural": (85, 66, 47), "Classic": (71, 48, 30)}
     rows = [
         (channel, method, rate, rate - 2.5, rate + 3)
@@ -36,10 +36,15 @@ def throughput() -> mp.Plot:
     ]
     names = ("channel", "method", "rate", "low", "high")
     plot = styled(dict(zip(names, zip(*rows, strict=True), strict=True)), 3.5, 2.3)
-    plot.bar("channel", "rate", group="method", value_labels=".0f")
-    plot.interval("channel", "rate", lower="low", upper="high", group="method")
-    plot.encoding(redundant_encoding=False).series_styles(LOOKS)
-    plot.labels(y="Throughput (Mbit/s)").ylim(0, 112)
+    plot.bar(
+        "channel",
+        "rate",
+        group="method",
+        y_lower="low",
+        y_upper="high",
+        value_labels=".0f",
+    )
+    plot.labels(y="Throughput (Mbit/s)").series_styles(LOOKS)
     return plot.legend(location="outside top")
 
 
@@ -97,10 +102,7 @@ FIGURES = {
 }
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("out", type=Path, help="output directory")
-    out = parser.parse_args().out
+def render_examples(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     for name, build in FIGURES.items():
         plot = build()
@@ -109,4 +111,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path, help="output directory")
+    render_examples(parser.parse_args().out)

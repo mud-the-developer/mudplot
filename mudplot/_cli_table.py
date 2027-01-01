@@ -471,6 +471,12 @@ def _add_facets(chart, values, column: str, *, sized: bool) -> None:
     """At most three panels side by side, each about as large as one figure."""
     count = len({(type(value), value) for value in values})
     chart.facet(col=column, col_wrap=3 if count > 3 else None)
+    for index, panel in enumerate(chart.spec.panels):
+        value = panel.filters[column]
+        if isinstance(value, str):  # A bare number would not say what it is.
+            chart.labels(title=value, panel=index)
+        if index % 3:  # All panels share the y axis named at the left.
+            chart.labels(y="", panel=index)
     if not sized:
         chart.size((3.5, 5.2, 7.16)[min(count, 3) - 1], 0.5 + 2.1 * -(-count // 3))
 

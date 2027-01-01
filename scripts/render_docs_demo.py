@@ -21,6 +21,7 @@ from examples.heatmap_controls import render_example as render_heatmap_example
 from examples.joint_observations import render_example as render_joint_example
 from examples.kde_grids import render_examples as render_kde_grids
 from examples.pair_observations import render_example as render_pair_example
+from examples.paper_figure import render_examples as render_paper_figures
 from examples.publication_showcase import render_examples as render_visual_examples
 from examples.regression_modes import render_examples as render_regression_examples
 from matplotlib.container import ErrorbarContainer
@@ -261,6 +262,7 @@ def main():
     simulate_bw_print(OUT / "bar_hatched.png", OUT / "bar_hatched_bw.png")
     print("OK bar_hatched: 3 distinct hatches; B&W-print simulation saved")
 
+    render_paper_figures(OUT / "paper-figures")
     render_visual_examples(OUT)
     render_facet_example(OUT)
     render_joint_example(OUT)

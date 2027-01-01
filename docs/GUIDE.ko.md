@@ -18,6 +18,8 @@ Matplotlib 기반의 논문용 Python 플로팅 라이브러리입니다. [설�
 
 ## 출판용 그림 만들고 점검하기
 
+[글자를 손으로 놓지 않는 논문 그림](PAPER_FIGURES.ko.md)부터 보세요. 막대 위 숫자, 오차 범위, 곡선 옆 이름, 패널 기호, 모든 패널에 하나인 범례, 방법마다 한 가지 모양을 다룹니다.
+
 [출판 가이드](PUBLICATION.ko.md)에서 논문 컬럼 폭, PGF 인용, 팔레트 측정과 사전 검사를 확인하세요. 팔레트 엔진은 CIELAB 극좌표인 LCH를 사용하며 CIEDE2000 색차와 선택된 색각 조건을 평가합니다. [이름이 지정된 프리셋](DEMO.md#4-colour-palette-presets-measured-not-assumed)과 [흑백 막대 비교](DEMO.md#5-grouped-bar-chart-readable-after-black--white-printing)는 측정 조건과 유한한 해칭 주기를 보여 주며 접근성 인증이 아닙니다.
 
 [읽기 중심 그래프 검토](VISUAL_QUALITY.ko.md)는 합성 조건과 평균의 점별 95% 신뢰구간을 사용합니다. [시간에 따른 반응](images/visual_response_mobile.png)과 [별도 종료점 그림](images/visual_endpoint.png)을 보거나 [출판 예제](../examples/publication_showcase.py)를 실행하세요. [선택형 과학 그림 구성과 QA(영어)](SCIENTIFIC_QUALITY.md)는 FigureSpec과 기본 렌더링을 바꾸지 않습니다.

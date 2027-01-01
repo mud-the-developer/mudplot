@@ -42,13 +42,14 @@ from ._facet import RAW_HUE_TYPES, ordered_group_columns, panel_columns, panel_r
 from ._finish import finish
 from ._fonts import embed_rc, math_rc
 from ._histogram import histogram_groups, histogram_rows, histogram_summary
-from ._ink import ERROR_INK, REFERENCE_INK, contrast
+from ._ink import ERROR_INK, REFERENCE_INK
 from ._kde import kde_groups, kde_rows, kde_summary
 from ._kde2d import kde2d_config, kde2d_groups, kde2d_rows, kde2d_summary
 from ._lanes import advanced_lanes, lane_members
 from ._layout import resolve_policy
 from ._layout_render import nested_tight_layout_engine
 from ._legend_place import mark_source, panel_legend, raw_handles
+from ._light_edge import edge_errors, note_errors
 from ._mpl_context import matplotlib_context
 from ._panel_tags import draw_tag
 from ._semantics import (
@@ -626,19 +627,6 @@ def _label_texts(data_cols, layer: LayerSpec, mask):
     return label_texts(layer, [column[i] for i in np.flatnonzero(mask)])
 
 
-def _case_errors(ax, errors, fill) -> None:
-    """Lay a thin light edge below an error bar that a dark fill would hide."""
-    if errors is None or contrast(ERROR_INK, fill) >= 2.5:
-        return
-    from ._light_edge import LightEdge
-
-    _, caps, ranges = errors
-    parts = [(lines, lines.get_linewidth()[0]) for lines in ranges]
-    parts += [(cap, cap.get_markeredgewidth()) for cap in caps]
-    if parts:
-        ax.add_artist(LightEdge(parts, min(p.get_zorder() for p, _ in parts) - 0.1))
-
-
 def dot_isolated(ax, line) -> None:
     """Show points that no segment reaches; an unmarked line would lose them."""
     if line.get_marker() not in ("None", "none", "", " ", None):
@@ -1103,7 +1091,7 @@ def _draw_series_layer(
                 error_kw=error_kw,
             )
             if layer.error_color is None:
-                _case_errors(target, handle.errorbar, color)
+                note_errors(target, handle.errorbar)
             if layer.value_labels:
                 lows, highs = _error_ends(y, yerr)
                 label_bars(
@@ -1540,7 +1528,7 @@ def _draw_stat_layer(
             if bars is not None:
                 bars.errorbar = errors
                 if layer.error_color is None:
-                    _case_errors(target, errors, color)
+                    note_errors(target, errors)
         if bars is not None and layer.value_labels:
             zero = 0 if layer.baseline is None else layer.baseline
             bounds = [
@@ -3988,6 +3976,9 @@ def _draw_panel(
             restore_raw_limits(_target_axes(ax, ax2, layer), raw_limits)
         mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
 
+    for target in (ax, ax2):
+        if target is not None:
+            edge_errors(target)
     if plt.rcParams["axes.grid"] and any(
         layer.type in _FILLED_TYPES for layer in panel.layers
     ):

@@ -29,6 +29,10 @@ SD describes observation spread, while a CI describes uncertainty in an
 estimate. Choose and compute the CI method yourself; do not use `1.96 * SD`
 as a mean's 95% CI. The small snippet uses illustrative supplied summaries.
 
+For estimates without bars, such as a list of effects, and for numbers beyond the
+error bars see [paper figures without hand-placed
+text](PAPER_FIGURES.md#estimates-with-intervals).
+
 Bars and their legend keys have a black 0.8-point outline by default. Set
 `edge_color` and `line_width` to change it, or `line_width=0` to remove it.
 `bar_width` sets the category span (default 0.8). Each side-by-side bar fills

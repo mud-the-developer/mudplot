@@ -89,8 +89,16 @@ def test_facets_store_their_column_and_share_one_legend(create):
     spec, _ = create(
         *("bars.csv", "--kind", "line", "--x", "snr", "--y", "gain"),
         *("--group", "method", "--facet", "method", "--title", "All", *BOUNDS),
+        *("--ylabel", "Gain (dB)"),
     )
     assert len(spec.panels) == 2 and spec.suptitle == "All"
+    assert [panel.title for panel in spec.panels] == ["Base", "Ours"]
+    assert [panel.y.label for panel in spec.panels] == ["Gain (dB)", ""]
+    numbers, _ = create(
+        *("bars.csv", "--kind", "line", "--x", "gain", "--y", "gain"),
+        *("--facet", "snr"),
+    )
+    assert numbers.panels[0].title.startswith("snr = ")
     assert spec.shared_legend.location == "outside top"
     assert spec.size[0] > 3.5
     refused = create(

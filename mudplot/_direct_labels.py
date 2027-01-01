@@ -82,7 +82,7 @@ def place(fig, spec, axes) -> bool:
             _write(ax, label, "line-label")
         for _, layer in _missing(ax, references):
             warnings.warn(
-                f"panel {index + 1}: no free place for the label {layer.label!r} of a "
+                f"panel {index}: no free place for the label {layer.label!r} of a "
                 f"{layer.type}, so it is not drawn; choose another label_at or "
                 "remove label_at to list it in the legend.",
                 UserWarning,
@@ -105,7 +105,7 @@ def _fall_back(ax, panel, index: int) -> None:
     ax._mudplot_direct_refused = True
     draw_ordinary(ax, _twin(ax), ax._mudplot_legend_entries, panel.legend)
     warnings.warn(
-        f"panel {index + 1}: the names do not fit beside their curves, so an "
+        f"panel {index}: the names do not fit beside their curves, so an "
         'ordinary legend is drawn instead of location="direct".',
         UserWarning,
         stacklevel=5,

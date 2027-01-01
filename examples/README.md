@@ -19,6 +19,9 @@ The sample uses explicit scalar colour ranges and separate raw-unit guides; it w
 
 Use each script's explicit output argument; several defaults write into documentation directories. The scripts use synthetic or literal inputs and do not establish support for every option combination.
 
+For [numbers, names and tags that follow the data](../docs/PAPER_FIGURES.md), run
+`python -m examples.paper_figure /tmp/mudplot-paper`.
+
 For v4 paper styles, run `python examples/paper_styles.py /tmp/mudplot-styles`.
 Add `--spec path/to/figure.mplot.json` to compare five copies of your own
 figure. Use a new output directory; the source is never overwritten.
@@ -36,7 +39,7 @@ To hand a paper's figures to a coauthor, run `mudplot bundle build examples/pape
 | Compare categories | [Box summaries](box_workflow.py), [weighted violin](weighted_violin.py), [letter values](weighted_letter_values.py), [weighted counts](weighted_counts.py), [native categorical scales](native_categorical_scales.py) |
 | Compare panels or align axes | [Facet builders](facet_builders.py), [weighted pair/joint grids](weighted_grids.py), [explicit clocks](temporal_axes.py), [axis controls](axis_controls.py), [named panels](panel_layouts.py) |
 | Draw native geometry or fields | [Heatmap controls](heatmap_controls.py), [clustered matrices](matrix_workflow.py), [native annotations](native_annotations.py), [vectors](vector_workflow.py), [explicit 3-D geometry](spatial_workflow.py) |
-| Prepare a publication figure | [Reading-first charts](publication_showcase.py), [opt-in scientific quality](scientific_quality.py) |
+| Prepare a publication figure | [Paper figures without hand-placed text](paper_figure.py), [reading-first charts](publication_showcase.py), [opt-in scientific quality](scientific_quality.py) |
 
 ## Reopen an older 0.1 file
 

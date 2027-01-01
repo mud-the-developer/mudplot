@@ -258,6 +258,7 @@ def _joined(points, domain):
 def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
     import numpy as np
 
+    from ._light_edge import note_errors
     from ._render import _LINT_TRACE, _decorate_series_label
     from ._series_style import layer_cue, take_color
     from ._value_labels import label_points, label_size, texts
@@ -316,6 +317,8 @@ def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
             capthick=cap_width,
             alpha=layer.alpha,
         )
+        if on_bars and not (layer.color or layer.error_color):
+            note_errors(ax, container)
         if trace is not None:
             trace.mark(key, container, layer.group is not None)
         if layer.native_style is not None:

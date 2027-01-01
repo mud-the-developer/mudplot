@@ -278,7 +278,7 @@ def test_crowded_panel_falls_back_alone_and_says_which(render):
     for name in crowd:
         plot.line("x", name, label=name, panel=1)
     plot.legend(location="direct", panel=1)
-    with pytest.warns(UserWarning, match=r"panel 2: the names do not fit") as caught:
+    with pytest.warns(UserWarning, match=r"panel 1: the names do not fit") as caught:
         figure = render(plot, quiet=False)
     assert len([w for w in caught if "beside their curves" in str(w.message)]) == 1
     first, second = panel_axes(figure)
@@ -291,7 +291,7 @@ def test_crowded_panel_falls_back_alone_and_says_which(render):
 def test_other_marks_in_the_legend_bring_back_the_whole_legend(render):
     plot = mp.plot({"x": X, "a": X, "b": X[::-1]}).line("x", "a", label="Curve")
     plot.scatter("x", "b", label="Points").legend(location="direct")
-    with pytest.warns(UserWarning, match="panel 1"):
+    with pytest.warns(UserWarning, match="panel 0"):
         figure = render(plot, quiet=False)
     ax = figure.axes[0]
     texts = [text.get_text() for text in ax.get_legend().get_texts()]
