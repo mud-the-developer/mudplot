@@ -7,15 +7,445 @@ temporal axes. Source timestamps and observations are not converted or edited.
 
 from __future__ import annotations
 
+import json
 import math
+import sys
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
+from . import actions as A
 from ._layout import allocated_ids
 from ._layout_render import native_axes, panel_legend
 from ._mpl_context import matplotlib_context
+from ._series_style import _UNNAMED, _levels, series_names
+from ._temporal import temporal_coordinates, temporal_timezone
+from .capabilities import LAYER_TYPES
+from .spec import LayerSpec, PanelSpec, SeriesStyleSpec
+
+# Choices and wording that the Python and the Rust editor both show.
+CHOICES = {
+    "legend_locations": [
+        ["best", "Automatic"],
+        ["upper right", "Upper right"],
+        ["upper left", "Upper left"],
+        ["lower left", "Lower left"],
+        ["lower right", "Lower right"],
+        ["right", "Right"],
+        ["center left", "Center left"],
+        ["center right", "Center right"],
+        ["lower center", "Lower center"],
+        ["upper center", "Upper center"],
+        ["center", "Center"],
+        ["outside right", "Outside right"],
+        ["outside top", "Outside top"],
+        ["outside bottom", "Outside bottom"],
+        ["direct", "Direct: names beside the curves"],
+    ],
+    "markers": [
+        ["", "Automatic"],
+        ["o", "Circle"],
+        ["s", "Square"],
+        ["^", "Triangle up"],
+        ["v", "Triangle down"],
+        ["D", "Diamond"],
+        ["P", "Plus"],
+        ["X", "Cross"],
+        ["*", "Star"],
+        ["none", "No marker"],
+    ],
+    "policies": [
+        ["", "None: draw the sizes as set"],
+        ["smart", "Smart: tidy names, numbers and legends"],
+        ["smart-print", "Smart print: smart, readable in grey"],
+        ["balanced", "Balanced: fit text and lines to the panel"],
+    ],
+    "formats": ["g", ".0f", ".1f", ".2f", ",.0f", ".1f%", ".1%"],
+}
+_MAX_SERIES = 60
+_ERROR_COLUMNS = (
+    ("yerr", "Error column (±)"),
+    ("y_lower", "Lower column"),
+    ("y_upper", "Upper column"),
+)
+_COLUMNS = {
+    "errorbar": (*_ERROR_COLUMNS, ("xerr", "x error column (±)")),
+    "bar": _ERROR_COLUMNS,
+    "band": (("y", "Lower column"), ("y2", "Upper column")),
+}
+_VALUE_LABELS = {"bar", "barh", "errorbar", "line", "scatter"}
 
 
-def extract_layout(spec, fig, index: int) -> dict:
+def day_text(day: float, timezone: str | None = None) -> str:
+    """Write one UTC day coordinate as a date in the clock of its axis."""
+    zone = temporal_timezone(timezone) or UTC
+    try:
+        stamp = datetime(1970, 1, 1) + timedelta(days=day)
+        stamp += zone.utcoffset(None)
+    except OverflowError:
+        return repr(day)
+    clock = stamp.time()
+    if clock == clock.min:
+        return stamp.date().isoformat()
+    whole = clock.second == clock.microsecond == 0
+    return stamp.isoformat(timespec="minutes" if whole else "auto")
+
+
+def _coordinate(text: str, name: str, axis) -> float:
+    """Read a number, or a date on a date axis."""
+    try:
+        value = float(text)
+        if math.isfinite(value):
+            return value
+    except ValueError:
+        pass
+    if axis is None or axis.temporal is None:
+        raise ValueError(f"{name} must be a number")
+    zone = axis.temporal.timezone or "UTC"
+    try:
+        (day,) = temporal_coordinates([text.strip()], timezone=zone)
+    except ValueError:
+        raise ValueError(
+            f"{name} must be a date such as 2024-01-31 or 2024-01-31T09:30"
+        ) from None
+    assert day is not None
+    return day
+
+
+def _middle(low: float, high: float, scale: str) -> float:
+    """A short number near the middle of the visible range."""
+    if scale == "log":
+        middle = math.sqrt(low) * math.sqrt(high)
+        short = float(f"{middle:.2g}")
+    else:
+        middle = low + (high - low) / 2
+        step = 10.0 ** (math.floor(math.log10(abs(high - low))) - 1)
+        short = float(f"{round(middle / step) * step:.12g}")
+    return short if min(low, high) < short < max(low, high) else middle
+
+
+def _series(spec) -> list[dict]:
+    """Looks of the compared series, and the layers whose own look hides them."""
+    styles = spec.theme.series_styles or {}
+    rows = {}
+    for name in series_names(spec)[:_MAX_SERIES]:
+        style = styles.get(name) or SeriesStyleSpec()
+        rows[name] = {
+            "name": name,
+            "color": style.color or "",
+            "marker": style.marker or "",
+            "has_marker": False,
+            "own": [],
+        }
+    for pi, panel in enumerate(spec.panels):
+        for li, layer in enumerate(panel.layers):
+            if layer.type in _UNNAMED or layer.semantics is not None:
+                continue
+            names = _levels(spec.data.columns, layer) if layer.group else [layer.label]
+            marked = "marker" in LAYER_TYPES[layer.type]["optional"]
+            own = [
+                (field, native, value)
+                for field in ("color", "marker")
+                for native, source in ((False, layer), (True, layer.native_style))
+                if source is not None and (value := getattr(source, field))
+            ]
+            for name in names:
+                if name not in rows:
+                    continue
+                row = rows[name]
+                row["has_marker"] |= marked
+                for field, native, value in own:
+                    row[field] = value
+                    row["own"].append([pi, li, field, native])
+    return list(rows.values())
+
+
+def _panel_name(panel, index: int) -> str:
+    name = panel.title or panel.panel_id
+    count = len(panel.layers)
+    layers = f"{count or 'no'} layer{'' if count == 1 else 's'}"
+    quoted = f" “{' '.join(name.split())}”" if name else ""
+    return f"panel {index}{quoted} ({layers})"
+
+
+def _is_empty(panel) -> bool:
+    return replace(panel, panel_id=None, placement=None) == PanelSpec()
+
+
+def _layer_form(index: int, layer) -> dict:
+    """The everyday fields of one layer; its JSON form holds all of them."""
+    optional = LAYER_TYPES[layer.type]["optional"]
+    fields = []
+    if layer.type in ("text", "annotate"):
+        fields.append(["text", "Text", "text", layer.text or ""])
+    if "label" in optional and (layer.label or not layer.group):
+        fields.append(["label", "Legend label", "text", layer.label or ""])
+    for name, label in _COLUMNS.get(layer.type, ()):
+        fields.append([name, label, "column", getattr(layer, name) or ""])
+    if layer.type in _VALUE_LABELS:
+        fields.append(["value_labels", "Value labels", "check", layer.value_labels])
+        fields.append(["label_format", "Number format", "format", layer.label_format])
+    return {
+        "index": index,
+        # Names the layer, so text typed for it never lands in another one.
+        "identity": json.dumps([layer.type, layer.x, layer.y, layer.group]),
+        "fields": [
+            {"name": name, "label": label, "kind": kind, "value": value}
+            for name, label, kind, value in fields
+        ],
+    }
+
+
+def form_data(spec, index: int, *, series=None) -> dict:
+    """Current values of the forms both editors offer for panel ``index``."""
+    panel = spec.panels[index]
+    legend = panel.legend
+    dates = {}
+    for name in ("x", "y", "y2"):
+        axis = getattr(panel, name)
+        if axis is not None and axis.temporal is not None:
+            zone = axis.temporal.timezone or "UTC"
+            limits = [day_text(day, zone) for day in axis.limits or ()]
+            dates[name] = {"zone": zone, "limits": limits or ["", ""]}
+    return {
+        "choices": CHOICES,
+        "columns": list(spec.data.columns),
+        "legend": {
+            "show": legend.show,
+            "title": legend.title or "",
+            "location": legend.location,
+            "ncols": "" if legend.ncols is None else str(legend.ncols),
+            "frame": legend.frame,
+            "moved": legend.bbox_to_anchor is not None,
+            "shared": spec.shared_legend is not None,
+        },
+        "policy": spec.layout_policy or "",
+        "series": _series(spec) if series is None else series,
+        "layers": [_layer_form(i, layer) for i, layer in enumerate(panel.layers)],
+        "dates": dates,
+        "center": ["0", "0"],
+        "grid": list(spec.layout or [1, max(len(spec.panels), 1)]),
+        "panels": [
+            {"name": _panel_name(item, i), "empty": _is_empty(item)}
+            for i, item in enumerate(spec.panels)
+        ],
+    }
+
+
+def _visible_center(ax, panel) -> list[str]:
+    result = []
+    for name in ("x", "y"):
+        low, high = getattr(ax, f"get_{name}lim")()
+        temporal = getattr(panel, name).temporal
+        if temporal is None:
+            scale = getattr(ax, f"get_{name}scale")()
+            result.append(f"{_middle(float(low), float(high), scale):.15g}")
+        else:
+            # A whole minute reads better than the exact middle.
+            minute = round((low + high) / 2 * 1440) / 1440
+            result.append(day_text(minute, temporal.timezone))
+    return result
+
+
+def _number(fields: dict, name: str, kind=int):
+    try:
+        return kind(fields[name])
+    except (KeyError, ValueError):
+        word = "a whole number" if kind is int else "a number"
+        raise ValueError(f"{name} must be {word}") from None
+
+
+def _add_layer(spec, fields: dict, panel: int) -> LayerSpec:
+    kind = fields["layer_type"]
+    layer = LayerSpec(
+        type=kind,
+        citation=fields.get("citation") or None,
+        href=fields.get("href") or None,
+    )
+    if kind in ("text", "annotate"):
+        axes = spec.panels[panel]
+        at = [_coordinate(fields.get(n, ""), n, getattr(axes, n)) for n in ("x", "y")]
+        return replace(layer, text=fields.get("text", ""), at=at)
+    layer = replace(
+        layer,
+        x=fields.get("x", ""),
+        y=fields.get("y", ""),
+        group=fields.get("group") or None,
+        label=fields.get("label") or None,
+    )
+    if kind not in ("band", "errorbar"):
+        return layer
+    lower, upper = fields.get("y_lower") or None, fields.get("y_upper") or None
+    if (lower is None) != (upper is None) or (kind == "band" and lower is None):
+        raise ValueError(f"{kind} needs both a lower and an upper column")
+    if kind == "band":
+        return replace(layer, y=lower, y2=upper)
+    yerr, xerr = fields.get("yerr") or None, fields.get("xerr") or None
+    if not (lower or yerr or xerr):
+        raise ValueError(
+            "errorbar needs an error column, or a lower and an upper column"
+        )
+    return replace(layer, yerr=yerr, xerr=xerr, y_lower=lower, y_upper=upper)
+
+
+def _update_layer(spec, fields: dict, panel: int) -> list:
+    index = _number(fields, "layer_index")
+    layers = spec.panels[panel].layers
+    if not 0 <= index < len(layers):
+        raise ValueError(f"panel {panel} has no layer {index}")
+    params = {}
+    for item in _layer_form(index, layers[index])["fields"]:
+        name, kind = item["name"], item["kind"]
+        if kind == "check":
+            value = name in fields
+        else:
+            value = fields.get(name, "") or ("g" if kind == "format" else "")
+        if value != item["value"]:
+            # Empty text stays text in an annotation; elsewhere it means unset.
+            params[name] = None if value == "" and name != "text" else value
+    return [A.UpdateLayer(index, params, panel)] if params else []
+
+
+def _update_legend(spec, fields: dict, panel: int) -> list:
+    legend = spec.panels[panel].legend
+    params = {
+        "show": "show" in fields,
+        "title": fields.get("title") or None,
+        "location": fields.get("location", legend.location),
+        "frame": "frame" in fields,
+        "ncols": _number(fields, "ncols") if fields.get("ncols") else None,
+    }
+    if params["location"] != legend.location:
+        # A dragged position would hide the location chosen here.
+        params["bbox_to_anchor"] = None
+    params = {k: v for k, v in params.items() if getattr(legend, k) != v}
+    return [A.UpdateLegend(params, panel)] if params else []
+
+
+def _style_series(spec, fields: dict) -> list:
+    """Make every listed series look as the form says.
+
+    A colour or marker stored in a layer wins over the named look, so it moves
+    into the named look when a series it covers changes.
+    """
+    numbers = {v: k[5:] for k, v in fields.items() if k.startswith("name_")}
+    rows = []
+    for row in _series(spec):
+        if (number := numbers.get(row["name"])) is not None:
+            wanted = {
+                field: fields.get(f"{field}_{number}", row[field]).strip()
+                for field in ("color", "marker")
+            }
+            rows.append((row, wanted))
+    moved = {
+        tuple(own)
+        for row, wanted in rows
+        for own in row["own"]
+        if wanted[own[2]] != row[own[2]]
+    }
+    styles = dict(spec.theme.series_styles or {})
+    for row, wanted in rows:
+        changes = {
+            field: value or None
+            for field, value in wanted.items()
+            if value != row[field]
+            or any(tuple(own) in moved for own in row["own"] if own[2] == field)
+        }
+        if changes:
+            name = row["name"]
+            style = replace(styles.get(name) or SeriesStyleSpec(), **changes)
+            styles[name] = style
+            if style == SeriesStyleSpec():
+                del styles[name]
+    updates: dict = {}
+    for pi, li, field, native in moved:
+        params = updates.setdefault((pi, li), {})
+        if native:
+            current = (
+                params.get("native_style") or spec.panels[pi].layers[li].native_style
+            )
+            params["native_style"] = replace(current, **{field: None})
+        else:
+            params[field] = None
+    actions: list = [
+        A.UpdateLayer(li, updates[pi, li], pi) for pi, li in sorted(updates)
+    ]
+    if styles != (spec.theme.series_styles or {}):
+        actions.append(A.SetSeriesStyles(styles or None))
+    return actions
+
+
+def _set_grid(spec, fields: dict) -> list:
+    """Set the grid; panels beyond it go only after they have been named."""
+    rows, cols = _number(fields, "rows"), _number(fields, "cols")
+    if rows < 1 or cols < 1:
+        raise ValueError("rows and columns must be 1 or more")
+    grid = A.SetLayout(rows, cols)
+    keep = rows * cols
+    surplus = spec.panels[keep:]
+    lost = [
+        _panel_name(panel, i)
+        for i, panel in enumerate(surplus, keep)
+        if not _is_empty(panel)
+    ]
+    if lost and "remove" not in fields:
+        raise ValueError(
+            f"a {rows}x{cols} grid has no room for {', '.join(lost)}. "
+            "Confirm the removal below the grid size, or choose a larger grid"
+        )
+    if not surplus:
+        return [grid]
+    ids = allocated_ids(spec)
+    # Only named panels can be removed, and a grid of its own may hold insets.
+    return [A.SetMosaic([ids]), *[A.RemovePanel(i) for i in ids[: keep - 1 : -1]], grid]
+
+
+def form_actions(spec, fields: dict) -> list:
+    """Translate one submitted form of either editor into actions, one undo step.
+
+    ``fields`` holds the text of every submitted control; ``type`` names the form.
+    """
+    fields = {name: text.replace("\r\n", "\n") for name, text in fields.items()}
+    kind = fields.get("type")
+    panel = _number({"panel": fields.get("panel") or "0"}, "panel")
+    if not 0 <= panel < len(spec.panels):
+        raise ValueError(f"no panel {panel}")
+    match kind:
+        case "add_layer":
+            return [A.AddLayer(_add_layer(spec, fields, panel), panel=panel)]
+        case "update_layer":
+            actions = _update_layer(spec, fields, panel)
+        case "update_legend":
+            actions = _update_legend(spec, fields, panel)
+        case "set_series_styles":
+            actions = _style_series(spec, fields)
+        case "reset_legend_position":
+            return [A.UpdateLegend({"bbox_to_anchor": None}, panel)]
+        case "set_layout_policy":
+            return [A.SetLayoutPolicy(fields.get("name") or None)]
+        case "set_layout":
+            return _set_grid(spec, fields)
+        case "set_limits":
+            name = fields["axis"]
+            low, high = fields.get("lo", "").strip(), fields.get("hi", "").strip()
+            if not low and not high:
+                return [A.SetLimits(name, None, None, panel=panel)]
+            if not low or not high:
+                raise ValueError(
+                    "both lower and upper limits are required; leave both empty "
+                    "for automatic limits"
+                )
+            axis = getattr(spec.panels[panel], name, None)
+            lo = _coordinate(low, "lower limit", axis)
+            hi = _coordinate(high, "upper limit", axis)
+            return [A.SetLimits(name, lo, hi, panel=panel)]
+        case _:
+            raise ValueError(f"unknown editor action type {kind!r}")
+    if not actions:
+        raise ValueError("nothing was changed in this form")
+    return actions
+
+
+def extract_layout(spec, fig, index: int, *, series=None) -> dict:
     if not 0 <= index < len(spec.panels):
         return {}
     ax = next(
@@ -53,6 +483,10 @@ def extract_layout(spec, fig, index: int) -> dict:
         "text_layers": [],
         "handles": [],
         "data_drag_disabled": panel.projection != "2d",
+        "form": {
+            **form_data(spec, index, series=series),
+            "center": _visible_center(ax, panel),
+        },
     }
     order = getattr(ax, "_mudplot_cluster_order", None)
     if order is not None and len(panel.layers) == 1:
@@ -193,7 +627,35 @@ def render_preview(spec):
     try:
         buffer = io.BytesIO()
         _save_figure(fig, preview, buffer, "png")
-        layouts = [extract_layout(spec, fig, i) for i in range(len(spec.panels))]
+        series = _series(spec)
+        layouts = [
+            extract_layout(spec, fig, i, series=series) for i in range(len(spec.panels))
+        ]
         return buffer.getvalue(), layouts
     finally:
         plt.close(fig)
+
+
+def _main(arguments: list[str]) -> int:
+    """``SPEC FIELDS OUT``: apply one submitted form, for the Rust editor."""
+    from .io import load_spec, save_spec
+    from .reducer import reduce
+    from .validate import assert_valid
+
+    source, submitted, out = arguments
+    try:
+        spec = load_spec(source)
+        with open(submitted, encoding="utf-8") as file:
+            fields = json.load(file)
+        for action in form_actions(spec, fields):
+            spec = reduce(spec, action)
+        assert_valid(spec)
+    except (ValueError, TypeError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    save_spec(spec, out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(_main(sys.argv[1:]))

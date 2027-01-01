@@ -1114,7 +1114,7 @@ def test_desktop_inspector_and_mobile_flow_keep_native_controls_reachable(
         assert image.bounding_box()["y"] == pytest.approx(initial_image["y"], abs=1)
         target = page.locator(
             'form[hx-post="/control/axis"]:has(input[name="axis"][value="y"])'
-            ':has(input[name="operation"][value="label"]) input[name="text"]'
+            ':has(input[name="operation"][value="label"]) [name="text"]'
         )
         target.scroll_into_view_if_needed()
         target.focus()

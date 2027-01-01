@@ -1,8 +1,10 @@
+mod forms;
 mod model;
 mod preflight;
 mod python;
 mod specialized;
 
+use std::collections::BTreeMap;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -49,6 +51,7 @@ struct Controls {
 }
 
 struct LayerChoice {
+    template: &'static str,
     name: String,
     required: String,
     optional: String,
@@ -76,6 +79,7 @@ struct CurrentControls {
     has_y2: bool,
     has_z: bool,
     layout: String,
+    form: Option<forms::FormData>,
 }
 
 struct ClusterCutControl {
@@ -197,6 +201,7 @@ impl CurrentControls {
             .and_then(|panels| panels.get(active))
             .and_then(Value::as_object);
         let size = spec.fields.get("size").and_then(Value::as_array);
+        let form = forms::FormData::from_layout(layouts.get(active));
         Self {
             has_journal: spec.fields.get("journal").is_some_and(Value::is_string),
             palette_option: palette_option(spec, palettes),
@@ -270,13 +275,21 @@ impl CurrentControls {
                 }),
             cluster_cuts: layouts.get(active).map(cluster_cuts).unwrap_or_default(),
             axes: if layouts.get(active).is_some() {
-                specialized::AxisControls::from_panel(panel)
+                specialized::AxisControls::from_panel(panel, form.as_ref())
             } else {
                 Vec::new()
             },
             has_y2: panel.is_some_and(|panel| panel.get("y2").is_some_and(Value::is_object)),
             has_z: panel.is_some_and(|panel| panel.get("z").is_some_and(Value::is_object)),
-            layout: layouts.get(active).unwrap_or(&Value::Null).to_string(),
+            layout: {
+                // The page script needs the drawing only, not the form values.
+                let mut layout = layouts.get(active).cloned().unwrap_or(Value::Null);
+                if let Some(fields) = layout.as_object_mut() {
+                    fields.remove("form");
+                }
+                layout.to_string()
+            },
+            form,
             title_citation: panel
                 .and_then(|p| p.get("title_citation"))
                 .and_then(Value::as_str)
@@ -323,6 +336,7 @@ impl From<Capabilities> for Controls {
             .layers
             .into_iter()
             .map(|(name, fields)| LayerChoice {
+                template: forms::layer_template(&name),
                 name,
                 required: fields.required.join(", "),
                 optional: fields.optional.join(", "),
@@ -393,6 +407,21 @@ impl Session {
         let next = bridge
             .apply(&self.spec, action)
             .map_err(|e| e.to_string())?;
+        self.commit(bridge, next)
+    }
+
+    fn submit(
+        &mut self,
+        bridge: &PythonBridge,
+        fields: &BTreeMap<String, String>,
+    ) -> Result<(), String> {
+        let next = bridge
+            .submit(&self.spec, fields)
+            .map_err(|e| e.to_string())?;
+        self.commit(bridge, next)
+    }
+
+    fn commit(&mut self, bridge: &PythonBridge, next: FigureSpec) -> Result<(), String> {
         let (png, layouts) = bridge.preview(&next).map_err(|e| e.to_string())?;
         self.history.push(std::mem::replace(&mut self.spec, next));
         self.future.clear();
@@ -763,6 +792,7 @@ pub fn app(python: impl Into<std::ffi::OsString>) -> Result<Router, Box<dyn std:
         .route("/control/secondary", post(specialized::secondary_axis))
         .route("/control/z", post(specialized::setup_z))
         .route("/control/move", post(specialized::move_handle))
+        .route("/control/form", post(forms::submit))
         .route("/control/cluster-cut", post(set_cluster_cut))
         .route("/action", post(action_json))
         .route("/action/raw", post(action_raw))
@@ -949,7 +979,7 @@ fn page(
         drafts: Drafts::default(),
         preflight: &session.preflight,
         target,
-        error: session.error.as_deref().unwrap_or(""),
+        error: reason(session),
         has_error: session.error.is_some(),
         revision: session.revision,
         controls,
@@ -1464,7 +1494,7 @@ fn fragment_with_drafts(
         drafts,
         preflight: &session.preflight,
         target: None,
-        error: session.error.as_deref().unwrap_or(""),
+        error: reason(session),
         has_error: session.error.is_some(),
         revision: session.revision,
         controls,
@@ -1489,6 +1519,18 @@ fn lock(state: &AppState) -> MutexGuard<'_, Session> {
         .session
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// The reason a person can act on, without the bridge's own framing.
+fn reason(session: &Session) -> &str {
+    let message = session.error.as_deref().unwrap_or("");
+    if message.starts_with("Python bridge exited with") {
+        message
+            .split_once(": error: ")
+            .map_or(message, |(_, text)| text)
+    } else {
+        message
+    }
 }
 
 fn internal(error: impl std::fmt::Display) -> WebError {

@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fmt;
 use std::fs;
@@ -41,22 +42,35 @@ impl PythonBridge {
     }
 
     pub fn apply(&self, spec: &FigureSpec, action: &Action) -> Result<FigureSpec, BridgeError> {
+        self.reduce(spec, action, &["-m", "mudplot", "apply"], &["-o"])
+    }
+
+    /// Apply one form of the page; the core turns its fields into actions.
+    pub(super) fn submit(
+        &self,
+        spec: &FigureSpec,
+        fields: &BTreeMap<String, String>,
+    ) -> Result<FigureSpec, BridgeError> {
+        self.reduce(spec, fields, &["-m", "mudplot._editor"], &[])
+    }
+
+    fn reduce(
+        &self,
+        spec: &FigureSpec,
+        edit: &impl serde::Serialize,
+        command: &[&str],
+        output_flag: &[&str],
+    ) -> Result<FigureSpec, BridgeError> {
         let dir = tempfile::tempdir().map_err(error("create temporary directory"))?;
         let spec_path = dir.path().join("spec.json");
-        let action_path = dir.path().join("action.json");
+        let edit_path = dir.path().join("edit.json");
         let output_path = dir.path().join("next.json");
         write_json(&spec_path, spec)?;
-        write_json(&action_path, action)?;
+        write_json(&edit_path, edit)?;
 
-        self.run([
-            "-m",
-            "mudplot",
-            "apply",
-            path(&spec_path)?,
-            path(&action_path)?,
-            "-o",
-            path(&output_path)?,
-        ])?;
+        let inputs = [path(&spec_path)?, path(&edit_path)?];
+        let output = [path(&output_path)?];
+        self.run_status(&[command, &inputs, output_flag, &output].concat(), false)?;
         let bytes = fs::read(&output_path).map_err(error("read reduced spec"))?;
         serde_json::from_slice(&bytes).map_err(|e| BridgeError(format!("decode reduced spec: {e}")))
     }

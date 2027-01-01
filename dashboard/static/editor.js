@@ -139,20 +139,178 @@
     });
     document.querySelectorAll(".drag-handle").forEach(wire);
   }
+  const root = () => document.querySelector("#app-body, #app");
+  // The server refuses larger requests without reading them.
+  const MAX_BODY = 16 * 1024 * 1024;
+  const KEPT = "Nothing was changed, and what you typed is still here.";
+  function report(text) {
+    const old = root().querySelector(":scope > .error");
+    const box = document.createElement("div");
+    box.className = "error"; box.setAttribute("role", "alert"); box.textContent = text;
+    // Text set aside inside the old message is the only copy of it.
+    box.append(...(old?.querySelectorAll(".notice") ?? []));
+    old?.remove();
+    root().prepend(box);
+  }
+  function tooLarge(bytes) {
+    return "This is " + (bytes / 1048576).toFixed(1) + " MB, and the editor accepts at most 16 MB. " + KEPT +
+      " Use fewer points or columns, or edit this file with Python or the mudplot command.";
+  }
+
+  /* An action replaces every form, so keep the text that is not applied yet.
+     A draft remembers the applied value it started from: if that changed in the
+     meantime, the draft is shown beside the forms instead of undoing the change. */
+  const drafts = new Map();
+  const isCheck = field => field.type === "checkbox";
+  const shown = field => isCheck(field) ? String(field.checked) : field.value;
+  function applied(field) {
+    if (isCheck(field)) return String(field.defaultChecked);
+    if (field.tagName !== "SELECT") return field.defaultValue;
+    const options = [...field.options];
+    return (options.filter(o => o.defaultSelected).pop() || options.find(o => !o.disabled))?.value ?? "";
+  }
+  function formKey(form) {
+    if (form.dataset.draft) return form.dataset.draft;
+    const fixed = [...form.querySelectorAll("input[type=hidden]")].filter(i => !/revision|generation/.test(i.name));
+    return [form.getAttribute("hx-post"), ...fixed.map(i => i.name + "=" + i.value),
+      form.querySelector("button[type=submit]")?.textContent.trim()].join("|");
+  }
+  const fieldKey = field => formKey(field.form) + "#" + (field.dataset.draft || field.name);
+  const typed = () => [...root().querySelectorAll("form[hx-post] :is(input, select, textarea)[name]")]
+    .filter(field => !["hidden", "file"].includes(field.type));
+  const mark = field => field.classList.toggle("unapplied", shown(field) !== applied(field));
+  function collect() {
+    typed().forEach(field => {
+      const key = fieldKey(field), value = shown(field), old = drafts.get(key);
+      const base = old && old.value === applied(field) ? old.base : applied(field);
+      if (value === base) drafts.delete(key); else drafts.set(key, {base, value});
+    });
+  }
+  function restore(request, failed) {
+    const own = request.form + "#";
+    // A rejected layer that cannot be bound again is shown read-only by the server.
+    if (!failed || document.querySelector(".rejected-layer-draft"))
+      [...drafts.keys()].filter(key => key.startsWith(own)).forEach(key => drafts.delete(key));
+    if (!failed && /\/(open|reset)$/.test(request.path)) drafts.clear();
+    const aside = [];
+    typed().forEach(field => {
+      const key = fieldKey(field), draft = drafts.get(key);
+      if (!draft) return;
+      // A pasted figure replaces the current one, so it does not depend on it.
+      const whole = field.form.getAttribute("hx-post") === "/open";
+      if (shown(field) === draft.value) { if (!failed) drafts.delete(key); }
+      else if (applied(field) === draft.base || whole) {
+        if (isCheck(field)) field.checked = draft.value === "true"; else field.value = draft.value;
+      } else {
+        drafts.delete(key);
+        if (!isCheck(field) && field.tagName !== "SELECT") aside.push([field, draft.value]);
+      }
+      mark(field);
+    });
+    if (!aside.length) return;
+    const box = document.createElement("div");
+    box.className = "notice"; box.setAttribute("role", "status");
+    box.append("The figure changed where you were typing. Your text was not applied; copy what you still need.");
+    aside.forEach(([field, value]) => {
+      const label = document.createElement("label"), area = document.createElement("textarea");
+      label.append("Not applied: " + (field.getAttribute("aria-label") || field.labels[0]?.firstChild.textContent.trim() || field.name), area);
+      area.readOnly = true; area.value = value; box.append(label);
+    });
+    const error = root().querySelector(":scope > .error");
+    if (error) error.append(box); else root().prepend(box);
+  }
+
+  /* Names the panels a smaller grid would drop, before it is applied. */
+  function gridLoss(form) {
+    const box = form.querySelector(".grid-loss");
+    if (!box) return;
+    const slots = Number(form.elements.rows.value) * Number(form.elements.cols.value);
+    const lost = slots > 0 ? JSON.parse(box.dataset.panels).slice(slots).filter(p => !p.empty).map(p => p.name) : [];
+    box.hidden = !lost.length;
+    if (!lost.length) box.querySelector("input").checked = false;
+    box.querySelector("span").textContent = "Remove " + lost.join(", ");
+  }
+  function swatch(text) {
+    const picker = text.parentElement.querySelector("input[type=color]");
+    if (picker && /^#[0-9a-f]{6}$/i.test(text.value)) picker.value = text.value;
+    picker?.classList.toggle("automatic", !text.value);
+  }
+  function refreshForms() {
+    document.querySelectorAll("form:has(.grid-loss)").forEach(gridLoss);
+    document.querySelectorAll("input.color-text").forEach(swatch);
+  }
+  document.body.addEventListener("input", ev => {
+    const field = ev.target;
+    if (field.type === "color") {
+      const text = field.parentElement.querySelector(".color-text");
+      text.value = field.value;
+      text.dispatchEvent(new Event("input", {bubbles: true}));
+      return;
+    }
+    if (!field.name || !field.form?.hasAttribute("hx-post")) return;
+    mark(field);
+    if (field.classList.contains("color-text")) swatch(field);
+    gridLoss(field.form);
+  });
+  // Enter applies a one-line text as before; Shift+Enter starts a new line. The
+  // Enter that ends Korean or Japanese input belongs to the input method.
+  document.body.addEventListener("keydown", ev => {
+    if (ev.key !== "Enter" || ev.shiftKey || ev.isComposing || ev.keyCode === 229) return;
+    if (!ev.target.matches("textarea.line")) return;
+    ev.preventDefault();
+    ev.target.form.requestSubmit();
+  });
+
+  const order = new WeakMap();
+  let sent = 0, newest = 0;
+  document.body.addEventListener("htmx:configRequest", ev => {
+    const values = Object.values(ev.detail.parameters).map(String);
+    const sum = measure => values.reduce((total, value) => total + measure(value).length, 0);
+    // Encoding makes at most nine bytes of one letter, so most requests need no count.
+    if (sum(value => value) * 9 <= MAX_BODY) return;
+    const bytes = sum(encodeURIComponent);
+    if (bytes > MAX_BODY) { ev.preventDefault(); report(tooLarge(bytes)); }
+  });
+  document.body.addEventListener("htmx:beforeRequest", ev => order.set(ev.detail.xhr, ++sent));
+  document.body.addEventListener("htmx:sendError", () => report("The editor did not answer; it may have stopped. " + KEPT +
+    " Copy what you need, start the editor again in the terminal, reload this page and open your saved figure."));
+  document.body.addEventListener("htmx:responseError", ev => {
+    const xhr = ev.detail.xhr;
+    const plain = /^text\/plain/.test(xhr.getResponseHeader("Content-Type") || "");
+    const reason = (plain && xhr.responseText.trim()) || xhr.statusText || "error " + xhr.status;
+    report("Not applied: " + reason.replace(/\.$/, "") + ". " + KEPT);
+  });
   document.body.addEventListener("htmx:beforeSwap", ev => {
+    if (ev.detail.xhr.status >= 400) return;
     const next = Number(ev.detail.xhr.getResponseHeader("X-Mudplot-View-Generation"));
-    if (next > 0 && next < generation) { ev.detail.shouldSwap = false; return; }
-    generation = Math.max(generation, next || 0);
+    const turn = order.get(ev.detail.xhr) || 0;
+    // A late reply to an older request is dropped. A lower number in the newest
+    // reply means that the editor was started again.
+    if (next > 0 && next < generation && turn < newest) { ev.detail.shouldSwap = false; return; }
+    generation = next || generation;
+    newest = Math.max(newest, turn);
+    collect();
     const open = {};
     document.querySelectorAll("details").forEach((d, i) => { open[d.dataset.key || i] = d.open; });
     const active = document.activeElement;
     // Disabling controls blurs the active handle; HTMX retains the exact request source.
     const source = ev.detail.requestConfig?.elt;
-    state = {open, handle: source?.dataset?.handleId || active?.dataset?.handleId, scroll: document.querySelector(".inspector")?.scrollTop || 0};
+    const form = source?.closest?.("form");
+    const request = {path: ev.detail.requestConfig?.path || "", form: form ? formKey(form) : ""};
+    const field = active?.form && active.name && active.form !== form ? fieldKey(active) : null;
+    const caret = field && active.selectionStart !== undefined ? [active.selectionStart, active.selectionEnd] : null;
+    state = {open, request, field, caret, handle: source?.dataset?.handleId || active?.dataset?.handleId, scroll: document.querySelector(".inspector")?.scrollTop || 0};
   });
   document.body.addEventListener("htmx:afterSwap", bind);
   document.body.addEventListener("htmx:afterSettle", () => {
     if (!state) return;
+    restore(state.request, root().querySelector(":scope > .error") !== null);
+    refreshForms();
+    const typing = state.field && typed().find(field => fieldKey(field) === state.field);
+    if (typing) {
+      typing.focus({preventScroll: true});
+      if (state.caret?.[0] != null) typing.setSelectionRange(...state.caret);
+    }
     document.querySelectorAll("details").forEach((d, i) => { if ((d.dataset.key || i) in state.open) d.open = state.open[d.dataset.key || i]; });
     const inspector = document.querySelector(".inspector"); if (inspector) inspector.scrollTop = state.scroll;
     if (state.handle) document.querySelectorAll(".drag-handle").forEach(h => {
@@ -170,10 +328,26 @@
       document.getElementById("style-description").textContent = description + ".";
       return;
     }
+    if (input.name === "layer_type") {
+      // Show the columns a type needs, unless the fields were edited already.
+      const box = input.form.querySelector("textarea[data-template]");
+      if (!box || ![box.defaultValue, box.dataset.template].includes(box.value)) return;
+      box.value = box.dataset.template = input.selectedOptions[0].dataset.template || box.defaultValue;
+      return;
+    }
     if (input.id !== "spec-file" || !input.files.length) return;
-    const reader = new FileReader(); reader.onload = () => { const box = document.getElementById("spec-json"); if (box) box.value = reader.result; }; reader.readAsText(input.files[0]);
+    const file = input.files[0];
+    if (file.size > MAX_BODY) { input.value = ""; report(tooLarge(file.size)); return; }
+    const reader = new FileReader();
+    reader.onerror = () => report("The file " + file.name + " could not be read. " + KEPT);
+    reader.onload = () => {
+      const box = document.getElementById("spec-json");
+      if (box) { box.value = reader.result; mark(box); }
+    };
+    reader.readAsText(file);
   });
   bind();
+  refreshForms();
   // The locate POST returned the live editor. Refresh should GET that editor,
   // not resubmit the old report's coordinates.
   if (location.pathname === "/preflight/locate" && document.querySelector("[autofocus]")) {

@@ -7,10 +7,15 @@ pub(super) struct AxisControls {
     pub allow_new_scales: bool,
     pub lo: String,
     pub hi: String,
+    /// Clock of a date axis, whose limits are then written as dates.
+    pub date_zone: Option<String>,
 }
 
 impl AxisControls {
-    pub(super) fn from_panel(panel: Option<&Map<String, Value>>) -> Vec<Self> {
+    pub(super) fn from_panel(
+        panel: Option<&Map<String, Value>>,
+        form: Option<&forms::FormData>,
+    ) -> Vec<Self> {
         ["x", "y", "y2", "z"]
             .into_iter()
             .filter_map(|name| {
@@ -20,7 +25,15 @@ impl AxisControls {
                 if matches!(name, "y2" | "z") && axis.is_none() {
                     return None;
                 }
+                let date = form.and_then(|form| form.dates.get(name));
                 let limits = axis.and_then(|a| a.get("limits")).and_then(Value::as_array);
+                let limit = |index: usize| match date {
+                    Some(date) => date.limits[index].clone(),
+                    None => limits
+                        .and_then(|v| v.get(index))
+                        .map(Value::to_string)
+                        .unwrap_or_default(),
+                };
                 Some(Self {
                     name,
                     allow_new_scales: name != "z"
@@ -39,14 +52,9 @@ impl AxisControls {
                         .and_then(Value::as_str)
                         .unwrap_or("linear")
                         .to_owned(),
-                    lo: limits
-                        .and_then(|v| v.first())
-                        .map(Value::to_string)
-                        .unwrap_or_default(),
-                    hi: limits
-                        .and_then(|v| v.get(1))
-                        .map(Value::to_string)
-                        .unwrap_or_default(),
+                    lo: limit(0),
+                    hi: limit(1),
+                    date_zone: date.map(|date| date.zone.clone()),
                 })
             })
             .collect()
@@ -116,7 +124,7 @@ pub(super) async fn set_axis(
         }
         let mut fields = Map::from_iter([
             ("panel".into(), Value::from(form.panel)),
-            ("axis".into(), Value::from(form.axis)),
+            ("axis".into(), Value::from(form.axis.as_str())),
         ]);
         let kind = match form.operation.as_str() {
             "label" => {
@@ -131,17 +139,17 @@ pub(super) async fn set_axis(
                 "SetScale"
             }
             "limits" => {
-                let (lo, hi) = if form.lo.is_empty() && form.hi.is_empty() {
-                    (Value::Null, Value::Null)
-                } else {
-                    (
-                        Value::from(parse_number(&form.lo, "lower limit")?),
-                        Value::from(parse_number(&form.hi, "upper limit")?),
-                    )
-                };
-                fields.insert("lo".into(), lo);
-                fields.insert("hi".into(), hi);
-                "SetLimits"
+                let fields = [
+                    ("type", "set_limits".to_owned()),
+                    ("axis", form.axis),
+                    ("panel", form.panel.to_string()),
+                    ("lo", form.lo),
+                    ("hi", form.hi),
+                ];
+                return session.submit(
+                    &state.bridge,
+                    &fields.map(|(name, text)| (name.to_owned(), text)).into(),
+                );
             }
             _ => return Err("unknown axis operation".into()),
         };

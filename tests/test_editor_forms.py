@@ -1,0 +1,231 @@
+"""Forms both editors share: what one submitted form does to a figure."""
+
+import json
+import math
+
+import mudplot as mp
+import pytest
+from dashboard.editor_server import EditorSession, _build_action
+from mudplot import actions as A
+from mudplot._editor import _main, day_text, form_actions, render_preview
+from mudplot.spec import LegendSpec, SeriesStyleSpec, TemporalSpec
+
+
+def figure():
+    data = {
+        "load": [1, 2, 3, 1, 2, 3],
+        "delay": [3, 4, 6, 2, 3, 4],
+        "low": [2, 3, 5, 1, 2, 3],
+        "high": [4, 5, 7, 3, 4, 5],
+        "method": ["Old"] * 3 + ["New"] * 3,
+    }
+    return mp.plot(data).line("load", "delay", group="method").spec
+
+
+def submit(spec, **fields):
+    return mp.apply(form_actions(spec, fields), spec)
+
+
+def test_a_series_look_shows_even_when_a_layer_had_its_own_colour():
+    spec = mp.plot({"x": [1, 2], "a": [1, 2], "b": [2, 1]})
+    spec = spec.line("x", "a", label="A", color="black").line("x", "b", label="B").spec
+    looks = {"name_0": "A", "color_0": "#C2410C", "marker_0": "s", "name_1": "B"}
+    after = submit(spec, type="set_series_styles", **looks)
+    assert after.panels[0].layers[0].color is None
+    assert after.theme.series_styles == {"A": SeriesStyleSpec("#C2410C", "s")}
+
+
+def test_changing_one_group_keeps_the_colour_shared_by_the_others():
+    spec = figure()
+    spec.panels[0].layers[0].color = "black"
+    looks = {"name_0": "Old", "color_0": "black", "name_1": "New", "color_1": "teal"}
+    after = submit(spec, type="set_series_styles", **looks)
+    assert after.panels[0].layers[0].color is None
+    styles = after.theme.series_styles
+    assert styles is not None
+    assert {name: style.color for name, style in styles.items()} == {
+        "Old": "black",
+        "New": "teal",
+    }
+
+
+def test_series_form_keeps_dashes_and_styles_of_absent_series():
+    spec = figure()
+    spec.theme.series_styles = {
+        "New": SeriesStyleSpec(color="red", line_style="--"),
+        "Later": SeriesStyleSpec(color="blue"),
+    }
+    after = submit(spec, type="set_series_styles", name_0="New", color_0="")
+    assert after.theme.series_styles == {
+        "New": SeriesStyleSpec(line_style="--"),
+        "Later": SeriesStyleSpec(color="blue"),
+    }
+
+
+@pytest.mark.parametrize(
+    ("zone", "typed", "day"),
+    [
+        (None, "2024-01-02", 19724.0),
+        ("+09:00", "2024-01-02", 19723.625),
+        ("+09:00", "2024-01-02T09:00", 19724.0),
+        ("UTC", "19724.5", 19724.5),
+    ],
+)
+def test_date_axes_accept_dates_in_their_own_clock(zone, typed, day):
+    spec = figure()
+    spec.panels[0].x.temporal = TemporalSpec(
+        timezone=zone, unit="day", origin="1970-01-01T00:00Z"
+    )
+    after = submit(spec, type="set_limits", axis="x", lo=typed, hi="2024-02-01")
+    limits = after.panels[0].x.limits
+    assert limits is not None and limits[0] == day
+    # The form shows the stored limit as a date that reads back unchanged.
+    shown = day_text(limits[0], zone)
+    again = submit(after, type="set_limits", axis="x", lo=shown, hi="2024-02-01")
+    assert again.panels[0].x.limits == limits
+
+
+def test_limits_name_what_is_wrong():
+    spec = figure()
+    with pytest.raises(ValueError, match="both lower and upper limits are required"):
+        submit(spec, type="set_limits", axis="y", lo="0", hi="")
+    with pytest.raises(ValueError, match="upper limit must be a number"):
+        submit(spec, type="set_limits", axis="y", lo="0", hi="2024-01-01")
+    spec.panels[0].x.temporal = TemporalSpec(timezone="UTC")
+    with pytest.raises(ValueError, match="lower limit must be a date such as"):
+        submit(spec, type="set_limits", axis="x", lo="Jan 3", hi="2024-01-01")
+
+
+def test_legend_form_ends_a_drag_only_when_the_location_changes():
+    spec = figure()
+    spec.panels[0].legend = LegendSpec(
+        bbox_to_anchor=[0.4, 0.4], location="upper left", handler="line-pair"
+    )
+    form = {"type": "update_legend", "show": "1", "location": "upper left"}
+    titled = submit(spec, **form, title="Method\r\nname", ncols="2").panels[0].legend
+    assert titled.bbox_to_anchor == [0.4, 0.4]
+    assert (titled.title, titled.ncols, titled.handler) == (
+        "Method\nname",
+        2,
+        "line-pair",
+    )
+    moved = submit(spec, **{**form, "location": "direct"}).panels[0].legend
+    assert moved.bbox_to_anchor is None and moved.location == "direct"
+
+
+def test_layer_form_changes_only_its_own_fields():
+    spec = mp.plot({"x": [1, 2], "y": [3, 4], "e": [1, 1]})
+    spec = spec.errorbar("x", "y", yerr="e", label="Mean", capsize=4).spec
+    form = {"type": "update_layer", "layer_index": "0", "label": "Mean"}
+    after = submit(spec, **form, yerr="e", value_labels="1", label_format=".1f ms")
+    layer = after.panels[0].layers[0]
+    assert (layer.value_labels, layer.label_format) == (True, ".1f ms")
+    assert (layer.yerr, layer.capsize, layer.label) == ("e", 4, "Mean")
+    with pytest.raises(ValueError, match="nothing was changed"):
+        submit(spec, **form, yerr="e", label_format="g")
+    bare = submit(spec, **form, yerr="", label_format="g").panels[0].layers[0]
+    assert bare.yerr is None
+
+
+def test_added_band_and_error_bar_have_their_columns_at_once():
+    spec = figure()
+    form = {"type": "add_layer", "x": "load", "y": "delay", "group": "method"}
+    bounds = {"y_lower": "low", "y_upper": "high"}
+    band = submit(spec, **form, layer_type="band", **bounds).panels[0].layers[-1]
+    assert (band.y, band.y2) == ("low", "high")
+    bars = submit(spec, **form, layer_type="errorbar", **bounds).panels[0].layers[-1]
+    assert (bars.y, bars.y_lower, bars.y_upper) == ("delay", "low", "high")
+    for kind in ("band", "errorbar"):
+        with pytest.raises(ValueError, match=f"{kind} needs .*lower and an upper"):
+            submit(spec, **form, layer_type=kind)
+
+
+@pytest.mark.parametrize("scale", ["linear", "log"])
+def test_a_new_annotation_starts_inside_the_visible_range(scale):
+    spec = mp.plot({"x": [200, 210, 9000], "y": [0.001, 0.02, 3]})
+    spec = spec.line("x", "y").xscale(scale).yscale(scale).spec
+    _, (layout,) = render_preview(spec)
+    for text, limits in zip(
+        layout["form"]["center"], (layout["xlim"], layout["ylim"]), strict=True
+    ):
+        low, high = map(math.log10 if scale == "log" else float, limits)
+        value = math.log10(float(text)) if scale == "log" else float(text)
+        assert 0.4 < (value - low) / (high - low) < 0.6
+
+
+def test_a_new_annotation_on_a_date_axis_starts_at_a_date():
+    spec = mp.plot({"day": ["2024-01-01", "2024-01-09"], "y": [1, 2]})
+    spec = spec.line("day", "y").spec
+    spec.panels[0].x.temporal = TemporalSpec(timezone="UTC")
+    _, (layout,) = render_preview(spec)
+    x, y = layout["form"]["center"]
+    assert x.startswith("2024-01-05")
+    added = submit(spec, type="add_layer", layer_type="text", text="a", x=x, y=y)
+    assert added.panels[0].layers[-1].at == [pytest.approx(19727, abs=0.01), float(y)]
+
+
+def test_a_smaller_grid_names_lost_panels_and_undoes_in_one_step():
+    session = EditorSession()
+    plot = mp.plot({"x": [1, 2], "y": [1, 2]}).layout(1, 3)
+    plot.line("x", "y").line("x", "y", panel=1).labels(title="Loss\nrate", panel=1)
+    session.load_spec(plot.to_json())
+    before = session.store.state
+
+    def grid(rows, cols, **confirm):
+        fields = {"rows": str(rows), "cols": str(cols), **confirm}
+        session.dispatch_safe(_build_action("set_layout", fields, session.store.state))
+
+    grid(1, 2)  # the third panel is empty, so nothing is lost
+    assert len(session.store.state.panels) == 2
+    with pytest.raises(ValueError, match="no room for panel 1 “Loss rate”"):
+        grid(1, 1)
+    assert len(session.store.state.panels) == 2
+    grid(1, 1, remove="1")
+    assert session.error is None
+    after = session.store.state
+    assert after.layout == [1, 1] and len(after.panels) == 1
+    session.undo()
+    session.undo()
+    assert session.store.state == before
+    session.redo()
+    session.redo()
+    assert session.store.state == after
+
+
+def test_undo_brings_a_reset_figure_back_with_its_history():
+    session = EditorSession()
+    session.dispatch_safe(A.SetSuptitle("one"))
+    session.dispatch_safe(A.SetSuptitle("two"))
+    session.undo()
+    session.reset()
+    assert session.store.state == mp.FigureSpec()
+    session.dispatch_safe(A.SetSuptitle("fresh"))
+    session.undo()
+    session.undo()
+    assert session.store.state.suptitle == "one"
+    for expected in ("", "fresh", "fresh"):
+        session.redo()
+        assert session.store.state.suptitle == expected
+    for expected in ("", "one", ""):
+        session.undo()
+        assert session.store.state.suptitle == expected
+    session.dispatch_safe(A.SetSuptitle("new branch"))
+    session.redo()
+    assert session.store.state.suptitle == "new branch"
+
+
+def test_form_command_writes_only_a_valid_figure(tmp_path, capsys):
+    source, fields, out = (str(tmp_path / f"{name}.json") for name in "abc")
+    mp.save_spec(figure(), source)
+
+    def run(**form):
+        with open(fields, "w", encoding="utf-8") as file:
+            json.dump(form, file)
+        return _main([source, fields, out])
+
+    form = {"type": "update_layer", "layer_index": "0", "value_labels": "1"}
+    assert run(**form, label_format="two") == 1
+    assert capsys.readouterr().err.startswith("error: ")
+    assert not (tmp_path / "c.json").exists()
+    assert run(**form, label_format=".0f") == 0
+    assert mp.load_spec(out).panels[0].layers[0].label_format == ".0f"

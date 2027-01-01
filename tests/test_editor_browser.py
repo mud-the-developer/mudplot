@@ -395,7 +395,7 @@ def test_editing_targets_the_selected_panel(editor):
     follow the selection instead of always editing panel 0.
     """
     page, url = editor
-    page.get_by_label("Columns").fill("2")
+    page.get_by_label("Columns", exact=True).fill("2")
     page.get_by_role("button", name="Set grid").click()
     page.get_by_role("group", name="Active panel").wait_for()
     _settle(page)
@@ -735,7 +735,8 @@ def test_native_editor_forms_post_and_undo_without_query_leaks(browser, editor):
         with page.expect_response(
             lambda response: response.url == url + "/action"
         ) as submit:
-            page.get_by_label("Panel title", exact=True).press("Enter")
+            # Without scripts, Enter starts a new line in the title.
+            page.get_by_role("button", name="Apply", exact=True).first.click()
         assert submit.value.status == 303
         expect(page).to_have_url(url + "/")
         assert _spec(url)["panels"][0]["title"] == "Private native title"
