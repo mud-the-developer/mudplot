@@ -350,3 +350,28 @@ def test_highlight_greys_a_group_without_a_readable_name():
     red, green, blue = to_rgb(blank.get_color())
     assert max(red, green, blue) - min(red, green, blue) < 0.1
     assert to_hex(chosen.get_color()) == ACCENT
+
+
+def test_whiskers_alone_with_a_colour_of_their_own_keep_their_entry():
+    data = {"x": [0, 1], "y": [2, 3], "e": [0.1, 0.1]}
+    plot = mp.plot(data).line("x", "y", label="A", color="blue")
+    plot.errorbar("x", "y", label="A", yerr="e", marker="none", error_color="red")
+    assert len(plot.render().axes[0].get_legend().get_texts()) == 2
+
+
+def test_a_line_that_leaves_categories_out_lends_no_colour_there():
+    data = {"x": [0, 1, 2, 3], "g": list("AABB"), "y": [1, 2, 3, 4]}
+    plot = mp.plot({**data, "lo": [0, 1, 2, 3], "hi": [2, 3, 4, 5]})
+    config = {"predictor": "categorical"}
+    plot.line("x", "y", group="g", line=config, order=[0, 1], color="red")
+    plot.band("x", "lo", "hi", group="g")
+    first, second = plot.render().axes[0].collections
+    assert to_hex(first.get_facecolor()[0]) == to_hex("red")
+    assert to_hex(second.get_facecolor()[0]) != to_hex("red")
+
+
+def test_a_reserved_group_does_not_turn_numbers_into_names():
+    plot = mp.plot({"id": ["01", "03"], "v": [2, 5]})
+    plot.bar("id", "v", group="id", hue_order=["01", "03", "other"])
+    legend = plot.render().axes[0].get_legend()
+    assert {"01", "03"} <= {t.get_text() for t in legend.get_texts()}

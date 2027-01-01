@@ -24,7 +24,7 @@ from ._layout_render import native_axes, panel_legend
 from ._legend_style import FIGURE_LOCATIONS, TAG_STYLES
 from ._mpl_context import matplotlib_context
 from ._panel_tags import tag_text
-from ._series_style import _UNNAMED, SeriesColors, _levels, series_names, style_of
+from ._series_style import _UNNAMED, SeriesColors, group_names, series_names, style_of
 from ._temporal import temporal_coordinates, temporal_timezone
 from .capabilities import LAYER_TYPES
 from .reducer import reduce_all
@@ -199,7 +199,8 @@ def _series(spec) -> list[dict]:
         for li, layer in enumerate(panel.layers):
             if layer.type in _UNNAMED or layer.semantics is not None:
                 continue
-            names = _levels(spec.data.columns, layer) if layer.group else [layer.label]
+            columns = spec.data.columns
+            names = group_names(columns, layer) if layer.group else [layer.label]
             marked = "marker" in LAYER_TYPES[layer.type]["optional"]
             # Points coloured by a data column use no other colour.
             colored = layer.c is None

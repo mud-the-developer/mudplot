@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import math
 import re
-import warnings
 from collections import Counter, defaultdict
 from copy import copy
 from dataclasses import replace
@@ -28,7 +27,7 @@ from . import _fonts
 from ._facet import panel_columns
 from ._ink import contrast, paper, text_on
 from ._layout import LAYOUT_POLICIES
-from ._layout_render import native_axes, panel_axes, panel_legend
+from ._layout_render import draw_quietly, native_axes, panel_axes, panel_legend
 from ._lint import LintIssue, LintReport
 from ._lint_artists import bar_findings
 from ._mpl_context import matplotlib_context
@@ -578,22 +577,28 @@ def _numbers(values):
     ]
 
 
-def _listed(layer, columns):
-    """Rows that the orders of a layer admit; the others are not drawn at all."""
-    roles = layer.semantics
-    orders = [
-        (layer.group, layer.hue_order),
-        (layer.x if layer.y else layer.group, layer.order),
-        (layer.x, None if layer.interval is None else layer.interval.order),
-    ]
-    for role in () if roles is None else ("hue", "size", "style"):
-        orders.append((getattr(roles, role), getattr(roles, f"{role}_order")))
-    listed = np.True_
-    for name, order in orders:
+def _drawn_rows(layer, panel, columns):
+    """Mask of the rows a layer draws; ``None`` where only its statistics tell."""
+    from ._semantics import semantic_rows
+    from ._temporal_data import select_line_rows
+
+    count = len(next(iter(columns.values()), ()))
+    if layer.type in {"line", "lineplot"}:
+        rows = select_line_rows(columns, layer, panel, barriers=layer.type == "line")
+    elif layer.semantics is not None:
+        rows = semantic_rows(columns, layer)
+    elif layer.order is not None:
+        return None
+    else:
+        rows = range(count)
+    interval = None if layer.interval is None else layer.interval.order
+    for name, order in ((layer.group, layer.hue_order), (layer.x, interval)):
         if name in columns and order is not None:
-            keys = set(map(raw_key, order))
-            listed &= np.array([raw_key(v) in keys for v in columns[name]], dtype=bool)
-    return listed
+            values, listed = columns[name], set(map(raw_key, order))
+            rows = [row for row in rows if raw_key(values[row]) in listed]
+    drawn = np.zeros(count, dtype=bool)
+    drawn[list(rows)] = True
+    return drawn
 
 
 def _lost_on_log(panel, columns, axes):
@@ -604,7 +609,9 @@ def _lost_on_log(panel, columns, axes):
         if "log" not in scales:
             continue
         fields = _axis_fields(layer)
-        listed = _listed(layer, columns)
+        rows = _drawn_rows(layer, panel, columns)
+        if rows is None:
+            continue
         missing = [
             [
                 v is None or (isinstance(v, float) and math.isnan(v))
@@ -617,7 +624,7 @@ def _lost_on_log(panel, columns, axes):
             if scale != "log" or name not in columns:
                 continue
             values = np.array(_numbers(columns[name]))
-            drawn = np.isfinite(values) & ~np.any(missing, axis=0) & listed
+            drawn = np.isfinite(values) & ~np.any(missing, axis=0) & rows
             lost = int(np.count_nonzero(drawn & (values <= 0)))
             if lost:
                 yield li, name, lost, int(drawn.sum())
@@ -1302,10 +1309,7 @@ def _place_common(figure, entries, legends, size):
                 frameon=first[3].frame,
                 handler_map=handlers,
             )
-            with warnings.catch_warnings():
-                # Most trials are discarded; the final layout speaks for itself.
-                warnings.simplefilter("ignore")
-                figure.canvas.draw()
+            draw_quietly(figure)  # the layout that is kept speaks for itself
             renderer = figure.canvas.get_renderer()
             box = shared.get_window_extent(renderer)
             own = [*replaced, *_legend_texts(shared)]

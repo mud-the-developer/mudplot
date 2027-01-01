@@ -417,13 +417,24 @@ def _put_bar_label(ax, name, labels, mark, value, side, pixels) -> None:
     if view is None:
         mark.text.set_visible(False)
         return
+    at = mark.at
 
     def point(v):
-        return (v, mark.at) if along == 0 else (mark.at, v)
+        return (v, at) if along == 0 else (at, v)
 
     def pixel(v):
         return ax.transData.transform(point(v))[along]
 
+    middle = ax.transData.transform(point(value))
+    near, far = view.intervaly if along == 0 else view.intervalx
+    if not near <= middle[1 - along] <= far:
+        # The middle of the bar is cut off: use the middle of what is left of it.
+        if _extent(mark, None, along == 1) > far - near:
+            mark.text.set_visible(False)
+            mark.dropped = True
+            return
+        middle[1 - along] = (near + far) / 2
+        at = ax.transData.inverted().transform(middle)[1 - along]
     low, high = ax.bbox.intervalx if along == 0 else ax.bbox.intervaly
     end = pixel(value)
     if (high - end if side > 0 else end - low) >= pixels - 1:

@@ -12,7 +12,7 @@ import warnings
 from typing import Any
 
 from . import _axis_text, _direct_labels, _legend_place, _value_labels
-from ._layout_render import native_axes
+from ._layout_render import draw_quietly, native_axes
 
 PASSES = 4
 PAD_INCHES = 0.02
@@ -25,9 +25,7 @@ def _settle(fig) -> bool:
     canvas collapses the layout of the first draw, and then wraps.
     """
     for left in reversed(range(PASSES + 2)):
-        with warnings.catch_warnings(record=True) as raised:
-            warnings.simplefilter("always")
-            fig.canvas.draw()
+        raised = draw_quietly(fig)
         # No short circuit: every helper must see the same drawn state.
         settled = left > 0 and not any(
             [

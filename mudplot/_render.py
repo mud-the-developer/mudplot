@@ -467,13 +467,14 @@ def _x_values(ax, data_cols, name, *, horizontal=False):
 
 def _series_masks(data_cols, layer: LayerSpec):
     """Yield (level, label, boolean-mask) for a layer, splitting by ``group``."""
+    for key, mask in _group_masks(data_cols, layer):
+        yield key, _decorate_series_label(layer, key), mask
+
+
+def _group_masks(data_cols, layer: LayerSpec):
     n = len(data_cols[layer.x])
     if layer.group is None:
-        yield (
-            None,
-            _decorate_series_label(layer, None),
-            np.ones(n, dtype=bool),
-        )
+        yield None, np.ones(n, dtype=bool)
         return
     g = np.asarray(data_cols[layer.group], dtype=object)
     keys = _unique_stable(g) if layer.hue_order is None else layer.hue_order
@@ -489,7 +490,53 @@ def _series_masks(data_cols, layer: LayerSpec):
                 dtype=bool,
             )
         )
-        yield (key, _decorate_series_label(layer, key), mask)
+        yield key, mask
+
+
+def _complete(x, y, mask) -> bool:
+    """Whether a series has any point to show."""
+    return bool(np.any(np.isfinite(x[mask]) & np.isfinite(y[mask])))
+
+
+def _kept_rows(columns, mask):
+    """Columns without the rows that a date axis cannot place."""
+    if mask is None:
+        return columns
+    return {
+        name: [value for value, kept in zip(values, mask, strict=True) if kept]
+        for name, values in columns.items()
+    }
+
+
+def _bar_offsets(count: int, span: float, beside: bool) -> tuple[float, list[float]]:
+    """Room of one raw bar, and the centres of ``count`` groups from their category.
+
+    ``beside`` is false where the groups are the categories themselves.
+    """
+    if not beside or count < 2:
+        return span, [0.0] * count
+    pitch = span / count
+    return pitch, [(index - (count - 1) / 2) * pitch for index in range(count)]
+
+
+def _raw_bar_places(target, columns, layer: LayerSpec, span, beside) -> dict:
+    """Centres of the bars that ``_draw_series_layer`` draws, by ``raw_key``."""
+    columns = ordered_group_columns(columns, layer)
+    x, y = _x_values(target, columns, layer.x), _col(columns, layer.y)
+    shown = [
+        (key, mask)
+        for key, mask in _group_masks(columns, layer)
+        if layer.hue_order is not None or _complete(x, y, mask)
+    ]
+    places = {}
+    _, centres = _bar_offsets(len(shown), span, beside)
+    for (key, mask), centre in zip(shown, centres, strict=True):
+        # Raw layers tell groups apart by equality: True and 1 are one series.
+        levels = [columns[layer.group][row] for row in np.flatnonzero(mask)]
+        for level in levels or [key]:
+            if not is_missing(level):
+                places[raw_key(level)] = centre
+    return places
 
 
 def _continuous_cmap(kind: str):
@@ -609,6 +656,8 @@ def _y_errors(data_cols, layer: LayerSpec, mask):
 
 def _bar_span(ax, columns, layer: LayerSpec, panel: PanelSpec) -> float:
     """Width of one raw bar (group), from the whole column as facets share it."""
+    if layer.type != "bar":
+        return 0.8
     if layer.bar_width is not None:
         return layer.bar_width
     from ._native_bars import default_width
@@ -693,7 +742,8 @@ def _draw_series_layer(
     semantic_guides=True,
     scalar=None,
     layer_slot=None,
-    bar_places: Any = None,
+    bar_span=0.8,
+    bars_beside=True,
 ):
     if layer.type == "stem":
         from ._stem_render import draw_stems
@@ -891,16 +941,10 @@ def _draw_series_layer(
         return
 
     y_all = _col(data_cols, layer.y)
-    if layer.type == "bar" and layer.group is not None:
-        # The same groups in the same order as for the intervals on these bars.
-        masks = [series for series in masks if raw_key(series[0]) in bar_places.offsets]
-    elif layer.hue_order is None:
-        masks = [
-            series
-            for series in masks
-            if np.any(np.isfinite(x_all[series[2]]) & np.isfinite(y_all[series[2]]))
-        ]
+    if layer.hue_order is None:
+        masks = [series for series in masks if _complete(x_all, y_all, series[2])]
     n_series = len(masks)
+    bar_room, bar_offsets = _bar_offsets(n_series, bar_span, bars_beside)
     sc = None
     jitter_rng = np.random.default_rng(0)  # deterministic export/re-render
 
@@ -1073,7 +1117,8 @@ def _draw_series_layer(
                 **_scatter_outline(layer),
             )
         elif layer.type == "bar":
-            dodged = bar_places.dodged
+            # One bar per category when the groups are the categories themselves.
+            dodged = n_series > 1 and bars_beside
             hatch = layer_cue(
                 theme,
                 "hatches",
@@ -1084,7 +1129,7 @@ def _draw_series_layer(
             )
             # Errorbars are drawn by the same bar() call, so they share the
             # actual dodged centers even with missing categories or twins.
-            centers = x + bar_places.offsets.get(raw_key(key), 0.0)
+            centers = x + bar_offsets[series_i]
             edge, stroke = _bar_outline(layer, color, theme)
             error_width, cap_width = _error_strokes(layer, theme, 1.1)
             yerr = _y_errors(data_cols, layer, mask)
@@ -1098,7 +1143,7 @@ def _draw_series_layer(
             handle = target.bar(
                 centers,
                 y,
-                width=_bar_width(bar_places.pitch, dodged),
+                width=_bar_width(bar_room, dodged),
                 # Snapping each edge independently makes equal gaps a pixel wider
                 # or narrower depending on where the group falls on the grid.
                 snap=False if dodged else None,
@@ -3535,7 +3580,23 @@ def _draw_panel(
                 member = panel.layers[plan["members"][0]]
                 scope_artists[name] = SwarmScope(_target_axes(ax, ax2, member))
 
+    from ._interval import on_bars
     from ._native_geometry import extended_geometry
+
+    def bar_places(index) -> dict:
+        """Centres of the bars of one layer from their category, as they are drawn."""
+        bar = panel.layers[index]
+        if extended_geometry(bar):
+            rows, *_ = ax.figure._mudplot_matrix_admission.native_geometry[id(bar)]
+            return rows.places()
+        columns, dated, kept = prepare_temporal_layer(spec.data.columns, bar, panel)
+        return _raw_bar_places(
+            _target_axes(ax, ax2, bar),
+            _kept_rows(columns, kept),
+            dated,
+            _bar_span(ax, source_columns, bar, panel),
+            bar.group != bar.x,
+        )
 
     coordinate_leases = []
     trace = _LINT_TRACE.get()
@@ -3555,10 +3616,13 @@ def _draw_panel(
             from ._native_geometry_render import draw_geometry
 
             previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
+            geometry = ax.figure._mudplot_matrix_admission.native_geometry[id(layer)]
+            if layer.interval is not None:
+                geometry = on_bars(geometry, panel, layer, bar_places)
             draw_geometry(
                 _target_axes(ax, ax2, layer),
                 layer,
-                ax.figure._mudplot_matrix_admission.native_geometry[id(layer)],
+                geometry,
                 color_iter,
                 layer_index,
                 theme,
@@ -3685,11 +3749,8 @@ def _draw_panel(
                 field_budget=coordinate_budget,
                 coordinate_leases=coordinate_leases,
             )
-        if observation_mask is not None and layer.type in {"bar", "errorbar"}:
-            layer_columns = {
-                name: [value for i, value in enumerate(values) if observation_mask[i]]
-                for name, values in layer_columns.items()
-            }
+        if layer.type in {"bar", "errorbar"}:
+            layer_columns = _kept_rows(layer_columns, observation_mask)
         previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
         raw_limits = None
         # Eventplot's native Y-lane hint uses full length, not its actual half
@@ -3966,19 +4027,8 @@ def _draw_panel(
                 if layer.raw_guide_id is not None
                 else color_iter
             )
-            places = None
-            if layer.type == "bar":
-                from ._native_bars import bar_places
-
-                # The layer as written: a date axis renames its columns.
-                written = panel.layers[layer_index]
-                places = bar_places(
-                    source_columns,
-                    written,
-                    panel,
-                    source_rows,
-                    _bar_span(ax, source_columns, written, panel),
-                )
+            # The layer as written: a date axis renames its columns.
+            written = panel.layers[layer_index]
             _draw_series_layer(
                 ax,
                 ax2,
@@ -3988,7 +4038,8 @@ def _draw_panel(
                 theme,
                 scalar=scalar,
                 layer_slot=layer_slots.get(layer_index),
-                bar_places=places,
+                bar_span=_bar_span(ax, source_columns, written, panel),
+                bars_beside=written.group != written.x,
             )
         elif layer.type in _DIST_TYPES:
             _draw_dist_layer(

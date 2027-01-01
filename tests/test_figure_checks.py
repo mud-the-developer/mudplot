@@ -498,6 +498,13 @@ def test_a_malformed_reference_is_reported_before_drawing(field):
         assert [i.code for i in report if i.level == "error"] == ["invalid-spec"]
 
 
+def test_a_list_of_citations_is_reported_and_not_a_crash():
+    cited = {"A": mp.Reference(citation=["a", "b"])}  # type: ignore[arg-type]
+    plot = mp.plot({"x": [1, 2], "y": [2, 3], "g": ["A", "A"]})
+    report = plot.line("x", "y", group="g", references=cited).lint()
+    assert not report.ok
+
+
 def test_every_pair_of_coincident_texts_counts():
     n = 1500
     data = {"x": [1.0] * n, "y": [1.0] * n}
@@ -519,6 +526,22 @@ def test_log_axes_only_lose_values_of_drawn_groups():
     plot = mp.plot(data).line("g", "y", order=["A"], **named).yscale("log")
     assert not found(plot, "log-loss")
     assert found(mp.plot(data).line("g", "y", **named).yscale("log"), "log-loss")
+    # A configured line has no curve for rows without a group.
+    data["g"] = ["A", "A", None]
+    plot = mp.plot(data).line("x", "y", group="g", orient="h").xscale("log")
+    assert not found(plot, "log-loss")
+
+
+def test_log_axes_lose_values_by_their_instant_and_not_by_its_spelling():
+    data = {"t": ["2026-01-01T00:00:00Z", "2026-01-01T19:00:00-05:00"], "y": [1, -2]}
+    days = ["2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z"]
+    plot = mp.plot(data).date_axis("x", timezone="UTC").line("t", "y", order=days)
+    assert found(plot.yscale("log"), "log-loss")
+
+
+def test_a_statistic_that_chooses_its_categories_is_not_blamed():
+    plot = mp.plot({"x": [1, 2, -1]}).countplot("x", native_scale=True, order=[1, 2])
+    assert not found(plot.xscale("log"), "log-loss")
 
 
 @pytest.mark.parametrize("visual", [False, True])
@@ -536,11 +559,15 @@ def test_the_entry_limit_counts_the_legend_a_reader_gets(visual):
     plot.errorbar("x", "a", yerr="e", label="A")
     plot.hline(0.5, label="L", label_at="left")
     assert not warned(plot, 1)
-    # One name with two sources keeps an entry for each of them.
+    # Only the drawn legend tells that one name with two sources has two entries.
     plot = mp.plot(data).layout(1, 2)
     for panel, link in enumerate(LINKS):
         plot.line("x", "a", label="A", color="blue", href=link, panel=panel)
-    assert warned(plot.shared_legend(), 1) and not warned(plot, 2)
+    assert warned(plot.shared_legend(), 1) is visual and not warned(plot, 2)
+    # Groups that a layer leaves out are in no legend.
+    data = {"x": [0, 1] * 2, "y": [1, 2, 3, 4], "g": list("aabb")}
+    plot = mp.plot(data).line("x", "y", group="g", hue_order=["a"])
+    assert not warned(plot, 1)
 
 
 def test_the_entry_limit_sees_the_guides_beside_a_matrix():
@@ -638,3 +665,12 @@ def test_a_panel_without_any_row_can_be_checked():
     plot.facet(col="s", col_order=["u", "v"])
     (lost,) = found(plot, "log-loss")
     assert lost.panel == 0
+
+
+def test_crowding_is_reported_although_the_layout_is_tried_several_times():
+    data = {"c": ["a"] * 13, "v": [1.0] * 13}
+    plot = mp.plot(data).size(2.5, 2).swarmplot("c", "v", marker_size=10, warn_thresh=0)
+    plot.labels(x="A long name that has to be wrapped " * 3)
+    with pytest.warns(UserWarning) as raised:
+        plot.render()
+    assert sum("swarmplot" in str(one.message) for one in raised) == 1

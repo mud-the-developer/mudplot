@@ -19,7 +19,12 @@ from pathlib import Path
 from typing import Any, cast
 
 from ._layout import resolve_policy
-from ._series_style import companions, names_on_axis, unlisted_layers
+from ._series_style import (
+    companions,
+    group_names,
+    names_on_axis,
+    unlisted_layers,
+)
 from .bib import ReferenceCatalog
 from .spec import FigureSpec
 from .theme import JOURNAL_PROFILES, JournalProfile
@@ -75,16 +80,20 @@ class LintReport:
 
 
 def _legend_entry_counts(spec: FigureSpec) -> list[int]:
-    """Entries of every legend a reader gets: one per panel, or a shared one."""
+    """Names in every legend a reader gets: one per panel, or a shared one.
+
+    The drawn figure tells how many entries they take, as one name can have two looks
+    or two sources; see ``legend_sizes``.
+    """
     columns, shared = spec.data.columns, spec.shared_legend is not None
     counts: list[int] = []
-    sources: dict[str, set] = {}
+    names: set[str] = set()
     for panel in spec.panels:
         if not panel.legend.show and not shared:
             continue
         unlisted = unlisted_layers(spec, panel)
         pairs = companions(panel, columns)
-        found = []
+        found: list[str] = []
         for index, layer in enumerate(panel.layers):
             owner = panel.layers[pairs[index]] if index in pairs else None
             if (
@@ -94,20 +103,12 @@ def _legend_entry_counts(spec: FigureSpec) -> list[int]:
             ):
                 continue
             if layer.group and layer.group in columns:
-                referred = layer.references or {}
-                found += [
-                    (name, referred.get(name))
-                    for name in {str(v) for v in columns[layer.group]}
-                ]
+                found += group_names(columns, layer)
             elif layer.label:
-                found.append((layer.label, layer))
+                found.append(layer.label)
         counts.append(len(found))
-        for name, source in found:
-            known = sources.setdefault(name, set())
-            if source is not None and (source.citation or source.href):
-                known.add((source.citation or None, source.href or None))
-    # One name with two sources keeps an entry for each.
-    return [sum(max(len(s), 1) for s in sources.values())] if shared else counts
+        names.update(found)
+    return [len(names)] if shared else counts
 
 
 def _check_geometry(

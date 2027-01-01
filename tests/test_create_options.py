@@ -278,3 +278,54 @@ def test_facets_of_a_line_with_bounds_are_read_one_by_one(create, tmp_path):
     for panel in spec.panels:
         (layer,) = panel.layers
         assert layer.interval.connect
+
+
+def _drawn(spec):
+    """Names and values along each line, and those of the error bars, per panel."""
+    for ax in mp.render(spec).axes:
+        names = [t.get_text() for t in ax.get_xticklabels()]
+        lines = [line for line in ax.lines if len(line.get_xdata()) > 1]
+        paths = [
+            [(names[int(x)], y) for x, y in line.get_xydata() if y == y]
+            for line in lines
+            if line.get_linestyle() not in ("None", "")
+        ]
+        ends = [
+            (names[int(low[0])], (low[1] + high[1]) / 2)
+            for box in ax.containers
+            for low, high in box.lines[2][0].get_segments()
+        ]
+        yield paths, sorted(ends)
+
+
+def test_bounds_change_neither_the_path_nor_the_names_of_a_line(create, tmp_path):
+    def figure(columns, *options):
+        y = columns["v"]
+        bounds = {"lo": [v - 0.5 for v in y], "hi": [v + 0.5 for v in y]}
+        table = _table(tmp_path, {**columns, **bounds})
+        options = ["--kind", "line", "--x", "x", "--y", "v", *options]
+        return create(table, *options, "--lower", "lo", "--upper", "hi")[0]
+
+    # A group without the middle category keeps its line across it.
+    columns = {"x": list("ABCAC"), "g": list("uuuvv"), "v": [1, 2, 3, 4, 5]}
+    ((paths, ends),) = _drawn(figure(columns, "--group", "g"))
+    assert paths == [[("A", 1), ("B", 2), ("C", 3)], [("A", 4), ("C", 5)]]
+    assert len(ends) == 5
+    # Every panel lists the categories in the order of the table.
+    columns = {"x": list("ABCB"), "s": list("uvuv"), "v": [1, 2, 3, 4]}
+    panels = list(_drawn(figure(columns, "--facet", "s")))
+    assert [ends for _, ends in panels] == [
+        [("A", 1), ("C", 3)],
+        [("B", 2), ("B", 4)],
+    ]
+    for (path,), ends in panels:
+        assert sorted(path) == ends
+
+
+def test_equal_numbers_are_one_category_of_a_line(create, tmp_path):
+    table = {"x": [1, "control", 1.0], "y": [1, 2, 3], "lo": [0, 1, 2], "hi": [2, 3, 4]}
+    (tmp_path / "t.json").write_text(json.dumps(table))
+    options = ["--kind", "line", "--x", "x", "--y", "y", "--lower", "lo"]
+    spec, _ = create("t.json", *options, "--upper", "hi")
+    ((path,), _) = next(_drawn(spec))
+    assert [y for _, y in path] == [1, 2, 3]

@@ -11,7 +11,7 @@ from itertools import pairwise
 from typing import Any
 
 from ._ecdf import finite_number
-from ._native_bars import BarRows, _bar_has_ink, group_offsets, position_bars
+from ._native_bars import BarRows, _bar_has_ink, position_bars
 from ._semantics import categorical, category_key, raw_key
 from ._stat import is_missing
 from .spec import AxisSpec, IntervalSpec
@@ -40,8 +40,6 @@ class IntervalRows:
     groups: list
     spacing: float
     apart: bool
-    # Place of each group that has bars in the panel; the others stand on their own.
-    offsets: dict
     # A list down the page starts at the top; bars on the same axis overrule it.
     top_down: bool
     shift = 0.0
@@ -144,17 +142,21 @@ def intervals(columns, layer, panel, ids) -> IntervalRows:
         else:
             low = high = None  # without an estimate there is nothing to bound
         points[i] = (value, low, high, written[i])
+    # Groups that are the categories themselves have nothing beside them.
+    apart = len(groups) > 1 and layer.group != layer.x
     spacing = 1.0
-    if cfg.dodge and pos_axis.scale == "linear":
-        # Over the whole column, so that facets agree.
-        places = [value for value in category if not is_missing(value)]
+    if apart and cfg.dodge and pos_axis.scale == "linear":
+        # Over every facet, so that they agree, but only where a chosen group stands.
+        chosen = None if layer.hue_order is None else set(map(raw_key, layer.hue_order))
+        places = [
+            value
+            for value, level in zip(category, columns[layer.group], strict=True)
+            if not is_missing(value) and (chosen is None or raw_key(level) in chosen)
+        ]
         counted = pos_axis.temporal is not None or all(map(finite_number, places))
         at: list[Any] = coordinates(places, pos_axis) if counted else []
         steps = (b - a for a, b in pairwise(sorted(set(at))))
         spacing = min(steps, default=spacing)
-    offsets = None
-    if layer.group is not None and cfg.dodge is None:
-        offsets = group_offsets(columns, layer, panel, ids)
     return IntervalRows(
         cfg,
         pos_axis,
@@ -165,9 +167,7 @@ def intervals(columns, layer, panel, ids) -> IntervalRows:
         points,
         groups,
         spacing,
-        # Groups that are the categories themselves have nothing beside them.
-        len(groups) > 1 and layer.group != layer.x,
-        offsets or {},
+        apart,
         horizontal,
     )
 
@@ -184,7 +184,10 @@ def position(rows, domain):
 
 
 def position_intervals(rows: IntervalRows, domain):
-    """Place every point; return ``(rows, [(level, points), ...])`` for drawing."""
+    """Place every point; return ``(rows, [(level, offset, points), ...])``.
+
+    Points stand at their category; ``offset`` moves a whole group beside it.
+    """
     from ._native_geometry import check_coordinate, coordinates
 
     cfg, groups = rows.cfg, rows.groups
@@ -217,7 +220,6 @@ def position_intervals(rows: IntervalRows, domain):
     result = []
     for index, (key, members) in enumerate(groups):
         offset = (index - (len(groups) - 1) / 2) * step
-        offset = rows.offsets.get(raw_key(key), offset)
         points = []
         for i in members:
             if i not in at:
@@ -226,12 +228,44 @@ def position_intervals(rows: IntervalRows, domain):
             base = at[i]
             if base is None or (value is None and not cfg.connect):
                 continue
-            place = check_coordinate(base + offset, rows.pos_axis.scale)
-            points.append(Point(place, *rows.points[i]))
+            check_coordinate(base + offset, rows.pos_axis.scale)
+            points.append(Point(base, *rows.points[i]))
         if cfg.connect:
             points = _joined(points, domain)
-        result.append((key, points))
+        result.append((key, offset, points))
     return rows, result
+
+
+def on_bars(prepared, panel, layer, places):
+    """Move the groups of an interval layer onto the bars that carry them.
+
+    ``places(index)`` gives the centres of one bar layer. Only centred bars with the
+    same groups on the same positions count. The one layer with the same values
+    decides before the others; layers that disagree leave the intervals alone.
+    """
+    if layer.group is None or layer.interval.dodge is not None:
+        return prepared
+    kind = "barh" if layer.interval.orient == "h" else "bar"
+    found = {
+        index: bar.y == layer.y
+        for index, bar in enumerate(panel.layers)
+        if bar.type == kind
+        and bar.group is not None
+        and (bar.x, bar.group, bar.axis) == (layer.x, layer.group, layer.axis)
+        and (
+            (cfg := bar.bar_geometry) is None
+            or (cfg.multiple, cfg.align) == ("dodge", "center")
+        )
+    }
+    own = [index for index, same in found.items() if same]
+    centres = [places(index) for index in (own if len(own) == 1 else found)]
+    if not centres or any(other != centres[0] for other in centres):
+        return prepared
+    rows, groups = prepared
+    return rows, [
+        (key, centres[0].get(raw_key(key), offset), points)
+        for key, offset, points in groups
+    ]
 
 
 def _joined(points, domain):
@@ -260,28 +294,43 @@ def _draw_bounds(ax, container, at, bounds, horizontal) -> None:
     ax.update_datalim(segments[np.isfinite(segments).all(axis=(1, 2))].reshape(-1, 2))
 
 
+def _shows_end(bar) -> bool:
+    """Whether a reader sees where a bar ends; a face needs some length for that."""
+    outlined = bar.get_linewidth() > 0 and bar.get_edgecolor()[3] > 0
+    return _bar_has_ink(bar) and (outlined or bar.get_width() * bar.get_height() != 0)
+
+
 def drop_covered_marks(ax) -> None:
-    """Remove automatic markers that only repeat where the bars of ``ax`` end."""
+    """Keep automatic markers only where no bar of ``ax`` ends at the estimate."""
     import numpy as np
     from matplotlib.container import BarContainer
 
-    ends = {True: [(np.nan, np.nan)], False: [(np.nan, np.nan)]}
+    found: dict[bool, list] = {True: [], False: []}
     for bars in ax.containers:
         if isinstance(bars, BarContainer):
             sideways = bars.orientation == "horizontal"
-            for bar in filter(_bar_has_ink, bars.patches):
-                x, y = bar.get_xy()
-                wide, tall = bar.get_width(), bar.get_height()
-                end = (y + tall / 2, x + wide) if sideways else (x + wide / 2, y + tall)
-                ends[sideways].append(end)
+            for bar in filter(_shows_end, bars.patches):
+                (x, y), wide, tall = bar.get_xy(), bar.get_width(), bar.get_height()
+                found[sideways].append(
+                    (y + tall / 2, tall, x + wide, wide)
+                    if sideways
+                    else (x + wide / 2, wide, y + tall, tall)
+                )
     for line, horizontal in ax._mudplot_interval_marks:
+        centres, widths, ends, lengths = np.array(found[horizontal]).reshape(-1, 4).T
         points = line.get_xydata()[:, ::-1] if horizontal else line.get_xydata()
-        bars = np.array(ends[horizontal])
-        if all(
-            (np.abs(bars - point) <= 1e-9 * np.abs(point) + (1e-9, 0)).all(axis=1).any()
-            for point in points[np.isfinite(points).all(axis=1)]
-        ):
+        shown = np.flatnonzero(np.isfinite(points).all(axis=1))
+        alone = []
+        for index in shown:
+            at, value = points[index]
+            near = np.maximum(1e-6 * np.abs(widths), 4 * np.spacing(abs(at)))
+            same = np.maximum(1e-9 * np.abs(lengths), 4 * np.spacing(abs(value)))
+            if not ((abs(centres - at) <= near) & (abs(ends - value) <= same)).any():
+                alone.append(int(index))
+        if not alone:
             line.set_marker("none")
+        elif len(alone) < len(shown):
+            line.set_markevery(alone)
 
 
 def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
@@ -298,7 +347,7 @@ def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
     cycle = theme.redundant_encoding and (len(groups) > 1 or layer_slot is not None)
     width, cap_width = _error_strokes(layer, theme)
     size = 5 if layer.marker_size is None else layer.marker_size
-    for index, (key, points) in enumerate(groups):
+    for index, (key, offset, points) in enumerate(groups):
         ink = take_color(colors, layer, key)
         if all(point.value is None for point in points):
             continue
@@ -311,7 +360,7 @@ def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
             dash = layer.line_style
             if dash is None:
                 dash = layer_cue(theme, "line_styles", layer, key, slot, cycle) or "-"
-        at = np.array([point.at for point in points])
+        at = np.array([point.at for point in points]) + offset
         values = np.array(
             [np.nan if point.value is None else point.value for point in points]
         )

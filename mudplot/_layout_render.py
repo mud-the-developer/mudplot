@@ -7,6 +7,20 @@ import warnings
 from typing import cast
 
 
+def draw_quietly(figure) -> list:
+    """Draw one state of a layout that may still change; return what it warns about.
+
+    An artist that warns only once does so for every state: nobody hears of a
+    discarded one.
+    """
+    for artist in figure.findobj(lambda one: getattr(one, "_warning_emitted", False)):
+        artist._warning_emitted = False
+    with warnings.catch_warnings(record=True) as raised:
+        warnings.simplefilter("always")
+        figure.canvas.draw()
+    return raised
+
+
 def native_axes(figure):
     """Traverse actual axes, including insets, once; auxiliary axes stay auxiliary."""
     from matplotlib.axes import Axes

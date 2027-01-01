@@ -232,6 +232,8 @@ def _encloses(band: LayerSpec, curve: LayerSpec, columns) -> bool:
 
 def _ink(layer: LayerSpec) -> str | None:
     """The colour a layer sets itself."""
+    if layer.type == "errorbar" and layer.marker == "none" and layer.error_color:
+        return layer.error_color  # nothing but the ranges is drawn
     style = layer.native_style
     return layer.color or (None if style is None else style.color) or None
 
@@ -309,8 +311,11 @@ def names_on_axis(panel: PanelSpec, layer: LayerSpec, columns) -> bool:
     ticks = None if axis is None else axis.major_ticks
     if ticks is not None and (ticks.locator or ticks.formatter):
         return False
-    drawn = layer.hue_order if roles is None else None
-    return _names_category(layer, columns.get(group, ()) if drawn is None else drawn)
+    values = columns.get(group, ())
+    if roles is None and layer.hue_order is not None:
+        listed = set(map(raw_key, layer.hue_order))
+        values = [value for value in values if raw_key(value) in listed]
+    return _names_category(layer, values)
 
 
 def unlisted_layers(spec: FigureSpec, panel: PanelSpec) -> set[int]:
@@ -374,10 +379,12 @@ class SeriesColors:
             layer, columns = self._layers[index], self._columns or {}
             at, values = columns.get(layer.x, ()), columns.get(layer.y, ())
             groups = columns.get(layer.group, itertools.repeat(None))
+            order = None if layer.order is None else set(map(raw_key, layer.order))
             drawn = {
                 raw_key(group)
                 for group, x, y in zip(groups, at, values, strict=False)
-                if not is_missing(x) and not is_missing(y)
+                if not (is_missing(x) or is_missing(y))
+                and (order is None or raw_key(x) in order)
             }
             if layer.hue_order is not None:
                 drawn &= set(map(raw_key, layer.hue_order))
@@ -426,7 +433,7 @@ def take_color(colors, layer: LayerSpec, key=None) -> str:
     return layer.color or next(colors)
 
 
-def _levels(columns, layer: LayerSpec) -> list[str]:
+def group_names(columns, layer: LayerSpec) -> list[str]:
     if layer.hue_order is not None:
         return [str(value) for value in layer.hue_order]
     values = columns.get(layer.group, ())
@@ -441,7 +448,7 @@ def series_names(spec) -> list[str]:
             if layer.type in _UNNAMED or layer.semantics is not None:
                 continue
             if layer.group is not None:
-                names.update(dict.fromkeys(_levels(spec.data.columns, layer)))
+                names.update(dict.fromkeys(group_names(spec.data.columns, layer)))
             elif layer.label:
                 names[layer.label] = None
     return list(names)

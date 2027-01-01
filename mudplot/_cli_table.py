@@ -10,6 +10,7 @@ from typing import Any
 
 from ._cli_result import KINDS, CliProblem
 from ._ecdf import finite_number
+from ._semantics import category_key, levels
 from ._value_format import GRAMMAR, valid_value_format
 from .api import plot
 from .data import to_columns
@@ -297,20 +298,23 @@ def _names_categories(values) -> bool:
     return any(isinstance(value, (str, bool)) for value in values)
 
 
-def _in_axis_order(places, apart) -> bool:
-    """Whether each line visits named categories once, in the order of the axis.
+def _same_walk(places, apart) -> bool:
+    """Whether every line visits all named categories once and in the same order.
 
-    ``apart`` holds the columns that divide the rows into lines.
+    ``apart`` holds the columns that divide the rows into lines. Only then do joined
+    intervals, which follow the axis, draw the path that the rows give a line.
     """
-    slots: dict = {}
-    last: dict = {}
+    lines: dict = {}
     for place, *line in zip(places, *apart, strict=True):
-        slot = slots.setdefault((type(place), place), len(slots))
-        if place is None or slot <= last.get(tuple(line), -1):
+        if place is None or None in line:
             return False
-        last[tuple(line)] = slot
+        lines.setdefault(tuple(line), []).append(place)
+    walks = [list(map(category_key, line)) for line in lines.values()]
     # The number 1 and the text "1" would share their name on the axis.
-    return len({str(place) for _, place in slots}) == len(slots)
+    names = set(map(str, next(iter(lines.values()))))
+    return len(names) == len(set(walks[0])) == len(walks[0]) and all(
+        walk == walks[0] for walk in walks
+    )
 
 
 def _check_bounds(columns, lower, upper, value):
@@ -467,18 +471,19 @@ def _add_marks(chart, columns, kind, roles, horizontal, dated, labels) -> None:
         named = _names_categories(columns[place]) and not date_like(columns[place])
         named = named and not dated
         config = {"predictor": "categorical"} if named else None
+        order = None
         if lower is not None and not named:
             chart.band(place, lower, upper, group=group)
         elif lower is not None:
             # Between names a band would state values that do not exist.
             bounds = {"lower": lower, "upper": upper, "group": group}
             apart = [columns[name] for name in (group, roles["facet"]) if name]
-            if _in_axis_order(columns[place], apart):
+            if _same_walk(columns[place], apart):
                 chart.interval(place, value, connect=True, **bounds, **marks)
                 return
-            # Joined intervals follow the axis, a line the rows of the table.
-            chart.interval(place, value, dodge=0, **bounds)
-        chart.line(place, value, group=group, line=config, **marks)
+            order = levels(name for name in columns[place] if name is not None)
+            chart.interval(place, value, dodge=0, order=order, **bounds)
+        chart.line(place, value, group=group, line=config, order=order, **marks)
     elif kind == "scatter":
         chart.scatter(place, value, group=group, **marks)
     elif kind == "hist":

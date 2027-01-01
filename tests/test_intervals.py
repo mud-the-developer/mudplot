@@ -270,16 +270,23 @@ SECONDS = {"unit": "s", "origin": "1970-01-01T00:00:00Z", "timezone": "UTC"}
         ({"x": ["a", "a"], "g": [True, 1], "y": [2, 5]}, None, False),
         # Another layer piles up on the same bars.
         ({"x": [0, 0], "g": ["A", "B"], "y": [2, 5], "top": [1, 2]}, "top", False),
+        # Text that is a number, of a group that is not drawn.
+        (
+            {"x": [0, 10, "20"], "g": ["A", "B", "C"], "y": [2, 5, 6]},
+            None,
+            False,
+        ),
         # A date axis drops the first row before it orders the groups.
         ({"x": [0, 0, 0], "g": ["A", "B", "A"], "y": [None, 5, 2]}, None, True),
     ],
 )
 def test_every_estimate_stands_at_the_end_of_its_own_bar(data, second, dates):
     plot = mp.plot({**data, "e": [0.2] * len(data["x"])})
-    plot.bar("x", "y", group="g")
+    chosen = {"group": "g", "hue_order": ["A", "B"] if "C" in data["g"] else None}
+    plot.bar("x", "y", **chosen)
     if second:
         plot.bar("x", second, group="g", geometry={"bottom": "y"})
-    plot.interval("x", "y", group="g", yerr="e")
+    plot.interval("x", "y", yerr="e", **chosen)
     if dates:
         plot.date_axis("x", **SECONDS)
     ax = plot.render().axes[0]
@@ -324,3 +331,38 @@ def test_only_drawn_groups_need_a_place_on_a_log_axis():
     data = {"x": [1, 10, 0], "y": [2, 3, 4], "g": ["A", "A", "B"]}
     plot = mp.plot(data).xscale("log").interval("x", "y", group="g", hue_order=["A"])
     assert _estimates(plot.render().axes[0]) == {(1, 2), (10, 3)}
+    data["x"] = ["2025-01-01", "2025-01-02", "unknown"]
+    plot = mp.plot(data).interval("x", "y", group="g", hue_order=["A"], dodge=0.2)
+    assert mp.validate(plot.date_axis("x", timezone="UTC").spec) == []
+
+
+def _marked(ax):
+    """Places of the estimates that carry a marker."""
+    (line,) = (c.lines[0] for c in ax.containers if hasattr(c, "lines"))
+    if line.get_marker() == "none":
+        return []
+    return [float(x) for x in line.get_xdata()[line.get_markevery() or slice(None)]]
+
+
+def test_a_marker_stays_wherever_no_bar_shows_the_estimate():
+    # One second beside the bar, far from the origin of the axis.
+    start = 1_700_000_000
+    data = {"start": [start], "end": [start + 1], "y": [3]}
+    plot = mp.plot(data).bar("start", "y").interval("end", "y")
+    assert _marked(plot.render().axes[0]) == [start + 1]
+    # A bar of height zero has no end to see, its neighbour has.
+    data = {"x": ["a", "b"], "y": [0, 3]}
+    plot = mp.plot(data).bar("x", "y", line_width=0).interval("x", "y")
+    assert _marked(plot.render().axes[0]) == [0]
+
+
+def test_raw_bars_keep_their_own_reading_of_groups_and_places():
+    def places(**columns):
+        plot = mp.plot(columns).bar("x", "y", group="g")
+        return sorted(at for at, _ in _ends(plot.render().axes[0]))
+
+    # No name and the name "None" are two groups.
+    assert places(x=["a", "a"], g=[None, "None"], y=[2, 5]) == [-0.2, 0.2]
+    # The text "NaN" is a missing number between numbers.
+    found = places(x=["NaN", "1", "1"], g=["gone", "A", "B"], y=[3, 4, 5])
+    assert found == [0.8, 1.2]

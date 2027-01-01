@@ -366,3 +366,21 @@ def test_bars_out_of_view_leave_no_number_and_no_warning(multiple):
         warnings.simplefilter("error")
         _, ax = _render(plot)
     assert [t.get_text() for t in _labels(ax)] == ["9"]
+
+
+def test_labels_clear_error_bars_of_supplied_magnitudes():
+    data = {"x": [1], "y": [3], "lo": [1], "hi": [2]}
+    plot = mp.plot(data).bar("x", "y", value_labels=True).ylim(0, 6)
+    plot.errorbar("x", "y", magnitudes={"y": ["lo", "hi"]})
+    figure, ax = _render(plot)
+    (box,) = _boxes(figure, _labels(ax))
+    assert box.y0 > ax.transData.transform((1, 5))[1]
+
+
+def test_the_number_of_a_cut_bar_stands_over_what_is_left_of_it():
+    plot = mp.plot({"x": [0], "y": [2]}).xlim(0.2, 1).ylim(0, 3)
+    plot.bar("x", "y", bar_width=1, value_labels=True)
+    figure, ax = _render(plot)
+    (box,) = _boxes(figure, _labels(ax))
+    left, right = (ax.transData.transform((x, 2))[0] for x in (0.2, 0.5))
+    assert left <= box.x0 and box.x1 <= right

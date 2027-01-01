@@ -124,6 +124,7 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
             capsize=2 if layer.capsize is None else layer.capsize,
             capthick=cap_width,
         )
+        container._mudplot_estimates = np.column_stack([xs, ys])
         if trace is not None:
             trace.mark(key, container, layer.group is not None)
         point = container.lines[0]
