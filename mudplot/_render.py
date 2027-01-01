@@ -49,7 +49,6 @@ from ._lanes import advanced_lanes, lane_members
 from ._layout import resolve_policy
 from ._layout_render import nested_tight_layout_engine
 from ._legend_place import mark_source, panel_legend, raw_handles
-from ._light_edge import edge_errors, note_errors
 from ._mpl_context import matplotlib_context
 from ._panel_tags import draw_tag
 from ._semantics import (
@@ -1091,6 +1090,8 @@ def _draw_series_layer(
                 error_kw=error_kw,
             )
             if layer.error_color is None:
+                from ._light_edge import note_errors
+
                 note_errors(target, handle.errorbar)
             if layer.value_labels:
                 lows, highs = _error_ends(y, yerr)
@@ -1529,6 +1530,8 @@ def _draw_stat_layer(
             if bars is not None:
                 bars.errorbar = errors
                 if layer.error_color is None:
+                    from ._light_edge import note_errors
+
                     note_errors(target, errors)
         if bars is not None and layer.value_labels:
             zero = 0 if layer.baseline is None else layer.baseline
@@ -3976,6 +3979,8 @@ def _draw_panel(
 
             restore_raw_limits(_target_axes(ax, ax2, layer), raw_limits)
         mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
+
+    from ._light_edge import edge_errors
 
     for target in (ax, ax2):
         if target is not None:
