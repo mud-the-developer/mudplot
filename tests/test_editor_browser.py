@@ -206,7 +206,7 @@ def test_old_style_form_cannot_restyle_a_new_custom_figure(editor, browser):
         assert before["theme"]["name"] == "my-lab"
         old.get_by_role("button", name="Apply style", exact=True).click()
         _settle(old)
-        expect(old.get_by_text("preview changed", exact=False)).to_be_visible()
+        expect(old.get_by_text("Figure changed", exact=False)).to_be_visible()
         assert _spec(url) == before
     finally:
         old.close()

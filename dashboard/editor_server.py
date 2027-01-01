@@ -15,6 +15,7 @@ import copy
 import functools
 import io
 import ipaddress
+import secrets
 import socket
 import threading
 from dataclasses import replace
@@ -99,6 +100,8 @@ class _EditorStore(Store):
 
     def __init__(self, state: FigureSpec | None = None) -> None:
         super().__init__(state)
+        # Names the document, also after a restart; undo and redo keep it.
+        self.document = secrets.token_hex(8)
         # History positions that belong to the step before them.
         self._joined: set[int] = set()
 
@@ -159,7 +162,24 @@ class EditorSession:
         self.active_panel = 0
         self._response_generation = 0
         self._view_generation = 0
+        self._figure_changes = 0
         self.refresh()
+
+    @property
+    def revision(self) -> str:
+        """Names the document and its content; selecting a panel changes neither."""
+        return f"{self.store.document}.{self._figure_changes}"
+
+    def check_form(self, fields: dict[str, str]) -> None:
+        """Refuse a form shown for another figure and turn to the panel it names."""
+        if fields.get("revision") != self.revision:
+            raise ValueError("Figure changed. Look at the current one first.")
+        if "panel" in fields:
+            panel = _int_field(fields, "panel")
+            if panel != self.active_panel:
+                self.select_panel(panel)
+                if self.error:
+                    raise ValueError(self.error)
 
     def _advance_response(self, *, view_changed: bool) -> None:
         # Order every action reply, but expire forms and images only on success.
@@ -208,6 +228,7 @@ class EditorSession:
             )
         active_panel = min(active_panel, max(len(spec.panels) - 1, 0))
         png, layout = self._render_preview(spec, active_panel)
+        self._figure_changes += spec != self.store.state
         self.store = candidate
         self.active_panel = active_panel
         self.png, self.layout, self.error = png, layout, None
@@ -564,13 +585,8 @@ _ADD_LAYER_FORMS = {
 def _layer_form_origin(
     session: EditorSession, fields: dict[str, str]
 ) -> tuple[FigureSpec, int]:
-    if fields.get("view_generation") != str(session._view_generation):
-        raise ValueError("Figure changed; reopen the layer form before editing.")
-    panel = _int_field(fields, "panel")
-    spec = session.store.state
-    if panel != session.active_panel or not 0 <= panel < len(spec.panels):
-        raise ValueError("Layer form no longer names the current panel.")
-    return spec, panel
+    session.check_form(fields)
+    return session.store.state, _int_field(fields, "panel")
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -687,6 +703,7 @@ class _Handler(BaseHTTPRequestHandler):
                 error=session.error,
                 active_panel=session._clamp_panel(),
                 view_generation=session._view_generation,
+                revision=session.revision,
                 draft_json=draft_json,
                 action_draft=action_draft,
                 layer_draft=layer_draft,
@@ -705,6 +722,7 @@ class _Handler(BaseHTTPRequestHandler):
                     error=session.error,
                     active_panel=session._clamp_panel(),
                     view_generation=session._view_generation,
+                    revision=session.revision,
                     draft_json=draft_json,
                     action_draft=action_draft,
                     layer_draft=layer_draft,
@@ -743,6 +761,7 @@ class _Handler(BaseHTTPRequestHandler):
                     error=session.error,
                     active_panel=session._clamp_panel(),
                     view_generation=session._view_generation,
+                    revision=session.revision,
                     draft_json=draft,
                 )
             self._send_html(page)
@@ -806,8 +825,8 @@ class _Handler(BaseHTTPRequestHandler):
     def _preflight(self, fields: dict) -> None:
         session = self.session
         with session.lock:
-            generation = session._view_generation
-            if fields.get("view_generation") != str(generation):
+            revision = session.revision
+            if fields.get("revision") != revision:
                 self.send_error(409, "Figure changed. Run preflight again.")
                 return
             spec = session.store.state
@@ -819,13 +838,13 @@ class _Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError, ImportError, OSError) as exc:
             self.send_error(400, "Preflight could not measure this figure", str(exc))
             return
-        self._send_html(render_preflight_page(report, generation, bib is not None))
+        self._send_html(render_preflight_page(report, revision, bib is not None))
 
     def _locate_finding(self, fields: dict) -> None:
         # A report refers to the input snapshot, never to a matching display name.
         session = self.session
         with session.lock:
-            if fields.get("view_generation") != str(session._view_generation):
+            if fields.get("revision") != session.revision:
                 self.send_error(409, "This report is stale. Run preflight again.")
                 return
             try:
@@ -854,6 +873,7 @@ class _Handler(BaseHTTPRequestHandler):
                     session.layout,
                     active_panel=panel,
                     view_generation=session._view_generation,
+                    revision=session.revision,
                     focus=FindingLocation(panel, layer, fields.get("group"), entry),
                 )
             except (ValueError, TypeError, IndexError) as exc:
@@ -894,19 +914,12 @@ class _Handler(BaseHTTPRequestHandler):
                                 f"Unknown layer type {kind!r} for this form."
                             )
                         editable = True
-                    elif (
-                        "view_generation" in fields
-                        and _int_field(fields, "view_generation")
-                        != session._view_generation
-                    ):
-                        raise ValueError(
-                            "preview changed in the meantime; look at the current "
-                            "figure first"
-                        )
                     else:
+                        if "revision" in fields:
+                            session.check_form(fields)
                         spec = session.store.state
                     # Unbound clients can still omit the panel. Rendered
-                    # controls submit their own panel and view generation.
+                    # controls submit their own panel and revision.
                     fields.setdefault("panel", str(session.active_panel))
                     action = _build_action(action_type, fields, spec)
                     session.dispatch_safe(action)
@@ -942,13 +955,8 @@ class _Handler(BaseHTTPRequestHandler):
                                 "Layer form no longer names an existing layer."
                             )
                         origin_layer = index
-                    elif "view_generation" in fields and fields[
-                        "view_generation"
-                    ] != str(session._view_generation):
-                        raise ValueError(
-                            "preview changed in the meantime; look at the current "
-                            "figure first"
-                        )
+                    elif "revision" in fields:
+                        session.check_form(fields)
                     data = _loads_json(draft)
                     action = A.action_from_dict(data)
                     session.dispatch_safe(action)

@@ -56,6 +56,7 @@ pub(super) struct Tags {
 #[derive(Deserialize)]
 pub(super) struct Series {
     pub name: String,
+    pub key: String,
     pub color: String,
     pub marker: String,
     pub has_color: bool,
@@ -173,8 +174,11 @@ pub(super) async fn submit(
     Form(fields): Form<BTreeMap<String, String>>,
 ) -> Result<Response, WebError> {
     mutate(&state, |session, bridge| {
-        let revision = fields.get("revision").and_then(|text| text.parse().ok());
-        session.check_editor_revision(Some(revision.ok_or("the form has no revision")?))?;
+        let revision = fields.get("revision").ok_or("the form has no revision")?;
+        session.check_editor_revision(Some(revision))?;
+        if let Some(panel) = fields.get("panel").and_then(|text| text.parse().ok()) {
+            session.check_panel_form(Some(revision), panel)?;
+        }
         session.submit(bridge, &fields)
     })
 }

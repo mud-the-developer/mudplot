@@ -23,6 +23,9 @@ def figure():
 
 
 def submit(spec, **fields):
+    for name, text in fields.items():
+        if name.startswith("name_"):  # series names travel as JSON
+            fields[name] = json.dumps(text)
     return mp.apply(form_actions(spec, fields), spec)
 
 
@@ -312,16 +315,71 @@ def test_a_line_without_markers_keeps_none_when_its_colour_changes(marker):
     looks["marker_0"] = "s"
     styles = submit(spec, type="set_series_styles", **looks).theme.series_styles
     assert styles is not None
-    assert (styles["Old"].marker, styles["New"].marker) == ("s", marker)
+    assert styles["Old"].marker == "s"
+    assert styles["New"].marker in (" ", "None", "none")
 
 
-def test_a_name_with_two_colours_is_not_repainted_silently():
+LOOKS = {"name_0": "A", "color_0": "teal", "name_2": "C", "color_2": "blue"}
+
+
+@pytest.mark.parametrize(
+    ("kind", "other", "named"),
+    [
+        ("two layer colours", {"group": "h", "color": "red"}, None),
+        ("a named colour", {"label": "B"}, "red"),
+        ("a palette colour", {"label": "B"}, None),
+    ],
+)
+def test_a_name_with_two_colours_is_not_repainted_silently(kind, other, named):
     plot = mp.plot({"x": [1, 1], "y": [1, 2], "g": ["A", "B"], "h": ["B", "C"]})
     plot.line("x", "y", group="g", color="black")
-    spec = plot.line("x", "y", group="h", color="red").spec
-    looks = {"name_0": "A", "color_0": "teal", "name_2": "C", "color_2": "blue"}
-    with pytest.raises(ValueError, match="“B” has more than one colour"):
-        submit(spec, type="set_series_styles", **looks)
+    spec = plot.line("x", "y", **other).spec
+    if named:
+        spec.theme.series_styles = {"B": SeriesStyleSpec(named)}
+    with pytest.raises(ValueError, match="“B” is drawn with more than one colour"):
+        submit(spec, type="set_series_styles", **LOOKS)
+
+
+@pytest.mark.parametrize("other", [{"group": "h", "color": "#000"}, {"label": "B"}])
+def test_one_colour_in_two_spellings_is_one_look(other):
+    plot = mp.plot({"x": [1, 1], "y": [1, 2], "g": ["A", "B"], "h": ["B", "C"]})
+    plot.line("x", "y", group="g", color="black", marker="")
+    spec = plot.line("x", "y", marker=" ", **other).spec
+    spec.theme.series_styles = {"B": SeriesStyleSpec("#000000")}
+    looks = {**LOOKS, "marker_0": "s", "marker_2": "s"}
+    styles = submit(spec, type="set_series_styles", **looks).theme.series_styles
+    assert styles is not None
+    assert styles["A"] == SeriesStyleSpec("teal", "s")
+    assert styles["B"].color in ("black", "#000", "#000000")
+    assert styles["B"].marker in (None, " ", "none")
+
+
+def test_an_error_bar_that_follows_its_curve_is_no_second_look():
+    data = {
+        "x": [1, 2] * 2,
+        "y": [1, 2, 3, 4],
+        "e": [1] * 4,
+        "g": ["A"] * 2 + ["B"] * 2,
+    }
+    plot = mp.plot(data).line("x", "y", group="g", color="black", marker="o")
+    spec = plot.errorbar("x", "y", yerr="e", group="g", marker="o").spec
+    looks = {"name_0": "A", "color_0": "teal", "marker_0": "o"}
+    styles = submit(spec, type="set_series_styles", **looks).theme.series_styles
+    assert styles == {"A": SeriesStyleSpec("teal"), "B": SeriesStyleSpec("black")}
+
+
+def test_series_names_that_differ_only_in_line_breaks_stay_apart():
+    plot = mp.plot({"x": [1, 2], "y": [1, 2]})
+    plot.line("x", "y", label="A\r\nB", color="red")
+    spec = plot.line("x", "y", label="A\nB", color="blue").spec
+    fields = {"type": "set_series_styles"}
+    for i, row in enumerate(form_data(spec, 0)["series"]):
+        fields |= {f"name_{i}": row["key"], f"color_{i}": row["color"]}
+    with pytest.raises(ValueError, match="nothing was changed"):
+        form_actions(spec, fields)
+    after = mp.apply(form_actions(spec, {**fields, "color_1": "teal"}), spec)
+    assert after.theme.series_styles == {"A\nB": SeriesStyleSpec("teal")}
+    assert [layer.color for layer in after.panels[0].layers] == ["red", None]
 
 
 def test_points_coloured_by_data_offer_a_marker_but_no_colour():
@@ -374,7 +432,15 @@ def test_a_new_annotation_stays_inside_a_narrow_number_window():
 def test_an_untouched_column_name_with_a_line_break_stays():
     data = {"x": [1, 2], "y": [1, 2], "std\nerr": [0.1, 0.2], "stderr": [1, 1]}
     spec = mp.plot(data).errorbar("x", "y", yerr="std\nerr").spec
-    fields = {"layer_index": "0", "yerr": "stderr", "label_format": "g"}
-    after = submit(spec, type="update_layer", value_labels="1", **fields)
+    form = form_data(spec, 0)
+    (shown,) = [f["value"] for f in form["layers"][0]["fields"] if f["name"] == "yerr"]
+    assert "\n" not in shown and shown in form["columns"]
+    fields = {"layer_index": "0", "label_format": "g", "value_labels": "1"}
+    after = submit(spec, type="update_layer", yerr=shown, **fields)
     layer = after.panels[0].layers[0]
     assert layer.value_labels and layer.yerr == "std\nerr"
+    # The other column, which looks the same without the break, can be chosen.
+    after = submit(spec, type="update_layer", yerr="stderr", **fields)
+    assert after.panels[0].layers[0].yerr == "stderr"
+    new = {"layer_type": "errorbar", "x": "x", "y": "y", "yerr": shown}
+    assert submit(spec, type="add_layer", **new).panels[0].layers[1].yerr == "std\nerr"

@@ -70,8 +70,7 @@ struct CurrentControls {
     active: usize,
     panel_count: usize,
     panel_names: Vec<String>,
-    panel_key: String,
-    panel_keys: String,
+    panel_ids: String,
     layout_actions: Vec<(String, String)>,
     shared_guides_action: String,
     facet_template_action: Option<String>,
@@ -203,11 +202,11 @@ impl CurrentControls {
             .and_then(|panels| panels.get(active))
             .and_then(Value::as_object);
         let size = spec.fields.get("size").and_then(Value::as_array);
-        let panel_keys: Vec<_> = layouts
+        let panel_ids: Vec<_> = layouts
             .as_array()
             .into_iter()
             .flatten()
-            .filter_map(|layout| layout.get("suggested_panel_id")?.as_str())
+            .map(|layout| layout.get("panel_id").cloned().unwrap_or(Value::Null))
             .collect();
         let form = forms::FormData::from_layout(layouts.get(active));
         Self {
@@ -231,8 +230,7 @@ impl CurrentControls {
                     })
                     .collect()
             }),
-            panel_key: panel_keys.get(active).copied().unwrap_or("").to_owned(),
-            panel_keys: Value::from(panel_keys).to_string(),
+            panel_ids: Value::from(panel_ids).to_string(),
             layout_actions: layout_actions(spec, active, layouts),
             shared_guides_action: {
                 let mut bytes = b"{\"type\":\"SetSharedGuides\",\"guides\":".to_vec();
@@ -385,11 +383,15 @@ impl From<Capabilities> for Controls {
 struct Session {
     initial: FigureSpec,
     spec: FigureSpec,
-    history: Vec<FigureSpec>,
-    future: Vec<FigureSpec>,
+    /// Earlier and undone figures, each with the document it belongs to.
+    history: Vec<(u64, FigureSpec)>,
+    future: Vec<(u64, FigureSpec)>,
     png: Bytes,
     error: Option<String>,
+    /// Orders replies and previews; forms carry `token` instead.
     revision: u64,
+    document: u64,
+    figure_changes: u64,
     active_panel: usize,
     layouts: Value,
     preflight: preflight::State,
@@ -407,6 +409,8 @@ impl Session {
             png: png.into(),
             error: None,
             revision: 1,
+            document: new_document(),
+            figure_changes: 0,
             active_panel: 0,
             layouts,
             preflight: preflight::State::default(),
@@ -433,88 +437,103 @@ impl Session {
 
     fn commit(&mut self, bridge: &PythonBridge, next: FigureSpec) -> Result<(), String> {
         let (png, layouts) = bridge.preview(&next).map_err(|e| e.to_string())?;
-        self.history.push(std::mem::replace(&mut self.spec, next));
+        let replaced = self.show(self.document, next, png, layouts);
+        self.history.push(replaced);
         self.future.clear();
+        Ok(())
+    }
+
+    /// Show another figure and return the one it replaces.
+    fn show(
+        &mut self,
+        document: u64,
+        spec: FigureSpec,
+        png: Vec<u8>,
+        layouts: Value,
+    ) -> (u64, FigureSpec) {
+        self.figure_changes += u64::from(spec != self.spec);
+        self.revision += 1;
         self.png = png.into();
         self.set_layouts(layouts);
         self.error = None;
-        self.revision += 1;
-        Ok(())
+        (
+            std::mem::replace(&mut self.document, document),
+            std::mem::replace(&mut self.spec, spec),
+        )
     }
 
     fn open(&mut self, bridge: &PythonBridge, draft: &str) -> Result<(), String> {
         let spec = model::parse_spec(draft).map_err(|e| format!("invalid FigureSpec JSON: {e}"))?;
         let (png, layouts) = bridge.preview_draft(draft).map_err(|e| e.to_string())?;
-        self.history.push(std::mem::replace(&mut self.spec, spec));
+        let replaced = self.show(new_document(), spec, png, layouts);
+        self.history.push(replaced);
         self.future.clear();
-        self.png = png.into();
-        self.set_layouts(layouts);
-        self.error = None;
-        self.revision += 1;
         Ok(())
     }
 
     fn undo(&mut self, bridge: &PythonBridge) -> Result<(), String> {
-        let Some(previous) = self.history.last() else {
+        let Some((_, previous)) = self.history.last() else {
             return Ok(());
         };
         let (png, layouts) = bridge.preview(previous).map_err(|e| e.to_string())?;
-        let previous = self.history.pop().expect("history was checked");
-        self.future
-            .push(std::mem::replace(&mut self.spec, previous));
-        self.png = png.into();
-        self.set_layouts(layouts);
-        self.error = None;
-        self.revision += 1;
+        let (document, previous) = self.history.pop().expect("history was checked");
+        let replaced = self.show(document, previous, png, layouts);
+        self.future.push(replaced);
         Ok(())
     }
 
     fn redo(&mut self, bridge: &PythonBridge) -> Result<(), String> {
-        let Some(next) = self.future.last() else {
+        let Some((_, next)) = self.future.last() else {
             return Ok(());
         };
         let (png, layouts) = bridge.preview(next).map_err(|e| e.to_string())?;
-        let next = self.future.pop().expect("future was checked");
-        self.history.push(std::mem::replace(&mut self.spec, next));
-        self.png = png.into();
-        self.set_layouts(layouts);
-        self.error = None;
-        self.revision += 1;
+        let (document, next) = self.future.pop().expect("future was checked");
+        let replaced = self.show(document, next, png, layouts);
+        self.history.push(replaced);
         Ok(())
     }
 
     fn reset(&mut self, bridge: &PythonBridge) -> Result<(), String> {
         let (png, layouts) = bridge.preview(&self.initial).map_err(|e| e.to_string())?;
-        self.history
-            .push(std::mem::replace(&mut self.spec, self.initial.clone()));
+        let replaced = self.show(new_document(), self.initial.clone(), png, layouts);
+        self.history.push(replaced);
         self.future.clear();
-        self.png = png.into();
-        self.set_layouts(layouts);
-        self.error = None;
-        self.revision += 1;
         Ok(())
     }
 
-    fn check_editor_revision(&self, revision: Option<u64>) -> Result<(), String> {
-        if revision.is_some_and(|value| value != self.revision) {
+    /// Names the document and its content; selecting a panel changes neither.
+    fn token(&self) -> String {
+        format!("{:x}.{}", self.document, self.figure_changes)
+    }
+
+    fn check_editor_revision(&self, revision: Option<&str>) -> Result<(), String> {
+        if revision.is_some_and(|value| value != self.token()) {
             return Err("Figure changed. Review the current editor before saving.".into());
         }
         Ok(())
     }
 
+    /// Refuse a form shown for another figure and turn to the panel it names.
+    fn check_panel_form(&mut self, revision: Option<&str>, panel: usize) -> Result<(), String> {
+        self.check_editor_revision(revision)?;
+        if revision.is_some() && self.layouts.get(panel).is_some() {
+            self.active_panel = panel;
+        }
+        Ok(())
+    }
+
     fn check_layer_origin(
-        &self,
+        &mut self,
         revision: Option<&str>,
         panel: Option<&str>,
     ) -> Result<usize, String> {
-        let revision = revision
+        self.check_editor_revision(Some(revision.ok_or(INVALID_LAYER_ORIGIN)?))?;
+        let panel = panel
             .and_then(|text| text.parse().ok())
+            .filter(|&index| self.layouts.get(index).is_some())
             .ok_or(INVALID_LAYER_ORIGIN)?;
-        self.check_editor_revision(Some(revision))?;
-        panel
-            .and_then(|text| text.parse().ok())
-            .filter(|&index| index == self.active_panel)
-            .ok_or_else(|| INVALID_LAYER_ORIGIN.into())
+        self.active_panel = panel;
+        Ok(panel)
     }
 
     fn set_layouts(&mut self, layouts: Value) {
@@ -655,7 +674,8 @@ struct PageTemplate<'a> {
     target: Option<&'a preflight::Issue>,
     error: &'a str,
     has_error: bool,
-    revision: u64,
+    view: u64,
+    revision: String,
     controls: &'a Controls,
     current: &'a CurrentControls,
 }
@@ -669,7 +689,8 @@ struct FragmentTemplate<'a> {
     target: Option<&'a preflight::Issue>,
     error: &'a str,
     has_error: bool,
-    revision: u64,
+    view: u64,
+    revision: String,
     controls: &'a Controls,
     current: &'a CurrentControls,
 }
@@ -677,7 +698,7 @@ struct FragmentTemplate<'a> {
 #[derive(Deserialize)]
 struct RawActionForm {
     json: String,
-    revision: Option<u64>,
+    revision: Option<String>,
     #[serde(default)]
     advanced: bool,
     origin_panel: Option<String>,
@@ -690,7 +711,7 @@ impl RawActionForm {
         self.origin_panel.is_some() || self.origin_layer.is_some() || self.origin_revision.is_some()
     }
 
-    fn layer_origin(&self, session: &Session) -> Result<usize, String> {
+    fn layer_origin(&self, session: &mut Session) -> Result<usize, String> {
         let panel = session.check_layer_origin(
             self.origin_revision.as_deref(),
             self.origin_panel.as_deref(),
@@ -725,7 +746,7 @@ impl RawActionForm {
 
 #[derive(Deserialize)]
 struct ClusterCutForm {
-    revision: u64,
+    revision: String,
     panel: usize,
     axis: String,
     #[serde(default)]
@@ -740,7 +761,7 @@ struct ClusterCutForm {
 struct PanelTextForm {
     text: String,
     citation: Option<String>,
-    revision: Option<u64>,
+    revision: Option<String>,
     #[serde(default)]
     panel: String,
 }
@@ -748,20 +769,20 @@ struct PanelTextForm {
 #[derive(Deserialize)]
 struct NamedForm {
     name: String,
-    revision: Option<u64>,
+    revision: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct ProjectionForm {
     projection: String,
-    revision: Option<u64>,
+    revision: Option<String>,
     #[serde(default)]
     panel: String,
 }
 
 #[derive(Deserialize)]
 struct SizeForm {
-    revision: Option<u64>,
+    revision: Option<String>,
     width: String,
     height: String,
 }
@@ -993,7 +1014,8 @@ fn page(
         target,
         error: reason(session),
         has_error: session.error.is_some(),
-        revision: session.revision,
+        view: session.revision,
+        revision: session.token(),
         controls,
         current: &current,
     }
@@ -1132,9 +1154,10 @@ async fn action_raw(
     let mut session = lock(&state);
     let mut drafts = Drafts::default();
     let has_origin = form.has_layer_origin();
-    let origin = session.check_editor_revision(form.revision).and_then(|()| {
+    let revision = form.revision.as_deref();
+    let origin = session.check_editor_revision(revision).and_then(|()| {
         if has_origin {
-            form.layer_origin(&session).map(Some)
+            form.layer_origin(&mut session).map(Some)
         } else {
             Ok(None)
         }
@@ -1165,9 +1188,9 @@ async fn set_title(
 ) -> Result<Response, WebError> {
     let mut session = lock(&state);
     let result = (|| {
-        session.check_editor_revision(form.revision)?;
         let panel = parse_panel(&form.panel)?;
         let index = usize::try_from(panel).map_err(|_| "panel does not exist")?;
+        session.check_panel_form(form.revision.as_deref(), index)?;
         let current = session
             .spec
             .fields
@@ -1211,7 +1234,7 @@ fn apply_named(
     field: &str,
 ) -> Result<Response, WebError> {
     mutate(state, |session, bridge| {
-        session.check_editor_revision(form.revision)?;
+        session.check_editor_revision(form.revision.as_deref())?;
         session.apply(bridge, &action(kind, [(field, Value::from(form.name))]))
     })
 }
@@ -1248,37 +1271,42 @@ async fn set_projection(
     State(state): State<AppState>,
     Form(form): Form<ProjectionForm>,
 ) -> Result<Response, WebError> {
-    apply_form(
-        &state,
-        form.revision,
-        parse_panel(&form.panel).map(|panel| {
-            action(
+    mutate(&state, |session, bridge| {
+        let panel = parse_panel(&form.panel)?;
+        let index = usize::try_from(panel).map_err(|_| "panel does not exist")?;
+        session.check_panel_form(form.revision.as_deref(), index)?;
+        session.apply(
+            bridge,
+            &action(
                 "SetProjection",
                 [
                     ("projection", Value::from(form.projection)),
                     ("panel", Value::from(panel)),
                 ],
-            )
-        }),
-    )
+            ),
+        )
+    })
 }
 
 async fn set_size(
     State(state): State<AppState>,
     Form(form): Form<SizeForm>,
 ) -> Result<Response, WebError> {
-    let result = parse_number(&form.width, "width").and_then(|width| {
-        parse_number(&form.height, "height").map(|height| {
-            action(
+    mutate(&state, |session, bridge| {
+        session.check_editor_revision(form.revision.as_deref())?;
+        let width = parse_number(&form.width, "width")?;
+        let height = parse_number(&form.height, "height")?;
+        session.apply(
+            bridge,
+            &action(
                 "SetSize",
                 [
                     ("width", Value::from(width)),
                     ("height", Value::from(height)),
                 ],
-            )
-        })
-    });
-    apply_form(&state, form.revision, result)
+            ),
+        )
+    })
 }
 
 async fn add_layer(
@@ -1354,9 +1382,7 @@ async fn set_cluster_cut(
     Form(form): Form<ClusterCutForm>,
 ) -> Result<Response, WebError> {
     mutate(&state, |session, bridge| {
-        if session.revision != form.revision || session.active_panel != form.panel {
-            return Err("preview changed; use the current cluster cut controls".into());
-        }
+        session.check_panel_form(Some(&form.revision), form.panel)?;
         let key = match form.axis.as_str() {
             "row" => "row_cut",
             "col" => "col_cut",
@@ -1440,22 +1466,6 @@ async fn reset(State(state): State<AppState>) -> Result<Response, WebError> {
     mutate(&state, |session, bridge| session.reset(bridge))
 }
 
-fn apply_form(
-    state: &AppState,
-    revision: Option<u64>,
-    result: Result<Action, String>,
-) -> Result<Response, WebError> {
-    let mut session = lock(state);
-    let result = session
-        .check_editor_revision(revision)
-        .and(result)
-        .and_then(|action| session.apply(&state.bridge, &action));
-    if let Err(message) = result {
-        session.error = Some(message);
-    }
-    fragment(&session, &state.controls)
-}
-
 fn action<const N: usize>(kind: &str, fields: [(&str, Value); N]) -> Action {
     Action {
         kind: kind.into(),
@@ -1517,7 +1527,8 @@ fn fragment_with_drafts(
         target: None,
         error: reason(session),
         has_error: session.error.is_some(),
-        revision: session.revision,
+        view: session.revision,
+        revision: session.token(),
         controls,
         current: &current,
     }
@@ -1533,6 +1544,12 @@ fn fragment_with_drafts(
 
 fn pretty_spec(session: &Session) -> Result<String, WebError> {
     serde_json::to_string_pretty(&session.spec).map_err(internal)
+}
+
+/// Differs between documents and between runs of the editor.
+fn new_document() -> u64 {
+    use std::hash::{BuildHasher, Hasher, RandomState};
+    RandomState::new().build_hasher().finish()
 }
 
 fn lock(state: &AppState) -> MutexGuard<'_, Session> {
@@ -1615,7 +1632,8 @@ mod tests {
             json!({"initial": session.initial, "spec": session.spec,
                 "history": session.history, "future": session.future,
                 "active_panel": session.active_panel, "layouts": session.layouts,
-                "png": session.png.as_ref(), "error": session.error, "revision": session.revision})
+                "png": session.png.as_ref(), "error": session.error, "revision": session.revision,
+                "token": session.token()})
         }
         let directory = tempfile::tempdir().unwrap();
         let bridge = PythonBridge::new(directory.path().join("missing-python"));
@@ -1627,11 +1645,13 @@ mod tests {
         let mut session = Session {
             initial: original.clone(),
             spec: changed.clone(),
-            history: vec![original.clone()],
-            future: vec![changed.clone()],
+            history: vec![(1, original.clone())],
+            future: vec![(2, changed.clone())],
             png: vec![1, 2, 3].into(),
             error: Some("prior error".into()),
             revision: 17,
+            document: 1,
+            figure_changes: 4,
             active_panel: 0,
             layouts: json!([]),
             preflight: preflight::State::default(),
@@ -1648,6 +1668,42 @@ mod tests {
         assert_eq!(snapshot(&session), before);
         assert!(session.reset(&bridge).is_err());
         assert_eq!(snapshot(&session), before);
+    }
+
+    #[test]
+    fn form_tokens_follow_the_figure_and_its_document() {
+        let figure = |title: &str| {
+            let mut spec: FigureSpec = serde_json::from_str(model::DEFAULT_SPEC).unwrap();
+            spec.fields.insert("suptitle".into(), json!(title));
+            spec
+        };
+        let session = || Session {
+            initial: figure(""),
+            spec: figure(""),
+            history: vec![],
+            future: vec![],
+            png: Bytes::new(),
+            error: None,
+            revision: 1,
+            document: new_document(),
+            figure_changes: 0,
+            active_panel: 0,
+            layouts: json!([{}, {}]),
+            preflight: preflight::State::default(),
+        };
+        let mut first = session();
+        // Another run of the editor starts with other tokens.
+        let shown = first.token();
+        assert!(session().check_editor_revision(Some(&shown)).is_err());
+        // The panel a form names is shown; the figure stays the same.
+        first.check_panel_form(Some(&shown), 1).unwrap();
+        assert_eq!((first.active_panel, first.token()), (1, shown.clone()));
+        let same = first.spec.clone();
+        first.show(first.document, same, vec![], json!([{}, {}]));
+        assert_eq!(first.token(), shown);
+        let (document, _) = first.show(first.document, figure("new"), vec![], json!([{}]));
+        assert!(first.check_panel_form(Some(&shown), 0).is_err());
+        assert_eq!(document, first.document);
     }
 
     #[test]

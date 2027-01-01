@@ -33,7 +33,8 @@ class Front:
 
     def limit(self, axis, side):
         if self.rust:
-            return self.page.get_by_label(f"{axis} {side} limit")
+            forms = self.page.locator(".inspector")
+            return forms.get_by_label(f"{axis} {side} limit")
         name = f"{side.capitalize()} limit"
         return self.page.get_by_label(name, exact=True).nth("xy".index(axis))
 
@@ -631,3 +632,262 @@ def test_points_coloured_by_data_have_no_colour_field(front):
     front.press("Apply series looks")
     styles = front.spec()["theme"]["series_styles"]
     assert styles["Sensors"]["marker"] == "s"
+
+
+def line_labels(*labels):
+    plot = mp.plot({"x": [1, 2], "y": [1, 2]})
+    for label in labels:
+        plot.line("x", "y", label=label)
+    return plot
+
+
+def not_applied(front):
+    return front.page.locator(".notice textarea").evaluate_all(
+        "areas => areas.map(area => area.value)"
+    )
+
+
+@pytest.mark.parametrize("change", ["rename", "remove", "reorder"])
+def test_quick_edits_never_move_to_a_layer_that_looks_the_same(front, change):
+    spec = line_labels("A" if change == "rename" else "B", "B").spec
+    spec.panels[0].layers[0].color = "red"
+    front.open(spec)
+    page = front.page
+    values = page.get_by_role("checkbox", name="Value labels")
+    page.get_by_text("Quick edit layer 0").click()
+    page.get_by_text("Quick edit layer 1").click()
+    values.nth(0 if change == "remove" else 1).check()
+    if change == "rename":
+        page.get_by_label("Legend label", exact=True).first.fill("B")
+        front.press("Update layer 0")
+    elif change == "remove":
+        front.act("RemoveLayer", layer_index=0)
+    else:
+        for index, layer in enumerate(front.spec()["panels"][0]["layers"][::-1]):
+            form = {"type": "ReplaceLayer", "layer_index": index, "layer": layer}
+            page.request.post(
+                front.url + "/action/raw", form={"json": json.dumps(form)}
+            )
+        front.label("x").fill("Time")
+        front.label("x").press("Enter")  # refused, and shows the new order
+        _settle(page)
+        expect(values.nth(0)).to_be_checked()
+        expect(values.nth(1)).not_to_be_checked()
+        return
+    for index in range(values.count()):
+        expect(values.nth(index)).not_to_be_checked()
+    assert not_applied(front) == ["on"]
+
+
+def test_text_of_a_panel_without_a_name_is_not_given_to_another(front):
+    plot = mp.plot({"x": [1, 2], "y": [1, 2]}).layout(1, 2)
+    front.open(plot.line("x", "y").line("x", "y", panel=1).spec)
+    front.label("x").fill("Time")
+    front.act("SetMosaic", rows=[["panel2", "panel1"]])
+    assert not_applied(front) == ["Time"]
+    for index in (0, 1):
+        front.select_panel(index)
+        expect(front.label("x")).to_have_value("")
+
+
+def test_a_layer_for_another_panel_is_not_sent_elsewhere_after_a_reorder(front):
+    if not front.rust:
+        pytest.skip("only the Rust editor has a field for the target panel")
+    plot = mp.plot({"x": [1, 2], "y": [1, 2]}).mosaic([["A", "B", "C"]])
+    front.open(plot.spec)
+    form = front.page.locator("form:has(textarea[data-sample])")
+    form.locator("textarea").fill('{"x": "x", "y": "y", "label": "mine"}')
+    form.locator("[name=panel]").fill("1")
+    front.act("SetTitle", text="Same order")
+    expect(form.locator("[name=panel]")).to_have_value("1")
+    front.act("ReorderPanels", panel_ids=["A", "C", "B"])
+    expect(form.locator("[name=panel]")).to_have_value("0")
+    assert sorted(not_applied(front)) == ["1", '{"x": "x", "y": "y", "label": "mine"}']
+
+
+def test_dates_typed_for_an_older_clock_are_not_offered_for_the_new_one(front):
+    plot = mp.plot({"day": ["2024-01-01", "2024-01-09"], "y": [1, 2]})
+    front.open(plot.line("day", "y").date_axis("x", timezone="UTC").spec)
+    place = front.page.locator("form:has(textarea[name=text]) input[name=x]")
+    proposed = place.last.input_value()
+    place.last.fill("2024-01-04")
+    front.limit("x", "lower").fill("2024-01-02")
+    front.limit("x", "upper").fill("2024-01-05")
+    front.label("y").fill("Delay")
+    front.label("y").press("Enter")
+    _settle(front.page)
+    expect(front.limit("x", "lower")).to_have_value("2024-01-02")
+    front.act("SetTemporalAxis", axis="x", temporal={"timezone": "+09:00"})
+    expect(front.alert()).to_have_count(0)
+    expect(front.limit("x", "lower")).to_have_value("")
+    expect(front.limit("x", "upper")).to_have_value("")
+    assert place.last.input_value() != "2024-01-04" and proposed
+    assert sorted(not_applied(front)) == ["2024-01-02", "2024-01-04", "2024-01-05"]
+
+
+def test_text_typed_for_one_figure_is_not_offered_for_the_next(front):
+    page = front.page
+    front.open(line_labels("a").spec)
+    bib = page.locator("textarea[name=bib]")
+    page.get_by_text("Publication preflight", exact=True).click()
+    bib.fill("@article{a, title={A}}")
+    front.label("x").fill("Before")
+    front.press("Reset")
+    assert not_applied(front) == ["Before"]
+    front.label("x").fill("Empty")
+    front.press("Undo")
+    expect(front.label("x")).to_have_value("")
+    assert not_applied(front) == ["Empty"]
+    front.label("x").fill("Again")
+    front.press("Redo")
+    assert not_applied(front) == ["Again"]
+    front.press("Undo")
+    # Another tab opens a figure, and a refused form reveals it here.
+    front.label("x").fill("Here")
+    other = mp.to_json(line_labels("b").spec)
+    page.request.post(front.url + "/open", form={"json": other})
+    front.press("Set size")
+    expect(front.alert()).to_contain_text("Figure changed")
+    expect(front.label("x")).to_have_value("")
+    assert "Here" in not_applied(front)
+    expect(bib).to_have_value("@article{a, title={A}}")
+
+
+def test_undo_and_redo_keep_text_in_the_same_figure(front):
+    front.label("y").fill("Delay")
+    front.label("y").press("Enter")
+    _settle(front.page)
+    front.label("x").fill("Time")
+    front.press("Undo")
+    expect(front.label("x")).to_have_value("Time")
+    front.press("Redo")
+    expect(front.label("x")).to_have_value("Time")
+    assert not_applied(front) == []
+
+
+def test_selecting_a_panel_elsewhere_leaves_forms_valid(front, browser):
+    front.open(two_panels().spec)
+    page = front.page
+    other = browser.new_page()
+    try:
+        other.goto(front.url)
+        _settle(other)
+        front.label("x").fill("Time")
+        Front(other, front.url, front.rust).select_panel(1)
+        front.label("x").press("Enter")
+        _settle(page)
+        expect(front.alert()).to_have_count(0)
+        labels = [panel["x"]["label"] for panel in front.spec()["panels"]]
+        assert labels == ["Time", ""]
+        expect(front.label("x")).to_have_value("Time")  # still at its panel
+        Front(other, front.url, front.rust).select_panel(1)
+        page.get_by_label("Width (in)").fill("5")
+        front.press("Set size")
+        expect(front.alert()).to_have_count(0)
+        assert front.spec()["size"][0] == 5
+    finally:
+        other.close()
+
+
+def test_consent_to_remove_panels_ends_with_the_editor_that_asked(browser):
+    servers = [make_server(port=0) for _ in range(2)]
+    for server in servers:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    old, new = (f"http://127.0.0.1:{s.server_address[1]}" for s in servers)
+    page = browser.new_page()
+    try:
+        plot = mp.plot({"x": [1, 2], "y": [1, 2]}).layout(1, 2)
+        spec = plot.line("x", "y").line("x", "y", panel=1).spec
+        Front(page, old, False).open(spec)
+        other = {"json": mp.to_json(plot.suptitle("Other").spec)}
+        page.request.post(new + "/open", form=other)
+        page.get_by_label("Columns", exact=True).fill("1")
+        page.locator(".grid-loss input").check()
+        headers = {"HX-Request": "true"}
+        page.route(
+            "**/action",
+            lambda route: route.fulfill(
+                response=route.fetch(url=new + "/action", headers=headers)
+            ),
+        )
+        page.get_by_role("button", name="Set grid", exact=True).click()
+        _settle(page)
+        expect(page.get_by_role("alert")).to_contain_text("Figure changed")
+        assert len(page.request.get(new + "/spec.json").json()["panels"]) == 2
+    finally:
+        page.close()
+        for server in servers:
+            server.shutdown()
+            server.server_close()
+
+
+@pytest.fixture
+def held(front):
+    """Requests of the Python editor, which lets people type while one runs."""
+    if front.rust:
+        pytest.skip("this editor takes no typing until the reply is there")
+    routes = []
+    for path in ("**/action", "**/action/raw", "**/open"):
+        front.page.route(path, routes.append)
+    return routes
+
+
+def answer(front, held):
+    front.page.wait_for_timeout(100)
+    held.pop(0).continue_()
+    _settle(front.page)
+
+
+def test_a_second_figure_pasted_while_one_opens_is_kept(front, held):
+    page = front.page
+    front.label("x").fill("Old figure")
+    page.get_by_text("Open a saved figure").click()
+    box = page.locator("#spec-json")
+    box.fill(mp.to_json(line_labels("one").spec))
+    page.get_by_role("button", name="Open figure").click()
+    page.wait_for_timeout(100)
+    second = mp.to_json(line_labels("two").spec)
+    box.fill(second)
+    answer(front, held)
+    assert front.spec()["panels"][0]["layers"][0]["label"] == "one"
+    expect(box).to_have_value(second)
+    assert not_applied(front) == ["Old figure"]
+
+
+def test_newer_typing_is_not_put_over_what_another_tab_applied(front, held):
+    page = front.page
+    label = front.label("x")
+    label.fill("Mine")
+    label.press("Enter")
+    page.wait_for_timeout(100)
+    page.keyboard.type(" and more")
+    action = {"type": "SetAxisLabel", "axis": "x", "text": "Theirs"}
+    page.request.post(front.url + "/action/raw", form={"json": json.dumps(action)})
+    answer(front, held)
+    expect(front.alert()).to_contain_text("Figure changed")
+    expect(label).to_have_value("Theirs")
+    assert not_applied(front) == ["Mine and more"]
+
+
+def test_a_rejected_text_is_never_taken_for_the_applied_one(front, held):
+    page = front.page
+    page.get_by_text("Edit panel 0, layer 0").click()
+    box = page.locator("#edit-layer-0-0")
+    action = json.loads(box.input_value())
+    action["layer"]["label"] = "Corrected"
+    good = json.dumps(action)
+    box.fill("{")
+    page.get_by_role("button", name="Replace layer", exact=True).click()
+    page.wait_for_timeout(100)
+    box.fill(good)
+    answer(front, held)
+    expect(front.alert()).to_be_visible()
+    expect(box).to_have_value(good)
+    front.label("x").fill("Time")
+    front.label("x").press("Enter")
+    answer(front, held)
+    expect(box).to_have_value(good)
+    assert not_applied(front) == []
+    page.get_by_role("button", name="Replace layer", exact=True).click()
+    answer(front, held)
+    assert front.spec()["panels"][0]["layers"][0]["label"] == "Corrected"

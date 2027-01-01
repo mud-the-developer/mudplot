@@ -540,10 +540,10 @@ def test_rejected_layer_form_post_does_not_bind_draft(editor, path, fields, erro
     before = _spec(url)
     preview = _preview(page, url)
     form = page.locator("#edit-layer-0-0").locator("xpath=ancestor::form")
-    generation = form.locator('input[name="view_generation"]').input_value()
+    revision = form.locator('input[name="revision"]').input_value()
     response = page.request.post(
         url + path,
-        form={"panel": "0", "view_generation": generation, **fields},
+        form={"panel": "0", "revision": revision, **fields},
         max_redirects=0,
     )
     assert response.status == 200

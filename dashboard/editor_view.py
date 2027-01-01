@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from mudplot import LintReport
-from mudplot._editor import form_data
+from mudplot._editor import column_text, form_data
 from mudplot._layout import allocated_ids
 from mudplot.actions import (
     ReplaceLayer,
@@ -224,7 +224,9 @@ def _select(name: str, options, selected: str, extra: str = "") -> str:
 
 
 def _column_datalist(spec: FigureSpec, list_id: str) -> str:
-    opts = "".join(f'<option value="{_esc(c)}">' for c in spec.data.columns)
+    opts = "".join(
+        f'<option value="{_esc(column_text(c))}">' for c in spec.data.columns
+    )
     return f'<datalist id="{list_id}">{opts}</datalist>'
 
 
@@ -377,7 +379,7 @@ def _samples_panel() -> str:
     )
 
 
-def _theme_panel(spec: FigureSpec, generation: int) -> str:
+def _theme_panel(spec: FigureSpec, revision: str) -> str:
     selected = spec.theme.name
     options = "".join(_option(name, selected) for name in AVAILABLE_THEMES)
     if selected not in AVAILABLE_THEMES:
@@ -388,7 +390,7 @@ def _theme_panel(spec: FigureSpec, generation: int) -> str:
     theme_select = f'<select name="name" required>{options}</select>'
     theme_form = _hx_form(
         "/action",
-        {"type": "set_theme", "view_generation": generation},
+        {"type": "set_theme", "revision": revision},
         _field("Theme", theme_select),
     )
     style_options = "".join(
@@ -407,7 +409,7 @@ def _theme_panel(spec: FigureSpec, generation: int) -> str:
         hint += " The active journal overrides fonts and axis width."
     style_form = _hx_form(
         "/action",
-        {"type": "set_style", "view_generation": generation},
+        {"type": "set_style", "revision": revision},
         _field("Paper style", style_select)
         + '<div class="hint" id="paper-style-hint">'
         + '<span id="style-description" aria-live="polite">'
@@ -422,7 +424,7 @@ def _theme_panel(spec: FigureSpec, generation: int) -> str:
     placeholder = " selected" if spec.theme.stroke is None else ""
     stroke_form = _hx_form(
         "/action",
-        {"type": "set_stroke", "view_generation": generation},
+        {"type": "set_stroke", "revision": revision},
         _field(
             "Stroke weight",
             '<select name="name" required>'
@@ -436,14 +438,14 @@ def _theme_panel(spec: FigureSpec, generation: int) -> str:
     journal_select = _select("name", journal_opts, spec.journal or "none")
     journal_form = _hx_form(
         "/action",
-        {"type": "set_journal", "view_generation": generation},
+        {"type": "set_journal", "revision": revision},
         _field("Journal", journal_select),
     )
     body = theme_form + style_form + stroke_form + journal_form
     return f'<div class="panel"><h2>Theme &amp; journal</h2>{body}</div>'
 
 
-def _palette_panel(spec: FigureSpec, generation: int) -> str:
+def _palette_panel(spec: FigureSpec, revision: str) -> str:
     p = spec.theme.palette
     kind_select = _select("kind", _PALETTE_KINDS, p.kind)
     body = (
@@ -489,13 +491,13 @@ def _palette_panel(spec: FigureSpec, generation: int) -> str:
     )
     profiles = _hx_form(
         "/action",
-        {"type": "set_palette_profile", "view_generation": generation},
+        {"type": "set_palette_profile", "revision": revision},
         selector,
         button="Apply palette",
     )
     generator = _hx_form(
         "/action",
-        {"type": "set_palette", "view_generation": generation},
+        {"type": "set_palette", "revision": revision},
         body,
         button="Generate palette",
     )
@@ -503,7 +505,7 @@ def _palette_panel(spec: FigureSpec, generation: int) -> str:
 
 
 def _panels_panel(
-    spec: FigureSpec, active: int, panel_fields: dict[str, int], panels: list[dict]
+    spec: FigureSpec, active: int, panel_fields: dict, panels: list[dict]
 ) -> str:
     """Grid size, plus which panel every other control edits."""
     # layout=None means "1 x n_panels" (the renderer's own default), so show
@@ -525,7 +527,7 @@ def _panels_panel(
         )
     layout_form = _hx_form(
         "/action",
-        {"type": "set_layout", "view_generation": panel_fields["view_generation"]},
+        {"type": "set_layout", "revision": panel_fields["revision"]},
         size_body,
         "Set grid",
     )
@@ -572,7 +574,7 @@ def _panels_panel(
     )
 
 
-def _layout_panel(spec: FigureSpec, active: int, generation: int) -> str:
+def _layout_panel(spec: FigureSpec, active: int, revision: str) -> str:
     """Typed public-action forms, not a second layout implementation."""
     panel = spec.panels[active]
     ids = [p.panel_id for p in spec.panels]
@@ -584,7 +586,7 @@ def _layout_panel(spec: FigureSpec, active: int, generation: int) -> str:
             + _esc(json.dumps(value, indent=2))
             + "</textarea>",
         )
-        return _hx_form("/action/raw", {"view_generation": generation}, body, label)
+        return _hx_form("/action/raw", {"revision": revision}, body, label)
 
     forms = []
     if spec.panel_layout is not None:
@@ -689,14 +691,15 @@ def _layout_panel(spec: FigureSpec, active: int, generation: int) -> str:
     )
 
 
-def _layer_panel(
-    spec: FigureSpec, panel_fields: dict[str, int], fields: dict[str, str]
-) -> str:
+def _layer_panel(spec: FigureSpec, panel_fields: dict, fields: dict[str, str]) -> str:
     type_select = _select(
         "layer_type", LAYER_FORM_TYPES["series"], fields.get("layer_type", "line")
     )
     dl = _column_datalist(spec, "cols")
-    available = _esc(", ".join(spec.data.columns)) or "(none — load sample data first)"
+    available = (
+        _esc(", ".join(map(column_text, spec.data.columns)))
+        or "(none — load sample data first)"
+    )
     body = (
         _field("Layer type", type_select)
         + _field(
@@ -754,14 +757,19 @@ def _reference_fields(fields: dict[str, str]) -> str:
     )
 
 
-def _annotation_panel(
-    panel_fields: dict[str, int], fields: dict[str, str], form: dict
-) -> str:
+def _coordinate_input(date: dict | None) -> str:
+    """A number field, or a date field that names the clock of its dates."""
+    if date is None:
+        return 'type="number" step="any"'
+    return f'placeholder="2024-01-31" data-clock="{_esc(date["zone"])}"'
+
+
+def _annotation_panel(panel_fields: dict, fields: dict[str, str], form: dict) -> str:
     def position(name: str, start: str) -> str:
-        kind = "text" if name in form["dates"] else "number"
         return _field(
             name,
-            f'<input type="{kind}" step="any" name="{name}" '
+            f"<input {_coordinate_input(form['dates'].get(name))} "
+            f'name="{name}" '
             f"{_draft_value(fields, name, start)}>",
         )
 
@@ -799,7 +807,7 @@ def _layer_template(kind: str) -> str:
     return f' data-template="{_esc(text)}"'
 
 
-def _all_layers_panel(panel_fields: dict[str, int], fields: dict[str, str]) -> str:
+def _all_layers_panel(panel_fields: dict, fields: dict[str, str]) -> str:
     selected = fields.get("layer_type")
     options = "".join(
         f'<option value="{_esc(name)}"{" selected" if name == selected else ""}'
@@ -858,7 +866,7 @@ def _all_layers_panel(panel_fields: dict[str, int], fields: dict[str, str]) -> s
     return f'<div class="panel"><h2>Any layer · advanced</h2>{form}</div>'
 
 
-def _cluster_cut_panel(layout, panel_fields: dict[str, int]):
+def _cluster_cut_panel(layout, panel_fields: dict):
     controls = []
     for axis, item in layout.get("matrix_cuts", {}).items():
         name = "Row" if axis == "row" else "Column"
@@ -921,9 +929,7 @@ class FindingLocation:
         return " · ".join(parts)
 
 
-def _layer_fields_form(
-    item: dict, form: dict, active: int, panel_fields: dict[str, int]
-) -> str:
+def _layer_fields_form(item: dict, form: dict, active: int, panel_fields: dict) -> str:
     """Everyday fields of one layer; only what differs is stored."""
     body = ""
     for field in item["fields"]:
@@ -966,7 +972,7 @@ def _layer_fields_form(
 def _layers_panel(
     spec: FigureSpec,
     active: int,
-    panel_fields: dict[str, int],
+    panel_fields: dict,
     focus: FindingLocation | None,
     draft: LayerDraft | None,
     form: dict,
@@ -1053,7 +1059,7 @@ def _layers_panel(
     return f'<div class="panel"><h2>Current layers</h2>{rows}</div>'
 
 
-def _tags_form(form: dict, generation: int) -> str:
+def _tags_form(form: dict, revision: str) -> str:
     tags, choices = form["tags"], form["choices"]
     own = (
         f'<p class="hint">These panels have a letter of their own: {tags["own"]}. '
@@ -1063,7 +1069,7 @@ def _tags_form(form: dict, generation: int) -> str:
     )
     return '<h3 class="form-title">Panel tags</h3>' + _hx_form(
         "/action",
-        {"type": "set_panel_tags", "view_generation": generation},
+        {"type": "set_panel_tags", "revision": revision},
         _field("Tag style", _choice("style", choices["tag_styles"], tags["style"]))
         + _field(
             "Tag position",
@@ -1075,11 +1081,11 @@ def _tags_form(form: dict, generation: int) -> str:
     )
 
 
-def _shared_legend_form(form: dict, generation: int) -> str:
+def _shared_legend_form(form: dict, revision: str) -> str:
     legend = form["shared_legend"]
     return '<h3 class="form-title" id="shared-legend">Shared legend</h3>' + _hx_form(
         "/action",
-        {"type": "set_shared_legend", "view_generation": generation},
+        {"type": "set_shared_legend", "revision": revision},
         _check("One legend for all panels", "show", legend["show"])
         + _legend_fields("Shared legend", legend, form["choices"]["shared_locations"])
         + '<p class="hint">Replaces the legends of the single panels.</p>',
@@ -1087,11 +1093,11 @@ def _shared_legend_form(form: dict, generation: int) -> str:
     )
 
 
-def _figure_panel(spec: FigureSpec, form: dict, generation: int) -> str:
+def _figure_panel(spec: FigureSpec, form: dict, revision: str) -> str:
     body = _line_field("Suptitle", "text", spec.suptitle)
     suptitle_form = _hx_form(
         "/action",
-        {"type": "set_suptitle", "view_generation": generation},
+        {"type": "set_suptitle", "revision": revision},
         body,
         "Set suptitle",
     )
@@ -1112,13 +1118,13 @@ def _figure_panel(spec: FigureSpec, form: dict, generation: int) -> str:
     )
     size_form = _hx_form(
         "/action",
-        {"type": "set_size", "view_generation": generation},
+        {"type": "set_size", "revision": revision},
         size_body,
         "Set size",
     )
     policy_form = _hx_form(
         "/action",
-        {"type": "set_layout_policy", "view_generation": generation},
+        {"type": "set_layout_policy", "revision": revision},
         _field(
             "Sizing policy",
             _choice("name", form["choices"]["policies"], form["policy"]),
@@ -1127,7 +1133,7 @@ def _figure_panel(spec: FigureSpec, form: dict, generation: int) -> str:
         "and the preflight.</p>",
         "Apply sizing",
     )
-    figure_forms = _tags_form(form, generation) + _shared_legend_form(form, generation)
+    figure_forms = _tags_form(form, revision) + _shared_legend_form(form, revision)
     shared_action = json.dumps(
         action_to_dict(SetSharedGuides(spec.shared_guides)),
         ensure_ascii=False,
@@ -1145,7 +1151,7 @@ def _figure_panel(spec: FigureSpec, form: dict, generation: int) -> str:
         "unrelated scales remain panel-owned.</p>"
         + _hx_form(
             "/action/raw",
-            {"view_generation": generation},
+            {"revision": revision},
             _field(
                 "SetSharedGuides · populated authoritative action",
                 '<textarea name="json" rows="9" spellcheck="false">'
@@ -1175,7 +1181,7 @@ def _figure_panel(spec: FigureSpec, form: dict, generation: int) -> str:
             "Edit the layers' transforms here to update all fixed cells.</p>"
             + _hx_form(
                 "/action/raw",
-                {"view_generation": generation},
+                {"revision": revision},
                 _field(
                     "SetFacetTemplate · populated authoritative action",
                     '<textarea name="json" rows="14" spellcheck="false">'
@@ -1196,7 +1202,7 @@ def _figure_panel(spec: FigureSpec, form: dict, generation: int) -> str:
 def _labels_panel(
     spec: FigureSpec,
     active: int,
-    panel_fields: dict[str, int],
+    panel_fields: dict,
     focus: FindingLocation | None,
 ) -> str:
     if not spec.panels:
@@ -1226,7 +1232,7 @@ def _labels_panel(
 
 
 def _axis_controls_panel(
-    spec: FigureSpec, active: int, panel_fields: dict[str, int], dates: dict
+    spec: FigureSpec, active: int, panel_fields: dict, dates: dict
 ) -> str:
     if not spec.panels:
         return ""
@@ -1234,11 +1240,9 @@ def _axis_controls_panel(
 
     def limits_inputs(name, axis) -> str:
         date = dates.get(name)
-        if date is None:
-            kind, hint = 'type="number" step="any"', ""
-            limits = axis.limits or ("", "")
-        else:
-            kind, limits = 'placeholder="2024-01-31"', date["limits"]
+        kind, hint, limits = _coordinate_input(date), "", axis.limits or ("", "")
+        if date is not None:
+            limits = date["limits"]
             hint = (
                 f'<p class="hint">Dates in {_esc(date["zone"])}, such as 2024-01-31 or '
                 "2024-01-31T09:30.</p>"
@@ -1358,7 +1362,7 @@ def _legend_fields(name: str, legend: dict, locations) -> str:
     )
 
 
-def _legend_panel(form: dict, panel_fields: dict[str, int]) -> str:
+def _legend_panel(form: dict, panel_fields: dict) -> str:
     legend = form["legend"]
     hints = ""
     if form["shared_legend"]["show"]:
@@ -1385,7 +1389,7 @@ def _legend_panel(form: dict, panel_fields: dict[str, int]) -> str:
     return f'<div class="panel"><h2>Legend</h2>{applied}</div>'
 
 
-def _series_panel(form: dict, generation: int) -> str:
+def _series_panel(form: dict, revision: str) -> str:
     """Colour and marker by series name, the same in every panel."""
     if not form["series"]:
         return (
@@ -1394,12 +1398,12 @@ def _series_panel(form: dict, generation: int) -> str:
         )
     rows = ""
     for i, item in enumerate(form["series"]):
-        name = _esc(item["name"])
+        name, key = _esc(item["name"]), _esc(item["key"])
         color = (
             '<span class="swatches"><input type="color" value="#808080" '
             f'aria-label="Pick the colour of {name}"><input class="color-text" '
             f'name="color_{i}" value="{_esc(item["color"])}" placeholder="automatic" '
-            f'data-draft="color {name}" aria-label="Colour of {name}"></span>'
+            f'data-draft="color {key}" aria-label="Colour of {name}"></span>'
             if item["has_color"]
             else '<span class="hint">Coloured by its data.</span>'
         )
@@ -1409,7 +1413,7 @@ def _series_panel(form: dict, generation: int) -> str:
                 f"marker_{i}",
                 form["choices"]["markers"],
                 item["marker"],
-                f'data-draft="marker {name}" aria-label="Marker of {name}"',
+                f'data-draft="marker {key}" aria-label="Marker of {name}"',
             )
             + "</div>"
             if item["has_marker"]
@@ -1417,7 +1421,7 @@ def _series_panel(form: dict, generation: int) -> str:
         )
         rows += (
             f'<div class="series-row"><input type="hidden" name="name_{i}" '
-            f'value="{name}"><strong>{name}</strong>'
+            f'value="{key}"><strong>{name}</strong>'
             f'<div class="row"><div>{color}</div>{marker}</div></div>'
         )
     body = rows + (
@@ -1426,7 +1430,7 @@ def _series_panel(form: dict, generation: int) -> str:
     )
     styled = _hx_form(
         "/action",
-        {"type": "set_series_styles", "view_generation": generation},
+        {"type": "set_series_styles", "revision": revision},
         body,
         "Apply series looks",
         draft="series",
@@ -1434,7 +1438,7 @@ def _series_panel(form: dict, generation: int) -> str:
     return f'<div class="panel"><h2>Series colours</h2>{styled}</div>'
 
 
-def _position_panel(spec: FigureSpec, active: int, panel_fields: dict[str, int]) -> str:
+def _position_panel(spec: FigureSpec, active: int, panel_fields: dict) -> str:
     """Drag-to-position toggles for the legend and the panel title."""
     panel = spec.panels[active] if spec.panels else None
     leg_active = panel is not None and panel.legend.bbox_to_anchor is not None
@@ -1497,7 +1501,7 @@ def _history_panel() -> str:
     )
 
 
-def _advanced_panel(draft: str | None, generation: int) -> str:
+def _advanced_panel(draft: str | None, revision: str) -> str:
     example = (
         "{&quot;type&quot;: &quot;SetTitle&quot;, &quot;text&quot;: &quot;t&quot;}"
     )
@@ -1507,9 +1511,10 @@ def _advanced_panel(draft: str | None, generation: int) -> str:
     )
     form = _hx_form(
         "/action/raw",
-        {"advanced": "1", "view_generation": generation},
+        {"advanced": "1", "revision": revision},
         body,
         "Dispatch JSON action",
+        draft="add action",
     )
     return f'<div class="panel"><h2>Advanced</h2>{form}</div>'
 
@@ -1525,7 +1530,7 @@ def _open_panel(draft_json: str | None) -> str:
         '<textarea name="json" id="spec-json" placeholder="...or paste the '
         f'spec JSON here">\n{_esc(draft_json or "")}</textarea>',
     )
-    form = _hx_form("/open", {}, body, "Open figure").replace(
+    form = _hx_form("/open", {}, body, "Open figure", draft="open").replace(
         "<form ", '<form hx-replace-url="/" ', 1
     )
     return (
@@ -1542,11 +1547,11 @@ def _open_panel(draft_json: str | None) -> str:
     )
 
 
-def _preflight_panel(generation: int) -> str:
+def _preflight_panel(revision: str) -> str:
     return (
         '<details class="panel" data-key="preflight"><summary>Publication preflight'
         '</summary><form method="post" action="/preflight" data-draft="preflight">'
-        f'<input type="hidden" name="view_generation" value="{generation}">'
+        f'<input type="hidden" name="revision" value="{revision}">'
         + _field(
             "BibTeX source (optional)",
             '<textarea name="bib" rows="3" spellcheck="false" '
@@ -1558,7 +1563,7 @@ def _preflight_panel(generation: int) -> str:
     )
 
 
-def render_preflight_page(report: LintReport, generation: int, has_bib: bool) -> str:
+def render_preflight_page(report: LintReport, revision: str, has_bib: bool) -> str:
     rows = []
     order = {"error": 0, "warning": 1, "ok": 2}
     for issue in sorted(report, key=lambda item: order[item.level]):
@@ -1580,7 +1585,7 @@ def render_preflight_page(report: LintReport, generation: int, has_bib: bool) ->
             )
             locate = (
                 '<form method="post" action="/preflight/locate">'
-                f'<input type="hidden" name="view_generation" value="{generation}">'
+                f'<input type="hidden" name="revision" value="{revision}">'
                 f'{hidden}<button class="secondary" type="submit">Find in editor: '
                 f"{_esc(target)}</button></form>"
             )
@@ -1665,7 +1670,7 @@ def _drag_handle_html(
 
 
 def _preview_handles_html(
-    spec: FigureSpec, layout: dict, active: int, view_generation: int = 0
+    spec: FigureSpec, layout: dict, active: int, revision: str = ""
 ) -> str:
     """Overlay the exact native artist anchors extracted with the saved PNG."""
     handles = []
@@ -1701,7 +1706,7 @@ def _preview_handles_html(
                 }
             )
             extra["bbox"] = json.dumps(entry["bbox"])
-        fields["view_generation"] = view_generation
+        fields["revision"] = revision
         handles.append(
             _drag_handle_html(
                 kind=kind,
@@ -1727,6 +1732,7 @@ def render_app_body(
     action_draft: str | None = None,
     layer_draft: LayerDraft | None = None,
     view_generation: int = 0,
+    revision: str = "",
     focus: FindingLocation | None = None,
 ) -> str:
     """The inner ``#app-body`` content: everything htmx swaps after an
@@ -1738,7 +1744,7 @@ def render_app_body(
     """
     layout = layout or {}
     active = min(active_panel, max(len(spec.panels) - 1, 0))
-    panel_fields = {"panel": active, "view_generation": view_generation}
+    panel_fields = {"panel": active, "revision": revision}
     form = layout.get("form") or form_data(spec, active)
     open_attr = " open" if draft_json is not None else ""
     advanced_attr = " open" if action_draft is not None else ""
@@ -1755,15 +1761,15 @@ def render_app_body(
         '<details data-key="samples"><summary>Start from a sample</summary>'
         + _samples_panel()
         + "</details>"
-        + _figure_panel(spec, form, view_generation)
+        + _figure_panel(spec, form, revision)
         + _panels_panel(spec, active, panel_fields, form["panels"])
-        + _layout_panel(spec, active, view_generation)
+        + _layout_panel(spec, active, revision)
         + _labels_panel(spec, active, panel_fields, focus)
         + _axis_controls_panel(spec, active, panel_fields, form["dates"])
         + _legend_panel(form, panel_fields)
-        + _theme_panel(spec, view_generation)
-        + _palette_panel(spec, view_generation)
-        + _series_panel(form, view_generation)
+        + _theme_panel(spec, revision)
+        + _palette_panel(spec, revision)
+        + _series_panel(form, revision)
         + _layer_panel(spec, panel_fields, series)
         + _annotation_panel(panel_fields, annotation, form)
         + f'<details data-key="all-layers"{any_layer_attr}>'
@@ -1776,7 +1782,7 @@ def render_app_body(
         + _history_panel()
         + f'<details data-key="advanced"{advanced_attr}>'
         "<summary>Advanced · JSON actions</summary>"
-        + _advanced_panel(action_draft, view_generation)
+        + _advanced_panel(action_draft, revision)
         + "</details>"
         + _export_panel()
         + f'<details id="open-figure" data-key="open"{open_attr}>'
@@ -1784,7 +1790,7 @@ def render_app_body(
         + _open_panel(draft_json)
         + "</details>"
     )
-    handles_html = _preview_handles_html(spec, layout, active, view_generation)
+    handles_html = _preview_handles_html(spec, layout, active, revision)
     drag_status = (
         f'<p class="hint" role="status">{_esc(layout["data_drag_reason"])}</p>'
         if layout.get("data_drag_reason")
@@ -1797,20 +1803,20 @@ def render_app_body(
         f"{drag_status}"
         '<p class="hint">Preview fits this workspace. Check exported dimensions '
         "and the actual-size reading examples separately.</p></div>"
-        + _preflight_panel(view_generation)
+        + _preflight_panel(revision)
         + '<details class="panel" data-key="history"><summary>Action history · '
         f"{len(action_log)} actions</summary>"
         f"{_action_log_html(action_log)}</details>"
     )
-    # editor.js keeps typed text with its panel by these names, which outlive
-    # a change of the order.
-    names = allocated_ids(spec)
-    panels = f'data-panels="{_esc(json.dumps(names))}"'
-    if names:
-        panels += f' data-panel="{_esc(names[active])}"'
+    # editor.js keeps typed text with its figure and, by these names, its panel.
+    names = json.dumps([panel.panel_id for panel in spec.panels])
+    bound = (
+        f'data-revision="{_esc(revision)}" data-panel="{active}" '
+        f'data-panels="{_esc(names)}"'
+    )
     return (
         f"{_error_banner(error)}"
-        f'<aside class="inspector" aria-label="Figure properties" {panels}>'
+        f'<aside class="inspector" aria-label="Figure properties" {bound}>'
         f"{rejected_html}{left}</aside>"
         f'<section class="workspace" aria-label="Figure canvas">{right}</section>'
     )
@@ -1827,6 +1833,7 @@ def render_page(
     action_draft: str | None = None,
     layer_draft: LayerDraft | None = None,
     view_generation: int = 0,
+    revision: str = "",
     focus: FindingLocation | None = None,
 ) -> str:
     """Render the full editor page (used for the initial ``GET /`` only)."""
@@ -1840,6 +1847,7 @@ def render_page(
         action_draft=action_draft,
         layer_draft=layer_draft,
         view_generation=view_generation,
+        revision=revision,
         focus=focus,
     )
     return f"""<!doctype html>

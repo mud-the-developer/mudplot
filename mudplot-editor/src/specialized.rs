@@ -76,7 +76,7 @@ pub(super) async fn select_panel(
     } else {
         session.active_panel = form.panel;
         session.error = None;
-        // Selection invalidates old handles without rendering or adding history.
+        // Order the reply; the figure and its forms stay as they are.
         session.revision += 1;
     }
     fragment(&session, &state.controls)
@@ -85,7 +85,7 @@ pub(super) async fn select_panel(
 #[derive(Deserialize)]
 pub(super) struct AxisForm {
     panel: usize,
-    revision: Option<u64>,
+    revision: Option<String>,
     axis: String,
     operation: String,
     #[serde(default)]
@@ -105,7 +105,7 @@ pub(super) async fn set_axis(
     let mut session = lock(&state);
     let result = (|| {
         // A date means another instant once the clock of its axis has changed.
-        session.check_editor_revision(form.revision)?;
+        session.check_panel_form(form.revision.as_deref(), form.panel)?;
         if !["x", "y", "y2", "z"].contains(&form.axis.as_str()) {
             return Err("axis must be x, y, y2 or z".into());
         }
@@ -174,7 +174,7 @@ pub(super) async fn set_axis(
 #[derive(Deserialize)]
 pub(super) struct SecondaryForm {
     panel: usize,
-    revision: Option<u64>,
+    revision: Option<String>,
     operation: String,
 }
 
@@ -184,7 +184,7 @@ pub(super) async fn secondary_axis(
 ) -> Result<Response, WebError> {
     let mut session = lock(&state);
     let result = (|| {
-        session.check_editor_revision(form.revision)?;
+        session.check_panel_form(form.revision.as_deref(), form.panel)?;
         session
             .layouts
             .get(form.panel)
@@ -233,7 +233,7 @@ pub(super) async fn setup_z(
 ) -> Result<Response, WebError> {
     let mut session = lock(&state);
     let result = (|| {
-        session.check_editor_revision(form.revision)?;
+        session.check_panel_form(form.revision.as_deref(), form.panel)?;
         let panel = session
             .spec
             .fields
@@ -260,7 +260,7 @@ pub(super) async fn setup_z(
 #[derive(Deserialize)]
 pub(super) struct MoveForm {
     panel: usize,
-    revision: u64,
+    revision: String,
     kind: String,
     #[serde(default)]
     layer_index: usize,
@@ -274,9 +274,9 @@ pub(super) async fn move_handle(
 ) -> Result<Response, WebError> {
     let mut session = lock(&state);
     let result = (|| {
-        if form.revision != session.revision || form.panel != session.active_panel {
-            return Err("preview changed; use the current loaded handle".into());
-        }
+        session
+            .check_panel_form(Some(&form.revision), form.panel)
+            .map_err(|_| "preview changed; use the current loaded handle")?;
         let layout = session
             .layouts
             .get(form.panel)

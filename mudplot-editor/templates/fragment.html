@@ -13,8 +13,8 @@ The figure is unchanged. Correct the value and apply it again.</div>
   </section>
   {% endif %}
   <section class="canvas" aria-label="Figure preview">
-    <div class="preview-wrap" data-layout="{{ current.layout }}" data-revision="{{ revision }}" data-target="#app">
-      <img src="/fig.png?revision={{ revision }}" alt="Current mudplot figure preview">
+    <div class="preview-wrap" data-layout="{{ current.layout }}" data-revision="{{ view }}" data-target="#app">
+      <img src="/fig.png?revision={{ view }}" alt="Current mudplot figure preview">
     </div>
     <p class="preview-status" role="status" aria-live="polite">Loading preview…</p>
     <p class="hint">Drag a handle or focus it and use arrow keys (Shift: larger step). Titles use Cartesian/polar axes fractions; legends use figure fractions. Text/annotation dragging supports Cartesian 2-D panels. 3-D title/data dragging is unavailable.</p>
@@ -26,7 +26,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
     </nav>
     {% include "preflight.html" %}
   </section>
-  <section class="controls inspector" aria-label="Editor controls" data-panel="{{ current.panel_key }}" data-panels="{{ current.panel_keys }}">
+  <section class="controls inspector" aria-label="Editor controls" data-revision="{{ revision }}" data-panel="{{ current.active }}" data-panels="{{ current.panel_ids }}">
     <h2>Visual controls</h2>
     <form class="control-form" hx-post="/control/panel" hx-target="#app" hx-swap="outerHTML">
       <label>Active panel (zero-based)
@@ -105,8 +105,8 @@ The figure is unchanged. Correct the value and apply it again.</div>
         <input type="hidden" name="panel" value="{{ current.active }}">
         <input type="hidden" name="axis" value="{{ axis.name }}">
         <input type="hidden" name="operation" value="limits">
-        <label>{{ axis.name }} lower limit{% if let Some(zone) = axis.date_zone %} ({{ zone }}) <input name="lo" placeholder="2024-01-31"{% else %} <input name="lo" type="number" step="any"{% endif %} value="{{ axis.lo }}"></label>
-        <label>{{ axis.name }} upper limit{% if let Some(zone) = axis.date_zone %} ({{ zone }}) <input name="hi" placeholder="2024-01-31"{% else %} <input name="hi" type="number" step="any"{% endif %} value="{{ axis.hi }}"></label>
+        <label>{{ axis.name }} lower limit{% if let Some(zone) = axis.date_zone %} ({{ zone }}) <input name="lo" placeholder="2024-01-31" data-clock="{{ zone }}"{% else %} <input name="lo" type="number" step="any"{% endif %} value="{{ axis.lo }}"></label>
+        <label>{{ axis.name }} upper limit{% if let Some(zone) = axis.date_zone %} ({{ zone }}) <input name="hi" placeholder="2024-01-31" data-clock="{{ zone }}"{% else %} <input name="hi" type="number" step="any"{% endif %} value="{{ axis.hi }}"></label>
         <button type="submit">Set {{ axis.name }} limits</button>
       </form>
     </fieldset>
@@ -245,19 +245,19 @@ The figure is unchanged. Correct the value and apply it again.</div>
       <input type="hidden" name="revision" value="{{ revision }}">
       {% for item in form.series %}
       <div class="series-row">
-        <input type="hidden" name="name_{{ loop.index0 }}" value="{{ item.name }}">
+        <input type="hidden" name="name_{{ loop.index0 }}" value="{{ item.key }}">
         <strong>{{ item.name }}</strong>
         <div class="pair">
           {% if item.has_color %}
           <span class="swatches">
             <input type="color" value="#808080" aria-label="Pick the colour of {{ item.name }}">
-            <input class="color-text" name="color_{{ loop.index0 }}" value="{{ item.color }}" placeholder="automatic" data-draft="color {{ item.name }}" aria-label="Colour of {{ item.name }}">
+            <input class="color-text" name="color_{{ loop.index0 }}" value="{{ item.color }}" placeholder="automatic" data-draft="color {{ item.key }}" aria-label="Colour of {{ item.name }}">
           </span>
           {% else %}
           <span class="hint">Coloured by its data.</span>
           {% endif %}
           {% if item.has_marker %}
-          <select name="marker_{{ loop.index0 }}" data-draft="marker {{ item.name }}" aria-label="Marker of {{ item.name }}">
+          <select name="marker_{{ loop.index0 }}" data-draft="marker {{ item.key }}" aria-label="Marker of {{ item.name }}">
             {% for choice in form.markers(item.marker.as_str()) %}<option value="{{ choice.value }}"{% if choice.chosen %} selected{% endif %}>{{ choice.label }}</option>
             {% endfor %}
           </select>
@@ -408,8 +408,8 @@ The figure is unchanged. Correct the value and apply it again.</div>
       <label>Text <textarea class="line" name="text" rows="1" aria-label="Text" placeholder="label">
 </textarea></label>
       <div class="pair">
-        <label>x <input name="x" {% if form.dates.contains_key("x") %}type="text"{% else %}type="number" step="any"{% endif %} value="{{ form.center[0] }}"></label>
-        <label>y <input name="y" {% if form.dates.contains_key("y") %}type="text"{% else %}type="number" step="any"{% endif %} value="{{ form.center[1] }}"></label>
+        <label>x <input name="x" {% if let Some(date) = form.dates.get("x") %}data-clock="{{ date.zone }}"{% else %}type="number" step="any"{% endif %} value="{{ form.center[0] }}"></label>
+        <label>y <input name="y" {% if let Some(date) = form.dates.get("y") %}data-clock="{{ date.zone }}"{% else %}type="number" step="any"{% endif %} value="{{ form.center[1] }}"></label>
       </div>
       <p class="hint">Starts in the middle of the visible range, in data coordinates. Drag it into place on the preview afterwards.</p>
       <button type="submit">Add annotation</button>
@@ -557,7 +557,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
 
     <details data-key="open-spec"{% if drafts.open.is_some() %} open{% endif %}>
       <summary>Open or replace a FigureSpec</summary>
-      <form hx-post="/open" hx-target="#app" hx-swap="outerHTML">
+      <form hx-post="/open" hx-target="#app" hx-swap="outerHTML" data-draft="open">
         <label>FigureSpec JSON
           <textarea name="json" rows="10" spellcheck="false">
 {% if let Some(draft) = drafts.open %}{{ draft }}{% else %}{{ spec_json }}{% endif %}</textarea>
@@ -568,7 +568,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
     </details>
     <details data-key="raw-action"{% if drafts.action.is_some() %} open{% endif %}>
       <summary>Raw JSON action</summary>
-      <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+      <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML" data-draft="add action">
         <input type="hidden" name="revision" value="{{ revision }}">
         <input type="hidden" name="advanced" value="true">
         <label>Action from the mudplot action vocabulary

@@ -7,22 +7,27 @@ temporal axes. Source timestamps and observations are not converted or edited.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
+import re
 import sys
 from collections import Counter
+from contextlib import suppress
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from . import actions as A
+from ._facet import panel_columns
 from ._layout import allocated_ids
 from ._layout_render import native_axes, panel_legend
 from ._legend_style import FIGURE_LOCATIONS, TAG_STYLES
 from ._mpl_context import matplotlib_context
 from ._panel_tags import tag_text
-from ._series_style import _UNNAMED, _levels, series_names
+from ._series_style import _UNNAMED, SeriesColors, _levels, series_names, style_of
 from ._temporal import temporal_coordinates, temporal_timezone
 from .capabilities import LAYER_TYPES
+from .reducer import reduce_all
 from .spec import LayerSpec, LegendSpec, PanelSpec, PanelTagSpec, SeriesStyleSpec
 
 # Choices and wording that the Python and the Rust editor both show.
@@ -83,6 +88,8 @@ _COLUMNS = {
     "band": (("y", "Lower column"), ("y2", "Upper column")),
 }
 _VALUE_LABELS = {"bar", "barh", "errorbar", "line", "scatter"}
+# Drawn with circles unless a marker is set.
+_DOTS = {"scatter", "regplot", "stripplot", "errorbar"}
 
 
 def day_text(day: float, timezone: str | None = None) -> str:
@@ -107,9 +114,24 @@ def day_text(day: float, timezone: str | None = None) -> str:
     return text if exact else repr(day)
 
 
-def _one_line(text: str) -> str:
-    """What a one-line browser field keeps of ``text``."""
-    return text.replace("\r", "").replace("\n", "")
+def column_text(name: str) -> str:
+    """A column name as a one-line field shows it.
+
+    A field drops line breaks, so a name with control characters is written as
+    JSON, and so is one that would read as JSON.
+    """
+    if re.match('"', name) or re.search(r"[\x00-\x1f\x7f]", name):
+        return json.dumps(name, ensure_ascii=False)
+    return name
+
+
+def _column(text: str) -> str:
+    """The column that ``column_text`` or a person wrote."""
+    try:
+        name = json.loads(text) if text.startswith('"') else text
+    except ValueError:
+        return text
+    return name if isinstance(name, str) else text
 
 
 def _newlines(text: str) -> str:
@@ -151,10 +173,10 @@ def _middle(low: float, high: float, scale: str) -> float:
 
 
 def _marker_choice(marker: str | None) -> str:
-    """The choice that shows a stored marker; a blank one means no marker."""
+    """The choice that shows a stored marker; no marker has several spellings."""
     if marker is None:
         return ""
-    return marker if marker.strip() else "none"
+    return "none" if marker.strip().lower() in ("", "none") else marker
 
 
 def _series(spec) -> list[dict]:
@@ -165,6 +187,8 @@ def _series(spec) -> list[dict]:
         style = styles.get(name) or SeriesStyleSpec()
         rows[name] = {
             "name": name,
+            # Unlike the name itself, this text reaches the server unchanged.
+            "key": json.dumps(name),
             "color": style.color or "",
             "marker": _marker_choice(style.marker),
             "has_color": False,
@@ -221,15 +245,21 @@ def _layer_identity(layer) -> str:
 
 
 def _layer_forms(layers) -> list[dict]:
-    """Quick-edit forms; the number tells apart layers that look alike."""
-    seen: Counter = Counter()
+    """Quick-edit forms with the identity their unapplied text belongs to.
+
+    Layers that look alike are told apart by all they hold and by how many there
+    are, so text typed for one of them never moves to another.
+    """
+    identities = [_layer_identity(layer) for layer in layers]
+    alike, seen = Counter(identities), Counter()
     forms = []
-    for index, layer in enumerate(layers):
-        identity = _layer_identity(layer)
-        forms.append(
-            {**_layer_form(index, layer), "identity": f"{identity} {seen[identity]}"}
-        )
-        seen[identity] += 1
+    for index, (layer, identity) in enumerate(zip(layers, identities, strict=True)):
+        if alike[identity] > 1:
+            digest = hashlib.sha256(repr(layer).encode(errors="replace")).hexdigest()
+            twin = identity, digest
+            seen[twin] += 1
+            identity = f"{identity} {digest} {seen[twin]} of {alike[identity]}"
+        forms.append({**_layer_form(index, layer), "identity": identity})
     return forms
 
 
@@ -242,7 +272,7 @@ def _layer_form(index: int, layer) -> dict:
     if "label" in optional and (layer.label or not layer.group):
         fields.append(["label", "Legend label", "text", layer.label or ""])
     for name, label in _COLUMNS.get(layer.type, ()):
-        fields.append([name, label, "column", getattr(layer, name) or ""])
+        fields.append([name, label, "column", column_text(getattr(layer, name) or "")])
     if layer.type in _VALUE_LABELS:
         fields.append(["value_labels", "Value labels", "check", layer.value_labels])
         fields.append(["label_format", "Number format", "format", layer.label_format])
@@ -294,7 +324,7 @@ def form_data(spec, index: int, *, series=None) -> dict:
             dates[name] = {"zone": zone, "limits": limits or ["", ""]}
     return {
         "choices": CHOICES,
-        "columns": list(spec.data.columns),
+        "columns": [column_text(name) for name in spec.data.columns],
         "legend": {
             "show": legend.show,
             "title": legend.title or "",
@@ -359,19 +389,21 @@ def _add_layer(spec, fields: dict, panel: int) -> LayerSpec:
         return replace(layer, text=fields.get("text", ""), at=at)
     layer = replace(
         layer,
-        x=fields.get("x", ""),
-        y=fields.get("y", ""),
-        group=fields.get("group") or None,
+        x=_column(fields.get("x", "")),
+        y=_column(fields.get("y", "")),
+        group=_column(fields.get("group", "")) or None,
         label=fields.get("label") or None,
     )
     if kind not in ("band", "errorbar"):
         return layer
-    lower, upper = fields.get("y_lower") or None, fields.get("y_upper") or None
+    yerr, xerr, lower, upper = (
+        _column(fields.get(name, "")) or None
+        for name in ("yerr", "xerr", "y_lower", "y_upper")
+    )
     if (lower is None) != (upper is None) or (kind == "band" and lower is None):
         raise ValueError(f"{kind} needs both a lower and an upper column")
     if kind == "band":
         return replace(layer, y=lower, y2=upper)
-    yerr, xerr = fields.get("yerr") or None, fields.get("xerr") or None
     if not (lower or yerr or xerr):
         raise ValueError(
             "errorbar needs an error column, or a lower and an upper column"
@@ -392,10 +424,11 @@ def _update_layer(spec, fields: dict, panel: int) -> list:
         else:
             value = fields.get(name, "") or ("g" if kind == "format" else "")
         stored = item["value"]
-        if kind != "check":
-            # An untouched name is not renamed by what the field cannot hold.
-            stored = _newlines(stored) if kind == "text" else _one_line(stored)
+        if kind == "text":
+            stored = _newlines(stored)
         if value != stored:
+            if kind == "column":
+                value = _column(str(value))
             # Empty text stays text in an annotation; elsewhere it means unset.
             params[name] = None if value == "" and name != "text" else value
     return [A.UpdateLayer(index, params, panel)] if params else []
@@ -463,17 +496,65 @@ def _set_tags(spec, fields: dict) -> list:
     return [A.SetPanelTags(tags), A.SetAutoLabel(True)]
 
 
+def _marker_look(theme, layer, name) -> str:
+    """The marker drawn for one series, as its choice; "automatic" if it varies."""
+    for source in (layer.native_style, layer):
+        if source is not None and source.marker is not None:
+            return _marker_choice(source.marker)
+    style = style_of(theme, name)
+    marker = None if style is None else style.marker
+    plain = layer.type in _DOTS | {"line", "line3d"}
+    if marker is None and (theme.redundant_encoding or not plain):
+        return "automatic"
+    if layer.type in _DOTS:
+        marker = marker or "o"
+    return _marker_choice(marker or "")
+
+
+def _looks(spec, names) -> dict:
+    """Colour and marker that each layer draws for the series ``names``."""
+    from matplotlib.colors import to_hex
+
+    theme, looks = spec.theme, {}
+    for pi, panel in enumerate(spec.panels):
+        columns = panel_columns(spec.data.columns, panel)
+        # Which palette colour comes next does not matter here.
+        colors = SeriesColors(theme, ["automatic"], panel, columns)
+        for li, layer in enumerate(panel.layers):
+            if layer.type in _UNNAMED or layer.semantics is not None:
+                continue
+            colors.enter(li)
+            keys = layer.hue_order or columns.get(layer.group, ())
+            marked = "marker" in LAYER_TYPES[layer.type]["optional"]
+            native = layer.native_style
+            for key in dict.fromkeys(keys) if layer.group else [layer.label]:
+                name = None if key is None else str(key)
+                if name not in names:
+                    continue
+                look = looks[pi, li, name] = {}
+                if layer.c is None:
+                    color = colors.take(layer, key if layer.group else None)
+                    color = (native and native.color) or color
+                    with suppress(ValueError):
+                        color = to_hex(color, keep_alpha=True)
+                    look["color"] = color
+                if marked:
+                    look["marker"] = _marker_look(theme, layer, name)
+    return looks
+
+
 def _style_series(spec, fields: dict) -> list:
     """Make every submitted series look as the form says.
 
     A colour or marker stored in a layer wins over the named look, so it moves
     into the named look of every series it covers when one of them changes,
-    also of those the form has no room to list.
+    also of those the form has no room to list. A name can hold one look only,
+    so a move that would repaint another layer of that name is refused.
     """
     numbers = {v: k[5:] for k, v in fields.items() if k.startswith("name_")}
     rows = []
     for row in _series(spec):
-        number = numbers.get(_newlines(row["name"]))
+        number = numbers.get(row["key"])
         changes = {}
         for field in ("color", "marker"):
             value = fields.get(f"{field}_{number}")
@@ -489,22 +570,16 @@ def _style_series(spec, fields: dict) -> list:
         own[:4] for row, changes in rows for own in row["own"] if own[2] in changes
     }
     styles = dict(spec.theme.series_styles or {})
+    kept: dict = {}
     for row, changes in rows:
-        kept: dict = {}
-        for pi, li, field, native, value in row["own"]:
-            if (pi, li, field, native) in moved and field not in changes:
-                # The native value comes last and is the one drawn.
-                kept.setdefault(field, {})[pi, li] = value
-        for field, values in kept.items():
-            if len(set(values.values())) > 1:
-                word = "colour" if field == "color" else "marker"
-                raise ValueError(
-                    f"“{row['name']}” has more than one {word} in this figure; "
-                    f"choose one {word} for it first"
-                )
-            changes[field] = next(iter(values.values()))
+        name = row["name"]
+        for *own, value in row["own"]:
+            if tuple(own) in moved and own[2] not in changes:
+                # The native value comes last and is the one drawn. Empty text
+                # is no marker in a layer, but may mean circles in a name.
+                kept.setdefault(name, {})[own[2]] = value or "none"
+        changes |= kept.get(name, {})
         if changes:
-            name = row["name"]
             style = replace(styles.get(name) or SeriesStyleSpec(), **changes)
             styles[name] = style
             if style == SeriesStyleSpec():
@@ -524,6 +599,17 @@ def _style_series(spec, fields: dict) -> list:
     ]
     if styles != (spec.theme.series_styles or {}):
         actions.append(A.SetSeriesStyles(styles or None))
+    if kept:
+        after = _looks(reduce_all(spec, actions), kept)
+        for place, look in _looks(spec, kept).items():
+            name = place[2]
+            for field in kept[name]:
+                if field in look and look[field] != after[place][field]:
+                    word = "colour" if field == "color" else "marker"
+                    raise ValueError(
+                        f"“{name}” is drawn with more than one {word}; give it one "
+                        f"{word} in all its layers first"
+                    )
     return actions
 
 

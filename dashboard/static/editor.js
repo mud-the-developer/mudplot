@@ -125,7 +125,7 @@
         b.dataset.space = h.kind === "legend" ? "figure" : "axes";
         b.dataset.bbox = JSON.stringify(h.bbox || (h.kind === "legend" ? layout.figure_bbox : layout.panel_bbox));
         b.dataset.postUrl = "/control/move";
-        const fields = {kind: h.kind, panel: h.panel, revision: wrap.dataset.revision};
+        const fields = {kind: h.kind, panel: h.panel, revision: inspector().dataset.revision};
         if (h.layer_index !== null) fields.layer_index = h.layer_index;
         Object.entries(fields).forEach(([k, v], i) => { b.dataset["field" + i] = k + "=" + v; });
         if (h.kind === "layer-at") {
@@ -158,17 +158,22 @@
   }
 
   /* An action replaces every form, so keep the text that is not applied yet.
-     A draft remembers the applied value it started from: if that changed in the
-     meantime, or its panel or layer is gone, the draft is shown beside the forms
-     instead of undoing the change or landing somewhere else. */
+     A draft remembers what it was typed against: the figure, panel and layer, the
+     applied value, and the clock of a date. If one of them is gone or changed, the
+     draft is shown beside the forms instead of landing somewhere else. */
   const drafts = new Map();
-  // Panels have names that stay when their order changes.
   const inspector = () => document.querySelector(".inspector");
+  const figure = () => inspector().dataset.revision;
+  const sameDocument = revision => figure().split(".")[0] === revision.split(".")[0];
+  // A panel without a name is known by its place alone, and only until it has one.
+  const panels = () => JSON.parse(inspector().dataset.panels).map((id, i) => id === null ? "at " + i : "id " + id);
   const isPanel = input => /^(origin_)?panel$/.test(input.name);
-  const scope = form => [...form.querySelectorAll("input[type=hidden]")].some(isPanel) ? inspector().dataset.panel : null;
+  const activePanel = () => panels()[inspector().dataset.panel];
+  const scope = form => [...form.querySelectorAll("input[type=hidden]")].some(isPanel) ? activePanel() : null;
   const isCheck = field => field.type === "checkbox";
   const shown = field => isCheck(field) ? String(field.checked) : field.value;
   function applied(field) {
+    if (field.dataset.applied !== undefined) return field.dataset.applied;
     if (isCheck(field)) return String(field.defaultChecked);
     if (field.tagName !== "SELECT") return field.defaultValue;
     const options = [...field.options];
@@ -177,11 +182,15 @@
   // Where a form sits; the same before and after its own values were applied.
   function slot(form) {
     const fixed = [...form.querySelectorAll("input[type=hidden]")].filter(i => !/revision|generation/.test(i.name));
-    return [form.getAttribute("hx-post"), ...fixed.map(i => i.name + "=" + (isPanel(i) ? inspector().dataset.panel : i.value)),
+    return [form.getAttribute("hx-post"), ...fixed.map(i => i.name + "=" + (isPanel(i) ? activePanel() : i.value)),
       form.querySelector("button[type=submit]")?.textContent.trim()].join("|");
   }
   const formKey = form => form.dataset.draft ? (scope(form) ?? "") + "|" + form.dataset.draft : slot(form);
   const fieldKey = field => formKey(field.form) + "#" + (field.dataset.draft || field.name);
+  // These forms make something new, so a changed figure does not change them.
+  const makesNew = form => /^(add |open$)/.test(form.dataset.draft);
+  // These belong to no figure: one to open, and the bibliography of the paper.
+  const isFree = key => /^\|(open|preflight)#/.test(key);
   const keepsText = form => form.matches("[hx-post], [data-draft]");
   // Consent to remove panels is given anew for every figure.
   const typed = () => [...root().querySelectorAll("form :is(input, select, textarea)[name]")]
@@ -193,58 +202,57 @@
   const words = field => isCheck(field) ? (field.checked ? "on" : "off") :
     field.tagName === "SELECT" ? field.selectedOptions[0]?.textContent.trim() : field.value;
   function collect(sent) {
+    const names = panels();
     typed().forEach(field => {
-      const key = fieldKey(field), value = shown(field), old = drafts.get(key);
-      const base = old && old.value === applied(field) ? old.base : applied(field);
+      const key = fieldKey(field), value = shown(field), base = applied(field);
       // Typed after the form was sent, so the reply does not cover it.
       const later = sent.has(key) && sent.get(key) !== value;
-      if (value === base && !later) drafts.delete(key);
-      else drafts.set(key, {base, value, later, panel: scope(field.form), title: title(field), words: words(field)});
+      if (value === base && !later) { drafts.delete(key); return; }
+      const target = field.name === "panel" ? names[value] : undefined;
+      drafts.set(key, {base, value, later, target, panel: scope(field.form), clock: field.dataset.clock,
+        title: title(field), words: words(field)});
     });
   }
-  function restore(request, failed) {
+  function restore(request, failed, before) {
+    const aside = [], names = panels(), active = activePanel();
+    const drop = key => { aside.push(drafts.get(key)); drafts.delete(key); };
     const own = [...drafts].filter(([key]) => request.form && key.startsWith(request.form + "#"));
     // A rejected layer that cannot be bound again is shown read-only by the server.
     if (!failed || document.querySelector(".rejected-layer-draft"))
       own.filter(([, draft]) => !draft.later).forEach(([key]) => drafts.delete(key));
-    if (!failed) {
-      // The applied values can be what names the form, such as a layer's label.
-      const now = [...root().querySelectorAll("form")].find(form => slot(form) === request.slot);
-      if (now) {
-        const key = formKey(now);
-        own.filter(([, draft]) => draft.later).forEach(([old, draft]) => {
-          drafts.delete(old);
-          drafts.set(key + old.slice(request.form.length), draft);
-        });
-        if (state.field?.startsWith(request.form + "#")) state.field = key + state.field.slice(request.form.length);
-      }
-      if (/\/(open|reset)$/.test(request.path))
-        [...drafts.keys()].filter(key => !key.startsWith("|preflight#")).forEach(key => drafts.delete(key));
+    if (!sameDocument(before)) [...drafts.keys()].filter(key => !isFree(key)).forEach(drop);
+    // The applied values can be what names the form, such as a layer's label.
+    const now = !failed && [...root().querySelectorAll("form")].find(form => slot(form) === request.slot);
+    if (now) {
+      const key = formKey(now);
+      own.filter(([old, draft]) => draft.later && drafts.delete(old))
+        .forEach(([old, draft]) => drafts.set(key + old.slice(request.form.length), draft));
+      if (state.field?.startsWith(request.form + "#")) state.field = key + state.field.slice(request.form.length);
     }
-    const aside = [], seen = new Set();
+    // A number that now means another panel takes the rest of its form with it.
+    [...drafts].filter(([, draft]) => draft.target && draft.target !== names[draft.value]).forEach(([moved]) => {
+      const form = moved.slice(0, moved.lastIndexOf("#") + 1);
+      [...drafts.keys()].filter(key => key.startsWith(form)).forEach(drop);
+    });
+    const seen = new Set();
     typed().forEach(field => {
-      const key = fieldKey(field), draft = drafts.get(key);
+      const key = fieldKey(field), draft = drafts.get(key), fresh = makesNew(field.form);
       seen.add(key);
       if (!draft) return;
-      // These forms make something new, so a changed figure does not change them.
-      const fresh = field.form.getAttribute("hx-post") === "/open" ||
-        field.form.dataset.draft?.startsWith("add ") && field.name !== "panel";
-      if (shown(field) === draft.value) { if (!failed) drafts.delete(key); }
-      else if (applied(field) === draft.base || fresh || draft.later) {
+      // A rejected form shows what was sent, which is not what is applied.
+      if (failed && request.values.get(key) === applied(field) && (fresh || figure() === before)) field.dataset.applied = draft.base;
+      const fits = applied(field) === draft.base || fresh || draft.later && !failed;
+      if (fits && field.dataset.clock === draft.clock) {
         if (isCheck(field)) field.checked = draft.value === "true"; else field.value = draft.value;
-      } else {
-        drafts.delete(key);
-        aside.push(draft);
       }
+      if (shown(field) !== draft.value) {
+        if (field.tagName === "SELECT") field.value = applied(field);
+        drop(key);
+      } else if (applied(field) === draft.value) drafts.delete(key);
       mark(field);
     });
-    const {panel: active, panels} = inspector().dataset;
-    drafts.forEach((draft, key) => {
-      const elsewhere = draft.panel !== null && draft.panel !== active && JSON.parse(panels).includes(draft.panel);
-      if (seen.has(key) || elsewhere) return;
-      drafts.delete(key);
-      aside.push(draft);
-    });
+    [...drafts].filter(([key, {panel}]) => !seen.has(key) && (panel === null || panel === active || !names.includes(panel)))
+      .forEach(([key]) => drop(key));
     if (!aside.length) return;
     const box = document.createElement("div");
     box.className = "notice"; box.setAttribute("role", "status");
@@ -347,13 +355,13 @@
     const source = ev.detail.requestConfig?.elt;
     const field = active?.form && active.name ? fieldKey(active) : null;
     const caret = field && active.selectionStart !== undefined ? [active.selectionStart, active.selectionEnd] : null;
-    state = {open, request, field, caret, handle: source?.dataset?.handleId || active?.dataset?.handleId, scroll: inspector()?.scrollTop || 0};
+    state = {open, request, figure: figure(), field, caret, handle: source?.dataset?.handleId || active?.dataset?.handleId, scroll: inspector()?.scrollTop || 0};
   });
   // At once, not after settling: a key pressed in between would be lost.
   document.body.addEventListener("htmx:afterSwap", () => {
     bind();
     if (!state) return;
-    restore(state.request, root().querySelector(":scope > .error") !== null);
+    restore(state.request, root().querySelector(":scope > .error") !== null, state.figure);
     refreshForms();
     document.querySelectorAll("details").forEach((d, i) => { if ((d.dataset.key || i) in state.open) d.open = state.open[d.dataset.key || i]; });
     const typing = state.field && typed().find(field => fieldKey(field) === state.field);
