@@ -220,12 +220,83 @@ def bar_domains(spec, pending):
             yield key, rows, domain if joins else None
 
 
+@dataclass(frozen=True)
+class BarPlaces:
+    """Room of one bar, and how far the bars of each group stand off their category."""
+
+    pitch: float
+    offsets: dict  # by ``raw_key`` of the group; all zero where groups share a place
+
+    @property
+    def dodged(self) -> bool:
+        return any(self.offsets.values())
+
+
+def bar_places(columns, bar, panel, ids, width=None) -> BarPlaces:
+    """Where the bars of one layer stand, for themselves and for what sits on them.
+
+    ``width`` overrides the span of a category. Invalid native bars raise
+    ``ValueError``.
+    """
+    if bar.type == "bar" and bar.bar_geometry is None:
+        width = bar.bar_width if width is None else width
+        if width is None:
+            width = default_width(columns.get(bar.x, ()), panel.x)
+        series = _raw_series(columns, bar, panel, ids)
+    else:
+        rows = bars(columns, bar, panel, ids)
+        width = rows.width
+        series = [[raw_key(key)] for key, _ in rows.groups]
+    # Groups that are the categories themselves have nothing beside them.
+    count = 1 if bar.group == bar.x else max(len(series), 1)
+    pitch = width / count
+    return BarPlaces(
+        pitch,
+        {
+            key: (index - (count - 1) / 2) * pitch if count > 1 else 0.0
+            for index, keys in enumerate(series)
+            for key in keys
+        },
+    )
+
+
+def _raw_series(columns, bar, panel, ids) -> list:
+    """Group keys of each raw bar series; a group without any value has none.
+
+    Raw layers tell groups apart by equality, so ``True`` and ``1`` are one series.
+    """
+    if bar.group is None or bar.y not in columns:
+        return []
+    if bar.hue_order is not None:
+        return [[raw_key(level)] for level in bar.hue_order]
+    axis = panel.y2 if bar.axis == "y2" and panel.y2 is not None else panel.y
+    dates, heights = panel.x.temporal is not None, axis.temporal is not None
+
+    def drawn(at, height):
+        if is_missing(at) or is_missing(height):
+            return False
+        try:
+            return heights or math.isfinite(float(height))
+        except (TypeError, ValueError, OverflowError):
+            return False  # reported by the bars themselves
+
+    series: dict = {}
+    for row in ids:
+        level = columns[bar.group][row]
+        shown = drawn(columns[bar.x][row], columns[bar.y][row])
+        if (dates or heights) and (is_missing(level) or not shown):
+            continue  # a date axis drops such a row before it looks for groups
+        keys, seen = series.get(level, ({}, False))
+        keys[raw_key(level)] = None
+        series[level] = keys, seen or shown
+    return [list(keys) for keys, shown in series.values() if shown]
+
+
 def group_offsets(columns, layer, panel, ids) -> dict | None:
     """Distance of each group's bars from their category, for an interval layer.
 
-    The one bar layer with the same groups on the same positions decides; ``None``
-    without such a layer. Groups are found by identity, in whatever order each layer
-    lists them.
+    ``None`` unless the bars with the same groups on the same positions agree; the one
+    layer that also shows the same values decides before the others.
     """
     kind = "barh" if layer.interval.orient == "h" else "bar"
     found = [
@@ -242,41 +313,17 @@ def group_offsets(columns, layer, panel, ids) -> dict | None:
             )
         )
     ]
-    if len(found) != 1:
+    own = [bar for bar in found if bar.y == layer.y]
+    try:
+        places = [
+            bar_places(columns, bar, panel, ids).offsets
+            for bar in (own if len(own) == 1 else found)
+        ]
+    except ValueError:
+        return None  # the bars report this themselves
+    if not places or any(offsets != places[0] for offsets in places):
         return None
-    bar = found[0]
-    if kind == "bar" and bar.bar_geometry is None:
-        width, levels = _raw_slots(columns, bar, panel, ids)
-    else:
-        try:
-            rows = bars(columns, bar, panel, ids)
-        except ValueError:
-            return None  # the bars report this themselves
-        width, levels = rows.width, [raw_key(key) for key, _ in rows.groups]
-    pitch = 0 if bar.group == bar.x else width / max(len(levels), 1)
-    return {
-        level: (index - (len(levels) - 1) / 2) * pitch
-        for index, level in enumerate(levels)
-    }
-
-
-def _raw_slots(columns, bar, panel, ids):
-    """Span and groups of raw bars, which skip a group that has no value at all."""
-    width = bar.bar_width
-    if width is None:
-        width = default_width(columns.get(bar.x, ()), panel.x)
-    if bar.hue_order is not None:
-        return width, [raw_key(level) for level in bar.hue_order]
-    drawn: dict = {}
-    for i in ids:
-        level, height = raw_key(columns[bar.group][i]), columns[bar.y][i]
-        try:
-            finite = math.isfinite(float(height))
-        except (TypeError, ValueError, OverflowError):
-            finite = False  # missing, or reported by the bars themselves
-        finite = finite and not is_missing(columns[bar.x][i])
-        drawn[level] = drawn.get(level, False) or finite
-    return width, [level for level, finite in drawn.items() if finite]
+    return places[0]
 
 
 def bars(columns, layer, panel, ids):

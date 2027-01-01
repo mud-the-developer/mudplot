@@ -11,7 +11,7 @@ from itertools import pairwise
 from typing import Any
 
 from ._ecdf import finite_number
-from ._native_bars import BarRows, group_offsets, position_bars
+from ._native_bars import BarRows, _bar_has_ink, group_offsets, position_bars
 from ._semantics import categorical, category_key, raw_key
 from ._stat import is_missing
 from .spec import AxisSpec, IntervalSpec
@@ -40,8 +40,8 @@ class IntervalRows:
     groups: list
     spacing: float
     apart: bool
-    # Place of each group on the grouped bars of the panel, if there are any.
-    offsets: dict | None
+    # Place of each group that has bars in the panel; the others stand on their own.
+    offsets: dict
     # A list down the page starts at the top; bars on the same axis overrule it.
     top_down: bool
     shift = 0.0
@@ -141,12 +141,20 @@ def intervals(columns, layer, panel, ids) -> IntervalRows:
             for bound in (low, high):
                 if bound is not None:
                     check_coordinate(bound, val_axis.scale)
+        else:
+            low = high = None  # without an estimate there is nothing to bound
         points[i] = (value, low, high, written[i])
-    places = [value for value in category if not is_missing(value)]
-    counted = pos_axis.temporal is not None or all(map(finite_number, places))
-    at: list[Any] = coordinates(places, pos_axis) if counted else []
-    found = sorted(set(at))
-    spacing = min((b - a for a, b in pairwise(found)), default=1.0)
+    spacing = 1.0
+    if cfg.dodge and pos_axis.scale == "linear":
+        # Over the whole column, so that facets agree.
+        places = [value for value in category if not is_missing(value)]
+        counted = pos_axis.temporal is not None or all(map(finite_number, places))
+        at: list[Any] = coordinates(places, pos_axis) if counted else []
+        steps = (b - a for a, b in pairwise(sorted(set(at))))
+        spacing = min(steps, default=spacing)
+    offsets = None
+    if layer.group is not None and cfg.dodge is None:
+        offsets = group_offsets(columns, layer, panel, ids)
     return IntervalRows(
         cfg,
         pos_axis,
@@ -159,22 +167,9 @@ def intervals(columns, layer, panel, ids) -> IntervalRows:
         spacing,
         # Groups that are the categories themselves have nothing beside them.
         len(groups) > 1 and layer.group != layer.x,
-        _bar_places(columns, layer, panel, ids, groups),
+        offsets or {},
         horizontal,
     )
-
-
-def _bar_places(columns, layer, panel, ids, groups) -> dict | None:
-    if layer.group is None or layer.interval.dodge is not None:
-        return None
-    offsets = group_offsets(columns, layer, panel, ids)
-    drawn = [
-        raw_key(key)
-        for key, rows in groups
-        if any(not is_missing(columns[layer.y][i]) for i in rows)
-    ]
-    # A group without a bar has no place among them.
-    return offsets if offsets and all(key in offsets for key in drawn) else None
 
 
 # Supplied marks that share the category slots of their axis.
@@ -222,8 +217,7 @@ def position_intervals(rows: IntervalRows, domain):
     result = []
     for index, (key, members) in enumerate(groups):
         offset = (index - (len(groups) - 1) / 2) * step
-        if rows.offsets is not None:
-            offset = rows.offsets.get(raw_key(key), 0.0)
+        offset = rows.offsets.get(raw_key(key), offset)
         points = []
         for i in members:
             if i not in at:
@@ -266,6 +260,30 @@ def _draw_bounds(ax, container, at, bounds, horizontal) -> None:
     ax.update_datalim(segments[np.isfinite(segments).all(axis=(1, 2))].reshape(-1, 2))
 
 
+def drop_covered_marks(ax) -> None:
+    """Remove automatic markers that only repeat where the bars of ``ax`` end."""
+    import numpy as np
+    from matplotlib.container import BarContainer
+
+    ends = {True: [(np.nan, np.nan)], False: [(np.nan, np.nan)]}
+    for bars in ax.containers:
+        if isinstance(bars, BarContainer):
+            sideways = bars.orientation == "horizontal"
+            for bar in filter(_bar_has_ink, bars.patches):
+                x, y = bar.get_xy()
+                wide, tall = bar.get_width(), bar.get_height()
+                end = (y + tall / 2, x + wide) if sideways else (x + wide / 2, y + tall)
+                ends[sideways].append(end)
+    for line, horizontal in ax._mudplot_interval_marks:
+        points = line.get_xydata()[:, ::-1] if horizontal else line.get_xydata()
+        bars = np.array(ends[horizontal])
+        if all(
+            (np.abs(bars - point) <= 1e-9 * np.abs(point) + (1e-9, 0)).all(axis=1).any()
+            for point in points[np.isfinite(points).all(axis=1)]
+        ):
+            line.set_marker("none")
+
+
 def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
     import numpy as np
 
@@ -285,12 +303,9 @@ def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
         if all(point.value is None for point in points):
             continue
         slot = index if layer_slot is None else layer_slot
-        on_bars = colors.on_bar(key)
         marker = layer.marker
         if marker is None:
-            # A bar already shows the estimate with its end.
             marker = layer_cue(theme, "markers", layer, key, slot, cycle) or "o"
-            marker = "none" if on_bars else marker
         dash = "none"
         if rows.cfg.connect:
             dash = layer.line_style
@@ -327,10 +342,17 @@ def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
             capthick=cap_width,
             alpha=layer.alpha,
         )
+        container._mudplot_estimates = np.column_stack(
+            (values, at) if rows.horizontal else (at, values)
+        )
         if bounded:
             _draw_bounds(ax, container, at, (lows, highs), rows.horizontal)
-        if on_bars and not (layer.color or layer.error_color):
+        if colors.on_bar(key) and not (layer.color or layer.error_color):
             note_errors(ax, container)
+        own = layer.marker or (layer.native_style and layer.native_style.marker)
+        if own is None:
+            marks = ax.__dict__.setdefault("_mudplot_interval_marks", [])
+            marks.append((container.lines[0], rows.horizontal))
         if trace is not None:
             trace.mark(key, container, layer.group is not None)
         if layer.native_style is not None:

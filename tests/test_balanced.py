@@ -292,3 +292,22 @@ def test_only_a_moved_legend_is_reported():
     plot = _plot().legend(bbox_to_anchor=[0.5, 0.5])
     with _balanced(plot) as fig:
         assert not any("moved" in note for note in fig.mudplot_quality["repairs"])
+
+
+def test_equal_numbers_do_not_replace_each_other():
+    """A wide flat and a narrow tall bar, whose labels fit in different directions."""
+
+    def shown(figure):
+        return [t.get_visible() for ax in figure.axes for t in ax.texts]
+
+    data = {"a": [0.5], "b": [1.5], "flat": [0.075], "tall": [0.4]}
+    plot = mp.plot(data).xlim(0, 2).ylim(0, 1)
+    stacked = {"geometry": {"multiple": "stack"}, "value_labels": ".0f ms"}
+    plot.bar("a", "flat", bar_width=0.6, **stacked)
+    plot.bar("b", "tall", bar_width=0.12, **stacked)
+    for height in (1.9, 2.0, 2.1, 2.2, 2.3, 2.4):
+        plot.size(3.5, height)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            plain, fitted = plot.render(), plot.render(layout_policy="balanced")
+        assert all(b >= a for a, b in zip(shown(plain), shown(fitted), strict=True))

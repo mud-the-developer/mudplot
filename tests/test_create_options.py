@@ -236,3 +236,45 @@ def test_a_highlight_of_an_ambiguous_name_writes_nothing(create, tmp_path):
     result = create("t.json", *options, "--highlight", "1", status="invalid")
     (finding,) = result["findings"]
     assert "text group" in finding["message"]
+
+
+def test_bounds_do_not_reorder_a_line_that_comes_back(create, tmp_path):
+    columns = {"id": ["A", "B", "A"], "v": [1, 2, 3], "lo": [0, 1, 2], "hi": [2, 3, 4]}
+    options = ["--kind", "line", "--x", "id", "--y", "v"]
+    spec, _ = create(
+        _table(tmp_path, columns), *options, "--lower", "lo", "--upper", "hi"
+    )
+    ax = mp.render(spec).axes[0]
+    assert ax.lines[-1].get_xydata().tolist() == [[0, 1], [1, 2], [0, 3]]
+    (ranges,) = ax.containers[0].lines[2]
+    assert sorted(s.tolist() for s in ranges.get_segments()) == [
+        [[0, 0], [0, 2]],
+        [[0, 2], [0, 4]],
+        [[1, 1], [1, 3]],
+    ]
+
+
+def test_bounds_do_not_admit_two_categories_that_read_the_same(create, tmp_path):
+    table = {"x": [1, "1"], "y": [2, 4], "lo": [1, 3], "hi": [3, 5]}
+    (tmp_path / "t.json").write_text(json.dumps(table))
+    options = ["--kind", "line", "--x", "x", "--y", "y"]
+    for bounds in ([], ["--lower", "lo", "--upper", "hi"]):
+        create("t.json", *options, *bounds, status="invalid")
+
+
+def test_highlight_works_beside_a_group_without_a_readable_name(create, tmp_path):
+    table = {"x": [1, 2] * 2, "y": [3, 4, 5, 6], "g": [" ", " ", "B", "B"]}
+    (tmp_path / "t.json").write_text(json.dumps(table))
+    options = ["--kind", "line", "--x", "x", "--y", "y", "--group", "g"]
+    spec, _ = create("t.json", *options, "--highlight", "B")
+    assert set(spec.theme.series_styles) == {" ", "B"}
+
+
+def test_facets_of_a_line_with_bounds_are_read_one_by_one(create, tmp_path):
+    columns = {"id": list("ABAB"), "s": list("uuvv"), "v": [1, 2, 3, 4]}
+    table = _table(tmp_path, {**columns, "lo": [0, 1, 2, 3], "hi": [2, 3, 4, 5]})
+    options = ["--kind", "line", "--x", "id", "--y", "v", "--facet", "s"]
+    spec, _ = create(table, *options, "--lower", "lo", "--upper", "hi")
+    for panel in spec.panels:
+        (layer,) = panel.layers
+        assert layer.interval.connect

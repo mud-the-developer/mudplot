@@ -94,3 +94,14 @@ def test_an_empty_label_clears_the_label_of_a_configured_axis():
     plot.secondary_yaxis("")
     assert plot.spec.panels[0].y2.label == ""
     assert plot.spec.panels[0].y2.limits == [1, 10]
+
+
+def test_an_edit_keeps_what_the_transforms_of_a_layer_need():
+    plot = mp.plot({"v": [1, 10]})
+    plot.hist("v", element="bars", transforms=[{"role": "x", "name": "log"}])
+    before = plot.to_json()
+    with pytest.raises(ValueError, match="transform"):
+        plot.edit_layer(0, histogram=None)
+    assert plot.to_json() == before
+    plot.edit_layer(0, transforms=None, histogram=None)
+    assert mp.validate(plot.spec) == []

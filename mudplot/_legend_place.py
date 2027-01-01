@@ -75,15 +75,19 @@ def mark_source(layer, handles, previous, colors=None) -> None:
 def unique_handles(handles, labels):
     """Drop repeats of one raw series and ranges whose curve has the same name."""
     pairs = [getattr(handle, "_mudplot_pair", (None, None)) for handle in handles]
+    # Two layers that share a source still mark it apart in a PGF label.
+    names = [entry_name(None, label)[0] for label in labels]
     named = {
-        (owner, label)
-        for (role, owner), label in zip(pairs, labels, strict=True)
+        (owner, name)
+        for (role, owner), name in zip(pairs, names, strict=True)
         if role == "centre"
     }
     seen = set()
     result_handles, result_labels = [], []
-    for handle, label, (role, owner) in zip(handles, labels, pairs, strict=True):
-        if role == "range" and (owner, label) in named:
+    for handle, label, name, (role, owner) in zip(
+        handles, labels, names, pairs, strict=True
+    ):
+        if role == "range" and (owner, name) in named:
             continue
         key = getattr(handle, "_mudplot_legend_source", None)
         if key is None or key not in seen:

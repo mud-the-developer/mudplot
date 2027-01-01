@@ -231,9 +231,10 @@ def draw_raw_lines(
     layer_slot=None,
 ):
     """Map supplied rows, with no estimator, sorting or duplicate removal."""
-    from ._render import _col, _series_masks, _x_values, dot_isolated
+    from ._render import _LINT_TRACE, _col, _series_masks, _x_values, dot_isolated
 
     horizontal = layer.orient == "h"
+    trace = _LINT_TRACE.get()
     selected = line_rows(columns, layer, topology=True, barriers=True)
     names = [layer.x, layer.y] + ([layer.group] if layer.group is not None else [])
     data = {name: [columns[name][row] for row in selected] for name in names}
@@ -301,6 +302,7 @@ def draw_raw_lines(
                     dash,
                     layer.marker_size,
                     None,
+                    key,
                 )
             )
     else:
@@ -322,9 +324,10 @@ def draw_raw_lines(
                     mapped["dash"],
                     mapped["marker_size"],
                     mapped,
+                    None,
                 )
             )
-    for mask, label, color, width, marker, dash, marker_size, mapped in contexts:
+    for mask, label, color, width, marker, dash, marker_size, mapped, key in contexts:
         predictor, response = x[mask], y[mask].copy()
         if curve_styles is not None:
             response[np.asarray(data[layer.group])[mask] == -1] = np.nan
@@ -345,7 +348,10 @@ def draw_raw_lines(
         dot_isolated(ax, artist)
         if mapped is not None:
             mapped["artist"] = artist
-        elif layer.value_labels:
+            continue
+        if trace is not None:
+            trace.mark(key, artist, layer.group is not None)
+        if layer.value_labels:
             written = [data[layer.y][row] for row in np.flatnonzero(mask)]
             size = 6 if marker_size is None else marker_size
             label_points(

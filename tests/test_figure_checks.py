@@ -515,6 +515,10 @@ def test_log_axes_only_lose_values_of_drawn_groups():
     plot = mp.plot(data).line("x", "y", group="g", hue_order=["A"]).yscale("log")
     assert not found(plot.labels(**AXES), "log-loss")
     assert found(mp.plot(data).line("x", "y", group="g").yscale("log"), "log-loss")
+    named = {"line": {"predictor": "categorical"}}
+    plot = mp.plot(data).line("g", "y", order=["A"], **named).yscale("log")
+    assert not found(plot, "log-loss")
+    assert found(mp.plot(data).line("g", "y", **named).yscale("log"), "log-loss")
 
 
 @pytest.mark.parametrize("visual", [False, True])
@@ -532,6 +536,23 @@ def test_the_entry_limit_counts_the_legend_a_reader_gets(visual):
     plot.errorbar("x", "a", yerr="e", label="A")
     plot.hline(0.5, label="L", label_at="left")
     assert not warned(plot, 1)
+    # One name with two sources keeps an entry for each of them.
+    plot = mp.plot(data).layout(1, 2)
+    for panel, link in enumerate(LINKS):
+        plot.line("x", "a", label="A", color="blue", href=link, panel=panel)
+    assert warned(plot.shared_legend(), 1) and not warned(plot, 2)
+
+
+def test_the_entry_limit_sees_the_guides_beside_a_matrix():
+    levels = [
+        {"key": "a", "label": "North", "color": "#4060a0"},
+        {"key": "b", "label": "South", "color": "#934728"},
+    ]
+    track = {"id": "s", "title": "Site", "values": ["a", "b", "a"], "levels": levels}
+    plot = mp.plot().size(8, 6).matrix("m", [[1, 7, 2], [3, 5, 8], [2, 9, 6]])
+    plot.clustermap("m", cluster={"row_tracks": [track]})
+    report = plot.lint(visual=True, max_legend_entries=1)
+    assert any("legend contains 2 entries" in i.message for i in report)
 
 
 def test_bars_that_float_apart_hide_nothing():
@@ -552,6 +573,14 @@ def test_every_source_of_a_common_entry_keeps_its_slot(tmp_path):
     report = plot.shared_legend().lint(visual=True, bib=bib)
     missing = [i for i in report if i.code == "bib-missing"]
     assert [(i.panel, i.legend_entry) for i in missing] == [(0, 0), (1, 0)]
+    plot = mp.plot({"x": ["A", "B"], "y": [1, 2], "g": ["M", "M"]}).layout(1, 2)
+    cited = {"M": mp.Reference(citation="missing")}
+    config = {"predictor": "categorical"}
+    for panel in range(2):
+        plot.line("x", "y", group="g", line=config, references=cited, panel=panel)
+    report = plot.shared_legend().lint(visual=True, bib=bib)
+    missing = [i for i in report if i.code == "bib-missing"]
+    assert [(i.panel, i.legend_entry) for i in missing] == [(0, 0), (1, 0)]
 
 
 def test_bars_cover_the_ticks_of_a_frame_without_a_grid():
@@ -559,3 +588,53 @@ def test_bars_cover_the_ticks_of_a_frame_without_a_grid():
     plot = mp.plot(data).bar("m", "v").grid_style(show=False)
     figure = plot.secondary_yaxis("B").bar("m", "v", axis="y2").render()
     assert [ax.get_axisbelow() for ax in figure.axes] == [True, True]
+
+
+def test_smart_repairs_latex_output_like_every_other_format():
+    plot = mp.plot({"x": [0, 1], "y": [0, 1]}).size(7, 3).layout(1, 2)
+    for panel in range(2):
+        plot.line("x", "y", label="Model", color="blue", citation="ref", panel=panel)
+        plot.legend(location="upper left", panel=panel)
+    for fmt in ("png", "pgf"):
+        assert len(legends(mp.render(plot.spec, fmt=fmt, layout_policy="smart"))) == 1
+
+
+def test_quotes_around_a_number_are_no_latex_reference():
+    plot = mp.plot({"x": [0, 1], "y": [0, 1]}).line("x", "y", label="Run `12'")
+    plot.legend(location="center")
+    figure = mp.render(plot.spec, fmt="pgf", layout_policy="smart")
+    (legend,) = legends(figure)
+    assert [t.get_text() for t in legend.get_texts()] == ["Run `12'"]
+
+
+def test_smart_only_warns_about_the_layout_it_returns():
+    data = {"x": [0, 1], **{f"y{i}": [i, i + 5] for i in range(24)}}
+    plot = mp.plot(data).size(14, 1.3).layout(1, 2)
+    for panel in range(2):
+        for i in range(24):
+            shade = f"#{i * 9:02x}{255 - i * 9:02x}{i * 37 % 256:02x}"
+            plot.line("x", f"y{i}", label=f"m{i}", color=shade, panel=panel)
+        plot.legend(ncols=8, panel=panel)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        figure = plot.render(layout_policy="smart")
+    assert len(legends(figure)) == 2
+
+
+@pytest.mark.parametrize("tilt", [35, 90])
+def test_only_words_that_touch_overlap(tilt):
+    plot = mp.plot({"x": [0, 1], "y": [0, 1]}).scatter("x", "y").size(5, 5)
+    figure = plot.render()
+    ax = figure.axes[0]
+    for shift in (0, 0.02, 0.5):  # two that print over each other and one apart
+        ax.text(0.2 + shift, 0.4, "a longer remark", rotation=tilt)
+    (issue,) = [i for i in assess(figure, plot.spec) if i.code == "text-overlap"]
+    assert issue.message.startswith("1 text overlap")
+
+
+def test_a_panel_without_any_row_can_be_checked():
+    data = {"x": [1, 2], "y": [1, -2], "g": ["a", "b"], "s": ["u", "u"]}
+    plot = mp.plot(data).line("x", "y", group="g", hue_order=["a", "b"]).yscale("log")
+    plot.facet(col="s", col_order=["u", "v"])
+    (lost,) = found(plot, "log-loss")
+    assert lost.panel == 0

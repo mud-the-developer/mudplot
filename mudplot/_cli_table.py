@@ -297,6 +297,22 @@ def _names_categories(values) -> bool:
     return any(isinstance(value, (str, bool)) for value in values)
 
 
+def _in_axis_order(places, apart) -> bool:
+    """Whether each line visits named categories once, in the order of the axis.
+
+    ``apart`` holds the columns that divide the rows into lines.
+    """
+    slots: dict = {}
+    last: dict = {}
+    for place, *line in zip(places, *apart, strict=True):
+        slot = slots.setdefault((type(place), place), len(slots))
+        if place is None or slot <= last.get(tuple(line), -1):
+            return False
+        last[tuple(line)] = slot
+    # The number 1 and the text "1" would share their name on the axis.
+    return len({str(place) for _, place in slots}) == len(slots)
+
+
 def _check_bounds(columns, lower, upper, value):
     """Check supplied bounds where the message can name the row."""
     for name in (lower, upper):
@@ -450,14 +466,18 @@ def _add_marks(chart, columns, kind, roles, horizontal, dated, labels) -> None:
         # ISO dates stay plain text, so that a date axis can still be declared.
         named = _names_categories(columns[place]) and not date_like(columns[place])
         named = named and not dated
-        if named and lower is not None:
-            # Between names a band would state values that do not exist.
-            bounds = {"lower": lower, "upper": upper, "connect": True}
-            chart.interval(place, value, group=group, **bounds, **marks)
-            return
-        if lower is not None:
-            chart.band(place, lower, upper, group=group)
         config = {"predictor": "categorical"} if named else None
+        if lower is not None and not named:
+            chart.band(place, lower, upper, group=group)
+        elif lower is not None:
+            # Between names a band would state values that do not exist.
+            bounds = {"lower": lower, "upper": upper, "group": group}
+            apart = [columns[name] for name in (group, roles["facet"]) if name]
+            if _in_axis_order(columns[place], apart):
+                chart.interval(place, value, connect=True, **bounds, **marks)
+                return
+            # Joined intervals follow the axis, a line the rows of the table.
+            chart.interval(place, value, dodge=0, **bounds)
         chart.line(place, value, group=group, line=config, **marks)
     elif kind == "scatter":
         chart.scatter(place, value, group=group, **marks)
@@ -582,8 +602,10 @@ def create_spec(
             except ValueError:
                 unknown = "must name a series of this chart"
             else:
-                if validate(chart.spec):
+                issues = validate(chart.spec)
+                if any("rename one of them" in issue for issue in issues):
                     unknown = "names both a number or boolean and a text group"
+                    issues = []
     except (ValueError, TypeError, OverflowError) as error:
         issues = [str(error)]
     if issues:

@@ -54,6 +54,7 @@ from ._panel_tags import draw_tag
 from ._semantics import (
     ROLE_LAYER_TYPES,
     category_key,
+    raw_key,
     semantic_levels,
     semantic_rows,
     shared_scale_domains,
@@ -285,9 +286,17 @@ def split_references(label: str) -> tuple[str, tuple | None]:
     """A label decorated for PGF as the reader sees it, and the sources behind it."""
     measure, refs = _REF_MEASURE.get(), _REFS.get() or []
     filler = f"(?:{re.escape(f' {measure}')})?" if measure else ""
-    pattern = re.compile(filler + _PGF_REF_RE.pattern)
-    found = tuple(refs[int(index)] for index in pattern.findall(label))
-    return pattern.sub("", label), found or None
+    found = []
+
+    def take(mark):
+        index = int(mark[1])
+        if index >= len(refs):
+            return mark[0]  # quotes that the author wrote
+        found.append(refs[index])
+        return ""
+
+    name = re.sub(filler + _PGF_REF_RE.pattern, take, label)
+    return name, tuple(found) or None
 
 
 def _substitute_pgf_references(
@@ -600,8 +609,6 @@ def _y_errors(data_cols, layer: LayerSpec, mask):
 
 def _bar_span(ax, columns, layer: LayerSpec, panel: PanelSpec) -> float:
     """Width of one raw bar (group), from the whole column as facets share it."""
-    if layer.type != "bar":
-        return 0.8
     if layer.bar_width is not None:
         return layer.bar_width
     from ._native_bars import default_width
@@ -686,7 +693,7 @@ def _draw_series_layer(
     semantic_guides=True,
     scalar=None,
     layer_slot=None,
-    bar_span=0.8,
+    bar_places: Any = None,
 ):
     if layer.type == "stem":
         from ._stem_render import draw_stems
@@ -884,7 +891,10 @@ def _draw_series_layer(
         return
 
     y_all = _col(data_cols, layer.y)
-    if layer.hue_order is None:
+    if layer.type == "bar" and layer.group is not None:
+        # The same groups in the same order as for the intervals on these bars.
+        masks = [series for series in masks if raw_key(series[0]) in bar_places.offsets]
+    elif layer.hue_order is None:
         masks = [
             series
             for series in masks
@@ -1063,8 +1073,7 @@ def _draw_series_layer(
                 **_scatter_outline(layer),
             )
         elif layer.type == "bar":
-            # One bar per category when the groups are the categories themselves.
-            dodged = n_series > 1 and layer.group != layer.x
+            dodged = bar_places.dodged
             hatch = layer_cue(
                 theme,
                 "hatches",
@@ -1075,8 +1084,7 @@ def _draw_series_layer(
             )
             # Errorbars are drawn by the same bar() call, so they share the
             # actual dodged centers even with missing categories or twins.
-            bar_w = bar_span / n_series if dodged else bar_span
-            centers = x + ((series_i - (n_series - 1) / 2) * bar_w if dodged else 0)
+            centers = x + bar_places.offsets.get(raw_key(key), 0.0)
             edge, stroke = _bar_outline(layer, color, theme)
             error_width, cap_width = _error_strokes(layer, theme, 1.1)
             yerr = _y_errors(data_cols, layer, mask)
@@ -1090,7 +1098,7 @@ def _draw_series_layer(
             handle = target.bar(
                 centers,
                 y,
-                width=_bar_width(bar_w, dodged),
+                width=_bar_width(bar_places.pitch, dodged),
                 # Snapping each edge independently makes equal gaps a pixel wider
                 # or narrower depending on where the group falls on the grid.
                 snap=False if dodged else None,
@@ -1141,6 +1149,7 @@ def _draw_series_layer(
                 capthick=cap_width,
                 alpha=layer.alpha,
             )
+            handle._mudplot_estimates = np.column_stack([x, y])
         elif layer.type == "band":
             lower = _col(data_cols, layer.y2)[mask] if layer.y2 else y
             handle = target.fill_between(
@@ -3957,6 +3966,19 @@ def _draw_panel(
                 if layer.raw_guide_id is not None
                 else color_iter
             )
+            places = None
+            if layer.type == "bar":
+                from ._native_bars import bar_places
+
+                # The layer as written: a date axis renames its columns.
+                written = panel.layers[layer_index]
+                places = bar_places(
+                    source_columns,
+                    written,
+                    panel,
+                    source_rows,
+                    _bar_span(ax, source_columns, written, panel),
+                )
             _draw_series_layer(
                 ax,
                 ax2,
@@ -3966,10 +3988,7 @@ def _draw_panel(
                 theme,
                 scalar=scalar,
                 layer_slot=layer_slots.get(layer_index),
-                # The layer as written: a date axis renames its columns.
-                bar_span=_bar_span(
-                    ax, source_columns, panel.layers[layer_index], panel
-                ),
+                bar_places=places,
             )
         elif layer.type in _DIST_TYPES:
             _draw_dist_layer(
@@ -3997,6 +4016,10 @@ def _draw_panel(
     hidden = _FILLED_TYPES if plt.rcParams["axes.grid"] else _BAR_TYPES
     for target in (ax, ax2):
         if target is not None:
+            if "_mudplot_interval_marks" in target.__dict__:
+                from ._interval import drop_covered_marks
+
+                drop_covered_marks(target)
             edge_errors(target)
             if any(
                 layer.type in hidden and _target_axes(ax, ax2, layer) is target

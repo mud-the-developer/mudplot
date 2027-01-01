@@ -104,13 +104,17 @@ def _layer_of(spec: FigureSpec, panel, index, action_name: str) -> LayerSpec:
     return layers[index]
 
 
-def _admit_transforms(layer) -> None:
+def _transform_problems(layer) -> list[str]:
     from ._transforms import option_issues
 
     if isinstance(layer, LayerSpec) and layer.transforms is not None:
-        problems = option_issues(layer)
-        if problems:
-            raise ValueError("; ".join(problems))
+        return option_issues(layer)
+    return []
+
+
+def _admit_transforms(layer) -> None:
+    if problems := _transform_problems(layer):
+        raise ValueError("; ".join(problems))
 
 
 def admit_transform_action(action):
@@ -429,10 +433,11 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
             layer = _layer_of(s, pi, li, "UpdateLayer")
             if isinstance(params, dict) and "type" in params:
                 raise ValueError("UpdateLayer keeps the layer type; use ReplaceLayer")
-            layer = _safe_replace(layer, params, "UpdateLayer")
-            if "transforms" in params:
-                _admit_transforms(layer)
-            s.panels[pi].layers[li] = layer
+            edited = _safe_replace(layer, params, "UpdateLayer")
+            # Another field can be what the transforms of the layer rely on.
+            if "transforms" in params or not _transform_problems(layer):
+                _admit_transforms(edited)
+            s.panels[pi].layers[li] = edited
         case A.RemoveLayer(layer_index=li, panel=pi):
             _ensure_panel(s, pi)
             n_layers = len(s.panels[pi].layers)

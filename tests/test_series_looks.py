@@ -282,3 +282,71 @@ def test_highlight_shows_through_native_marker_fills():
     assert points.get_sizes()[0] == 81
     plot.store.undo()
     assert plot.spec.panels[0].layers[0].native_style == style
+
+
+def test_error_bars_with_a_colour_of_their_own_keep_their_entry():
+    data = {"x": [0, 1], "y": [2, 3], "e": [0.1, 0.1]}
+    for color, count in (("red", 2), ("blue", 1), (None, 1)):
+        plot = mp.plot(data).line("x", "y", color="blue", label="A")
+        plot.errorbar("x", "y", yerr="e", color=color, label="A")
+        assert len(plot.render().axes[0].get_legend().get_texts()) == count
+
+
+def test_a_shared_source_leaves_one_entry_in_every_format():
+    data = {"x": [0, 1], "y": [1, 2], "e": [0.1, 0.1]}
+    named = {"label": "Mean", "citation": "ref"}
+    plot = mp.plot(data).line("x", "y", **named).errorbar("x", "y", yerr="e", **named)
+    for fmt in ("png", "pgf"):
+        legend = mp.render(plot.legend().spec, fmt=fmt).axes[0].get_legend()
+        assert len(legend.get_texts()) == 1
+
+
+def test_a_band_of_a_group_that_has_no_curve_is_not_painted_like_one():
+    data = {"x": [0, 1] * 2, "g": list("AABB"), "y": [1, 2, None, None]}
+    plot = mp.plot({**data, "lo": [0, 1, 3, 4], "hi": [2, 3, 5, 6]})
+    plot.line("x", "y", group="g", color="red").band("x", "lo", "hi", group="g")
+    first, second = plot.render().axes[0].collections
+    assert to_hex(first.get_facecolor()[0]) == to_hex("red")
+    assert to_hex(second.get_facecolor()[0]) != to_hex("red")
+
+
+def test_a_band_follows_the_colour_that_its_curve_really_has():
+    data = {"x": [0, 1], "g": ["A", "A"], "y": [1, 2], "lo": [0, 1], "hi": [2, 3]}
+    plot = mp.plot(data).line("x", "y", group="g", color="blue")
+    plot.band("x", "lo", "hi", group="g").series_styles({"A": {"color": "red"}})
+    (band,) = plot.render().axes[0].collections
+    assert to_hex(band.get_facecolor()[0]) == to_hex("blue")
+
+
+def test_numbers_written_as_text_count_for_the_curve_inside_a_band():
+    data = {"x": [0, 1], "lo": [0, 0], "hi": [2, 2], "a": [1, "40"], "b": [4, 4]}
+    plot = mp.plot(data).band("x", "lo", "hi")
+    plot.line("x", "a", label="A").line("x", "b", label="B")
+    ax = plot.render().axes[0]
+    colors = {to_hex(line.get_color()) for line in ax.lines}
+    assert to_hex(ax.collections[0].get_facecolor()[0]) not in colors
+
+
+def test_the_legend_stays_when_the_chosen_groups_are_read_as_numbers():
+    plot = mp.plot({"id": ["01", "03", "other"], "v": [2, 5, 7]})
+    plot.bar("id", "v", group="id", hue_order=["01", "03"])
+    legend = plot.render().axes[0].get_legend()
+    assert [t.get_text() for t in legend.get_texts()] == ["01", "03"]
+
+
+def test_highlight_shows_on_rings_with_a_coloured_outline():
+    plot = mp.plot({"x": [0, 1], "y": [0, 1]})
+    hollow = mp.ComponentStyleSpec(face_color="none")
+    plot.scatter("x", "y", label="A", edge_color="blue", native_style=hollow)
+    (points,) = plot.highlight("A", color=ACCENT).render().axes[0].collections
+    assert to_hex(points.get_edgecolor()[0]) == ACCENT
+    assert len(points.get_facecolor()) == 0
+
+
+def test_highlight_greys_a_group_without_a_readable_name():
+    data = {"x": [0, 1] * 2, "y": [1, 2, 3, 4], "g": [" ", " ", "B", "B"]}
+    plot = mp.plot(data).line("x", "y", group="g").highlight("B", color=ACCENT)
+    blank, chosen = plot.render().axes[0].lines
+    red, green, blue = to_rgb(blank.get_color())
+    assert max(red, green, blue) - min(red, green, blue) < 0.1
+    assert to_hex(chosen.get_color()) == ACCENT

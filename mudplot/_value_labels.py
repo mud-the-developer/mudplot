@@ -28,6 +28,7 @@ class _Mark:
     high: float
     up: bool  # the label lies on the increasing side
     bar: Any = None  # the patch a label may move into
+    dropped: bool = False  # a bar in view has no room for its label
 
     @property
     def end(self) -> float:
@@ -100,6 +101,9 @@ def _add(ax, labels: _Labels, words, rows, size) -> None:
         # It lies inside the axes; the limits make the room, not the layout.
         text.set_in_layout(False)
         text._mudplot_generated = "value-label"
+        if mark.bar is not None:
+            # Matplotlib gives a text whose anchor is out of view no size at all.
+            text.set_annotation_clip(False)
         if labels.place != "centre":
             _put(mark, labels, 1 if mark.up else -1)
         labels.marks.append(mark)
@@ -223,7 +227,6 @@ def _clear_ranges(ax, groups) -> None:
 
     An error bar belongs to a bar that ends at its estimate.
     """
-    import numpy as np
     from matplotlib.container import ErrorbarContainer
 
     for horizontal in (False, True):
@@ -237,14 +240,14 @@ def _clear_ranges(ax, groups) -> None:
         for container in ax.containers if marks else ():
             if not isinstance(container, ErrorbarContainer):
                 continue
-            line, _, ranges = container.lines
-            if line is None or not (
+            # The error bars of a bar layer itself are already part of its marks.
+            estimates = getattr(container, "_mudplot_estimates", None)
+            if estimates is None or not (
                 container.has_xerr if horizontal else container.has_yerr
             ):
                 continue
             # Ranges along x come first.
-            segments = ranges[0 if horizontal else -1].get_segments()
-            estimates = np.asarray(line.get_xydata())
+            segments = container.lines[2][0 if horizontal else -1].get_segments()
             for estimate, path in zip(estimates, segments, strict=True):
                 if len(path):  # empty where the value or a bound is missing
                     across, along = (1, 0) if horizontal else (0, 1)
@@ -283,35 +286,35 @@ def _continued(ax, labels: _Labels) -> list[bool]:
         across, along = (x, x + width), (y, y + height)
         return (*along, *across) if labels.horizontal else (*across, *along)
 
-    lefts, rights, bases, ends = spans(
-        [
-            bar
-            for container in ax.containers
-            if isinstance(container, BarContainer)
-            and (container.orientation == "horizontal") is labels.horizontal
-            for bar in container.patches
-        ]
-    )
-    ways = np.sign(ends - bases)
-
-    def meet(a, many):
-        return np.abs(a - many) <= 1e-9 * np.maximum(abs(a), np.abs(many))
-
-    return [
-        bool(
-            (
-                (
-                    2 * (np.minimum(right, rights) - np.maximum(left, lefts))
-                    > np.minimum(right - left, rights - lefts)
-                )
-                & (np.sign(end - base) * ways > 0)
-                & (meet(end, bases) | meet(base, ends))
-            ).any()
-        )
-        for left, right, base, end in zip(
-            *spans([mark.bar for mark in labels.marks]), strict=True
-        )
+    bars = [
+        bar
+        for container in ax.containers
+        if isinstance(container, BarContainer)
+        and (container.orientation == "horizontal") is labels.horizontal
+        for bar in container.patches
     ]
+    lefts, rights, bases, ends = spans(bars)
+    heights = ends - bases
+    place = {id(bar): index for index, bar in enumerate(bars)}
+    result = []
+    for mark in labels.marks:
+        own = place[id(mark.bar)]
+        left, right = lefts[own], rights[own]
+        shared = np.minimum(right, rights) - np.maximum(left, lefts)
+        others = (2 * shared > np.minimum(right - left, rights - lefts)) & (
+            heights[own] * heights > 0
+        )
+        others[own] = False
+        # Ends that were added up miss each other by rounding, however far from zero.
+        slack = np.maximum(
+            1e-9 * np.minimum(abs(heights[own]), np.abs(heights)),
+            4 * np.spacing(np.maximum(np.abs(bases), np.abs(ends))),
+        )
+        meets = (np.abs(ends[own] - bases) <= slack) | (
+            np.abs(bases[own] - ends) <= slack
+        )
+        result.append(bool((others & meets).any()))
+    return result
 
 
 def _join_stacks(ax, groups) -> None:
@@ -398,9 +401,22 @@ def _fit_axes(ax, groups, renderer) -> bool:
     return changed
 
 
+def _in_view(ax, bar, renderer=None):
+    """The part of a bar inside the axes; ``None`` if nothing of it is."""
+    from matplotlib.transforms import Bbox
+
+    # A bar of height zero may miss the edge it stands on by rounding.
+    return Bbox.intersection(bar.get_window_extent(renderer), ax.bbox.padded(0.01))
+
+
 def _put_bar_label(ax, name, labels, mark, value, side, pixels) -> None:
     """Beyond the bar if the axes still have room there, else inside it."""
     along = 0 if name == "x" else 1
+    view = _in_view(ax, mark.bar)
+    mark.dropped = False
+    if view is None:
+        mark.text.set_visible(False)
+        return
 
     def point(v):
         return (v, mark.at) if along == 0 else (mark.at, v)
@@ -414,15 +430,14 @@ def _put_bar_label(ax, name, labels, mark, value, side, pixels) -> None:
         mark.text.xy = point(value)
         _put(mark, labels, side)
         return
-    box = mark.bar.get_window_extent()
-    start, stop = box.intervalx if along == 0 else box.intervaly
-    start, stop = max(start, low), min(stop, high)
+    start, stop = view.intervalx if along == 0 else view.intervaly
     if mark.low != mark.high:
         # An error bar crosses the far half of the bar: stay below its near end.
         near = pixel(mark.low if mark.up else mark.high)
         start, stop = (start, min(stop, near)) if side > 0 else (max(start, near), stop)
     if stop - start < pixels:
         mark.text.set_visible(False)
+        mark.dropped = True
         return
     anchor = ax.transData.transform(point(value))
     anchor[along] = stop if side > 0 else start
@@ -452,40 +467,39 @@ def fit(fig) -> bool:
     return changed
 
 
-def _centre(ax, groups, renderer) -> int:
-    """Centre labels in their visible segments; return how many had no room."""
-    marks = [mark for labels in groups for mark in labels.marks]
-    segments, sizes = [], []
-    for mark in marks:
-        box = mark.bar.get_window_extent(renderer)
-        x = max(box.x0, ax.bbox.x0), min(box.x1, ax.bbox.x1)
-        y = max(box.y0, ax.bbox.y0), min(box.y1, ax.bbox.y1)
-        segments.append((x, y))
-        mark.text.set(rotation=0, visible=True)
-        text = mark.text.get_window_extent(renderer)
-        sizes.append((text.width, text.height))
+def _centre(ax, groups, renderer) -> None:
+    """Centre labels in the visible part of their segments."""
+    marks, views, sizes = [], [], []
+    for mark in (mark for labels in groups for mark in labels.marks):
+        view = _in_view(ax, mark.bar, renderer)
+        mark.text.set(rotation=0, visible=view is not None)
+        mark.dropped = False
+        if view is not None:
+            marks.append(mark)
+            views.append(view)
+            sizes.append(mark.text.get_window_extent(renderer))
 
     def fits(rotated):
         return [
-            x[1] - x[0] >= (h if rotated else w) + 1
-            and y[1] - y[0] >= (w if rotated else h)
-            for (x, y), (w, h) in zip(segments, sizes, strict=True)
+            view.width >= (text.height if rotated else text.width) + 1
+            and view.height >= (text.width if rotated else text.height)
+            for view, text in zip(views, sizes, strict=True)
         ]
 
     level, turned = fits(False), fits(True)
     rotated = sum(turned) > sum(level)
-    shown = turned if rotated else level
-    for mark, (x, y), visible in zip(marks, segments, shown, strict=True):
-        middle = ax.transData.inverted().transform((sum(x) / 2, sum(y) / 2))
-        mark.text.xy = tuple(middle)
+    for mark, view, fit in zip(marks, views, turned if rotated else level, strict=True):
+        middle = (view.x0 + view.x1) / 2, (view.y0 + view.y1) / 2
+        middle = tuple(ax.transData.inverted().transform(middle))
+        mark.text.xy = middle
         mark.text.set(
-            visible=visible,
-            position=tuple(middle),
+            visible=fit,
+            position=middle,
             rotation=90 if rotated else 0,
             color=text_on(mark.bar.get_facecolor(), paper(ax)),
         )
+        mark.dropped = not fit
         _clear_hatch(mark)
-    return len(marks) - sum(shown)
 
 
 def _obstacles(axes):
@@ -651,16 +665,11 @@ def place(fig) -> bool:
     renderer = fig.canvas.get_renderer()
     placed, dropped = False, 0
     for ax, groups in labelled:
-        dropped += sum(
-            not mark.text.get_visible()
-            for labels in groups
-            if labels.place == "end"
-            for mark in labels.marks
-        )
         centred = [labels for labels in groups if labels.place == "centre"]
         if centred:
-            dropped += _centre(ax, centred, renderer)
+            _centre(ax, centred, renderer)
             placed = True
+        dropped += sum(mark.dropped for labels in groups for mark in labels.marks)
     # A secondary axis writes its numbers over the same panel.
     taken: list[tuple[Any, Any]] = []
     for ax, groups in labelled:

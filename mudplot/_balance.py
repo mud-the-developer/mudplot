@@ -16,10 +16,9 @@ import numpy as np
 from matplotlib.collections import PathCollection
 from matplotlib.container import BarContainer, ErrorbarContainer
 from matplotlib.lines import Line2D
-from matplotlib.text import Text
 from numpy.typing import NDArray
 
-from ._layout_render import panel_axes
+from ._layout_render import native_axes, panel_axes
 from ._lint import LintReport
 from ._lint_artists import RenderTrace, _inside
 from ._lint_marks import ABSENT
@@ -409,12 +408,23 @@ class _Trial:
 
     @cached_property
     def written(self):
-        """Names and numbers at the marks, which are left out where they lack room."""
-        return Counter(
-            text.get_text()
-            for text in self.figure.findobj(Text)
-            if hasattr(text, "_mudplot_generated") and text.get_visible()
-        )
+        """Names and numbers at the marks, which are left out where they lack room.
+
+        Every version writes the numbers of a panel in the same order, so its place in
+        that order tells which mark a number belongs to, also where two read the same.
+        """
+        found: Counter = Counter()
+        for panel, ax in enumerate(native_axes(self.figure)):
+            numbers = 0
+            for text in ax.texts:
+                kind = getattr(text, "_mudplot_generated", None)
+                if kind is None:
+                    continue
+                name: Any = text.get_text()
+                if kind == "value-label":
+                    name = numbers = numbers + 1
+                found[panel, kind, name] += text.get_visible()
+        return found
 
     def adds_to(self, base: _Trial) -> str | None:
         """What this version makes worse, if anything."""

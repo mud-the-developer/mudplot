@@ -246,3 +246,81 @@ def test_an_unnamed_category_without_a_value_is_left_out():
     plot = mp.plot(data).bar("m", "y", geometry={}).interval("m", "y", yerr="e")
     assert mp.validate(plot.spec) == []
     assert _names(plot.render().axes[0].xaxis) == ["a"]
+
+
+def _ends(ax):
+    return {
+        (round(p.get_x() + p.get_width() / 2, 6), round(p.get_y() + p.get_height(), 6))
+        for p in ax.patches
+    }
+
+
+def _estimates(ax):
+    points = [c.lines[0].get_xydata() for c in ax.containers if hasattr(c, "lines")]
+    return {(round(x, 6), round(y, 6)) for x, y in np.concatenate(points)}
+
+
+SECONDS = {"unit": "s", "origin": "1970-01-01T00:00:00Z", "timezone": "UTC"}
+
+
+@pytest.mark.parametrize(
+    "data, second, dates",
+    [
+        # Raw layers take True and 1 for one group.
+        ({"x": ["a", "a"], "g": [True, 1], "y": [2, 5]}, None, False),
+        # Another layer piles up on the same bars.
+        ({"x": [0, 0], "g": ["A", "B"], "y": [2, 5], "top": [1, 2]}, "top", False),
+        # A date axis drops the first row before it orders the groups.
+        ({"x": [0, 0, 0], "g": ["A", "B", "A"], "y": [None, 5, 2]}, None, True),
+    ],
+)
+def test_every_estimate_stands_at_the_end_of_its_own_bar(data, second, dates):
+    plot = mp.plot({**data, "e": [0.2] * len(data["x"])})
+    plot.bar("x", "y", group="g")
+    if second:
+        plot.bar("x", second, group="g", geometry={"bottom": "y"})
+    plot.interval("x", "y", group="g", yerr="e")
+    if dates:
+        plot.date_axis("x", **SECONDS)
+    ax = plot.render().axes[0]
+    assert len(_estimates(ax)) == 2 and _estimates(ax) <= _ends(ax)
+
+
+def test_dates_as_their_own_groups_keep_bars_and_intervals_together():
+    data = {"t": [0, 86400], "y": [2, 5], "e": [0.2, 0.3]}
+    plot = mp.plot(data).bar("t", "y", group="t")
+    plot.interval("t", "y", group="t", yerr="e").date_axis("x", **SECONDS)
+    ax = plot.render().axes[0]
+    assert _estimates(ax) == _ends(ax) == {(0, 2), (1, 5)}
+
+
+def test_a_group_without_a_bar_stands_beside_the_others():
+    data = {"x": ["k", "k"], "g": ["A", "B"], "y": [2, 5], "e": [0.2, 0.3]}
+    plot = mp.plot(data).bar("x", "y", group="g", hue_order=["A"])
+    ax = plot.interval("x", "y", group="g", yerr="e").render().axes[0]
+    on_bar, alone = (c.lines[0] for c in ax.containers if hasattr(c, "lines"))
+    assert on_bar.get_xdata()[0] == 0 and on_bar.get_marker() == "none"
+    assert alone.get_xdata()[0] != 0 and alone.get_marker() != "none"
+
+
+def test_bounds_without_an_estimate_are_not_drawn():
+    data = {"x": list("abc"), "y": [1, None, 3], "lo": [0, -50, 2], "hi": [2, 50, 4]}
+    plot = mp.plot(data).interval("x", "y", lower="lo", upper="hi", connect=True)
+    ax = plot.render().axes[0]
+    drawn = [low for _, low, _ in _ranges(ax)[0] if np.isfinite(low)]
+    assert drawn == [0, 2] and ax.get_ylim()[1] < 10
+
+
+def test_an_invisible_bar_does_not_stand_for_an_estimate():
+    data = {"x": ["a", "b"], "y": [2, 3]}
+    hidden = {"styles": [{"alpha": 0}, None]}
+    for geometry, marker in ((hidden, "o"), ({}, "none")):
+        plot = mp.plot(data).bar("x", "y", geometry=geometry).interval("x", "y")
+        ax = plot.render().axes[0]
+        assert ax.containers[-1].lines[0].get_marker() == marker
+
+
+def test_only_drawn_groups_need_a_place_on_a_log_axis():
+    data = {"x": [1, 10, 0], "y": [2, 3, 4], "g": ["A", "A", "B"]}
+    plot = mp.plot(data).xscale("log").interval("x", "y", group="g", hue_order=["A"])
+    assert _estimates(plot.render().axes[0]) == {(1, 2), (10, 3)}

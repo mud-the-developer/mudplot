@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import re
+import warnings
 from collections import Counter, defaultdict
 from copy import copy
 from dataclasses import replace
@@ -15,6 +16,7 @@ from matplotlib.collections import LineCollection, PathCollection, PolyCollectio
 from matplotlib.colors import to_hex, to_rgba
 from matplotlib.container import BarContainer, ErrorbarContainer
 from matplotlib.image import AxesImage
+from matplotlib.legend import Legend
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.path import Path
@@ -117,17 +119,24 @@ def _text_corners(text, box, renderer):
     )
 
 
-def _corners_overlap(a, b):
-    """Separating-axis test; touching by up to one pixel is not an overlap."""
-    for corners in (a, b):
-        for edge in (corners[1] - corners[0], corners[2] - corners[1]):
-            length = np.hypot(*edge)
-            if length == 0:
-                return False
-            first, second = a @ edge / length, b @ edge / length
-            if min(first.max(), second.max()) - max(first.min(), second.min()) <= 1:
-                return False
-    return True
+def _corners_overlap(one, many):
+    """Separating-axis test of one box against many, each given by four corners.
+
+    Touching by up to one pixel is not an overlap.
+    """
+    apart = np.zeros(len(many), dtype=bool)
+    for boxes in (np.broadcast_to(one, many.shape), many):
+        for first, second in ((0, 1), (1, 2)):
+            edge = boxes[:, second] - boxes[:, first]
+            length = np.hypot(*edge.T)
+            axis = edge / np.where(length > 0, length, np.nan)[:, None]
+            own = np.einsum("ij,kj->ki", one, axis)
+            other = np.einsum("kij,kj->ki", many, axis)
+            shared = np.minimum(own.max(1), other.max(1)) - np.maximum(
+                own.min(1), other.min(1)
+            )
+            apart |= ~(shared > 1)  # also where a box has no extent
+    return ~apart
 
 
 def _overlapping_texts(texts, boxes, renderer):
@@ -138,13 +147,9 @@ def _overlapping_texts(texts, boxes, renderer):
     order = np.argsort(bounds[:, 0], kind="stable")
     bounds = bounds[order]
     upright = np.array([texts[i].get_rotation() % 90 == 0 for i in order])
-    corners = {}
-
-    def outline(index):
-        if index not in corners:
-            corners[index] = _text_corners(texts[index], boxes[index], renderer)
-        return corners[index]
-
+    corners = None
+    if not upright.all():
+        corners = np.array([_text_corners(texts[i], boxes[i], renderer) for i in order])
     count, first = 0, (len(texts), 0)
     ends = np.searchsorted(bounds[:, 0], bounds[:, 2] - 1)
     for i, end in enumerate(ends):
@@ -155,16 +160,13 @@ def _overlapping_texts(texts, boxes, renderer):
         widths = np.minimum(bounds[near, 2], bounds[i, 2]) - bounds[near, 0]
         hits = np.flatnonzero((shared > 1) & (widths > 1)) + i + 1
         # The boxes of upright texts are exact, only tilted ones need a closer look.
-        exact = upright[i] & upright[hits]
-        found = [int(j) for j in order[hits[exact]]]
-        found += [
-            int(j)
-            for j in order[hits[~exact]]
-            if _corners_overlap(outline(int(order[i])), outline(int(j)))
-        ]
-        if found:
-            count += len(found)
-            one, other = sorted((int(order[i]), min(found)))
+        close = ~(upright[i] & upright[hits])
+        if corners is not None and close.any():
+            close[close] = ~_corners_overlap(corners[i], corners[hits[close]])
+            hits = hits[~close]
+        if len(hits):
+            count += len(hits)
+            one, other = sorted((int(order[i]), int(order[hits].min())))
             first = min(first, (one, other))
     return count, first if count else None
 
@@ -297,8 +299,12 @@ def _legends(figure):
 
 
 def legend_sizes(figure) -> list[int]:
-    """Entries of every legend that is drawn."""
-    return [len(legend.get_texts()) for legend in _legends(figure)]
+    """Entries of every legend that is drawn, guides beside a matrix included."""
+    return [
+        len(legend.get_texts())
+        for legend in figure.findobj(Legend)
+        if legend.get_visible() and (legend.axes is None or legend.axes.get_visible())
+    ]
 
 
 def _collisions(figure, renderer):
@@ -572,15 +578,33 @@ def _numbers(values):
     ]
 
 
+def _listed(layer, columns):
+    """Rows that the orders of a layer admit; the others are not drawn at all."""
+    roles = layer.semantics
+    orders = [
+        (layer.group, layer.hue_order),
+        (layer.x if layer.y else layer.group, layer.order),
+        (layer.x, None if layer.interval is None else layer.interval.order),
+    ]
+    for role in () if roles is None else ("hue", "size", "style"):
+        orders.append((getattr(roles, role), getattr(roles, f"{role}_order")))
+    listed = np.True_
+    for name, order in orders:
+        if name in columns and order is not None:
+            keys = set(map(raw_key, order))
+            listed &= np.array([raw_key(v) in keys for v in columns[name]], dtype=bool)
+    return listed
+
+
 def _lost_on_log(panel, columns, axes):
     """Values a log axis cannot show: (layer index, column, how many, total)."""
     for li, layer in enumerate(panel.layers):
         target = axes[1] if layer.axis == "y2" and len(axes) > 1 else axes[0]
+        scales = target.get_xscale(), target.get_yscale()
+        if "log" not in scales:
+            continue
         fields = _axis_fields(layer)
-        listed = True
-        if layer.group in columns and layer.hue_order is not None:
-            order = set(map(raw_key, layer.hue_order))
-            listed = np.array([raw_key(v) in order for v in columns[layer.group]])
+        listed = _listed(layer, columns)
         missing = [
             [
                 v is None or (isinstance(v, float) and math.isnan(v))
@@ -589,9 +613,7 @@ def _lost_on_log(panel, columns, axes):
             for name in fields
             if name in columns
         ]
-        for name, scale in zip(
-            fields, (target.get_xscale(), target.get_yscale()), strict=True
-        ):
+        for name, scale in zip(fields, scales, strict=True):
             if scale != "log" or name not in columns:
                 continue
             values = np.array(_numbers(columns[name]))
@@ -734,6 +756,8 @@ _NUMBER = (
 
 
 def _legend_key(legend):
+    from ._legend_place import entry_name
+
     entries = []
     for text, handle in zip(legend.get_texts(), legend.legend_handles, strict=True):
         style = tuple(
@@ -748,7 +772,8 @@ def _legend_key(legend):
             )
             if hasattr(handle, getter)
         )
-        entries.append((text.get_text(), text.get_url(), type(handle).__name__, style))
+        written = (*entry_name(None, text.get_text()), text.get_url())
+        entries.append((written, type(handle).__name__, style))
     return legend.get_title().get_text(), tuple(entries)
 
 
@@ -1277,7 +1302,10 @@ def _place_common(figure, entries, legends, size):
                 frameon=first[3].frame,
                 handler_map=handlers,
             )
-            figure.canvas.draw()
+            with warnings.catch_warnings():
+                # Most trials are discarded; the final layout speaks for itself.
+                warnings.simplefilter("ignore")
+                figure.canvas.draw()
             renderer = figure.canvas.get_renderer()
             box = shared.get_window_extent(renderer)
             own = [*replaced, *_legend_texts(shared)]

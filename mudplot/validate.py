@@ -88,6 +88,7 @@ from ._semantics import (
 )
 from ._semantics import axis_issues as semantic_axis_issues
 from ._semantics import data_issues as semantic_data_issues
+from ._series_style import style_issues, value_axis_first
 from ._shared_guides import requested_scope_ids, shared_guide_issues
 from ._spatial import SPATIAL_TYPES, admit_spatial, uses_spatial, validate_camera
 from ._stairs import advanced_stairs, plan_stairs
@@ -427,6 +428,11 @@ def _check_value_labels(layer, panel, where: str, issues: list[str]) -> None:
         issues.append(f"{where}: value_labels need a 2d panel")
     if layer.semantics is not None or layer.c is not None:
         issues.append(f"{where}: value_labels cannot join mapped colours or sizes")
+    axis = panel.y2 if layer.axis == "y2" else panel.y
+    if value_axis_first(layer):
+        axis = panel.x
+    if axis is not None and axis.temporal is not None:
+        issues.append(f"{where}: value_labels write numbers; this axis holds dates")
     geometry = layer.bar_geometry
     if geometry is not None and (
         geometry.labels is not None or geometry.value_format is not None
@@ -2412,7 +2418,6 @@ def validate(spec: FigureSpec) -> list[str]:
     _check_figure_names(spec, issues)
     from ._layout import LAYOUT_POLICIES
     from ._legend_style import figure_issues
-    from ._series_style import style_issues
 
     issues.extend(style_issues(spec))
     issues.extend(figure_issues(spec))

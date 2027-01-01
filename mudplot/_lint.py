@@ -77,7 +77,8 @@ class LintReport:
 def _legend_entry_counts(spec: FigureSpec) -> list[int]:
     """Entries of every legend a reader gets: one per panel, or a shared one."""
     columns, shared = spec.data.columns, spec.shared_legend is not None
-    counts, names = [], set()
+    counts: list[int] = []
+    sources: dict[str, set] = {}
     for panel in spec.panels:
         if not panel.legend.show and not shared:
             continue
@@ -93,12 +94,20 @@ def _legend_entry_counts(spec: FigureSpec) -> list[int]:
             ):
                 continue
             if layer.group and layer.group in columns:
-                found += {str(v) for v in columns[layer.group]}
+                referred = layer.references or {}
+                found += [
+                    (name, referred.get(name))
+                    for name in {str(v) for v in columns[layer.group]}
+                ]
             elif layer.label:
-                found.append(layer.label)
+                found.append((layer.label, layer))
         counts.append(len(found))
-        names.update(found)
-    return [len(names)] if shared else counts
+        for name, source in found:
+            known = sources.setdefault(name, set())
+            if source is not None and (source.citation or source.href):
+                known.add((source.citation or None, source.href or None))
+    # One name with two sources keeps an entry for each.
+    return [sum(max(len(s), 1) for s in sources.values())] if shared else counts
 
 
 def _check_geometry(

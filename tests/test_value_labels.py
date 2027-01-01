@@ -1,6 +1,7 @@
 """Numbers written at supplied marks without hand-placed text."""
 
 import math
+import warnings
 
 import matplotlib
 
@@ -319,3 +320,49 @@ def test_only_bars_that_another_layer_continues_are_centred():
     assert boxes[0].y0 > bars[0].y1  # nothing stands on this bar
     for box, bar in zip(boxes[1:], bars[1:], strict=True):
         assert bar.y0 < box.y0 and box.y1 < bar.y1
+
+
+def test_numbers_are_not_written_for_dates():
+    plot = mp.plot({"x": [1, 2], "day": ["2025-01-02", "2025-01-03"]})
+    plot.date_axis("y", timezone="UTC").scatter("x", "day", value_labels=True)
+    (issue,) = mp.validate(plot.spec)
+    assert "dates" in issue
+
+
+def test_a_bar_far_from_zero_keeps_its_label_beyond_its_end():
+    base = 1_000_000_000
+    plot = mp.plot({"m": ["a"], "v": [0.1]}).ylim(base, base + 10)
+    plot.bar("m", "v", geometry={"bottom": base}, value_labels=".1f")
+    figure, ax = _render(plot)
+    (box,) = _boxes(figure, _labels(ax))
+    (bar,) = _boxes(figure, ax.patches)
+    assert box.y0 > bar.y1
+
+
+def test_labels_clear_error_bars_without_a_point():
+    data = {"x": [1], "y": [3], "e": [2]}
+    plot = mp.plot(data).bar("x", "y", value_labels=True).ylim(0, 6)
+    plot.errorbar("x", "y", yerr="e", marker="none")
+    figure, ax = _render(plot)
+    (box,) = _boxes(figure, _labels(ax))
+    assert box.y0 > ax.transData.transform((1, 5))[1]
+
+
+def test_a_label_wider_than_what_shows_of_its_bar_is_left_out():
+    plot = mp.plot({"m": ["a"], "v": [0.2]}).size(3.5, 2.4).xlim(0, 1)
+    plot.barh(
+        "m", "v", color="black", geometry={"bottom": 0.9}, value_labels=".6f seconds"
+    )
+    with pytest.warns(UserWarning, match="1 value label"):
+        _, ax = _render(plot)
+    assert _labels(ax) == []
+
+
+@pytest.mark.parametrize("multiple", ["dodge", "stack"])
+def test_bars_out_of_view_leave_no_number_and_no_warning(multiple):
+    plot = mp.plot({"m": ["a", "b"], "v": [1, 9]}).ylim(5, 10)
+    plot.bar("m", "v", geometry={"multiple": multiple}, value_labels=True)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        _, ax = _render(plot)
+    assert [t.get_text() for t in _labels(ax)] == ["9"]
