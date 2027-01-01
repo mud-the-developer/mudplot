@@ -159,8 +159,13 @@
 
   /* An action replaces every form, so keep the text that is not applied yet.
      A draft remembers the applied value it started from: if that changed in the
-     meantime, the draft is shown beside the forms instead of undoing the change. */
+     meantime, or its panel or layer is gone, the draft is shown beside the forms
+     instead of undoing the change or landing somewhere else. */
   const drafts = new Map();
+  // Panels have names that stay when their order changes.
+  const inspector = () => document.querySelector(".inspector");
+  const isPanel = input => /^(origin_)?panel$/.test(input.name);
+  const scope = form => [...form.querySelectorAll("input[type=hidden]")].some(isPanel) ? inspector().dataset.panel : null;
   const isCheck = field => field.type === "checkbox";
   const shown = field => isCheck(field) ? String(field.checked) : field.value;
   function applied(field) {
@@ -169,52 +174,85 @@
     const options = [...field.options];
     return (options.filter(o => o.defaultSelected).pop() || options.find(o => !o.disabled))?.value ?? "";
   }
-  function formKey(form) {
-    if (form.dataset.draft) return form.dataset.draft;
+  // Where a form sits; the same before and after its own values were applied.
+  function slot(form) {
     const fixed = [...form.querySelectorAll("input[type=hidden]")].filter(i => !/revision|generation/.test(i.name));
-    return [form.getAttribute("hx-post"), ...fixed.map(i => i.name + "=" + i.value),
+    return [form.getAttribute("hx-post"), ...fixed.map(i => i.name + "=" + (isPanel(i) ? inspector().dataset.panel : i.value)),
       form.querySelector("button[type=submit]")?.textContent.trim()].join("|");
   }
+  const formKey = form => form.dataset.draft ? (scope(form) ?? "") + "|" + form.dataset.draft : slot(form);
   const fieldKey = field => formKey(field.form) + "#" + (field.dataset.draft || field.name);
-  const typed = () => [...root().querySelectorAll("form[hx-post] :is(input, select, textarea)[name]")]
-    .filter(field => !["hidden", "file"].includes(field.type));
+  const keepsText = form => form.matches("[hx-post], [data-draft]");
+  // Consent to remove panels is given anew for every figure.
+  const typed = () => [...root().querySelectorAll("form :is(input, select, textarea)[name]")]
+    .filter(field => keepsText(field.form) && !["hidden", "file"].includes(field.type) && !field.closest(".grid-loss"));
   const mark = field => field.classList.toggle("unapplied", shown(field) !== applied(field));
-  function collect() {
+  const title = field => field.getAttribute("aria-label") ||
+    [...field.labels[0]?.childNodes ?? []].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.data).join("").trim() ||
+    field.name;
+  const words = field => isCheck(field) ? (field.checked ? "on" : "off") :
+    field.tagName === "SELECT" ? field.selectedOptions[0]?.textContent.trim() : field.value;
+  function collect(sent) {
     typed().forEach(field => {
       const key = fieldKey(field), value = shown(field), old = drafts.get(key);
       const base = old && old.value === applied(field) ? old.base : applied(field);
-      if (value === base) drafts.delete(key); else drafts.set(key, {base, value});
+      // Typed after the form was sent, so the reply does not cover it.
+      const later = sent.has(key) && sent.get(key) !== value;
+      if (value === base && !later) drafts.delete(key);
+      else drafts.set(key, {base, value, later, panel: scope(field.form), title: title(field), words: words(field)});
     });
   }
   function restore(request, failed) {
-    const own = request.form + "#";
+    const own = [...drafts].filter(([key]) => request.form && key.startsWith(request.form + "#"));
     // A rejected layer that cannot be bound again is shown read-only by the server.
     if (!failed || document.querySelector(".rejected-layer-draft"))
-      [...drafts.keys()].filter(key => key.startsWith(own)).forEach(key => drafts.delete(key));
-    if (!failed && /\/(open|reset)$/.test(request.path)) drafts.clear();
-    const aside = [];
+      own.filter(([, draft]) => !draft.later).forEach(([key]) => drafts.delete(key));
+    if (!failed) {
+      // The applied values can be what names the form, such as a layer's label.
+      const now = [...root().querySelectorAll("form")].find(form => slot(form) === request.slot);
+      if (now) {
+        const key = formKey(now);
+        own.filter(([, draft]) => draft.later).forEach(([old, draft]) => {
+          drafts.delete(old);
+          drafts.set(key + old.slice(request.form.length), draft);
+        });
+        if (state.field?.startsWith(request.form + "#")) state.field = key + state.field.slice(request.form.length);
+      }
+      if (/\/(open|reset)$/.test(request.path))
+        [...drafts.keys()].filter(key => !key.startsWith("|preflight#")).forEach(key => drafts.delete(key));
+    }
+    const aside = [], seen = new Set();
     typed().forEach(field => {
       const key = fieldKey(field), draft = drafts.get(key);
+      seen.add(key);
       if (!draft) return;
-      // A pasted figure replaces the current one, so it does not depend on it.
-      const whole = field.form.getAttribute("hx-post") === "/open";
+      // These forms make something new, so a changed figure does not change them.
+      const fresh = field.form.getAttribute("hx-post") === "/open" ||
+        field.form.dataset.draft?.startsWith("add ") && field.name !== "panel";
       if (shown(field) === draft.value) { if (!failed) drafts.delete(key); }
-      else if (applied(field) === draft.base || whole) {
+      else if (applied(field) === draft.base || fresh || draft.later) {
         if (isCheck(field)) field.checked = draft.value === "true"; else field.value = draft.value;
       } else {
         drafts.delete(key);
-        if (!isCheck(field) && field.tagName !== "SELECT") aside.push([field, draft.value]);
+        aside.push(draft);
       }
       mark(field);
+    });
+    const {panel: active, panels} = inspector().dataset;
+    drafts.forEach((draft, key) => {
+      const elsewhere = draft.panel !== null && draft.panel !== active && JSON.parse(panels).includes(draft.panel);
+      if (seen.has(key) || elsewhere) return;
+      drafts.delete(key);
+      aside.push(draft);
     });
     if (!aside.length) return;
     const box = document.createElement("div");
     box.className = "notice"; box.setAttribute("role", "status");
     box.append("The figure changed where you were typing. Your text was not applied; copy what you still need.");
-    aside.forEach(([field, value]) => {
+    aside.forEach(draft => {
       const label = document.createElement("label"), area = document.createElement("textarea");
-      label.append("Not applied: " + (field.getAttribute("aria-label") || field.labels[0]?.firstChild.textContent.trim() || field.name), area);
-      area.readOnly = true; area.value = value; box.append(label);
+      label.append("Not applied: " + draft.title, area);
+      area.readOnly = true; area.value = draft.words; box.append(label);
     });
     const error = root().querySelector(":scope > .error");
     if (error) error.append(box); else root().prepend(box);
@@ -227,8 +265,11 @@
     const slots = Number(form.elements.rows.value) * Number(form.elements.cols.value);
     const lost = slots > 0 ? JSON.parse(box.dataset.panels).slice(slots).filter(p => !p.empty).map(p => p.name) : [];
     box.hidden = !lost.length;
-    if (!lost.length) box.querySelector("input").checked = false;
-    box.querySelector("span").textContent = "Remove " + lost.join(", ");
+    const consent = box.querySelector("input"), names = lost.join(", ");
+    // Consent covers only the panels that were named when it was given.
+    if (consent.value !== names) consent.checked = false;
+    consent.value = names;
+    box.querySelector("span").textContent = "Remove " + names;
   }
   function swatch(text) {
     const picker = text.parentElement.querySelector("input[type=color]");
@@ -247,7 +288,7 @@
       text.dispatchEvent(new Event("input", {bubbles: true}));
       return;
     }
-    if (!field.name || !field.form?.hasAttribute("hx-post")) return;
+    if (!field.name || !field.form || !keepsText(field.form)) return;
     mark(field);
     if (field.classList.contains("color-text")) swatch(field);
     gridLoss(field.form);
@@ -271,7 +312,16 @@
     const bytes = sum(encodeURIComponent);
     if (bytes > MAX_BODY) { ev.preventDefault(); report(tooLarge(bytes)); }
   });
-  document.body.addEventListener("htmx:beforeRequest", ev => order.set(ev.detail.xhr, ++sent));
+  document.body.addEventListener("htmx:beforeRequest", ev => {
+    const form = ev.detail.requestConfig?.elt?.closest?.("form");
+    const request = {turn: ++sent, path: ev.detail.requestConfig?.path || "", form: "", slot: "", values: new Map()};
+    if (form) {
+      request.form = formKey(form);
+      request.slot = slot(form);
+      typed().filter(field => field.form === form).forEach(field => request.values.set(fieldKey(field), shown(field)));
+    }
+    order.set(ev.detail.xhr, request);
+  });
   document.body.addEventListener("htmx:sendError", () => report("The editor did not answer; it may have stopped. " + KEPT +
     " Copy what you need, start the editor again in the terminal, reload this page and open your saved figure."));
   document.body.addEventListener("htmx:responseError", ev => {
@@ -283,36 +333,35 @@
   document.body.addEventListener("htmx:beforeSwap", ev => {
     if (ev.detail.xhr.status >= 400) return;
     const next = Number(ev.detail.xhr.getResponseHeader("X-Mudplot-View-Generation"));
-    const turn = order.get(ev.detail.xhr) || 0;
+    const request = order.get(ev.detail.xhr), {turn} = request;
     // A late reply to an older request is dropped. A lower number in the newest
     // reply means that the editor was started again.
     if (next > 0 && next < generation && turn < newest) { ev.detail.shouldSwap = false; return; }
     generation = next || generation;
     newest = Math.max(newest, turn);
-    collect();
+    collect(request.values);
     const open = {};
     document.querySelectorAll("details").forEach((d, i) => { open[d.dataset.key || i] = d.open; });
     const active = document.activeElement;
     // Disabling controls blurs the active handle; HTMX retains the exact request source.
     const source = ev.detail.requestConfig?.elt;
-    const form = source?.closest?.("form");
-    const request = {path: ev.detail.requestConfig?.path || "", form: form ? formKey(form) : ""};
-    const field = active?.form && active.name && active.form !== form ? fieldKey(active) : null;
+    const field = active?.form && active.name ? fieldKey(active) : null;
     const caret = field && active.selectionStart !== undefined ? [active.selectionStart, active.selectionEnd] : null;
-    state = {open, request, field, caret, handle: source?.dataset?.handleId || active?.dataset?.handleId, scroll: document.querySelector(".inspector")?.scrollTop || 0};
+    state = {open, request, field, caret, handle: source?.dataset?.handleId || active?.dataset?.handleId, scroll: inspector()?.scrollTop || 0};
   });
-  document.body.addEventListener("htmx:afterSwap", bind);
-  document.body.addEventListener("htmx:afterSettle", () => {
+  // At once, not after settling: a key pressed in between would be lost.
+  document.body.addEventListener("htmx:afterSwap", () => {
+    bind();
     if (!state) return;
     restore(state.request, root().querySelector(":scope > .error") !== null);
     refreshForms();
+    document.querySelectorAll("details").forEach((d, i) => { if ((d.dataset.key || i) in state.open) d.open = state.open[d.dataset.key || i]; });
     const typing = state.field && typed().find(field => fieldKey(field) === state.field);
     if (typing) {
       typing.focus({preventScroll: true});
       if (state.caret?.[0] != null) typing.setSelectionRange(...state.caret);
     }
-    document.querySelectorAll("details").forEach((d, i) => { if ((d.dataset.key || i) in state.open) d.open = state.open[d.dataset.key || i]; });
-    const inspector = document.querySelector(".inspector"); if (inspector) inspector.scrollTop = state.scroll;
+    if (inspector()) inspector().scrollTop = state.scroll;
     if (state.handle) document.querySelectorAll(".drag-handle").forEach(h => {
       if (h.dataset.handleId !== state.handle) return;
       const focus = () => { if (h.isConnected) h.focus({preventScroll: true}); };
@@ -321,6 +370,8 @@
     });
     state = null;
   });
+  // Settling gives elements with an id the classes the server sent.
+  document.body.addEventListener("htmx:afterSettle", () => typed().forEach(mark));
   document.body.addEventListener("change", ev => {
     const input = ev.target;
     if (input.id === "paper-style") {
@@ -330,9 +381,10 @@
     }
     if (input.name === "layer_type") {
       // Show the columns a type needs, unless the fields were edited already.
-      const box = input.form.querySelector("textarea[data-template]");
-      if (!box || ![box.defaultValue, box.dataset.template].includes(box.value)) return;
-      box.value = box.dataset.template = input.selectedOptions[0].dataset.template || box.defaultValue;
+      const box = input.form.querySelector("textarea[data-sample]");
+      const samples = [box?.dataset.sample, ...[...input.options].map(option => option.dataset.template)];
+      if (!box || !samples.includes(box.value)) return;
+      box.value = input.selectedOptions[0].dataset.template || box.dataset.sample;
       return;
     }
     if (input.id !== "spec-file" || !input.files.length) return;

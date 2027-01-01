@@ -58,6 +58,7 @@ pub(super) struct Series {
     pub name: String,
     pub color: String,
     pub marker: String,
+    pub has_color: bool,
     pub has_marker: bool,
 }
 

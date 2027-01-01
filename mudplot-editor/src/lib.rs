@@ -70,6 +70,8 @@ struct CurrentControls {
     active: usize,
     panel_count: usize,
     panel_names: Vec<String>,
+    panel_key: String,
+    panel_keys: String,
     layout_actions: Vec<(String, String)>,
     shared_guides_action: String,
     facet_template_action: Option<String>,
@@ -201,6 +203,12 @@ impl CurrentControls {
             .and_then(|panels| panels.get(active))
             .and_then(Value::as_object);
         let size = spec.fields.get("size").and_then(Value::as_array);
+        let panel_keys: Vec<_> = layouts
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|layout| layout.get("suggested_panel_id")?.as_str())
+            .collect();
         let form = forms::FormData::from_layout(layouts.get(active));
         Self {
             has_journal: spec.fields.get("journal").is_some_and(Value::is_string),
@@ -223,6 +231,8 @@ impl CurrentControls {
                     })
                     .collect()
             }),
+            panel_key: panel_keys.get(active).copied().unwrap_or("").to_owned(),
+            panel_keys: Value::from(panel_keys).to_string(),
             layout_actions: layout_actions(spec, active, layouts),
             shared_guides_action: {
                 let mut bytes = b"{\"type\":\"SetSharedGuides\",\"guides\":".to_vec();
@@ -744,12 +754,14 @@ struct NamedForm {
 #[derive(Deserialize)]
 struct ProjectionForm {
     projection: String,
+    revision: Option<u64>,
     #[serde(default)]
     panel: String,
 }
 
 #[derive(Deserialize)]
 struct SizeForm {
+    revision: Option<u64>,
     width: String,
     height: String,
 }
@@ -1238,6 +1250,7 @@ async fn set_projection(
 ) -> Result<Response, WebError> {
     apply_form(
         &state,
+        form.revision,
         parse_panel(&form.panel).map(|panel| {
             action(
                 "SetProjection",
@@ -1265,7 +1278,7 @@ async fn set_size(
             )
         })
     });
-    apply_form(&state, result)
+    apply_form(&state, form.revision, result)
 }
 
 async fn add_layer(
@@ -1427,9 +1440,17 @@ async fn reset(State(state): State<AppState>) -> Result<Response, WebError> {
     mutate(&state, |session, bridge| session.reset(bridge))
 }
 
-fn apply_form(state: &AppState, result: Result<Action, String>) -> Result<Response, WebError> {
+fn apply_form(
+    state: &AppState,
+    revision: Option<u64>,
+    result: Result<Action, String>,
+) -> Result<Response, WebError> {
     let mut session = lock(state);
-    if let Err(message) = result.and_then(|action| session.apply(&state.bridge, &action)) {
+    let result = session
+        .check_editor_revision(revision)
+        .and(result)
+        .and_then(|action| session.apply(&state.bridge, &action));
+    if let Err(message) = result {
         session.error = Some(message);
     }
     fragment(&session, &state.controls)

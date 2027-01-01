@@ -946,7 +946,8 @@ class _Handler(BaseHTTPRequestHandler):
                         "view_generation"
                     ] != str(session._view_generation):
                         raise ValueError(
-                            "Figure changed; reopen the layer before editing."
+                            "preview changed in the meantime; look at the current "
+                            "figure first"
                         )
                     data = _loads_json(draft)
                     action = A.action_from_dict(data)

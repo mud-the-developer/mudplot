@@ -26,7 +26,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
     </nav>
     {% include "preflight.html" %}
   </section>
-  <section class="controls inspector" aria-label="Editor controls">
+  <section class="controls inspector" aria-label="Editor controls" data-panel="{{ current.panel_key }}" data-panels="{{ current.panel_keys }}">
     <h2>Visual controls</h2>
     <form class="control-form" hx-post="/control/panel" hx-target="#app" hx-swap="outerHTML">
       <label>Active panel (zero-based)
@@ -43,6 +43,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
       <p>Edit typed JSON actions below. Mosaic rows use stable panel IDs or null empty positions; repeated IDs must form rectangles. Cell spans are zero-based; inset bounds are parent-axes fractions. Mosaic/nest assigns IDs to anonymous panels. Preserve all existing IDs unless explicitly renamed/removed. Nesting, reordering and placement preserve live facet ownership; removing a live cell leaves saved materialized views.</p>
       {% for action in current.layout_actions %}
       <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <label>{{ action.0 }} <textarea name="json" rows="7">{{ action.1 }}</textarea></label>
         <button type="submit">{{ action.0 }}</button>
       </form>
@@ -52,6 +53,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
       <summary>Figure-wide shared semantic guides</summary>
       <p>One authoritative request list. Membership is the stored SemanticSpec.scale_id, across every compatible member and empty facet template. Use guides: [{"scale_id": "your-scope"}]; null clears all requests. Each strict request also accepts location (outside right/top/bottom), title, frame and a finite [x,y] figure-fraction bbox_to_anchor. Dataset labels and unrelated scales remain panel-owned.</p>
       <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <label>SetSharedGuides · populated authoritative action <textarea name="json" rows="9">{{ current.shared_guides_action }}</textarea></label>
         <button type="submit">Set shared guides</button>
       </form>
@@ -62,6 +64,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
       <p>Saved panels are authoritative local views. This explicit whole-template action replaces every frozen cell and supersedes local overrides, preserving selectors, N13 IDs/placements and shared-guide membership. SetData and reopening never apply it automatically. Omitted same-channel orders retain reservations; reset_orders recaptures them.</p>
       <p>Change a layer's <code>transforms</code> here to update all fixed cells. Use the layer editor below for one cell only.</p>
       <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <label>SetFacetTemplate · populated authoritative action <textarea name="json" rows="14">{{ action }}</textarea></label>
         <button type="submit">Replace whole facet template</button>
       </form>
@@ -73,6 +76,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
     <fieldset aria-label="{{ axis.name }} axis">
       <legend>{{ axis.name }} axis</legend>
       <form hx-post="/control/axis" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <input type="hidden" name="panel" value="{{ current.active }}">
         <input type="hidden" name="axis" value="{{ axis.name }}">
         <input type="hidden" name="operation" value="label">
@@ -81,6 +85,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
         <button type="submit">Set {{ axis.name }} label</button>
       </form>
       <form hx-post="/control/axis" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <input type="hidden" name="panel" value="{{ current.active }}">
         <input type="hidden" name="axis" value="{{ axis.name }}">
         <input type="hidden" name="operation" value="scale">
@@ -96,6 +101,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
         <button type="submit">Set {{ axis.name }} scale</button>
       </form>
       <form hx-post="/control/axis" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <input type="hidden" name="panel" value="{{ current.active }}">
         <input type="hidden" name="axis" value="{{ axis.name }}">
         <input type="hidden" name="operation" value="limits">
@@ -107,6 +113,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
     {% endfor %}
     {% if current.projection == "2d" %}
     <form hx-post="/control/secondary" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="revision" value="{{ revision }}">
       <input type="hidden" name="panel" value="{{ current.active }}">
       {% if current.has_y2 %}
       <input type="hidden" name="operation" value="remove">
@@ -119,6 +126,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
     {% endif %}
     {% if current.projection == "3d" && !current.has_z %}
     <form hx-post="/control/z" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="revision" value="{{ revision }}">
       <input type="hidden" name="panel" value="{{ current.active }}">
       <input type="hidden" name="operation" value="enable">
       <button type="submit">Set up z axis</button>
@@ -235,16 +243,19 @@ The figure is unchanged. Correct the value and apply it again.</div>
     <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML" data-draft="series">
       <input type="hidden" name="type" value="set_series_styles">
       <input type="hidden" name="revision" value="{{ revision }}">
-      <input type="hidden" name="panel" value="{{ current.active }}">
       {% for item in form.series %}
       <div class="series-row">
         <input type="hidden" name="name_{{ loop.index0 }}" value="{{ item.name }}">
         <strong>{{ item.name }}</strong>
         <div class="pair">
+          {% if item.has_color %}
           <span class="swatches">
             <input type="color" value="#808080" aria-label="Pick the colour of {{ item.name }}">
             <input class="color-text" name="color_{{ loop.index0 }}" value="{{ item.color }}" placeholder="automatic" data-draft="color {{ item.name }}" aria-label="Colour of {{ item.name }}">
           </span>
+          {% else %}
+          <span class="hint">Coloured by its data.</span>
+          {% endif %}
           {% if item.has_marker %}
           <select name="marker_{{ loop.index0 }}" data-draft="marker {{ item.name }}" aria-label="Marker of {{ item.name }}">
             {% for choice in form.markers(item.marker.as_str()) %}<option value="{{ choice.value }}"{% if choice.chosen %} selected{% endif %}>{{ choice.label }}</option>
@@ -260,6 +271,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
     {% endif %}
     {% endif %}
     <form class="control-form" hx-post="/control/projection" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="revision" value="{{ revision }}">
       <label>Projection
         <select name="projection">
           {% for projection in controls.projections %}
@@ -272,6 +284,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
       <button type="submit">Set projection</button>
     </form>
     <form class="control-form size-form" hx-post="/control/size" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="revision" value="{{ revision }}">
       <label>Width (in) <input name="width" type="number" min="0.01" step="any" value="{{ current.width }}"></label>
       <label>Height (in) <input name="height" type="number" min="0.01" step="any" value="{{ current.height }}"></label>
       <button type="submit">Set size</button>
@@ -280,7 +293,6 @@ The figure is unchanged. Correct the value and apply it again.</div>
     <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML">
       <input type="hidden" name="type" value="set_layout_policy">
       <input type="hidden" name="revision" value="{{ revision }}">
-      <input type="hidden" name="panel" value="{{ current.active }}">
       <label>Sizing policy
         <select name="name">
           {% for item in form.policies() %}<option value="{{ item.value }}"{% if item.chosen %} selected{% endif %}>{{ item.label }}</option>
@@ -337,7 +349,6 @@ The figure is unchanged. Correct the value and apply it again.</div>
     <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML">
       <input type="hidden" name="type" value="set_layout">
       <input type="hidden" name="revision" value="{{ revision }}">
-      <input type="hidden" name="panel" value="{{ current.active }}">
       <div class="pair">
         <label>Rows <input type="number" min="1" name="rows" value="{{ form.grid[0] }}"></label>
         <label>Columns <input type="number" min="1" name="cols" value="{{ form.grid[1] }}"></label>
@@ -408,7 +419,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
 
     <details open>
       <summary>Add any registered layer</summary>
-      <form hx-post="/layers" hx-target="#app" hx-swap="outerHTML">
+      <form hx-post="/layers" hx-target="#app" hx-swap="outerHTML" data-draft="add any">
         <input name="origin_panel" type="hidden" value="{{ current.active }}">
         <input name="origin_revision" type="hidden" value="{{ revision }}">
         <label>Layer type
@@ -417,7 +428,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
           </select>
         </label>
         <label>LayerSpec fields (JSON object, without <code>type</code>)
-          <textarea name="fields" rows="4" data-template="" spellcheck="false">
+          <textarea name="fields" rows="4" data-sample="{&quot;x&quot;:&quot;x&quot;,&quot;y&quot;:&quot;y&quot;}" spellcheck="false">
 {% if let Some(add) = drafts.add_layer %}{{ add.fields }}{% else %}{"x":"x","y":"y"}{% endif %}</textarea>
         </label>
         <label>Panel <input name="panel" type="number" min="0" value="{% if let Some(add) = drafts.add_layer %}{{ add.panel }}{% else %}{{ current.active }}{% endif %}"></label>
@@ -454,7 +465,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
     {% if let Some(form) = current.form %}{% if let Some(layer) = form.layer(action.0) %}
     <details data-key="layer-fields-{{ current.active }}-{{ layer.index }}">
       <summary>Quick edit layer {{ layer.index }}</summary>
-    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML" data-draft="layer {{ current.active }} {{ layer.index }} {{ layer.identity }}">
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML" data-draft="layer {{ layer.identity }}">
       <input type="hidden" name="type" value="update_layer">
       <input type="hidden" name="revision" value="{{ revision }}">
       <input type="hidden" name="panel" value="{{ current.active }}">
@@ -558,6 +569,7 @@ The figure is unchanged. Correct the value and apply it again.</div>
     <details data-key="raw-action"{% if drafts.action.is_some() %} open{% endif %}>
       <summary>Raw JSON action</summary>
       <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <input type="hidden" name="advanced" value="true">
         <label>Action from the mudplot action vocabulary
           <textarea name="json" rows="5" spellcheck="false">

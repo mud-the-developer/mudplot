@@ -85,6 +85,7 @@ pub(super) async fn select_panel(
 #[derive(Deserialize)]
 pub(super) struct AxisForm {
     panel: usize,
+    revision: Option<u64>,
     axis: String,
     operation: String,
     #[serde(default)]
@@ -103,6 +104,8 @@ pub(super) async fn set_axis(
 ) -> Result<Response, WebError> {
     let mut session = lock(&state);
     let result = (|| {
+        // A date means another instant once the clock of its axis has changed.
+        session.check_editor_revision(form.revision)?;
         if !["x", "y", "y2", "z"].contains(&form.axis.as_str()) {
             return Err("axis must be x, y, y2 or z".into());
         }
@@ -171,6 +174,7 @@ pub(super) async fn set_axis(
 #[derive(Deserialize)]
 pub(super) struct SecondaryForm {
     panel: usize,
+    revision: Option<u64>,
     operation: String,
 }
 
@@ -180,6 +184,7 @@ pub(super) async fn secondary_axis(
 ) -> Result<Response, WebError> {
     let mut session = lock(&state);
     let result = (|| {
+        session.check_editor_revision(form.revision)?;
         session
             .layouts
             .get(form.panel)
@@ -228,6 +233,7 @@ pub(super) async fn setup_z(
 ) -> Result<Response, WebError> {
     let mut session = lock(&state);
     let result = (|| {
+        session.check_editor_revision(form.revision)?;
         let panel = session
             .spec
             .fields

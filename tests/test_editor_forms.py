@@ -231,7 +231,9 @@ def test_a_smaller_grid_names_lost_panels_and_undoes_in_one_step():
     with pytest.raises(ValueError, match="no room for panel 1 “Loss rate”"):
         grid(1, 1)
     assert len(session.store.state.panels) == 2
-    grid(1, 1, remove="1")
+    with pytest.raises(ValueError, match="no room for panel 1 “Loss rate”"):
+        grid(1, 1, remove="panel 0 (1 layer)")  # consent for another panel
+    grid(1, 1, remove="panel 1 “Loss rate” (1 layer)")
     assert session.error is None
     after = session.store.state
     assert after.layout == [1, 1] and len(after.panels) == 1
@@ -280,3 +282,99 @@ def test_form_command_writes_only_a_valid_figure(tmp_path, capsys):
     assert not (tmp_path / "c.json").exists()
     assert run(**form, label_format=".0f") == 0
     assert mp.load_spec(out).panels[0].layers[0].label_format == ".0f"
+
+
+def test_series_forms_keep_the_look_of_groups_they_have_no_room_for():
+    names = [f"m{i:02}" for i in range(61)]
+    spec = mp.plot({"x": [1] * 61, "y": [1] * 61, "m": names})
+    spec = spec.line("x", "y", group="m", color="black", marker="s").spec
+    spec.theme.series_styles = {"m60": SeriesStyleSpec("red", "D")}
+    shown = form_data(spec, 0)["series"]
+    assert len(shown) == 60
+    looks = {"name_0": "m00", "color_0": "teal", "marker_0": "o"}
+    after = submit(spec, type="set_series_styles", **looks)
+    styles = after.theme.series_styles
+    assert styles is not None
+    assert styles["m00"] == SeriesStyleSpec("teal", "o")
+    assert all(styles[name] == SeriesStyleSpec("black", "s") for name in names[1:])
+
+
+@pytest.mark.parametrize("marker", [" ", "", "None"])
+def test_a_line_without_markers_keeps_none_when_its_colour_changes(marker):
+    spec = figure()
+    spec.panels[0].layers[0].marker = marker
+    row = form_data(spec, 0)["series"][0]
+    assert row["marker"] != ""  # the choice "Automatic" would be wrong
+    looks = {"name_0": "Old", "color_0": "teal", "marker_0": row["marker"]}
+    after = submit(spec, type="set_series_styles", **looks)
+    assert after.panels[0].layers[0].marker == marker
+    # Changing the marker of one group leaves the other without markers.
+    looks["marker_0"] = "s"
+    styles = submit(spec, type="set_series_styles", **looks).theme.series_styles
+    assert styles is not None
+    assert (styles["Old"].marker, styles["New"].marker) == ("s", marker)
+
+
+def test_a_name_with_two_colours_is_not_repainted_silently():
+    plot = mp.plot({"x": [1, 1], "y": [1, 2], "g": ["A", "B"], "h": ["B", "C"]})
+    plot.line("x", "y", group="g", color="black")
+    spec = plot.line("x", "y", group="h", color="red").spec
+    looks = {"name_0": "A", "color_0": "teal", "name_2": "C", "color_2": "blue"}
+    with pytest.raises(ValueError, match="“B” has more than one colour"):
+        submit(spec, type="set_series_styles", **looks)
+
+
+def test_points_coloured_by_data_offer_a_marker_but_no_colour():
+    data = {"x": [1, 2], "y": [1, 2], "t": [3, 4]}
+    plot = mp.plot(data).scatter("x", "y", c="t", label="Sensors")
+    (row,) = form_data(plot.spec, 0)["series"]
+    assert (row["has_color"], row["has_marker"]) == (False, True)
+    looks = {"name_0": "Sensors", "marker_0": "s"}
+    styles = submit(plot.spec, type="set_series_styles", **looks).theme.series_styles
+    assert styles == {"Sensors": SeriesStyleSpec(marker="s")}
+    plot.line("x", "y", label="Sensors")  # a line of that name has a colour
+    assert form_data(plot.spec, 0)["series"][0]["has_color"]
+
+
+def test_changing_one_date_limit_keeps_the_other_exactly():
+    spec = mp.plot({"day": ["2024-01-01", "2024-01-09"], "y": [1, 2]})
+    spec = spec.line("day", "y").spec
+    spec.panels[0].x.temporal = TemporalSpec(timezone="UTC")
+    low = math.nextafter(19724.0, math.inf)
+    spec.panels[0].x.limits = [low, 19725.0]
+    shown = form_data(spec, 0)["dates"]["x"]["limits"]
+    assert shown[1] == "2024-01-03"
+    after = submit(spec, type="set_limits", axis="x", lo=shown[0], hi="2024-01-04")
+    assert after.panels[0].x.limits == [low, 19726.0]
+
+
+@pytest.mark.parametrize("seconds", [10, 1, 0.01, 1e-5])
+def test_a_new_annotation_stays_inside_a_short_time_window(seconds):
+    spec = mp.plot({"day": ["2024-01-01", "2024-01-02"], "y": [1, 2]})
+    spec = spec.line("day", "y").spec
+    axis = spec.panels[0].x
+    axis.temporal = TemporalSpec(timezone="+09:00")
+    low = 19723 + 10 / 86400
+    axis.limits = [low, low + seconds / 86400]
+    _, (layout,) = render_preview(spec)
+    x, y = layout["form"]["center"]
+    added = submit(spec, type="add_layer", layer_type="text", text="a", x=x, y=y)
+    at = added.panels[0].layers[-1].at
+    assert at is not None and low < at[0] < axis.limits[1]
+
+
+def test_a_new_annotation_stays_inside_a_narrow_number_window():
+    spec = mp.plot({"x": [0, 2], "y": [1, 2]}).line("x", "y").spec
+    low, high = 1.0, 1.0 + 1e-15
+    spec.panels[0].x.limits = [low, high]
+    _, (layout,) = render_preview(spec)
+    assert low < float(layout["form"]["center"][0]) < high
+
+
+def test_an_untouched_column_name_with_a_line_break_stays():
+    data = {"x": [1, 2], "y": [1, 2], "std\nerr": [0.1, 0.2], "stderr": [1, 1]}
+    spec = mp.plot(data).errorbar("x", "y", yerr="std\nerr").spec
+    fields = {"layer_index": "0", "yerr": "stderr", "label_format": "g"}
+    after = submit(spec, type="update_layer", value_labels="1", **fields)
+    layer = after.panels[0].layers[0]
+    assert layer.value_labels and layer.yerr == "std\nerr"

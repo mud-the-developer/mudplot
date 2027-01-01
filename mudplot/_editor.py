@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+from collections import Counter
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
@@ -85,7 +86,11 @@ _VALUE_LABELS = {"bar", "barh", "errorbar", "line", "scatter"}
 
 
 def day_text(day: float, timezone: str | None = None) -> str:
-    """Write one UTC day coordinate as a date in the clock of its axis."""
+    """Write one UTC day coordinate as a date in the clock of its axis.
+
+    A day that no date names exactly stays a number, so reading the text back
+    never moves it.
+    """
     zone = temporal_timezone(timezone) or UTC
     try:
         stamp = datetime(1970, 1, 1) + timedelta(days=day)
@@ -94,9 +99,22 @@ def day_text(day: float, timezone: str | None = None) -> str:
         return repr(day)
     clock = stamp.time()
     if clock == clock.min:
-        return stamp.date().isoformat()
-    whole = clock.second == clock.microsecond == 0
-    return stamp.isoformat(timespec="minutes" if whole else "auto")
+        text = stamp.date().isoformat()
+    else:
+        whole = clock.second == clock.microsecond == 0
+        text = stamp.isoformat(timespec="minutes" if whole else "auto")
+    exact = temporal_coordinates([text], timezone=timezone or "UTC") == [day]
+    return text if exact else repr(day)
+
+
+def _one_line(text: str) -> str:
+    """What a one-line browser field keeps of ``text``."""
+    return text.replace("\r", "").replace("\n", "")
+
+
+def _newlines(text: str) -> str:
+    """Line breaks as they arrive from a browser."""
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def _coordinate(text: str, name: str, axis) -> float:
@@ -132,16 +150,24 @@ def _middle(low: float, high: float, scale: str) -> float:
     return short if min(low, high) < short < max(low, high) else middle
 
 
+def _marker_choice(marker: str | None) -> str:
+    """The choice that shows a stored marker; a blank one means no marker."""
+    if marker is None:
+        return ""
+    return marker if marker.strip() else "none"
+
+
 def _series(spec) -> list[dict]:
     """Looks of the compared series, and the layers whose own look hides them."""
     styles = spec.theme.series_styles or {}
     rows = {}
-    for name in series_names(spec)[:_MAX_SERIES]:
+    for name in series_names(spec):
         style = styles.get(name) or SeriesStyleSpec()
         rows[name] = {
             "name": name,
             "color": style.color or "",
-            "marker": style.marker or "",
+            "marker": _marker_choice(style.marker),
+            "has_color": False,
             "has_marker": False,
             "own": [],
         }
@@ -151,21 +177,28 @@ def _series(spec) -> list[dict]:
                 continue
             names = _levels(spec.data.columns, layer) if layer.group else [layer.label]
             marked = "marker" in LAYER_TYPES[layer.type]["optional"]
+            # Points coloured by a data column use no other colour.
+            colored = layer.c is None
             own = [
                 (field, native, value)
                 for field in ("color", "marker")
+                if field == "marker" or colored
                 for native, source in ((False, layer), (True, layer.native_style))
-                if source is not None and (value := getattr(source, field))
+                if source is not None
+                # Empty text names no marker, but it is no colour at all.
+                and (value := getattr(source, field)) is not None
+                and (value or field == "marker")
             ]
             for name in names:
                 if name not in rows:
                     continue
                 row = rows[name]
+                row["has_color"] |= colored
                 row["has_marker"] |= marked
                 for field, native, value in own:
-                    row[field] = value
-                    row["own"].append([pi, li, field, native])
-    return list(rows.values())
+                    row[field] = value if field == "color" else _marker_choice(value)
+                    row["own"].append((pi, li, field, native, value))
+    return [row for row in rows.values() if row["has_color"] or row["has_marker"]]
 
 
 def _panel_name(panel, index: int) -> str:
@@ -178,6 +211,26 @@ def _panel_name(panel, index: int) -> str:
 
 def _is_empty(panel) -> bool:
     return replace(panel, panel_id=None, placement=None) == PanelSpec()
+
+
+def _layer_identity(layer) -> str:
+    """What a reader tells a layer by; the same for layers that look alike."""
+    shown = ("type", "label", "text", "matrix", "value", "x", "y", "z", "c", "group")
+    columns = ("y2", "yerr", "xerr", "y_lower", "y_upper")
+    return json.dumps([getattr(layer, name) for name in (*shown, *columns)])
+
+
+def _layer_forms(layers) -> list[dict]:
+    """Quick-edit forms; the number tells apart layers that look alike."""
+    seen: Counter = Counter()
+    forms = []
+    for index, layer in enumerate(layers):
+        identity = _layer_identity(layer)
+        forms.append(
+            {**_layer_form(index, layer), "identity": f"{identity} {seen[identity]}"}
+        )
+        seen[identity] += 1
+    return forms
 
 
 def _layer_form(index: int, layer) -> dict:
@@ -195,8 +248,6 @@ def _layer_form(index: int, layer) -> dict:
         fields.append(["label_format", "Number format", "format", layer.label_format])
     return {
         "index": index,
-        # Names the layer, so text typed for it never lands in another one.
-        "identity": json.dumps([layer.type, layer.x, layer.y, layer.group]),
         "fields": [
             {"name": name, "label": label, "kind": kind, "value": value}
             for name, label, kind, value in fields
@@ -255,8 +306,8 @@ def form_data(spec, index: int, *, series=None) -> dict:
         "shared_legend": _shared_legend_form(spec),
         "tags": _tag_form(spec),
         "policy": spec.layout_policy or "",
-        "series": _series(spec) if series is None else series,
-        "layers": [_layer_form(i, layer) for i, layer in enumerate(panel.layers)],
+        "series": (_series(spec) if series is None else series)[:_MAX_SERIES],
+        "layers": _layer_forms(panel.layers),
         "dates": dates,
         "center": ["0", "0"],
         "grid": list(spec.layout or [1, max(len(spec.panels), 1)]),
@@ -270,15 +321,20 @@ def form_data(spec, index: int, *, series=None) -> dict:
 def _visible_center(ax, panel) -> list[str]:
     result = []
     for name in ("x", "y"):
-        low, high = getattr(ax, f"get_{name}lim")()
+        low, high = map(float, getattr(ax, f"get_{name}lim")())
         temporal = getattr(panel, name).temporal
         if temporal is None:
             scale = getattr(ax, f"get_{name}scale")()
-            result.append(f"{_middle(float(low), float(high), scale):.15g}")
+            middle = _middle(low, high, scale)
+            short = f"{middle:.15g}"
+            inside = min(low, high) < float(short) < max(low, high)
+            result.append(short if inside else repr(middle))
         else:
-            # A whole minute reads better than the exact middle.
-            minute = round((low + high) / 2 * 1440) / 1440
-            result.append(day_text(minute, temporal.timezone))
+            middle = low + (high - low) / 2
+            # The coarsest clock step that stays in view reads best.
+            steps = (round(middle * n) / n for n in (1440, 86400, 86400 * 10**6))
+            shown = (day for day in steps if min(low, high) < day < max(low, high))
+            result.append(day_text(next(shown, middle), temporal.timezone))
     return result
 
 
@@ -335,7 +391,11 @@ def _update_layer(spec, fields: dict, panel: int) -> list:
             value = name in fields
         else:
             value = fields.get(name, "") or ("g" if kind == "format" else "")
-        if value != item["value"]:
+        stored = item["value"]
+        if kind != "check":
+            # An untouched name is not renamed by what the field cannot hold.
+            stored = _newlines(stored) if kind == "text" else _one_line(stored)
+        if value != stored:
             # Empty text stays text in an annotation; elsewhere it means unset.
             params[name] = None if value == "" and name != "text" else value
     return [A.UpdateLayer(index, params, panel)] if params else []
@@ -343,8 +403,11 @@ def _update_layer(spec, fields: dict, panel: int) -> list:
 
 def _legend_params(legend, fields: dict) -> dict:
     """What a legend form changes, apart from whether the legend shows."""
+    title = fields.get("title") or None
+    if legend.title and title == _newlines(legend.title):
+        title = legend.title
     params = {
-        "title": fields.get("title") or None,
+        "title": title,
         "location": fields.get("location", legend.location),
         "frame": "frame" in fields,
         "ncols": _number(fields, "ncols") if fields.get("ncols") else None,
@@ -401,34 +464,45 @@ def _set_tags(spec, fields: dict) -> list:
 
 
 def _style_series(spec, fields: dict) -> list:
-    """Make every listed series look as the form says.
+    """Make every submitted series look as the form says.
 
     A colour or marker stored in a layer wins over the named look, so it moves
-    into the named look when a series it covers changes.
+    into the named look of every series it covers when one of them changes,
+    also of those the form has no room to list.
     """
     numbers = {v: k[5:] for k, v in fields.items() if k.startswith("name_")}
     rows = []
     for row in _series(spec):
-        if (number := numbers.get(row["name"])) is not None:
-            wanted = {
-                field: fields.get(f"{field}_{number}", row[field]).strip()
-                for field in ("color", "marker")
-            }
-            rows.append((row, wanted))
+        number = numbers.get(_newlines(row["name"]))
+        changes = {}
+        for field in ("color", "marker"):
+            value = fields.get(f"{field}_{number}")
+            if value is None or not row[f"has_{field}"]:
+                continue
+            old = row[field]
+            if field == "color":
+                value, old = value.strip(), old.strip()
+            if value != old:
+                changes[field] = value or None
+        rows.append((row, changes))
     moved = {
-        tuple(own)
-        for row, wanted in rows
-        for own in row["own"]
-        if wanted[own[2]] != row[own[2]]
+        own[:4] for row, changes in rows for own in row["own"] if own[2] in changes
     }
     styles = dict(spec.theme.series_styles or {})
-    for row, wanted in rows:
-        changes = {
-            field: value or None
-            for field, value in wanted.items()
-            if value != row[field]
-            or any(tuple(own) in moved for own in row["own"] if own[2] == field)
-        }
+    for row, changes in rows:
+        kept: dict = {}
+        for pi, li, field, native, value in row["own"]:
+            if (pi, li, field, native) in moved and field not in changes:
+                # The native value comes last and is the one drawn.
+                kept.setdefault(field, {})[pi, li] = value
+        for field, values in kept.items():
+            if len(set(values.values())) > 1:
+                word = "colour" if field == "color" else "marker"
+                raise ValueError(
+                    f"“{row['name']}” has more than one {word} in this figure; "
+                    f"choose one {word} for it first"
+                )
+            changes[field] = next(iter(values.values()))
         if changes:
             name = row["name"]
             style = replace(styles.get(name) or SeriesStyleSpec(), **changes)
@@ -466,7 +540,8 @@ def _set_grid(spec, fields: dict) -> list:
         for i, panel in enumerate(surplus, keep)
         if not _is_empty(panel)
     ]
-    if lost and "remove" not in fields:
+    # The consent names the panels it was given for.
+    if lost and fields.get("remove") != ", ".join(lost):
         raise ValueError(
             f"a {rows}x{cols} grid has no room for {', '.join(lost)}. "
             "Confirm the removal below the grid size, or choose a larger grid"
