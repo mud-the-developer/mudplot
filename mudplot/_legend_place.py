@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 from ._layout_render import native_axes
 from .theme import _raw_legend_source
 
+# Axes fractions only name the side; the distance is measured, see ``place``.
 _OUTSIDE = {
-    "outside right": {"loc": "center left", "bbox_to_anchor": (1.02, 0.5)},
-    "outside top": {"loc": "lower center", "bbox_to_anchor": (0.5, 1.02), "ncol": 99},
-    "outside bottom": {"loc": "upper center", "bbox_to_anchor": (0.5, -0.18)},
+    "outside right": {"loc": "center left", "bbox_to_anchor": (1, 0.5)},
+    "outside top": {"loc": "lower center", "bbox_to_anchor": (0.5, 1)},
+    "outside bottom": {"loc": "upper center", "bbox_to_anchor": (0.5, 0)},
 }
+_GAP_PT = 2.0
 
 
 @dataclass
@@ -46,6 +48,8 @@ def mark_source(layer, handles, previous, colors=None) -> None:
     from ._render import _FMT, _LINT_TRACE, _legend_href
 
     drawn = [handle for handle in handles if id(handle) not in previous]
+    for handle in drawn:
+        handle._mudplot_layer_type = layer.type
     if (
         (trace := _LINT_TRACE.get()) is not None
         and layer.group is None
@@ -162,8 +166,9 @@ def legend_kwargs(config, *, fig) -> tuple[dict, bool]:
         location = "best" if config.location == "direct" else config.location
         kw = dict(_OUTSIDE.get(location, {"loc": location}))
         auto = location in _OUTSIDE
+        if auto:
+            kw["borderaxespad"] = 0
     if config.ncols is not None:
-        kw.pop("ncol", None)
         kw["ncols"] = config.ncols
     return kw, auto
 
@@ -186,10 +191,23 @@ def draw_ordinary(ax, ax2, entries: LegendEntries, config):
         **kw,
     )
     legend._mudplot_auto_margin = auto_margin
-    if ax2 is not None and auto_margin and config.location == "outside right":
-        legend._mudplot_secondary_axis = ax2
+    if auto_margin:
+        _prepare_outside(legend, config.location, repack=config.ncols is None)
     link_texts(legend, entries.handles)
     return legend
+
+
+def _prepare_outside(legend, side: str, *, repack: bool) -> None:
+    """Leave the legend out of the layout until its place has been measured."""
+    legend._mudplot_outside = side
+    legend._mudplot_columns = None
+    legend._mudplot_rows = None
+    if repack:
+        columns = legend.get_children()[0].get_children()[1].get_children()
+        legend._mudplot_rows = [
+            entry for column in columns for entry in column.get_children()
+        ]
+    legend.set_in_layout(False)
 
 
 def panel_legend(ax, ax2, panel, spec, guide_collector=None) -> None:
@@ -201,61 +219,355 @@ def panel_legend(ax, ax2, panel, spec, guide_collector=None) -> None:
     entries = collect(ax, ax2, guide_collector)
     ax._mudplot_legend_entries = entries
     config = panel.legend
-    if not entries.handles or spec.shared_legend is not None or not config.show:
+    if (
+        not entries.handles
+        or spec.shared_legend is not None
+        or not config.show
+        or wants_direct(config)
+    ):
         return
     draw_ordinary(ax, ax2, entries, config)
 
 
+def wants_direct(config) -> bool:
+    """Names go beside their curves, unless the legend was dragged somewhere."""
+    return config.show and config.location == "direct" and config.bbox_to_anchor is None
+
+
+def _name(label: str) -> str:
+    """The name a reader sees; PGF numbers every mention of a reference."""
+    from ._render import _FMT, _PGF_REF_RE, _REFS
+
+    if _FMT.get() != "pgf":
+        return label
+    refs = _REFS.get() or []
+    return _PGF_REF_RE.sub(lambda match: repr(refs[int(match[1])]), label)
+
+
+def _look(handle) -> tuple:
+    """What tells two legend keys apart; sizes and widths do not."""
+    import numpy as np
+    from matplotlib.colors import to_hex, to_rgba
+
+    if isinstance(handle, tuple):  # Bars, error bars and their like.
+        return (type(handle).__name__, *map(_look, handle[:1]))
+    look: list = [type(handle).__name__]
+    for name in ("color", "facecolor", "edgecolor", "markerfacecolor"):
+        getter = getattr(handle, f"get_{name}", None)
+        if getter is None:
+            continue
+        value = getter()
+        # A collection has one colour row per mark; its key shows the first.
+        if isinstance(value, np.ndarray) and value.ndim == 2:
+            value = value[0] if len(value) else "none"
+        rgba = to_rgba(cast(Any, value), handle.get_alpha())
+        look.append(to_hex(rgba, keep_alpha=True))
+    look += [
+        getattr(handle, f"get_{name}")()
+        for name in ("marker", "hatch")
+        if hasattr(handle, f"get_{name}")
+    ]
+    if hasattr(handle, "get_sizes"):
+        path = handle.get_paths()[0] if handle.get_paths() else None
+        look.append(None if path is None else path.vertices.round(6).tobytes())
+    elif hasattr(handle, "get_marker"):
+        look.append(handle.get_linestyle())
+    return tuple(map(str, look))
+
+
+def _figure_entries(axes) -> dict[tuple, list]:
+    """Entries of all panels in first-seen order: ``(name, look)`` to its handles."""
+    found: dict[tuple, list] = {}
+    for ax in axes:
+        entries = ax._mudplot_legend_entries
+        for handle, label in zip(entries.handles, entries.labels, strict=True):
+            key = _name(label), _look(handle)
+            found.setdefault(key, []).append((handle, label))
+    return found
+
+
+def name_conflicts(axes) -> list[str]:
+    """Names that stand for more than one look across ``axes``, for lint."""
+    from collections import Counter
+
+    counts = Counter(name for name, _ in _figure_entries(axes))
+    return [name for name, count in counts.items() if count > 1]
+
+
 def shared_legend(fig, spec, axes) -> None:
     """Draw ``spec.shared_legend`` from the recorded entries of every panel."""
+    config = spec.shared_legend
+    if config is None:
+        return
+    entries = list(_figure_entries(axes).values())
+    if not entries:
+        return
+    from ._legend_style import legend_handlers
+
+    handles, labels = map(list, zip(*(same[0] for same in entries), strict=True))
+    for handle, same in zip(handles, entries, strict=True):
+        hrefs = (getattr(other, "_mudplot_legend_href", None) for other, _ in same)
+        handle._mudplot_legend_href = next(filter(None, hrefs), None)
+    handlers: dict = {}
+    for ax in axes:
+        handlers.update(ax._mudplot_legend_entries.handlers)
+    dragged = config.bbox_to_anchor is not None
+    legend = fig.legend(
+        handles,
+        labels,
+        loc="center" if dragged else _SHARED[config.location],
+        bbox_to_anchor=tuple(config.bbox_to_anchor) if dragged else (0.5, 0.5),
+        bbox_transform=fig.transFigure,
+        borderaxespad=0,
+        title=config.title,
+        frameon=config.frame,
+        ncols=1,
+        handler_map=legend_handlers(handles, config, handlers) or None,
+    )
+    legend._mudplot_auto_margin = not dragged
+    # Every artist an entry speaks for, so a check can name all of them.
+    legend._mudplot_entry_handles = [[handle for handle, _ in same] for same in entries]
+    _prepare_outside(legend, config.location, repack=True)
+    renderer = fig.canvas.get_renderer()
+    width, height = fig.bbox.size - 2 * _GAP_PT * fig.dpi / 72
+    if config.ncols is not None:
+        _pack(legend, min(config.ncols, len(handles)))
+    elif config.location == "outside right":
+        _fit_height(legend, height, width / 2, renderer)
+    else:
+        _fit_width(legend, width, renderer)
+    fig._mudplot_shared_legend = legend
+    link_texts(legend, handles)
+
+
+_SHARED = {
+    "outside top": "upper center",
+    "outside bottom": "lower center",
+    "outside right": "center right",
+}
+
+
+def _pack(legend, columns: int) -> None:
+    """Lay the entries out in rows that read from left to right."""
+    from matplotlib.offsetbox import VPacker
+
+    entries = legend._mudplot_rows
+    if legend._mudplot_columns == columns:
+        return
+    legend._mudplot_columns = columns
+    # Legend offers no public way to change its columns after it exists.
+    table = legend.get_children()[0].get_children()[1]
+    sep = legend.labelspacing * legend._fontsize
+    table._children = [
+        VPacker(pad=0, sep=sep, align="baseline", children=entries[first::columns])
+        for first in range(columns)
+    ]
+    table.set_figure(legend.figure)
+    legend.stale = True
+
+
+def _fit_width(legend, limit: float, renderer) -> None:
+    """The fewest rows that are no wider than ``limit``, evenly filled."""
+    entries = legend._mudplot_rows
+    title = legend.get_title()
+    if title.get_text():
+        pad = 2 * legend.borderpad * renderer.points_to_pixels(legend._fontsize)
+        limit = max(limit, title.get_window_extent(renderer).width + pad)
+
+    def fits(columns):
+        _pack(legend, columns)
+        return legend.get_window_extent(renderer).width <= limit
+
+    # Columns only get fewer, so a layout that answers to the legend settles.
+    most = legend._mudplot_columns or len(entries)
+    columns = next((n for n in range(most, 1, -1) if fits(n)), 1)
+    rows = -(-len(entries) // columns)
+    fewest = -(-len(entries) // rows)
+    _pack(legend, next((n for n in range(fewest, columns) if fits(n)), columns))
+
+
+def _fit_height(legend, limit: float, widest: float, renderer) -> None:
+    """One column, or more where it would be taller than ``limit``."""
+    for columns in range(1, len(legend._mudplot_rows) + 1):
+        _pack(legend, columns)
+        box = legend.get_window_extent(renderer)
+        if box.width > widest:
+            break
+        if box.height <= limit:
+            return
+    _pack(legend, 1)
+
+
+def measured(fig, spec) -> bool:
+    """Whether anything in the figure takes its place from the drawn decorations."""
+    return (
+        spec.shared_legend is not None
+        or any(
+            hasattr(ax, "_mudplot_tag_position")
+            or hasattr(ax, "_mudplot_line_labels")
+            or getattr(ax.get_legend(), "_mudplot_outside", None) is not None
+            for ax in native_axes(fig)
+        )
+        or any(wants_direct(panel.legend) for panel in spec.panels)
+    )
 
 
 def place(fig, pad_px: float) -> bool:
-    """Recompute positions and margins of automatic legends; True if any moved.
+    """Recompute positions and margins of tags and automatic legends.
 
     Reads measurements of the last draw. Each position follows from them alone, so
-    repeated calls settle instead of adding up.
+    repeated calls settle instead of adding up. True if anything moved.
     """
-    moved = _align_secondary(fig, pad_px)
-    return _reserve_margins(fig, pad_px) or moved
+    from ._panel_tags import place as place_tags
 
-
-def _align_secondary(fig, pad_px: float) -> bool:
-    from matplotlib.transforms import ScaledTranslation
-
+    moved = place_tags(fig)
     renderer = fig.canvas.get_renderer()
-    moved = False
+    gap = _GAP_PT * fig.dpi / 72
+    fresh = set()
     for ax in native_axes(fig):
         legend = ax.get_legend()
-        secondary = getattr(legend, "_mudplot_secondary_axis", None)
-        if legend is None or secondary is None or ax.bbox.width <= 0:
-            continue
-        texts = [
-            secondary.yaxis.label,
-            secondary.yaxis.get_offset_text(),
-            *secondary.get_yticklabels(),
-        ]
-        edge = max(
-            (
-                text.get_window_extent(renderer).x1
-                for text in texts
-                if text.get_visible() and text.get_text()
-            ),
-            default=ax.bbox.x1,
+        if (
+            getattr(legend, "_mudplot_outside", None) is not None
+            and ax.bbox.width > 0
+            and _place_outside(ax, legend, renderer, gap)
+        ):
+            fresh.add(legend)
+    shared = getattr(fig, "_mudplot_shared_legend", None)
+    if shared is not None and shared._mudplot_auto_margin:
+        moved |= _place_shared(fig, shared, renderer, gap)
+    return _reserve_margins(fig, pad_px, fresh) or moved or bool(fresh)
+
+
+def tight(fig, pad_px: float) -> None:
+    """Tight layout for 3-D axes, with room for tags and outside legends."""
+    fig.tight_layout()
+    for _ in range(3):
+        if not place(fig, pad_px):
+            return
+        fig.tight_layout(rect=getattr(fig, "_mudplot_layout_rect", (0, 0, 1, 1)))
+
+
+def _place_outside(owner, legend, renderer, gap: float) -> bool:
+    """Put a panel's legend just beyond everything drawn on that side."""
+    from ._panel_tags import decorated_box, set_offset
+
+    ax = getattr(owner, "_mudplot_semantic_guide_axis", owner)
+    frame = ax.bbox
+    box = decorated_box(ax, renderer, legend)
+    side = legend._mudplot_outside
+    before = legend._mudplot_columns
+    if side == "outside right":
+        # Once: the legend takes its width from the panel it would be fitted to.
+        if legend._mudplot_rows and before is None:
+            _fit_height(legend, box.height, box.width / 2, renderer)
+        height = legend.get_window_extent(renderer).height
+        if height <= frame.height:
+            # Beside the axes, so a wide title above them is not in the way.
+            tag = getattr(ax, "_mudplot_tag_artist", None)
+            without = (legend,) if tag is None else (legend, tag)
+            box = decorated_box(ax, renderer, *without, beside=True)
+        dx = box.x1 + gap - frame.x1
+        dy = _centred(frame.y0, frame.y1, box.y0, box.y1, height)
+    else:
+        if legend._mudplot_rows:
+            _fit_width(legend, box.width, renderer)
+        width = legend.get_window_extent(renderer).width
+        dx = _centred(frame.x0, frame.x1, box.x0, box.x1, width)
+        dy = (
+            box.y1 + gap - frame.y1
+            if side == "outside top"
+            else box.y0 - gap - frame.y0
         )
-        shift = edge + pad_px - legend.get_window_extent(renderer).x0
-        if shift > 1:
-            # Keep the decoration gap physical while constrained layout resizes axes.
-            offset = (edge + pad_px - ax.bbox.x1) / fig.dpi
-            transform = ax.transAxes + ScaledTranslation(offset, 0, fig.dpi_scale_trans)
-            legend.set_bbox_to_anchor((1, 0.5), transform=transform)
-            moved = True
-    return moved
+    anchor = _OUTSIDE[side]["bbox_to_anchor"]
+    moved = set_offset(
+        legend, ax, dx, dy, lambda where: legend.set_bbox_to_anchor(anchor, where)
+    )
+    legend.set_in_layout(True)
+    return moved or legend._mudplot_columns != before
 
 
-def _reserve_margins(fig, pad_px: float) -> bool:
-    """Shrink the layout rectangle where an automatic legend leaves the canvas."""
-    from matplotlib.layout_engine import TightLayoutEngine
+def _centred(low, high, outer_low, outer_high, size) -> float:
+    """Shift from the centre of the axes that keeps ``size`` over its own panel."""
+    middle = (low + high) / 2
+    if size >= outer_high - outer_low:
+        return (outer_low + outer_high) / 2 - middle
+    return min(max(middle, outer_low + size / 2), outer_high - size / 2) - middle
+
+
+def _place_shared(fig, legend, renderer, gap: float) -> bool:
+    """Put the figure's legend at its edge, next to a title or a named guide."""
+    from matplotlib.transforms import Bbox
+
+    side = legend._mudplot_outside
+    canvas = fig.bbox
+    span = Bbox.union([ax.bbox for ax in native_axes(fig)])
+    title = fig._suptitle
+    title = None if title is None or not title.get_text() else title
+    taken = [
+        artist.get_tightbbox(renderer)
+        for artist in getattr(fig, "_mudplot_shared_guide_artists", ())
+        if artist._mudplot_shared_guide_side == side
+    ]
+    width, height = legend.get_window_extent(renderer).size
+    if side == "outside right":
+        x = min([canvas.x1, *(box.x0 for box in taken)]) - gap
+        y = min(
+            max((span.y0 + span.y1) / 2, canvas.y0 + gap + height / 2),
+            canvas.y1 - gap - height / 2,
+        )
+    else:
+        # Under a figure title the legend shares its centre, else that of the axes.
+        middle = (span.x0 + span.x1) / 2
+        if title is not None:
+            box = title.get_window_extent(renderer)
+            middle = (box.x0 + box.x1) / 2
+            if side == "outside top":
+                taken.append(box)
+        x = min(max(middle, canvas.x0 + gap + width / 2), canvas.x1 - gap - width / 2)
+        y = (
+            min([canvas.y1, *(box.y0 for box in taken)]) - gap
+            if side == "outside top"
+            else max([canvas.y0, *(box.y1 for box in taken)]) + gap
+        )
+    old = getattr(legend, "_mudplot_offset", None)
+    if old is not None and max(abs(old[0] - x), abs(old[1] - y)) <= 0.5:
+        return False
+    legend._mudplot_offset = x, y
+    legend.set_bbox_to_anchor((x / canvas.width, y / canvas.height), fig.transFigure)
+    return True
+
+
+def _shared_legend_rect(fig, renderer, pad_px: float, old) -> tuple:
+    """The layout rectangle ``old``, moved until the panels just clear the legend.
+
+    The distance is measured: each layout engine adds its own space for the figure
+    title and around the panels.
+    """
+    from matplotlib.transforms import Bbox
+
+    legend = getattr(fig, "_mudplot_shared_legend", None)
+    if legend is None or not legend._mudplot_auto_margin:
+        return old
+    panels = [ax.get_tightbbox(renderer) for ax in native_axes(fig)]
+    panels = Bbox.union([box for box in panels if box is not None])
+    box = legend.get_window_extent(renderer)
+    width, height = fig.bbox.size
+    left, bottom, right, top = old
+    if legend._mudplot_outside == "outside right":
+        right += (box.x0 - pad_px - panels.x1) / width
+    elif legend._mudplot_outside == "outside bottom":
+        bottom += (box.y1 + pad_px - panels.y0) / height
+    else:
+        top += (box.y0 - pad_px - panels.y1) / height
+    return left, bottom, right, top
+
+
+def _reserve_margins(fig, pad_px: float, fresh) -> bool:
+    """Shrink the layout rectangle where an automatic legend leaves the canvas.
+
+    The layout has not answered yet to the legends in ``fresh``; they wait a pass.
+    """
+    from matplotlib.layout_engine import PlaceHolderLayoutEngine, TightLayoutEngine
 
     from ._shared_guides import shared_guide_bounds
 
@@ -268,7 +580,11 @@ def _reserve_margins(fig, pad_px: float) -> bool:
     left, bottom, right, top = old
     for ax in native_axes(fig):
         legend = ax.get_legend()
-        if legend is None or not getattr(legend, "_mudplot_auto_margin", False):
+        if (
+            legend is None
+            or legend in fresh
+            or not getattr(legend, "_mudplot_auto_margin", False)
+        ):
             continue
         bb = legend.get_window_extent(renderer).transformed(fig.transFigure.inverted())
         # Overflow is measured at the current rectangle; half a pixel is rounding.
@@ -281,9 +597,12 @@ def _reserve_margins(fig, pad_px: float) -> bool:
             top = min(top, old[3] - (bb.y1 - 1) - pad_px / fig_h)
         if bb.y0 < -slack_y:
             bottom = max(bottom, old[1] - bb.y0 + pad_px / fig_h)
-    guides = shared_guide_bounds(fig, renderer, pad_px)
-    left, bottom = max(left, guides[0]), max(bottom, guides[1])
-    right, top = min(right, guides[2]), min(top, guides[3])
+    for strip in (
+        shared_guide_bounds(fig, renderer, pad_px),
+        _shared_legend_rect(fig, renderer, pad_px, old),
+    ):
+        left, bottom = max(left, strip[0]), max(bottom, strip[1])
+        right, top = min(right, strip[2]), min(top, strip[3])
     rect = (left, bottom, right, top)
     if (
         right <= left
@@ -293,6 +612,8 @@ def _reserve_margins(fig, pad_px: float) -> bool:
     ):
         return False
     fig._mudplot_layout_rect = rect
+    if isinstance(engine, PlaceHolderLayoutEngine):  # ``tight`` passes it on.
+        return True
     engine.set(
         rect=rect
         if isinstance(engine, TightLayoutEngine)

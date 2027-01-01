@@ -33,6 +33,24 @@ def _settle(fig) -> None:
     fig.canvas.draw()
 
 
+def _tick_spacing_size(_axis_name) -> float:
+    return 10.0
+
+
+def _hold_tick_count(fig) -> None:
+    """Measure with the ticks that the finished figure will show.
+
+    Matplotlib fits the number of ticks to the label size of the *current* rc.
+    Files and screens are drawn after the theme's rc has been left, so without this
+    they get other ticks than those that tags, legends and labels were fitted to.
+    """
+    for ax in native_axes(fig):
+        for name in ("xaxis", "yaxis", "zaxis"):
+            axis = getattr(ax, name, None)
+            if axis is not None and "labelsize" not in axis._major_tick_kw:
+                axis._get_tick_label_size = _tick_spacing_size
+
+
 def finish(fig, spec, axes, policy: str | None, *, flat: bool = True) -> list[str]:
     """Settle the layout, then place the labels that depend on it.
 
@@ -42,12 +60,14 @@ def finish(fig, spec, axes, policy: str | None, *, flat: bool = True) -> list[st
     """
     from ._quality import merge_legends, name_axes
 
+    if _legend_place.measured(fig, spec):
+        _hold_tick_count(fig)
     repairs = name_axes(fig, spec, axes) if policy is not None else []
     _legend_place.shared_legend(fig, spec, axes)
     if flat:
         _settle(fig)
     else:
-        fig.tight_layout()
+        _legend_place.tight(fig, PAD_INCHES * fig.dpi)
         _value_labels.fit(fig)  # of the 2-D panels beside them
     if _direct_labels.decide(fig, spec, axes):
         fig.canvas.draw()
