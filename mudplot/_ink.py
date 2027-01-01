@@ -34,9 +34,9 @@ def contrast(ink, surface, background: Any = "white") -> float:
     return (b + 0.05) / (a + 0.05)
 
 
-def paper(ax) -> tuple[float, float, float]:
-    """The colour behind the marks of a panel."""
-    return _rgb(ax.get_facecolor(), _rgb(ax.figure.get_facecolor()))
+def paper(artist) -> tuple[float, float, float]:
+    """The colour behind what is drawn on axes or on the figure itself."""
+    return _rgb(artist.get_facecolor(), _rgb(artist.figure.get_facecolor()))
 
 
 def text_on(surface, background: Any = "white") -> str:

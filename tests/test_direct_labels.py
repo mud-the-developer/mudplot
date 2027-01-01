@@ -209,6 +209,68 @@ def test_label_colour_keeps_the_hue_and_reads_on_paper(color):
     assert (luminance(light) + 0.05) / 0.05 >= 4.5
 
 
+def _errors(count):
+    """Steep parallel curves with markers: no room for a name between them."""
+    snr = list(range(0, 17, 2))
+    data = {"x": snr} | {
+        name: [1 / (1 + math.exp(0.75 * (x - 5 - 2 * i))) for x in snr]
+        for i, name in enumerate(NAMES[:count])
+    }
+    plot = mp.plot(data).size(3.5, 2.4).yscale("log")
+    for name in NAMES[:count]:
+        plot.line("x", name, label=name, marker="o")
+    return plot.labels(x="SNR (dB)", y="Block error rate").legend(location="direct")
+
+
+@pytest.mark.parametrize("count", [3, 4, 5])
+def test_names_stand_right_of_the_frame_when_curves_leave_no_room(render, count):
+    plot = _errors(count)
+    figure = render(plot)
+    assert problems(figure) == []
+    ax = figure.axes[0]
+    labels = _labels(ax)
+    assert panel_legend(ax) is None and list(labels) == NAMES[:count]
+    boxes = {name: text.get_window_extent() for name, text in labels.items()}
+    for line in ax.lines:
+        box = boxes[line.get_label()]
+        end = ax.transData.transform(line.get_xydata()[-1])
+        assert 0 < (box.x0 - ax.bbox.x1) / figure.dpi * 72 < 6
+        assert abs((box.y0 + box.y1) / 2 - end[1]) <= box.height
+    # A later draw at another resolution keeps every name level with its curve.
+    figure.set_dpi(100)
+    figure.canvas.draw()
+    for line in ax.lines:
+        box = labels[line.get_label()].get_window_extent()
+        end = ax.transData.transform(line.get_xydata()[-1])
+        assert abs((box.y0 + box.y1) / 2 - end[1]) <= 1.1 * box.height
+
+
+def test_names_of_close_ends_are_spread_in_order(render):
+    curves = {name: [60 + 3 * i + 3 * x for x in X] for i, name in enumerate(NAMES[:4])}
+    figure = render(_plot(curves, marker="o").ylim(50, 110))
+    assert problems(figure) == []
+    ax = figure.axes[0]
+    boxes = [text.get_window_extent() for text in _labels(ax).values()]
+    assert len(boxes) == 4 and all(box.x0 > ax.bbox.x1 for box in boxes)
+    for lower, upper in itertools.pairwise(boxes):
+        assert lower.y1 <= upper.y0 + 1
+
+
+@pytest.mark.parametrize("case", ["converge", "cut off", "second axis"])
+def test_no_margin_for_names_that_would_not_be_level_with_their_curve(render, case):
+    plot = _errors(3)
+    if case == "converge":
+        plot.yscale("linear")
+    elif case == "cut off":
+        plot.ylim(1e-2, 1.5)
+    else:
+        plot.secondary_yaxis("Copy").line("x", NAMES[0], label="Other", axis="y2")
+    with pytest.warns(UserWarning, match="ordinary legend"):
+        figure = render(plot, quiet=False)
+    ax = figure.axes[0]
+    assert not _labels(ax) and panel_legend(ax) is not None
+
+
 def test_crowded_panel_falls_back_alone_and_says_which(render):
     crowd = {f"Method {i}": [x + 0.05 * i for x in X] for i in range(5)}
     plot = mp.plot({"x": X, "one": X, **crowd}).size(7.16, 2.6).layout(1, 2)

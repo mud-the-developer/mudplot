@@ -8,6 +8,7 @@ path a future Rust/htmx editor would drive.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, cast
 
 from . import actions as A
@@ -3657,7 +3658,9 @@ class Plot:
         """
         return self.dispatch(A.SetEncoding(params=params))
 
-    def series_styles(self, styles: dict[str, SeriesStyleSpec | dict] | None) -> Plot:
+    def series_styles(
+        self, styles: Mapping[str, SeriesStyleSpec | dict[str, Any]] | None
+    ) -> Plot:
         """Fix the look of named series in every panel.
 
         Keys are the names readers see: group values as text, or the label of an

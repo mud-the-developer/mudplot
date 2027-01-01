@@ -81,7 +81,7 @@ def finish(fig, spec, axes, policy: str | None, *, flat: bool = True) -> list[st
         _legend_place.tight(fig, PAD_INCHES * fig.dpi)
         _value_labels.fit(fig)  # of the 2-D panels beside them
     if _direct_labels.decide(fig, spec, axes):
-        fig.canvas.draw()
+        _settle(fig) if flat else fig.canvas.draw()
     if policy is not None:
         merged = merge_legends(fig, spec, axes, policy)
         if merged:

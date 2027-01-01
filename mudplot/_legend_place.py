@@ -71,7 +71,7 @@ def mark_source(layer, handles, previous, colors=None) -> None:
         return
     pair = colors.pair()
     for handle in drawn:
-        handle._mudplot_layer = colors.layer
+        handle._mudplot_layer_index = colors.layer
         if pair is not None:
             handle._mudplot_pair = pair
 
@@ -135,7 +135,7 @@ def collect(ax, ax2=None, guide_collector=None, without=()) -> LegendEntries:
     local = [
         (handle, label)
         for handle, label in zip(handles, labels, strict=True)
-        if getattr(handle, "_mudplot_layer", None) not in without
+        if getattr(handle, "_mudplot_layer_index", None) not in without
         and (
             guide_collector is None
             or not getattr(handle, "_mudplot_shared_raw_handle", False)

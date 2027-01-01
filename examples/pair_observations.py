@@ -41,8 +41,9 @@ def build_plot() -> mp.Plot:
         .size(9, 9)
         .dispatch(A.SetDpi(200))
     )
-    plot.legend(location="upper left", panel=1)
-    return plot
+    for panel in (0, 4, 8):  # Both groups stay visible where their bars overlap.
+        plot.edit_layer(0, alpha=0.6, panel=panel)
+    return plot.legend(location="upper left", panel=1)
 
 
 def render_example(directory: str | Path) -> None:

@@ -3,6 +3,9 @@
 A label may only use free paper. The panel is drawn once more into a private canvas
 without its grid, so markers, bands, error bars and text all count as what they
 are: ink. Distances between a label and the curves come from the same pictures.
+
+Where the curves leave no room, the names stand right of the frame, each level with
+the end of its curve. Otherwise the panel gets an ordinary legend.
 """
 
 from __future__ import annotations
@@ -23,6 +26,11 @@ _CONTRAST = 4.5
 _CURVES = {"line", "lineplot"}
 _PER_CURVE = 24  # candidates kept for one curve and one side
 _TRIES = 4000
+_MARGIN_PT = 4.0  # between the frame and the names right of it
+# Names right of the frame may take this share of the panel's width, and their curves
+# have to end this close to the frame.
+_MARGIN_SHARE = 1 / 3
+_END_SHARE = 0.12
 
 
 @dataclass
@@ -36,15 +44,16 @@ class _Label:
 
 
 def decide(fig, spec, axes) -> bool:
-    """Give panels that cannot be labelled directly their ordinary legend.
+    """Choose a margin for names or a legend where curves leave no room for names.
 
-    Runs on a settled layout and draws no labels. The choice is final; True if a
-    legend was added.
+    Runs on a settled layout and draws no labels inside the axes. True if the layout
+    has to answer to what was added.
     """
     changed = False
     for index, ax in enumerate(axes):
         if _is_direct(ax, spec, spec.panels[index]) and _solve(fig, ax)[1] is None:
-            _fall_back(ax, spec.panels[index], index)
+            if not _open_margin(fig, ax):
+                _fall_back(ax, spec.panels[index], index)
             changed = True
     return changed
 
@@ -57,8 +66,13 @@ def place(fig, spec, axes) -> bool:
         direct = _is_direct(ax, spec, panel)
         if not direct and not hasattr(ax, "_mudplot_line_labels"):
             continue
-        references, names = _solve(fig, ax, curves=direct)
-        if direct and names is None:
+        beside = ax.__dict__.get("_mudplot_margin_names")
+        references, names = _solve(fig, ax, curves=direct and beside is None)
+        if beside is not None:
+            fits = _align_margin(fig, ax, beside)
+            for text, line in beside:
+                _register(text, line) if fits else text.remove()
+        if direct and not (names if beside is None else fits):
             _fall_back(ax, panel, index)
             fig.canvas.draw()  # "best" finds its place while drawing.
             references, _ = _solve(fig, ax, curves=False)
@@ -111,9 +125,89 @@ def _missing(ax, references):
     ]
 
 
-def _write(ax, label: _Label, kind: str) -> None:
-    from ._render import _LINT_TRACE, _set_url
+def _open_margin(fig, ax) -> bool:
+    """Write the names right of the frame, if every curve ends there."""
+    from ._panel_tags import decorated_box
 
+    handles = _curve_handles(ax)
+    if (
+        handles is None
+        or ax.name != "rectilinear"
+        or _twin(ax) is not None
+        or any(ax in other.child_axes for other in native_axes(fig))
+    ):
+        return False
+    box = decorated_box(ax, fig.canvas.get_renderer(), beside=True)
+    if box.x1 - ax.bbox.x1 > _MARGIN_PT * fig.dpi / 72:  # Something stands there.
+        return False
+    names = []
+    for handle, name in zip(handles, ax._mudplot_legend_entries.labels, strict=True):
+        text = ax.text(
+            1,
+            0,
+            name,
+            fontsize=_font_size(),
+            color=readable(handle.get_color(), paper(fig)),
+            ha="left",
+            va="center",
+        )
+        text._mudplot_generated = "direct-label"
+        names.append((text, handle))
+    widest = max(text.get_window_extent().width for text, _ in names)
+    if widest <= _MARGIN_SHARE * ax.bbox.width and _align_margin(fig, ax, names):
+        ax._mudplot_margin_names = names
+        return True
+    for text, _ in names:
+        text.remove()
+    return False
+
+
+def _align_margin(fig, ax, names) -> bool:
+    """Put each name level with the end of its curve; False if it cannot be."""
+    from ._panel_tags import set_offset
+
+    picture, frame = _Picture(fig, ax), ax.bbox
+    levels = []
+    for _, line in names:
+        end = picture.trace(line)
+        if not len(end.columns):
+            return False
+        column = end.columns[-1]
+        if frame.x1 - (end.x0 + column) > _END_SHARE * frame.width:
+            return False
+        levels.append((end.low[column] + end.high[column]) / 2)
+    height = max(text.get_window_extent().height for text, _ in names)
+    places = _spread(levels, 1.1 * height, frame.y0 + height / 2, frame.y1 - height / 2)
+    if places is None or np.abs(places - levels).max() > height:
+        return False
+    for (text, _), y in zip(names, places, strict=True):
+        set_offset(
+            text, ax, _MARGIN_PT * picture.scale, y - frame.y0, text.set_transform
+        )
+    return True
+
+
+def _spread(levels, pitch: float, low: float, high: float):
+    """The nearest places that keep the order, ``pitch`` and the range, or ``None``."""
+    count = len(levels)
+    if (count - 1) * pitch > high - low:
+        return None
+    order = np.argsort(levels, kind="stable")
+    steps = pitch * np.arange(count)
+    # Least squares under a minimum distance: pool neighbours that are too close.
+    pools: list[list[float]] = []
+    for value in np.asarray(levels)[order] - steps:
+        pools.append([value, 1])
+        while len(pools) > 1 and pools[-2][0] > pools[-1][0]:
+            (a, m), (b, n) = pools[-2:]
+            pools[-2:] = [[(a * m + b * n) / (m + n), m + n]]
+    spread = np.repeat([value for value, _ in pools], [int(n) for _, n in pools])
+    places = np.empty(count)
+    places[order] = np.clip(spread, low, high - steps[-1]) + steps
+    return places
+
+
+def _write(ax, label: _Label, kind: str) -> None:
     x, y = ax.transAxes.inverted().transform(label.at)
     text = ax.text(
         x,
@@ -127,9 +221,16 @@ def _write(ax, label: _Label, kind: str) -> None:
     )
     text.set_in_layout(False)
     text._mudplot_generated = kind
-    _set_url(text, getattr(label.line, "_mudplot_legend_href", None))
+    _register(text, label.line)
+
+
+def _register(text, line) -> None:
+    """Link a written name like a legend entry, and tell the checks about it."""
+    from ._render import _LINT_TRACE, _set_url
+
+    _set_url(text, getattr(line, "_mudplot_legend_href", None))
     if (trace := _LINT_TRACE.get()) is not None:
-        trace.direct.append((text, label.line))
+        trace.direct.append((text, line))
 
 
 def _font_size():
