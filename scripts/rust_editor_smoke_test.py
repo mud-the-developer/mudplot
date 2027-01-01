@@ -1198,7 +1198,7 @@ def _browser_check(base: str, executable: Path | None = None) -> None:
             assert response.status == 200, (path, response.status)
             response.body()
 
-        title = page.locator('form[hx-post="/control/title"] input[name="text"]')
+        title = page.locator('form[hx-post="/control/title"] [name="text"]')
         title.fill("Browser verified")
         submit_post("/control/title", 'form[hx-post="/control/title"] button')
         expect(title).to_have_value("Browser verified")
