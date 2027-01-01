@@ -236,7 +236,10 @@ def group_offsets(columns, layer, panel, ids) -> dict | None:
         and (bar.x, bar.group, bar.axis) == (layer.x, layer.group, layer.axis)
         and (
             (cfg := bar.bar_geometry) is None
-            or (cfg.multiple, cfg.align) == ("dodge", "center")
+            or (
+                isinstance(cfg, BarGeometrySpec)
+                and (cfg.multiple, cfg.align) == ("dodge", "center")
+            )
         )
     ]
     if len(found) != 1:
