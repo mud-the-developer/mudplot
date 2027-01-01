@@ -170,7 +170,8 @@ def test_python_failures_preserve_spec_history_preview_and_future(failure):
     session.undo()
     before, history, preview = session.store.state, session.store.history, session.png
     invalid = (
-        mp.plot({"x": [1, 2], "y": [2, 3]}).line("x", "y", color="not-a-color").spec
+        # Only Matplotlib knows the xkcd names, so this fails while drawing.
+        mp.plot({"x": [1, 2], "y": [2, 3]}).line("x", "y", color="xkcd:no such").spec
     )
     assert mp.validate(invalid) == []  # Exercise the effect failure, not validation.
     if failure == "invalid_action":

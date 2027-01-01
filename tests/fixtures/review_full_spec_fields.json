@@ -223,7 +223,10 @@
       "reference_measure_text",
       "facet_template",
       "panel_layout",
-      "shared_guides"
+      "shared_guides",
+      "layout_policy",
+      "panel_tags",
+      "shared_legend"
     ],
     "FillSpec": [
       "where",
@@ -330,6 +333,12 @@
     "InsetSpec": [
       "parent",
       "bounds"
+    ],
+    "IntervalSpec": [
+      "orient",
+      "dodge",
+      "order",
+      "connect"
     ],
     "KDE2DSpec": [
       "weights",
@@ -491,7 +500,9 @@
       "patch",
       "table",
       "annotation",
-      "path_effects"
+      "path_effects",
+      "interval",
+      "label_at"
     ],
     "LayoutGridSpec": [
       "grid_id",
@@ -580,6 +591,11 @@
       "placement",
       "camera3d",
       "grid_cohort"
+    ],
+    "PanelTagSpec": [
+      "style",
+      "position",
+      "bold"
     ],
     "PatchSpec": [
       "kind",
@@ -708,6 +724,12 @@
       "dashes",
       "legend"
     ],
+    "SeriesStyleSpec": [
+      "color",
+      "marker",
+      "line_style",
+      "hatch"
+    ],
     "SharedGuideSpec": [
       "scale_id",
       "location",
@@ -787,7 +809,9 @@
       "markers",
       "line_styles",
       "hatches",
-      "context"
+      "context",
+      "stroke",
+      "series_styles"
     ],
     "TickSpec": [
       "locator",
@@ -918,7 +942,16 @@
           "probe:FigureSpec.theme.hatches[0]:한글 Ω 😀 <&>",
           "probe:FigureSpec.theme.hatches[1]:한글 Ω 😀 <&>"
         ],
-        "context": "paper"
+        "context": "paper",
+        "stroke": "fine",
+        "series_styles": {
+          "probe κ": {
+            "color": "probe:FigureSpec.theme.series_styles.probe κ.color:한글 Ω 😀 <&>",
+            "marker": "probe:FigureSpec.theme.series_styles.probe κ.marker:한글 Ω 😀 <&>",
+            "line_style": "probe:FigureSpec.theme.series_styles.probe κ.line_style:한글 Ω 😀 <&>",
+            "hatch": "probe:FigureSpec.theme.series_styles.probe κ.hatch:한글 Ω 😀 <&>"
+          }
+        }
       },
       "data": {
         "columns": {
@@ -2723,7 +2756,17 @@
                   ],
                   "alpha": 0.1279296875
                 }
-              ]
+              ],
+              "interval": {
+                "orient": "v",
+                "dodge": 0.15234375,
+                "order": [
+                  "probe:FigureSpec.panels[0].layers[0].interval.order[0]:한글 Ω 😀 <&>",
+                  "probe:FigureSpec.panels[0].layers[0].interval.order[1]:한글 Ω 😀 <&>"
+                ],
+                "connect": true
+              },
+              "label_at": "left"
             }
           ],
           "x": {
@@ -5288,7 +5331,17 @@
                   ],
                   "alpha": 0.140625
                 }
-              ]
+              ],
+              "interval": {
+                "orient": "v",
+                "dodge": 0.134765625,
+                "order": [
+                  "probe:FigureSpec.facet_template.template.layers[0].interval.order[0]:한글 Ω 😀 <&>",
+                  "probe:FigureSpec.facet_template.template.layers[0].interval.order[1]:한글 Ω 😀 <&>"
+                ],
+                "connect": true
+              },
+              "label_at": "left"
             }
           ],
           "x": {
@@ -6209,7 +6262,25 @@
           "handler": "line-pair",
           "kind": "raw"
         }
-      ]
+      ],
+      "layout_policy": "smart",
+      "panel_tags": {
+        "style": "a)",
+        "position": "above",
+        "bold": true
+      },
+      "shared_legend": {
+        "bbox_to_anchor": [
+          0.12890625,
+          0.1298828125
+        ],
+        "show": false,
+        "title": "probe:FigureSpec.shared_legend.title:한글 Ω 😀 <&>",
+        "location": "probe:FigureSpec.shared_legend.location:한글 Ω 😀 <&>",
+        "frame": true,
+        "ncols": 14,
+        "handler": "line-pair"
+      }
     },
     {
       "version": "0.1",
@@ -6273,7 +6344,16 @@
           "probe:FigureSpec.theme.hatches[0]:한글 Ω 😀 <&>",
           "probe:FigureSpec.theme.hatches[1]:한글 Ω 😀 <&>"
         ],
-        "context": "notebook"
+        "context": "notebook",
+        "stroke": "regular",
+        "series_styles": {
+          "probe κ": {
+            "color": "probe:FigureSpec.theme.series_styles.probe κ.color:한글 Ω 😀 <&>",
+            "marker": "probe:FigureSpec.theme.series_styles.probe κ.marker:한글 Ω 😀 <&>",
+            "line_style": "probe:FigureSpec.theme.series_styles.probe κ.line_style:한글 Ω 😀 <&>",
+            "hatch": "probe:FigureSpec.theme.series_styles.probe κ.hatch:한글 Ω 😀 <&>"
+          }
+        }
       },
       "data": {
         "columns": {
@@ -8084,7 +8164,17 @@
                   ],
                   "alpha": 0.3779296875
                 }
-              ]
+              ],
+              "interval": {
+                "orient": "h",
+                "dodge": 0.40234375,
+                "order": [
+                  true,
+                  false
+                ],
+                "connect": true
+              },
+              "label_at": "center"
             }
           ],
           "x": {
@@ -10655,7 +10745,17 @@
                   ],
                   "alpha": 0.390625
                 }
-              ]
+              ],
+              "interval": {
+                "orient": "h",
+                "dodge": 0.384765625,
+                "order": [
+                  true,
+                  false
+                ],
+                "connect": true
+              },
+              "label_at": "center"
             }
           ],
           "x": {
@@ -11576,7 +11676,25 @@
           "handler": "scatter-pair",
           "kind": "scalar"
         }
-      ]
+      ],
+      "layout_policy": "smart-print",
+      "panel_tags": {
+        "style": "(a)",
+        "position": "below",
+        "bold": true
+      },
+      "shared_legend": {
+        "bbox_to_anchor": [
+          0.37890625,
+          0.3798828125
+        ],
+        "show": false,
+        "title": "probe:FigureSpec.shared_legend.title:한글 Ω 😀 <&>",
+        "location": "probe:FigureSpec.shared_legend.location:한글 Ω 😀 <&>",
+        "frame": true,
+        "ncols": 15,
+        "handler": "scatter-pair"
+      }
     },
     {
       "version": "0.1",
@@ -12403,6 +12521,10 @@
                 "align": "right",
                 "vertical_align": "center",
                 "rotation": 0.642578125
+              },
+              "interval": {
+                "orient": "v",
+                "connect": true
               }
             }
           ],
@@ -13753,6 +13875,10 @@
                 "align": "right",
                 "vertical_align": "center",
                 "rotation": 0.6552734375
+              },
+              "interval": {
+                "orient": "v",
+                "connect": true
               }
             }
           ],
@@ -14470,6 +14596,18 @@
             }
           }
         ]
+      },
+      "panel_tags": {
+        "style": "a",
+        "position": "xlabel",
+        "bold": true
+      },
+      "shared_legend": {
+        "bbox_to_anchor": null,
+        "show": false,
+        "title": null,
+        "location": "probe:FigureSpec.shared_legend.location:한글 Ω 😀 <&>",
+        "frame": true
       }
     }
   ]

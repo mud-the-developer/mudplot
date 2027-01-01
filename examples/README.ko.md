@@ -19,6 +19,9 @@ python -m mudplot render /tmp/mudplot-example/scalar-display.mplot.json /tmp/mud
 
 각 스크립트에 출력 경로를 지정하세요. 일부 기본 경로는 문서 디렉터리입니다. 예제 입력은 합성 데이터 또는 리터럴이며, 모든 옵션 조합의 지원을 입증하지는 않습니다.
 
+[데이터를 따라 움직이는 숫자·이름·패널 기호](../docs/PAPER_FIGURES.ko.md)는
+`python -m examples.paper_figure /tmp/mudplot-paper`로 그려 보세요.
+
 v4 논문 스타일을 비교하려면 `python examples/paper_styles.py /tmp/mudplot-styles`를 실행하세요.
 `--spec path/to/figure.mplot.json`을 추가하면 본인 그림으로 다섯 가지 사본을 만듭니다.
 출력 폴더는 새 경로를 지정하세요. 원본은 수정하지 않습니다.
@@ -36,7 +39,7 @@ v4 논문 스타일을 비교하려면 `python examples/paper_styles.py /tmp/mud
 | 범주 비교 | [Box 요약값](box_workflow.py), [가중 바이올린](weighted_violin.py), [Letter value](weighted_letter_values.py), [가중 도수](weighted_counts.py), [네이티브 범주 축](native_categorical_scales.py) |
 | 패널 비교·축 맞추기 | [패싯 빌더](facet_builders.py), [가중 pair·joint 그리드](weighted_grids.py), [명시적 시간축](temporal_axes.py), [축 제어](axis_controls.py), [이름 있는 패널](panel_layouts.py) |
 | 네이티브 도형·필드 그리기 | [Heatmap 옵션](heatmap_controls.py), [군집 행렬](matrix_workflow.py), [네이티브 주석](native_annotations.py), [벡터](vector_workflow.py), [명시적 3D 도형](spatial_workflow.py) |
-| 출판용 그림 준비 | [읽기 중심 그래프](publication_showcase.py), [선택형 과학 그림 QA](scientific_quality.py) |
+| 출판용 그림 준비 | [글자를 손으로 놓지 않는 논문 그림](paper_figure.py), [읽기 중심 그래프](publication_showcase.py), [선택형 과학 그림 QA](scientific_quality.py) |
 
 ## 이전 0.1 파일 다시 열기
 

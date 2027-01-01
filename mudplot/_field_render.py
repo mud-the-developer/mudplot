@@ -17,6 +17,7 @@ from ._components import finalize_component_stroke
 from ._density import bounded_density_request, observation_axes
 from ._density_input import prepare_input
 from ._field_budget import FieldBudget, owned_size
+from ._series_style import layer_cue, take_color
 from ._transforms import unit as coordinate_unit
 
 
@@ -759,8 +760,10 @@ def draw_mesh_fields(
         base_cmap = _continuous_cmap(layer.cmap_kind)
         if curve_styles is None:
             for group in cohort.groups:
-                color = layer.color or (
-                    next(color_iter) if layer.group is not None else base_cmap(1.0)
+                color = (
+                    take_color(color_iter, layer, group["hue"])
+                    if layer.group is not None
+                    else layer.color or base_cmap(1.0)
                 )
                 styles[group["index"]] = {
                     "color": color,
@@ -941,7 +944,6 @@ def draw_univariate_kernel(
     row_ids=None,
 ):
     """Named 1-D laws and real shared-grid layer/stack/composition geometry."""
-    import itertools
     import warnings
 
     import numpy as np
@@ -972,21 +974,15 @@ def draw_univariate_kernel(
         )
         if curve_styles is None:
             redundant = theme.redundant_encoding and len(plan.profiles) > 1
-            dashes = (
-                itertools.cycle(theme.line_styles)
-                if redundant
-                else itertools.repeat("-")
-            )
-            hatches = (
-                itertools.cycle(theme.hatches) if redundant else itertools.repeat(None)
-            )
-            for profile in plan.profiles:
+            for slot, profile in enumerate(plan.profiles):
+                key = profile.hue
+                cue = layer_cue(theme, "line_styles", layer, key, slot, redundant)
                 styles[profile.index] = {
-                    "color": layer.color or next(color_iter),
+                    "color": take_color(color_iter, layer, key),
                     "width": field_stroke_width(layer),
-                    "dash": layer.line_style or next(dashes),
+                    "dash": layer.line_style or cue or "-",
                     "edge_color": layer.edge_color,
-                    "hatch": next(hatches),
+                    "hatch": layer_cue(theme, "hatches", layer, key, slot, redundant),
                 }
         for profile in plan.profiles:
             if profile.singular and config.warn_singular:

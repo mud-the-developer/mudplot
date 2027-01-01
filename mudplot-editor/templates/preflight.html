@@ -1,7 +1,7 @@
 <details id="publication-preflight" data-key="publication-preflight"{% if preflight.report.is_some() %} open{% endif %}>
   <summary>Publication preflight</summary>
   <p class="hint">Check the current figure and its rendered marks. Preflight does not edit the figure. Locations are zero-based.</p>
-  <form hx-post="/preflight" hx-target="#app" hx-swap="outerHTML" autocomplete="off">
+  <form hx-post="/preflight" hx-target="#app" hx-swap="outerHTML" autocomplete="off" data-draft="preflight">
     <input type="hidden" name="revision" value="{{ revision }}">
     <label>BibTeX (optional; paste entries, not a path)
       <textarea name="bib" rows="3" spellcheck="false"></textarea>

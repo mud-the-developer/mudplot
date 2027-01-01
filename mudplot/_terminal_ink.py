@@ -18,7 +18,7 @@ from matplotlib.transforms import Bbox, BboxTransform, IdentityTransform
 from PIL import Image
 
 from ._axis_render import _BoundedFormatter
-from ._render import _unique_legend_handles
+from ._legend_place import unique_handles
 from ._terminal_cells import cell_width, wide_terminal
 
 # Unicode Braille numbers the left column 1,2,3,7 and the right one 4,5,6,8.
@@ -266,7 +266,7 @@ def _series(ax, kinds):
     labels = {}
     if legend is not None and legend.get_visible():
         raw, names = ax.get_legend_handles_labels()
-        handles, names = _unique_legend_handles(raw, names)
+        handles, names = unique_handles(raw, names)
         texts = legend.get_texts()
         if (
             len(handles) != len(raw)

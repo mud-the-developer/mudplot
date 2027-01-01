@@ -25,23 +25,11 @@
         },
         {
           "level": "ok",
-          "message": "palette passes CVD-safety threshold (3 series)"
-        },
-        {
-          "level": "ok",
-          "message": "palette distinguishable in true greyscale"
-        },
-        {
-          "level": "ok",
-          "message": "grouped series have redundant marker/line-style/hatch encoding"
-        },
-        {
-          "level": "ok",
-          "message": "grouped series stay distinguishable in greyscale"
-        },
-        {
-          "level": "ok",
           "message": "citation/href metadata is well-formed"
+        },
+        {
+          "level": "ok",
+          "message": "Configured panel 0: unmeasured: colour and marker checks skip 1 of 1 series; first: panel 0 layer 0 (unsupported lineplot geometry or mapping)."
         }
       ]
     },
@@ -66,23 +54,11 @@
         },
         {
           "level": "ok",
-          "message": "palette passes CVD-safety threshold (3 series)"
-        },
-        {
-          "level": "ok",
-          "message": "palette distinguishable in true greyscale"
-        },
-        {
-          "level": "ok",
-          "message": "grouped series have redundant marker/line-style/hatch encoding"
-        },
-        {
-          "level": "ok",
-          "message": "grouped series stay distinguishable in greyscale"
-        },
-        {
-          "level": "ok",
           "message": "citation/href metadata is well-formed"
+        },
+        {
+          "level": "ok",
+          "message": "Configured panel 0: unmeasured: colour and marker checks skip 1 of 1 series; first: panel 0 layer 0 (unsupported pointplot geometry or mapping)."
         }
       ]
     },
@@ -107,23 +83,11 @@
         },
         {
           "level": "ok",
-          "message": "palette passes CVD-safety threshold (3 series)"
-        },
-        {
-          "level": "ok",
-          "message": "palette distinguishable in true greyscale"
-        },
-        {
-          "level": "ok",
-          "message": "grouped series have redundant marker/line-style/hatch encoding"
-        },
-        {
-          "level": "ok",
-          "message": "grouped series stay distinguishable in greyscale"
-        },
-        {
-          "level": "ok",
           "message": "citation/href metadata is well-formed"
+        },
+        {
+          "level": "ok",
+          "message": "Configured panel 0: unmeasured: colour and marker checks skip 1 of 1 series; first: panel 0 layer 0 (unsupported lineplot geometry or mapping)."
         }
       ]
     },
@@ -148,23 +112,11 @@
         },
         {
           "level": "ok",
-          "message": "palette passes CVD-safety threshold (3 series)"
-        },
-        {
-          "level": "ok",
-          "message": "palette distinguishable in true greyscale"
-        },
-        {
-          "level": "ok",
-          "message": "grouped series have redundant marker/line-style/hatch encoding"
-        },
-        {
-          "level": "ok",
-          "message": "grouped series stay distinguishable in greyscale"
-        },
-        {
-          "level": "ok",
           "message": "citation/href metadata is well-formed"
+        },
+        {
+          "level": "ok",
+          "message": "Configured panel 0: unmeasured: colour and marker checks skip 1 of 1 series; first: panel 0 layer 0 (unsupported pointplot geometry or mapping)."
         }
       ]
     }

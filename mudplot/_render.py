@@ -34,22 +34,37 @@ from ._categorical import (
     distribution_columns,
     distribution_levels,
     distribution_rows,
+    group_span,
     native_category_geometry,
 )
 from ._ecdf import ecdf_config, ecdf_groups, ecdf_rows, empirical_steps
 from ._facet import RAW_HUE_TYPES, ordered_group_columns, panel_columns, panel_rows
+from ._finish import finish
+from ._fonts import embed_rc, math_rc
 from ._histogram import histogram_groups, histogram_rows, histogram_summary
+from ._ink import ERROR_INK, REFERENCE_INK
 from ._kde import kde_groups, kde_rows, kde_summary
 from ._kde2d import kde2d_config, kde2d_groups, kde2d_rows, kde2d_summary
 from ._lanes import advanced_lanes, lane_members
-from ._layout_render import native_axes, nested_tight_layout_engine
+from ._layout import resolve_policy
+from ._layout_render import nested_tight_layout_engine
+from ._legend_place import mark_source, panel_legend, raw_handles
 from ._mpl_context import matplotlib_context
+from ._native_bars import bar_offsets
+from ._panel_tags import draw_tag
 from ._semantics import (
     ROLE_LAYER_TYPES,
     category_key,
+    raw_key,
     semantic_levels,
     semantic_rows,
     shared_scale_domains,
+)
+from ._series_style import (
+    SeriesColors,
+    layer_cue,
+    series_cue,
+    take_color,
 )
 from ._spatial import SPATIAL_TYPES, uses_spatial
 from ._stairs import advanced_stairs, stair_groups
@@ -64,6 +79,8 @@ from ._stat import (
 )
 from ._strip import categorical_strip
 from ._tri_field import TRI_TYPES
+from ._value_labels import label_bars, label_points, label_size
+from ._value_labels import texts as label_texts
 from ._vector import uses_vector, vector_members
 from ._violin_options import advanced_violin
 from .spec import MAX_RENDER_PIXELS, FigureSpec, LayerSpec, PanelSpec
@@ -72,11 +89,11 @@ from .theme import (
     _bar_outline,
     _bar_width,
     _curve_width,
+    _error_points,
     _error_strokes,
     _histogram_width,
     _layer_cue_slots,
     _lightstep_cues,
-    _raw_legend_source,
     spec_to_rcparams,
 )
 from .validate import assert_valid
@@ -102,6 +119,8 @@ _SERIES_TYPES = {
     "band",
 }
 _STAT_TYPES = STAT_LAYER_TYPES
+_BAR_TYPES = {"bar", "barh", "barplot", "countplot"}
+_FILLED_TYPES = _BAR_TYPES | {"hist", "broken_barh"}
 # layer types that draw a distribution of a single column (support ``group``)
 _DIST_TYPES = {"hist", "box", "boxenplot", "violin", "kde", "kde2d", "ecdf", "rug"}
 # layer types that draw a 2-D matrix
@@ -248,43 +267,37 @@ def _set_url(artist, href: str | None) -> None:
         artist.set_url(href)
 
 
-def _legend_href(layer: LayerSpec, label) -> str | None:
-    """The href of the legend entry ``layer`` drew under ``label``.
+def _legend_source(layer: LayerSpec, label) -> tuple[str | None, str | None] | None:
+    """Citation and href of the legend entry ``layer`` drew under ``label``.
 
-    An ungrouped layer links its own label. A grouped layer links each
+    An ungrouped layer describes its own label. A grouped layer describes each
     series through ``layer.references`` (see ``ReferenceSpec``), since the
     group value *is* the legend text for each of that layer's series.
     """
     if layer.group is None:
-        return layer.href if layer.label and label == layer.label else None
-    ref = (layer.references or {}).get(label)
-    return ref.href if ref else None
+        found = layer if layer.label and label == layer.label else None
+    else:
+        found = (layer.references or {}).get(label)
+    if found is None or not (found.citation or found.href):
+        return None
+    return found.citation or None, found.href or None
 
 
-def _link_legend_texts(legend_artist, handles) -> None:
-    """Point each legend entry's text at its own handle's href (SVG only).
+def split_references(label: str) -> tuple[str, tuple | None]:
+    """A label decorated for PGF as the reader sees it, and the sources behind it."""
+    measure, refs = _REF_MEASURE.get(), _REFS.get() or []
+    filler = f"(?:{re.escape(f' {measure}')})?" if measure else ""
+    found = []
 
-    ``handles`` are the ones the legend was built from, in that order. The
-    href travels with the handle (see ``_mark_legend_source``), so entries
-    that read the same keep their own link, and an entry whose layer has no
-    href stays plain. Matplotlib lays out one text per handle it has a
-    handler for.
-    """
-    trace = _LINT_TRACE.get()
-    if trace is None and _FMT.get() != "svg":
-        return
-    handler_map = legend_artist.get_legend_handler_map()
-    entries = [
-        handle
-        for handle in handles
-        if legend_artist.get_legend_handler(handler_map, handle) is not None
-    ]
-    if trace is not None:
-        trace.legends.append((legend_artist, entries))
-        if _FMT.get() != "svg":
-            return
-    for text, handle in zip(legend_artist.get_texts(), entries, strict=True):
-        _set_url(text, getattr(handle, "_mudplot_legend_href", None))
+    def take(mark):
+        index = int(mark[1])
+        if index >= len(refs):
+            return mark[0]  # quotes that the author wrote
+        found.append(refs[index])
+        return ""
+
+    name = re.sub(filler + _PGF_REF_RE.pattern, take, label)
+    return name, tuple(found) or None
 
 
 def _substitute_pgf_references(
@@ -388,12 +401,6 @@ def _substitute_pgf_references(
     return "".join(result)
 
 
-_OUTSIDE_LEGEND_LOCS = {
-    "outside right": {"loc": "center left", "bbox_to_anchor": (1.02, 0.5)},
-    "outside top": {"loc": "lower center", "bbox_to_anchor": (0.5, 1.02), "ncol": 99},
-    "outside bottom": {"loc": "upper center", "bbox_to_anchor": (0.5, -0.18)},
-}
-
 _SPINE_SIDES = {"L": "left", "R": "right", "T": "top", "B": "bottom"}
 
 
@@ -460,13 +467,15 @@ def _x_values(ax, data_cols, name, *, horizontal=False):
 
 
 def _series_masks(data_cols, layer: LayerSpec):
-    """Yield (label, boolean-mask) for a layer, splitting by ``group``."""
+    """Yield (level, label, boolean-mask) for a layer, splitting by ``group``."""
+    for key, mask in _group_masks(data_cols, layer):
+        yield key, _decorate_series_label(layer, key), mask
+
+
+def _group_masks(data_cols, layer: LayerSpec):
     n = len(data_cols[layer.x])
     if layer.group is None:
-        yield (
-            _decorate_series_label(layer, None),
-            np.ones(n, dtype=bool),
-        )
+        yield None, np.ones(n, dtype=bool)
         return
     g = np.asarray(data_cols[layer.group], dtype=object)
     keys = _unique_stable(g) if layer.hue_order is None else layer.hue_order
@@ -482,7 +491,42 @@ def _series_masks(data_cols, layer: LayerSpec):
                 dtype=bool,
             )
         )
-        yield (_decorate_series_label(layer, key), mask)
+        yield key, mask
+
+
+def _complete(x, y, mask) -> bool:
+    """Whether a series has any point to show."""
+    return bool(np.any(np.isfinite(x[mask]) & np.isfinite(y[mask])))
+
+
+def _kept_rows(columns, mask):
+    """Columns without the rows that a date axis cannot place."""
+    if mask is None:
+        return columns
+    return {
+        name: [value for value, kept in zip(values, mask, strict=True) if kept]
+        for name, values in columns.items()
+    }
+
+
+def _raw_bar_places(target, columns, layer: LayerSpec, span, beside) -> dict:
+    """Centres of the bars that ``_draw_series_layer`` draws, by ``raw_key``."""
+    columns = ordered_group_columns(columns, layer)
+    x, y = _x_values(target, columns, layer.x), _col(columns, layer.y)
+    shown = [
+        (key, mask)
+        for key, mask in _group_masks(columns, layer)
+        if layer.hue_order is not None or _complete(x, y, mask)
+    ]
+    places = {}
+    _, centres = bar_offsets(len(shown), span, beside)
+    for (key, mask), centre in zip(shown, centres, strict=True):
+        # Raw layers tell groups apart by equality: True and 1 are one series.
+        levels = [columns[layer.group][row] for row in np.flatnonzero(mask)]
+        for level in levels or [key]:
+            if not is_missing(level):
+                places[raw_key(level)] = centre
+    return places
 
 
 def _continuous_cmap(kind: str):
@@ -600,6 +644,73 @@ def _y_errors(data_cols, layer: LayerSpec, mask):
     return None
 
 
+def _bar_span(ax, columns, layer: LayerSpec, panel: PanelSpec) -> float:
+    """Width of one raw bar (group), from the whole column as facets share it."""
+    if layer.type != "bar":
+        return 0.8
+    if layer.bar_width is not None:
+        return layer.bar_width
+    from ._native_bars import default_width
+
+    column = columns[layer.x]
+    domain = getattr(ax.xaxis, "_mudplot_bar_domain", None)
+    if domain is not None and (
+        layer.x in domain.ordinal_columns or domain.claims(column)
+    ):
+        return 0.8
+    try:
+        # Numeric-looking text is a number here, see _x_values.
+        column = np.asarray(column, dtype=float).tolist()
+    except (TypeError, ValueError, OverflowError):
+        return 0.8
+    return default_width(column, panel.x)
+
+
+def _text_ink():
+    import matplotlib.pyplot as plt
+
+    return plt.rcParams["text.color"]
+
+
+def _error_ends(values, errors):
+    """Both ends of supplied error bars; the points themselves without one."""
+    if errors is None:
+        return values, values
+    below, above = (errors, errors) if np.ndim(errors) == 1 else errors
+    return values - np.nan_to_num(below), values + np.nan_to_num(above)
+
+
+def _label_texts(data_cols, layer: LayerSpec, mask):
+    """Written from the source cells: integers keep every digit."""
+    column = data_cols[layer.y]
+    return label_texts(layer, [column[i] for i in np.flatnonzero(mask)])
+
+
+def dot_isolated(ax, line) -> None:
+    """Show points that no segment reaches; an unmarked line would lose them."""
+    if line.get_marker() not in ("None", "none", "", " ", None):
+        return
+    x, y = (np.ma.filled(np.ma.asarray(v, float), np.nan) for v in line.get_data())
+    drawn = np.isfinite(x) & np.isfinite(y)
+    alone = drawn.copy()
+    alone[1:] &= ~drawn[:-1]
+    alone[:-1] &= ~drawn[1:]
+    if not alone.any() or not line.get_linewidth():
+        return
+    ax.plot(
+        x[alone],
+        y[alone],
+        linestyle="none",
+        marker="o",
+        markersize=max(2.5 * line.get_linewidth(), 4),
+        markeredgewidth=0,
+        color=line.get_color(),
+        alpha=line.get_alpha(),
+        zorder=line.get_zorder(),
+        label="_nolegend_",
+    )
+
+
 def _scatter_outline(layer):
     options = {}
     if layer.edge_color is not None:
@@ -621,6 +732,8 @@ def _draw_series_layer(
     semantic_guides=True,
     scalar=None,
     layer_slot=None,
+    bar_span=0.8,
+    bars_beside=True,
 ):
     if layer.type == "stem":
         from ._stem_render import draw_stems
@@ -633,7 +746,7 @@ def _draw_series_layer(
             domain=semantic_domain,
         )
     if layer.type == "line":
-        from ._line import categorical_predictor
+        from ._line import configured_line
 
         if layer.semantics is not None:
             from ._line_semantics import draw_semantic_curves
@@ -647,12 +760,7 @@ def _draw_series_layer(
                 domain=semantic_domain,
                 guides=semantic_guides,
             )
-        if (
-            layer.orient == "h"
-            or layer.line is not None
-            or categorical_predictor(layer)
-            or layer.order is not None
-        ):
+        if configured_line(layer):
             from ._lineplot import draw_raw_lines
 
             return draw_raw_lines(
@@ -687,9 +795,11 @@ def _draw_series_layer(
             layer.bins,
             baseline=0 if layer.baseline is None else layer.baseline,
             fill=False,
-            color=layer.color or next(color_iter),
+            color=take_color(color_iter, layer),
             linewidth=layer.line_width,
-            linestyle=layer.line_style or "-",
+            linestyle=layer.line_style
+            or layer_cue(theme, "line_styles", layer, None, 0, False)
+            or "-",
             alpha=layer.alpha,
             label=_decorate(layer.label, layer.citation, layer.href),
         )
@@ -700,7 +810,7 @@ def _draw_series_layer(
             orientation="horizontal",
             lineoffsets=0 if layer.baseline is None else layer.baseline,
             linelengths=1 if layer.width is None else layer.width,
-            colors=layer.color or next(color_iter),
+            colors=take_color(color_iter, layer),
             linewidths=layer.line_width,
             # Matplotlib 3.8 rejects zero-width dashed legend handles.
             linestyles="-" if layer.line_width == 0 else layer.line_style or "-",
@@ -709,7 +819,7 @@ def _draw_series_layer(
         )
 
     if layer.type == "broken_barh":
-        color = layer.color or next(color_iter)
+        color = take_color(color_iter, layer)
         return target.broken_barh(
             np.column_stack((_col(data_cols, layer.x), _col(data_cols, layer.y))),
             (
@@ -745,7 +855,8 @@ def _draw_series_layer(
             image = target.hexbin(
                 x,
                 y,
-                gridsize=layer.gridsize,
+                # Matplotlib would derive zero rows from a single column.
+                gridsize=(1, 1) if layer.gridsize == 1 else layer.gridsize,
                 mincnt=layer.mincnt,
                 cmap=_continuous_cmap(layer.cmap_kind),
                 alpha=layer.alpha,
@@ -764,7 +875,7 @@ def _draw_series_layer(
             "scale_units": "xy",
             "scale": layer.quiver_scale,
             "alpha": layer.alpha,
-            "label": masks[0][0],
+            "label": masks[0][1],
         }
         if layer.quiver_width is not None:
             kwargs["width"] = layer.quiver_width
@@ -789,16 +900,16 @@ def _draw_series_layer(
                 y,
                 u,
                 v,
-                color=layer.color or next(color_iter),
+                color=take_color(color_iter, layer),
                 **kwargs,
             )
         return
 
     if layer.type == "stackplot":
-        labels = [label for label, _mask in masks]
-        x_groups = [x_all[mask] for _label, mask in masks]
-        y_groups = [_col(data_cols, layer.y)[mask] for _label, mask in masks]
-        colors = [layer.color or next(color_iter) for _label, _mask in masks]
+        keys, labels, selected = zip(*masks, strict=True)
+        x_groups = [x_all[mask] for mask in selected]
+        y_groups = [_col(data_cols, layer.y)[mask] for mask in selected]
+        colors = [take_color(color_iter, layer, key) for key in keys]
         collections = target.stackplot(
             x_groups[0],
             *y_groups,
@@ -808,20 +919,17 @@ def _draw_series_layer(
             linestyle="solid" if layer.line_style is None else layer.line_style,
             alpha=layer.alpha,
         )
-        if redundant:
-            hatches = itertools.cycle(theme.hatches)
-            for collection in collections:
-                collection.set_hatch(next(hatches))
+        for slot, (key, collection) in enumerate(zip(keys, collections, strict=True)):
+            hatch = layer_cue(theme, "hatches", layer, key, slot, redundant)
+            if hatch is not None:
+                collection.set_hatch(hatch)
         return
 
     y_all = _col(data_cols, layer.y)
     if layer.hue_order is None:
-        masks = [
-            (label, mask)
-            for label, mask in masks
-            if np.any(np.isfinite(x_all[mask]) & np.isfinite(y_all[mask]))
-        ]
+        masks = [series for series in masks if _complete(x_all, y_all, series[2])]
     n_series = len(masks)
+    bar_room, offsets = bar_offsets(n_series, bar_span, bars_beside)
     sc = None
     jitter_rng = np.random.default_rng(0)  # deterministic export/re-render
 
@@ -829,18 +937,18 @@ def _draw_series_layer(
         layer.type == "regplot"
         and layer.regression is not None
         and layer.regression.residual
-        and any(np.any(mask) for _label, mask in masks)
+        and any(np.any(mask) for _key, _label, mask in masks)
     ):
         target.axhline(0, color="#6b7280", linewidth=0.75, linestyle="--")
 
     trace = _LINT_TRACE.get()
-    for series_i, (label, mask) in enumerate(masks):
+    for series_i, (key, label, mask) in enumerate(masks):
         x = x_all[mask]
         y = y_all[mask]
         slot = series_i if layer_slot is None else layer_slot
         marker = layer.marker
-        if marker is None and redundant:
-            marker = theme.markers[slot % len(theme.markers)]
+        if marker is None:
+            marker = layer_cue(theme, "markers", layer, key, slot, redundant)
         if layer.marker is None and layer.type in {
             "scatter",
             "regplot",
@@ -850,18 +958,18 @@ def _draw_series_layer(
             marker = marker or "o"
         linestyle = layer.line_style
         if linestyle is None:
-            linestyle = (
-                theme.line_styles[slot % len(theme.line_styles)] if redundant else "-"
-            )
+            cue = layer_cue(theme, "line_styles", layer, key, slot, redundant)
+            linestyle = "-" if cue is None else cue
         if layer.native_style is not None and layer.native_style.marker is not None:
             marker = layer.native_style.marker
+        color = None
+        if layer.c is None or layer.type != "scatter":
+            # Before the empty-level check: a level without data keeps its colour.
+            color = take_color(color_iter, layer, key)
         if layer.hue_order is not None and not np.any(np.isfinite(x) & np.isfinite(y)):
-            if not layer.color:
-                next(color_iter)
             continue
         handle = None
         if layer.type == "line":
-            color = layer.color or next(color_iter)
             (handle,) = target.plot(
                 x,
                 y,
@@ -882,8 +990,8 @@ def _draw_series_layer(
                 from ._native_annotations import apply_path_effects
 
                 apply_path_effects(handle, layer.path_effects)
+            dot_isolated(target, handle)
         elif layer.type == "regplot":
-            color = layer.color or next(color_iter)
             weights = None
             if layer.weights is not None:
                 weights = _col(data_cols, layer.weights)[mask]
@@ -963,7 +1071,6 @@ def _draw_series_layer(
                     **outline,
                 )
             else:
-                color = layer.color or next(color_iter)
                 handle = target.scatter(
                     x,
                     y,
@@ -983,7 +1090,6 @@ def _draw_series_layer(
 
                     apply_path_effects(handle, layer.path_effects, body=True)
         elif layer.type == "stripplot":
-            color = layer.color or next(color_iter)
             jitter = 0.15 if layer.jitter is None else layer.jitter
             target.scatter(
                 x + jitter_rng.uniform(-jitter, jitter, size=len(x)),
@@ -996,47 +1102,64 @@ def _draw_series_layer(
                 **_scatter_outline(layer),
             )
         elif layer.type == "bar":
-            color = layer.color or next(color_iter)
-            hatch = (
-                theme.hatches[slot % len(theme.hatches)]
-                if redundant
-                and (n_series > 1 or layer_slot is not None)
-                and layer.alpha != 0
-                else None
+            # One bar per category when the groups are the categories themselves.
+            dodged = n_series > 1 and bars_beside
+            hatch = layer_cue(
+                theme,
+                "hatches",
+                layer,
+                key,
+                slot,
+                redundant and (n_series > 1 or layer_slot is not None),
             )
-            span = 0.8 if layer.bar_width is None else layer.bar_width
             # Errorbars are drawn by the same bar() call, so they share the
             # actual dodged centers even with missing categories or twins.
-            bar_w = span / n_series if n_series > 1 else span
-            offset = (series_i - (n_series - 1) / 2) * bar_w
+            centers = x + offsets[series_i]
             edge, stroke = _bar_outline(layer, color, theme)
             error_width, cap_width = _error_strokes(layer, theme, 1.1)
             yerr = _y_errors(data_cols, layer, mask)
             error_kw = {
-                "ecolor": layer.error_color or "#30343b",
+                "ecolor": layer.error_color or ERROR_INK,
                 "elinewidth": error_width,
                 "capsize": 3.0 if layer.capsize is None else layer.capsize,
                 "capthick": cap_width,
                 "alpha": layer.alpha,
             }
             handle = target.bar(
-                x + offset,
+                centers,
                 y,
-                width=_bar_width(bar_w, n_series > 1),
+                width=_bar_width(bar_room, dodged),
                 # Snapping each edge independently makes equal gaps a pixel wider
                 # or narrower depending on where the group falls on the grid.
-                snap=False if n_series > 1 else None,
+                snap=False if dodged else None,
                 label=label,
                 color=color,
                 edgecolor=edge,
                 linewidth=stroke,
-                hatch=hatch,
+                hatch=hatch if layer.alpha != 0 else None,
                 alpha=layer.alpha,
                 yerr=yerr,
                 error_kw=error_kw,
             )
+            if layer.error_color is None:
+                from ._light_edge import note_errors
+
+                note_errors(target, handle.errorbar)
+            if layer.value_labels:
+                lows, highs = _error_ends(y, yerr)
+                label_bars(
+                    target,
+                    handle,
+                    _label_texts(data_cols, layer, mask),
+                    centers,
+                    y,
+                    y >= 0,
+                    lows=lows,
+                    highs=highs,
+                    piled=True,
+                    size=label_size(),
+                )
         elif layer.type == "errorbar":
-            color = layer.color or next(color_iter)
             yerr = _y_errors(data_cols, layer, mask)
             xerr = _col(data_cols, layer.xerr)[mask] if layer.xerr else None
             error_width, cap_width = _error_strokes(layer, theme)
@@ -1048,7 +1171,7 @@ def _draw_series_layer(
                 label=label,
                 color=color,
                 ecolor=layer.error_color,
-                fmt=marker,
+                **_error_points(marker, layer.line_style),
                 markersize=4 if layer.marker_size is None else layer.marker_size,
                 linewidth=layer.line_width,
                 elinewidth=error_width,
@@ -1056,8 +1179,8 @@ def _draw_series_layer(
                 capthick=cap_width,
                 alpha=layer.alpha,
             )
+            handle._mudplot_estimates = np.column_stack([x, y])
         elif layer.type == "band":
-            color = layer.color or next(color_iter)
             lower = _col(data_cols, layer.y2)[mask] if layer.y2 else y
             handle = target.fill_between(
                 x,
@@ -1065,8 +1188,28 @@ def _draw_series_layer(
                 y,
                 label=label,
                 color=color,
+                # 1.0 is also the unset value; an opaque band needs a layer below 1
+                # or native_style.alpha.
                 alpha=layer.alpha if layer.alpha < 1 else 0.25,
-                linewidth=0,
+                linewidth=layer.line_width or 0,
+            )
+        if layer.value_labels and layer.type in {"line", "scatter", "errorbar"}:
+            lows, highs = _error_ends(
+                y,
+                _y_errors(data_cols, layer, mask) if layer.type == "errorbar" else None,
+            )
+            size = layer.marker_size
+            if size is None:
+                size = {"line": 6, "scatter": 6, "errorbar": 4}[layer.type]
+            label_points(
+                target,
+                _label_texts(data_cols, layer, mask),
+                x,
+                y,
+                lows,
+                highs,
+                radius=size / 2 if marker is not None else 0,
+                size=label_size(),
             )
         if trace is not None and (handle is not None or layer.type == "scatter"):
             group = None
@@ -1183,10 +1326,10 @@ def _draw_stat_layer(
                 layer,
                 marker=layer.marker
                 if layer.marker is not None
-                else theme.markers[layer_slot % len(theme.markers)],
+                else layer_cue(theme, "markers", layer, None, layer_slot, True),
                 line_style=layer.line_style
                 if layer.line_style is not None
-                else theme.line_styles[layer_slot % len(theme.line_styles)],
+                else layer_cue(theme, "line_styles", layer, None, layer_slot, True),
             )
         return draw_lineplot(
             _target_axes(ax, ax2, layer),
@@ -1264,7 +1407,9 @@ def _draw_stat_layer(
         if curve_styles is not None and not points:
             continue
         mapped = None if curve_styles is None else curve_styles.get(group)
-        color = (layer.color or next(color_iter)) if mapped is None else mapped["color"]
+        color = (
+            take_color(color_iter, layer, group) if mapped is None else mapped["color"]
+        )
         if not points:
             continue  # Reserve the hue's colour/dodge slot, but invent no legend entry.
         if layer.group is None:
@@ -1282,7 +1427,7 @@ def _draw_stat_layer(
         bars = None
         if layer.type in {"barplot", "countplot"}:
             span = (0.8 if layer.bar_width is None else layer.bar_width) * spacing
-            dodged = n_series > 1 and not layer.stack
+            dodged = n_series > 1 and not layer.stack and layer.group != layer.x
             width = span / n_series if dodged else span
             if dodged:
                 if slots is None:
@@ -1341,7 +1486,7 @@ def _draw_stat_layer(
                 if horizontal
                 else {"width": drawn_width, "bottom": base}
             )
-            hatch = theme.hatches[slot % len(theme.hatches)] if redundant else None
+            hatch = layer_cue(theme, "hatches", layer, group, slot, redundant)
             edge, stroke = _bar_outline(layer, color, theme)
             if mapped is not None:
                 hatch = mapped.get("hatch", hatch)
@@ -1391,20 +1536,13 @@ def _draw_stat_layer(
                 )
                 line_y.append(point.value)
                 previous = index
-            marker = (
-                layer.marker
-                if layer.marker is not None
-                else (theme.markers[slot % len(theme.markers)] if redundant else "o")
-            )
-            style = (
-                layer.line_style
-                if layer.line_style is not None
-                else (
-                    theme.line_styles[slot % len(theme.line_styles)]
-                    if redundant
-                    else "-"
-                )
-            )
+            marker, style = layer.marker, layer.line_style
+            if marker is None:
+                cue = layer_cue(theme, "markers", layer, group, slot, redundant)
+                marker = "o" if cue is None else cue
+            if style is None:
+                cue = layer_cue(theme, "line_styles", layer, group, slot, redundant)
+                style = "-" if cue is None else cue
             line_width = _curve_width(layer, theme)
             marker_size = 5.0 if layer.marker_size is None else layer.marker_size
             if mapped is not None:
@@ -1427,7 +1565,7 @@ def _draw_stat_layer(
             x = _category_inverse(target, x, layer)
         valid = [j for j, p in enumerate(points) if p.lower is not None]
         if valid:
-            error_color = layer.error_color or (color if bars is None else "#30343b")
+            error_color = layer.error_color or (color if bars is None else ERROR_INK)
             errors = _draw_stat_ranges(
                 target,
                 x[valid],
@@ -1439,67 +1577,29 @@ def _draw_stat_layer(
             )
             if bars is not None:
                 bars.errorbar = errors
+                if layer.error_color is None:
+                    from ._light_edge import note_errors
+
+                    note_errors(target, errors)
         if bars is not None and layer.value_labels:
-            if layer.stack:
-                if layer.native_scale or value_scale == "log":
-                    for position, point, patch in zip(
-                        x, points, bars.patches, strict=True
-                    ):
-                        center = bottoms[point.category] - point.value / 2
-                        if value_scale == "log":
-                            low = patch.get_x() if horizontal else patch.get_y()
-                            high = bottoms[point.category]
-                            center = np.sqrt(low) * np.sqrt(high)
-                        coordinates = (
-                            (center, position) if horizontal else (position, center)
-                        )
-                        target.annotate(
-                            format(point.value, layer.label_format),
-                            coordinates,
-                            ha="center",
-                            va="center",
-                        )
-                else:
-                    target.bar_label(
-                        bars,
-                        labels=[format(p.value, layer.label_format) for p in points],
-                        label_type="center",
-                    )
-            else:
-                # Label each real endpoint independently: native bar_label zips
-                # errors/rectangles and misaligns sparse singleton intervals.
-                for position, point in zip(x, points, strict=True):
-                    positive = point.value >= (
-                        0 if layer.baseline is None else layer.baseline
-                    )
-                    endpoint = point.upper if positive else point.lower
-                    edge = (
-                        point.value
-                        if endpoint is None
-                        else (
-                            max(point.value, endpoint)
-                            if positive
-                            else min(point.value, endpoint)
-                        )
-                    )
-                    coordinates = (edge, position) if horizontal else (position, edge)
-                    offset = (
-                        (2 if positive else -2, 0)
-                        if horizontal
-                        else (0, 2 if positive else -2)
-                    )
-                    target.annotate(
-                        format(point.value, layer.label_format),
-                        coordinates,
-                        xytext=offset,
-                        textcoords="offset points",
-                        ha=("left" if positive else "right")
-                        if horizontal
-                        else "center",
-                        va="center"
-                        if horizontal
-                        else ("bottom" if positive else "top"),
-                    )
+            zero = 0 if layer.baseline is None else layer.baseline
+            bounds = [
+                [v for v in (p.value, p.lower, p.upper) if v is not None]
+                for p in points
+            ]
+            label_bars(
+                target,
+                bars,
+                [format(p.value, layer.label_format) for p in points],
+                x,
+                y,
+                [p.value >= zero for p in points],
+                lows=[min(values) for values in bounds],
+                highs=[max(values) for values in bounds],
+                horizontal=horizontal,
+                stacked=layer.stack,
+                gap=2,
+            )
     if layer.native_scale:
         _finish_category_axis(target, positions, spacing, labels, layer)
 
@@ -1956,7 +2056,8 @@ def _draw_categorical_distribution(ax, columns, layer, color_iter, theme):
         cells[g].setdefault(c, []).append(columns[value][row])
         if layer.weights is not None:
             weight_cells[g].setdefault(c, []).append(columns[layer.weights][row])
-    redundant = theme.redundant_encoding and len(groups if layer.y else categories) > 1
+    levels = groups if layer.y else categories
+    redundant = theme.redundant_encoding and len(levels) > 1
     width = layer.width
     if (layer.y or layer.native_scale or layer.type == "boxenplot") and width is None:
         width = 0.8
@@ -1973,9 +2074,7 @@ def _draw_categorical_distribution(ax, columns, layer, color_iter, theme):
                 else np.clip(0.15 * (len(categories) - 1), 0.15, 0.5)
             )
         width *= 1 - gap
-    colors = [
-        layer.color or next(color_iter) for _ in (groups if layer.y else categories)
-    ]
+    colors = [take_color(color_iter, layer, level) for level in levels]
     profiles = None
     if layer.type == "violin":
         from ._violin_options import extended_violin
@@ -1997,15 +2096,7 @@ def _draw_categorical_distribution(ax, columns, layer, color_iter, theme):
         if not points:
             continue  # Consume the reserved hue slot without inventing a legend entry.
         x = np.asarray([positions[index[c]] for c in points])
-        span = (
-            (
-                (width if width is not None else 0)
-                if layer.dodge is None
-                else layer.dodge * spacing
-            )
-            if layer.y
-            else 0
-        )
+        span = group_span(layer, width or 0, spacing) if layer.y else 0
         dodged = (
             len(groups) > 1
             and span != 0
@@ -2060,7 +2151,9 @@ def _draw_categorical_distribution(ax, columns, layer, color_iter, theme):
                 body.set_facecolor(base_color)
             body.set_alpha(layer.alpha if layer.alpha < 1 else 0.6)
             body.set_hatch(
-                theme.hatches[style_index % len(theme.hatches)] if redundant else None
+                layer_cue(
+                    theme, "hatches", layer, levels[style_index], style_index, redundant
+                )
             )
             if layer.edge_color is not None:
                 body.set_edgecolor(layer.edge_color)
@@ -2114,7 +2207,7 @@ def _draw_strip_layer(
         )
         groups = semantic_levels(pool_columns, roles, "hue", pool)
     colors = (
-        {group: layer.color or next(color_iter) for group in groups}
+        {group: take_color(color_iter, layer, group) for group in groups}
         if roles is None
         else {}
     )
@@ -2189,13 +2282,12 @@ def _draw_strip_layer(
         )
         _finish_category_axis(ax, positions, spacing, labels, layer)
         return
-    markers = (
-        itertools.cycle(theme.markers)
-        if theme.redundant_encoding and len(groups) > 1
-        else itertools.repeat("o")
-    )
+    redundant = theme.redundant_encoding and len(groups) > 1
     for i, group in enumerate(groups):
-        marker = next(markers) if layer.marker is None else layer.marker
+        marker = layer.marker
+        if marker is None:
+            cue = layer_cue(theme, "markers", layer, group, i, redundant)
+            marker = "o" if cue is None else cue
         selected = [
             j
             for j, row in enumerate(rows)
@@ -2279,9 +2371,9 @@ def _draw_swarm_layer(
         return category_key(value) if advanced and value is not None else value
 
     if not rows:
-        if not layer.color and not mapped_hue:
-            for _ in groups:
-                next(color_iter)
+        if not mapped_hue:
+            for group in groups:
+                take_color(color_iter, layer, group)
         if categories:
             positions, spacing, labels = _category_geometry(ax, categories, layer)
             _finish_category_axis(ax, positions, spacing, labels, layer)
@@ -2289,13 +2381,13 @@ def _draw_swarm_layer(
     horizontal = layer.orient == "h"
     positions, spacing, labels = _category_geometry(ax, categories, layer)
     width = (0.8 if layer.width is None else layer.width) * spacing
-    span = width if layer.dodge is None else layer.dodge * spacing
+    span = group_span(layer, width, spacing)
     dodged = len(groups) > 1 and span != 0
     cell_width = (span / len(groups) if dodged else width) * (
         1 - (0 if layer.gap is None else layer.gap)
     )
     colors = (
-        {} if mapped_hue else {key(g): layer.color or next(color_iter) for g in groups}
+        {} if mapped_hue else {key(g): take_color(color_iter, layer, g) for g in groups}
     )
     offsets, faces, urls = [], [], []
     indices = {key(c): i for i, c in enumerate(categories)}
@@ -2360,8 +2452,8 @@ def _draw_swarm_layer(
         and layer.marker is None
     ):
         group_markers = {
-            group: theme.markers[i % len(theme.markers)]
-            for group, i in group_indices.items()
+            key(group): series_cue(theme, "markers", group, i)
+            for i, group in enumerate(groups)
         }
         markers = [group_markers[key(columns[hue][row])] for row in rows]
         if mapped_hue:
@@ -2516,15 +2608,15 @@ def _draw_ecdf_layer(
     rows = ecdf_rows(columns, layer)
     groups = ecdf_groups(columns, layer, rows)
     redundant = theme.redundant_encoding and len(groups) > 1
-    styles = itertools.cycle(theme.line_styles) if redundant else itertools.repeat("-")
     refs = layer.references or {}
-    for group in groups:
+    for slot, group in enumerate(groups):
         mapped = None if curve_styles is None else curve_styles[group]
-        color, style = (
-            (layer.color or next(color_iter), next(styles))
-            if mapped is None
-            else (mapped["color"], mapped["dash"])
-        )
+        if mapped is None:
+            color = take_color(color_iter, layer, group)
+            style = layer_cue(theme, "line_styles", layer, group, slot, redundant)
+            style = "-" if style is None else style
+        else:
+            color, style = mapped["color"], mapped["dash"]
         selected = [
             i for i in rows if layer.group is None or columns[layer.group][i] == group
         ]
@@ -2550,6 +2642,8 @@ def _draw_ecdf_layer(
         if mapped is not None:
             label = "_nolegend_"
         marker = layer.marker if mapped is None else mapped["marker"]
+        if marker is None and mapped is None:
+            marker = layer_cue(theme, "markers", layer, group, slot, False)
         width = layer.line_width if mapped is None else mapped["width"]
         marker_options = {}
         if marker is not None:
@@ -2645,17 +2739,18 @@ def _draw_histogram_layer(
         bounds = np.array([[edges[0], 0], [edges[-1], 0]])
         ax.update_datalim(bounds if layer.orient == "v" else bounds[:, ::-1])
     redundant = theme.redundant_encoding and len(result.curves) > 1
-    hatches = itertools.cycle(theme.hatches) if redundant else itertools.repeat(None)
     refs = layer.references or {}
-    styles = itertools.cycle(theme.line_styles) if redundant else itertools.repeat("-")
     default_width = _histogram_width(layer, theme)
-    for curve, (start, stop, baseline) in zip(result.curves, geometry, strict=True):
+    for slot, (curve, (start, stop, baseline)) in enumerate(
+        zip(result.curves, geometry, strict=True)
+    ):
         span = stop - start
-        color, hatch, line_style = (
-            layer.color or next(color_iter),
-            next(hatches),
-            next(styles),
+        color = take_color(color_iter, layer, curve.group)
+        hatch = layer_cue(theme, "hatches", layer, curve.group, slot, redundant)
+        line_style = layer_cue(
+            theme, "line_styles", layer, curve.group, slot, redundant
         )
+        line_style = "-" if line_style is None else line_style
         if not curve.heights:
             continue
         # Native fallback hatches can stay opaque at zero artist alpha.
@@ -2775,15 +2870,12 @@ def _draw_kde_layer(ax, columns, layer: LayerSpec, color_iter, theme):
             "derived log KDE support must be positive; provide clip or cut"
         )
     redundant = theme.redundant_encoding and len(curves) > 1
-    styles = itertools.cycle(theme.line_styles) if redundant else itertools.repeat("-")
-    hatches = itertools.cycle(theme.hatches) if redundant else itertools.repeat(None)
     refs = layer.references or {}
-    for curve in curves:
-        color, style, hatch = (
-            layer.color or next(color_iter),
-            next(styles),
-            next(hatches),
-        )
+    for slot, curve in enumerate(curves):
+        color = take_color(color_iter, layer, curve.group)
+        style = layer_cue(theme, "line_styles", layer, curve.group, slot, redundant)
+        style = "-" if style is None else style
+        hatch = layer_cue(theme, "hatches", layer, curve.group, slot, redundant)
         if curve.singular and config.warn_singular:
             warnings.warn(
                 f"KDE skipped singular/insufficient group {curve.group!r}; "
@@ -2853,15 +2945,12 @@ def _draw_kde2d_layer(ax, columns, layer: LayerSpec, color_iter, theme):
             "derived log KDE2D support must be positive; provide clip or cut"
         )
     redundant = theme.redundant_encoding and len(fields) > 1
-    styles = itertools.cycle(theme.line_styles) if redundant else itertools.repeat("-")
-    hatches = itertools.cycle(theme.hatches) if redundant else itertools.repeat(None)
     refs = layer.references or {}
-    for field in fields:
-        color, style, hatch = (
-            layer.color or next(color_iter),
-            next(styles),
-            next(hatches),
-        )
+    for slot, field in enumerate(fields):
+        color = take_color(color_iter, layer, field.group)
+        style = layer_cue(theme, "line_styles", layer, field.group, slot, redundant)
+        style = "-" if style is None else style
+        hatch = layer_cue(theme, "hatches", layer, field.group, slot, redundant)
         if field.singular and config.warn_singular:
             warnings.warn(
                 f"KDE2D skipped singular/insufficient group {field.group!r}; "
@@ -2965,50 +3054,46 @@ def _draw_dist_layer(ax, data_cols, layer: LayerSpec, color_iter, theme):
     # distinguishable in black & white print or full achromatopsia, where
     # colour alone (even equal-lightness colour) carries no information.
     use_redundant = theme.redundant_encoding and len(masks) > 1
-    hatch_cycle = (
-        itertools.cycle(theme.hatches) if use_redundant else itertools.repeat(None)
-    )
-    style_cycle = (
-        itertools.cycle(theme.line_styles) if use_redundant else itertools.repeat("-")
-    )
+
+    def style(key, slot):
+        if layer.line_style is not None:
+            return layer.line_style
+        cue = layer_cue(theme, "line_styles", layer, key, slot, use_redundant)
+        return "-" if cue is None else cue
+
     if layer.type == "hist":
         width = _histogram_width(layer, theme) if theme.stroke else None
-        for label, mask in masks:
+        for slot, (key, label, mask) in enumerate(masks):
             values = _col(data_cols, layer.x)[mask]
             ax.hist(
                 values,
                 bins=layer.bins,
                 density=layer.density,
                 label=label,
-                color=layer.color or next(color_iter),
-                hatch=next(hatch_cycle),
+                color=take_color(color_iter, layer, key),
+                hatch=layer_cue(theme, "hatches", layer, key, slot, use_redundant),
                 linewidth=width,
                 alpha=layer.alpha if layer.alpha < 1 else 0.6,
             )
     elif layer.type == "kde":
-        for label, mask in masks:
+        for slot, (key, label, mask) in enumerate(masks):
             values = _col(data_cols, layer.x)[mask]
             grid, density = _gaussian_kde(values)
             ax.plot(
                 grid,
                 density,
                 label=label,
-                color=layer.color or next(color_iter),
+                color=take_color(color_iter, layer, key),
                 linewidth=layer.line_width,
-                linestyle=next(style_cycle)
-                if layer.line_style is None
-                else layer.line_style,
+                linestyle=style(key, slot),
                 alpha=layer.alpha,
             )
     elif layer.type == "rug":
         from ._rug import draw_rug_collection
 
-        for label, mask in masks:
+        for slot, (key, label, mask) in enumerate(masks):
             values = _col(data_cols, layer.x)[mask]
-            color = layer.color or next(color_iter)
-            linestyle = (
-                next(style_cycle) if layer.line_style is None else layer.line_style
-            )
+            color = take_color(color_iter, layer, key)
             if layer.hue_order is not None and not np.isfinite(values).any():
                 continue
             draw_rug_collection(
@@ -3017,7 +3102,7 @@ def _draw_dist_layer(ax, data_cols, layer: LayerSpec, color_iter, theme):
                 layer,
                 colors=color,
                 widths=layer.line_width,
-                dashes="-" if layer.line_width == 0 else linestyle,
+                dashes="-" if layer.line_width == 0 else style(key, slot),
                 label=label,
             )
 
@@ -3116,25 +3201,26 @@ def _draw_marker_layer(ax, ax2, layer: LayerSpec, color_iter, layer_index: int):
     # the series layers instead of silently always drawing on the primary
     # axis regardless of ``layer.axis``.
     target = _target_axes(ax, ax2, layer)
-    color = layer.color or next(color_iter)
-    if layer.type == "hline":
-        target.axhline(
+    # Remarks are not series: neutral ink, and no colour taken from the cycle.
+    color = layer.color or (
+        REFERENCE_INK if layer.type in ("hline", "vline") else _text_ink()
+    )
+    if layer.type in ("hline", "vline"):
+        draw = target.axhline if layer.type == "hline" else target.axvline
+        line = draw(
             layer.value,
-            label=layer.label,
+            # A name written at the line is not repeated in the legend.
+            label=layer.label if layer.label_at is None else "_nolegend_",
             color=color,
             linestyle="--" if layer.line_style is None else layer.line_style,
             linewidth=layer.line_width,
             alpha=layer.alpha,
         )
-    elif layer.type == "vline":
-        target.axvline(
-            layer.value,
-            label=layer.label,
-            color=color,
-            linestyle="--" if layer.line_style is None else layer.line_style,
-            linewidth=layer.line_width,
-            alpha=layer.alpha,
-        )
+        if layer.label_at is not None:
+            line._mudplot_source = _legend_source(layer, layer.label)
+            name = _decorate_series_label(layer, None)
+            written = ax.__dict__.setdefault("_mudplot_line_labels", [])
+            written.append((line, layer, name))
     elif layer.type == "text":
         assert layer.at is not None
         artist = target.text(
@@ -3196,10 +3282,10 @@ def _draw_3d_layer(ax, spec: FigureSpec, layer: LayerSpec, color_iter):
         redundant = (
             layer.group is not None and len(masks) > 1 and _lightstep_cues(theme)
         )
-        for i, (label, mask) in enumerate(masks):
+        for i, (key, label, mask) in enumerate(masks):
             marker = layer.marker
-            if marker is None and redundant:
-                marker = theme.markers[i % len(theme.markers)]
+            if marker is None:
+                marker = layer_cue(theme, "markers", layer, key, i, redundant)
             x = _col(data_cols, layer.x)[mask]
             y = _col(data_cols, layer.y)[mask]
             z = _col(data_cols, layer.z)[mask]
@@ -3219,7 +3305,7 @@ def _draw_3d_layer(ax, spec: FigureSpec, layer: LayerSpec, color_iter):
                         alpha=layer.alpha,
                     )
                 else:
-                    color = layer.color or next(color_iter)
+                    color = take_color(color_iter, layer, key)
                     ax.scatter(
                         x,
                         y,
@@ -3231,7 +3317,8 @@ def _draw_3d_layer(ax, spec: FigureSpec, layer: LayerSpec, color_iter):
                         alpha=layer.alpha,
                     )
             else:  # line3d
-                color = layer.color or next(color_iter)
+                color = take_color(color_iter, layer, key)
+                dash = layer_cue(theme, "line_styles", layer, key, i, redundant)
                 ax.plot(
                     x,
                     y,
@@ -3242,9 +3329,9 @@ def _draw_3d_layer(ax, spec: FigureSpec, layer: LayerSpec, color_iter):
                     linestyle=(
                         layer.line_style
                         if layer.line_style is not None
-                        else theme.line_styles[i % len(theme.line_styles)]
-                        if redundant
                         else "-"
+                        if dash is None
+                        else dash
                     ),
                     marker=marker,
                     markersize=layer.marker_size,
@@ -3270,7 +3357,7 @@ def _draw_3d_layer(ax, spec: FigureSpec, layer: LayerSpec, color_iter):
             if layer.colorbar:
                 ax.figure.colorbar(surf, ax=ax, label=layer.clabel or "")
         else:
-            color = layer.color or next(color_iter)
+            color = take_color(color_iter, layer)
             ax.plot_wireframe(xs, ys, matrix, color=color, alpha=layer.alpha)
 
 
@@ -3296,33 +3383,6 @@ def _apply_axis(ax, axis_spec, set_label, set_scale, set_limits, *, which):
         from ._temporal_render import apply_temporal_axis
 
         apply_temporal_axis(getattr(ax, f"{which}axis"), axis_spec.temporal)
-
-
-def _legend_kwargs(leg, *, fig) -> tuple[dict, bool]:
-    """Build ax.legend() placement kwargs, honouring a dragged/explicit
-    ``bbox_to_anchor`` override in figure-fraction coordinates (independent
-    of the axes' own position, so it stays put if the axes later resize).
-
-    Returns ``(kwargs, auto_margin)``: ``auto_margin`` tells the caller
-    whether ``_autofit`` should reserve canvas space for this legend. An
-    explicit ``bbox_to_anchor`` (e.g. dragged in the interactive editor) is
-    trusted as-is -- the user may deliberately want it overlapping the plot
-    -- so only the named "outside ..." locations get automatic margin.
-    """
-    if leg.bbox_to_anchor is not None:
-        kw = {
-            "loc": "center",
-            "bbox_to_anchor": tuple(leg.bbox_to_anchor),
-            "bbox_transform": fig.transFigure,
-        }
-        auto = False
-    else:
-        kw = dict(_OUTSIDE_LEGEND_LOCS.get(leg.location, {"loc": leg.location}))
-        auto = leg.location in _OUTSIDE_LEGEND_LOCS
-    if leg.ncols is not None:
-        kw.pop("ncol", None)
-        kw["ncols"] = leg.ncols
-    return kw, auto
 
 
 def _apply_title(ax, panel: PanelSpec) -> None:
@@ -3363,66 +3423,19 @@ def _apply_despine(ax, theme_axes):
             ax.spines[side].set_position(("outward", theme_axes.spine_offset))
 
 
-def _raw_legend_handles(ax, ax2=None):
-    handles, labels = ax.get_legend_handles_labels()
-    if ax2 is not None:
-        other_handles, other_labels = ax2.get_legend_handles_labels()
-        handles, labels = handles + other_handles, labels + other_labels
-    return handles, labels
-
-
-def _mark_legend_source(layer: LayerSpec, handles, previous) -> None:
-    """Tag the legend handles ``layer`` just drew with what they stand for.
-
-    The SVG href is recorded on the handle rather than looked up by visible
-    label, so it survives deduplication, twin-axis merging and any legend
-    order. The source key lets repeated raw series collapse to one entry.
-    """
-    drawn = [handle for handle in handles if id(handle) not in previous]
-    if (
-        (trace := _LINT_TRACE.get()) is not None
-        and layer.group is None
-        and len(drawn) == 1
-        and layer.semantics is None
-    ):
-        trace.source(drawn[0])
-    if _FMT.get() == "svg":
-        for handle in drawn:
-            href = _legend_href(layer, handle.get_label())
-            if href:
-                handle._mudplot_legend_href = href
-    key = _raw_legend_source(layer)
-    if key is not None:
-        for handle in drawn:
-            handle._mudplot_legend_source = key
-
-
-def _unique_legend_handles(handles, labels):
-    seen = set()
-    result_handles, result_labels = [], []
-    for handle, label in zip(handles, labels, strict=True):
-        key = getattr(handle, "_mudplot_legend_source", None)
-        if key is None or key not in seen:
-            result_handles.append(handle)
-            result_labels.append(label)
-            if key is not None:
-                seen.add(key)
-    return result_handles, result_labels
-
-
 def _draw_panel_3d(ax, spec: FigureSpec, panel: PanelSpec):
     import matplotlib.pyplot as plt
 
     prop = plt.rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])
-    color_iter = itertools.cycle(prop)
+    color_iter = SeriesColors(spec.theme, prop)
 
     trace = _LINT_TRACE.get()
     for layer_index, layer in enumerate(panel.layers):
         if trace is not None:
             trace.current = (ax._mudplot_panel, layer_index)
-        previous = {id(handle) for handle in _raw_legend_handles(ax)[0]}
+        previous = {id(handle) for handle in raw_handles(ax)[0]}
         _draw_3d_layer(ax, spec, layer, color_iter)
-        _mark_legend_source(layer, _raw_legend_handles(ax)[0], previous)
+        mark_source(layer, raw_handles(ax)[0], previous)
 
     _apply_axis(ax, panel.x, ax.set_xlabel, ax.set_xscale, ax.set_xlim, which="x")
     _apply_axis(ax, panel.y, ax.set_ylabel, ax.set_yscale, ax.set_ylim, which="y")
@@ -3434,19 +3447,7 @@ def _draw_panel_3d(ax, spec: FigureSpec, panel: PanelSpec):
         apply_camera(ax, panel.camera3d)
     _apply_title(ax, panel)
 
-    handles, labels = _unique_legend_handles(*_raw_legend_handles(ax))
-    leg = panel.legend
-    if leg.show and handles:
-        kw, auto_margin = _legend_kwargs(leg, fig=ax.figure)
-        if leg.handler is not None:
-            from ._legend_style import legend_handlers
-
-            kw["handler_map"] = legend_handlers(handles, leg)
-        legend_artist = ax.legend(
-            handles, labels, title=leg.title, frameon=leg.frame, **kw
-        )
-        legend_artist._mudplot_auto_margin = auto_margin
-        _link_legend_texts(legend_artist, handles)
+    panel_legend(ax, None, panel, spec)
 
 
 def _draw_panel(
@@ -3469,7 +3470,7 @@ def _draw_panel(
         density_adapter,
     )
 
-    raw_regression_columns = spec.data.columns
+    raw_regression_columns = source_columns = spec.data.columns
     source_rows = (
         panel_rows(spec.data.columns, panel)
         if panel.filters or panel.dropna
@@ -3490,9 +3491,11 @@ def _draw_panel(
     prop = plt.rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])
     domains = {} if domains is None else domains
     shared_colors = sum(d["colors"] for d in domains.values())
-    color_iter = itertools.cycle(prop[shared_colors:] or prop)
-    shown_scales = set()
     theme = spec.theme
+    color_iter = SeriesColors(
+        theme, prop[shared_colors:] or prop, panel, spec.data.columns
+    )
+    shown_scales = set()
     layer_slots = _layer_cue_slots(theme, panel)
 
     # Geometry and optional axis-space statistics need the declared transforms
@@ -3562,11 +3565,28 @@ def _draw_panel(
                 member = panel.layers[plan["members"][0]]
                 scope_artists[name] = SwarmScope(_target_axes(ax, ax2, member))
 
+    from ._interval import on_bars
     from ._native_geometry import extended_geometry
+
+    def bar_places(index) -> dict:
+        """Centres of the bars of one layer from their category, as they are drawn."""
+        bar = panel.layers[index]
+        if extended_geometry(bar):
+            rows, *_ = ax.figure._mudplot_matrix_admission.native_geometry[id(bar)]
+            return rows.places()
+        columns, dated, kept = prepare_temporal_layer(spec.data.columns, bar, panel)
+        return _raw_bar_places(
+            _target_axes(ax, ax2, bar),
+            _kept_rows(columns, kept),
+            dated,
+            _bar_span(ax, source_columns, bar, panel),
+            bar.group != bar.x,
+        )
 
     coordinate_leases = []
     trace = _LINT_TRACE.get()
     for layer_index, layer in enumerate(panel.layers):
+        color_iter.enter(layer_index)
         if trace is not None:
             trace.current = (ax._mudplot_panel, layer_index)
         scalar = (
@@ -3580,17 +3600,20 @@ def _draw_panel(
         if extended_geometry(layer):
             from ._native_geometry_render import draw_geometry
 
-            previous = {id(handle) for handle in _raw_legend_handles(ax, ax2)[0]}
+            previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
+            geometry = ax.figure._mudplot_matrix_admission.native_geometry[id(layer)]
+            if layer.interval is not None:
+                geometry = on_bars(geometry, panel, layer, bar_places)
             draw_geometry(
                 _target_axes(ax, ax2, layer),
                 layer,
-                ax.figure._mudplot_matrix_admission.native_geometry[id(layer)],
+                geometry,
                 color_iter,
                 layer_index,
                 theme,
                 layer_slots.get(layer_index),
             )
-            _mark_legend_source(layer, _raw_legend_handles(ax, ax2)[0], previous)
+            mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
             continue
         layer_columns = None
         prepared_regression = (
@@ -3610,7 +3633,7 @@ def _draw_panel(
                     clabel=colourbar_intents[layer.semantics.scale_id],
                 )
 
-            previous = {id(handle) for handle in _raw_legend_handles(ax, ax2)[0]}
+            previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
             draw_prepared_regression(
                 _target_axes(ax, ax2, layer),
                 prepared_regression,
@@ -3622,7 +3645,7 @@ def _draw_panel(
                 if layer.semantics is None
                 else domains.get(layer.semantics.scale_id),
             )
-            _mark_legend_source(layer, _raw_legend_handles(ax, ax2)[0], previous)
+            mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
             continue
         if (
             layer.semantics is not None
@@ -3637,7 +3660,7 @@ def _draw_panel(
         if advanced_stairs(layer, panel):
             from ._stairs_render import draw_stairs
 
-            previous = {id(handle) for handle in _raw_legend_handles(ax, ax2)[0]}
+            previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
             draw_stairs(
                 _target_axes(ax, ax2, layer),
                 spec.data.columns,
@@ -3646,7 +3669,7 @@ def _draw_panel(
                 row_ids,
                 color_iter,
             )
-            _mark_legend_source(layer, _raw_legend_handles(ax, ax2)[0], previous)
+            mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
             continue
         if (
             guide_collector is not None
@@ -3674,7 +3697,7 @@ def _draw_panel(
         if advanced_lanes(layer, panel):
             from ._lanes_render import draw_lanes
 
-            previous = {id(handle) for handle in _raw_legend_handles(ax, ax2)[0]}
+            previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
             draw_lanes(
                 _target_axes(ax, ax2, layer),
                 spec.data.columns,
@@ -3683,7 +3706,7 @@ def _draw_panel(
                 color_iter,
                 domain=domains.get(getattr(layer.semantics, "scale_id", None)),
             )
-            _mark_legend_source(layer, _raw_legend_handles(ax, ax2)[0], previous)
+            mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
             continue
         prepared_boxen = None if boxen_plans is None else boxen_plans.get(layer_index)
         if prepared_boxen is not None:
@@ -3711,12 +3734,9 @@ def _draw_panel(
                 field_budget=coordinate_budget,
                 coordinate_leases=coordinate_leases,
             )
-        if observation_mask is not None and layer.type in {"bar", "errorbar"}:
-            layer_columns = {
-                name: [value for i, value in enumerate(values) if observation_mask[i]]
-                for name, values in layer_columns.items()
-            }
-        previous = {id(handle) for handle in _raw_legend_handles(ax, ax2)[0]}
+        if layer.type in {"bar", "errorbar"}:
+            layer_columns = _kept_rows(layer_columns, observation_mask)
+        previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
         raw_limits = None
         # Eventplot's native Y-lane hint uses full length, not its actual half
         # extents. Only logit lane views need the qualified geometry rebuild.
@@ -3874,9 +3894,7 @@ def _draw_panel(
                         if line_plans is None
                         else line_plans.get(layer_index),
                     )
-                    _mark_legend_source(
-                        layer, _raw_legend_handles(ax, ax2)[0], previous
-                    )
+                    mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
                     continue
                 draw = (
                     _draw_stat_layer
@@ -3988,9 +4006,14 @@ def _draw_panel(
                 itertools.cycle(prop),
             )
         elif layer.type in _SERIES_TYPES:
+            # A shared raw guide needs the same colours in every panel.
             series_colors = (
-                itertools.cycle(prop) if layer.raw_guide_id is not None else color_iter
+                SeriesColors(theme, prop)
+                if layer.raw_guide_id is not None
+                else color_iter
             )
+            # The layer as written: a date axis renames its columns.
+            written = panel.layers[layer_index]
             _draw_series_layer(
                 ax,
                 ax2,
@@ -4000,6 +4023,8 @@ def _draw_panel(
                 theme,
                 scalar=scalar,
                 layer_slot=layer_slots.get(layer_index),
+                bar_span=_bar_span(ax, source_columns, written, panel),
+                bars_beside=written.group != written.x,
             )
         elif layer.type in _DIST_TYPES:
             _draw_dist_layer(
@@ -4020,8 +4045,24 @@ def _draw_panel(
             from ._axis_render import restore_raw_limits
 
             restore_raw_limits(_target_axes(ax, ax2, layer), raw_limits)
-        _mark_legend_source(layer, _raw_legend_handles(ax, ax2)[0], previous)
+        mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
 
+    from ._light_edge import edge_errors
+
+    hidden = _FILLED_TYPES if plt.rcParams["axes.grid"] else _BAR_TYPES
+    for target in (ax, ax2):
+        if target is not None:
+            if "_mudplot_interval_marks" in target.__dict__:
+                from ._interval import drop_covered_marks
+
+                drop_covered_marks(target)
+            edge_errors(target)
+            if any(
+                layer.type in hidden and _target_axes(ax, ax2, layer) is target
+                for layer in panel.layers
+            ):
+                # The default draws the grid and inward ticks across fills.
+                target.set_axisbelow(True)
     for lease in coordinate_leases:
         lease.close()
     layer_columns = None
@@ -4081,75 +4122,7 @@ def _draw_panel(
     _apply_title(ax, panel)
     _apply_despine(ax, theme.axes)
 
-    handles, labels = _unique_legend_handles(*_raw_legend_handles(ax, ax2))
-    if guide_collector is not None:
-        local = [
-            (handle, label)
-            for handle, label in zip(handles, labels, strict=True)
-            if not getattr(handle, "_mudplot_shared_raw_handle", False)
-        ]
-        handles, labels = map(list, zip(*local, strict=True)) if local else ([], [])
-    leg = panel.legend
-    if leg.show and handles:
-        kw, auto_margin = _legend_kwargs(leg, fig=ax.figure)
-        handlers = {
-            **getattr(ax, "_mudplot_legend_handlers", {}),
-            **getattr(ax2, "_mudplot_legend_handlers", {}),
-        }
-        if leg.handler is not None:
-            from ._legend_style import legend_handlers
-
-            handlers = legend_handlers(handles, leg, handlers)
-        if handlers:
-            kw["handler_map"] = handlers
-        legend_owner = ax2 if ax2 is not None and ax2.has_data() else ax
-        legend_artist = legend_owner.legend(
-            handles, labels, title=leg.title, frameon=leg.frame, **kw
-        )
-        legend_artist._mudplot_auto_margin = auto_margin
-        if ax2 is not None and auto_margin and leg.location == "outside right":
-            legend_artist._mudplot_secondary_axis = ax2
-        _link_legend_texts(legend_artist, handles)
-
-
-def _panel_label(index: int) -> str:
-    # a, b, c, ... z, aa, ab, ... (spreadsheet-style, in case of >26 panels)
-    letters = ""
-    n = index
-    while True:
-        n, r = divmod(n, 26)
-        letters = chr(97 + r) + letters
-        if n == 0:
-            break
-        n -= 1
-    return letters
-
-
-def _apply_panel_label(ax, spec: FigureSpec, panel: PanelSpec, index: int):
-    import matplotlib.pyplot as plt
-
-    label = panel.label
-    if label is None and spec.auto_label_panels:
-        label = _panel_label(index)
-    if label:
-        # Read the *effective* title size from the active rcParams rather
-        # than spec.theme.font.title_size directly: a journal preset
-        # overrides the theme's font sizes via rcParams (see theme.py), and
-        # this function runs inside that rc_context, so this keeps panel
-        # labels visually consistent with the (possibly journal-overridden)
-        # panel titles instead of silently ignoring the override.
-        fontsize = plt.rcParams.get("axes.titlesize", spec.theme.font.title_size)
-        text = ax.text2D if panel.projection == "3d" else ax.text
-        text(
-            -0.12,
-            1.05,
-            f"{label})",
-            transform=ax.transAxes,
-            fontsize=fontsize,
-            fontweight="bold",
-            ha="left",
-            va="bottom",
-        )
+    panel_legend(ax, ax2, panel, spec, guide_collector)
 
 
 def _grid_shape(spec: FigureSpec) -> tuple[int, int]:
@@ -4355,198 +4328,6 @@ def _count_colors(spec: FigureSpec, *, domains=None, regression_plans=None) -> i
     return shared_colors + max(counts, default=1)
 
 
-def _align_secondary_legends(fig, pad_px: float) -> bool:
-    from matplotlib.transforms import ScaledTranslation
-
-    renderer = fig.canvas.get_renderer()
-    moved = False
-    for ax in native_axes(fig):
-        legend = ax.get_legend()
-        secondary = getattr(legend, "_mudplot_secondary_axis", None)
-        if legend is None or secondary is None or ax.bbox.width <= 0:
-            continue
-        texts = [
-            secondary.yaxis.label,
-            secondary.yaxis.get_offset_text(),
-            *secondary.get_yticklabels(),
-        ]
-        edge = max(
-            (
-                text.get_window_extent(renderer).x1
-                for text in texts
-                if text.get_visible() and text.get_text()
-            ),
-            default=ax.bbox.x1,
-        )
-        shift = edge + pad_px - legend.get_window_extent(renderer).x0
-        if shift > 1:
-            # Keep the decoration gap physical while constrained layout resizes axes.
-            offset = (edge + pad_px - ax.bbox.x1) / fig.dpi
-            transform = ax.transAxes + ScaledTranslation(offset, 0, fig.dpi_scale_trans)
-            legend.set_bbox_to_anchor((1, 0.5), transform=transform)
-            moved = True
-    return moved
-
-
-def _autofit(fig, pad_inches: float = 0.02) -> None:
-    """Fit automatic text where possible and warn about remaining bounds/overlaps,
-    while keeping the figure at its exact configured size (needed for TeX
-    column-width placement -- see ``mudplot.tex``).
-
-    Two stages, using matplotlib's own accurate text-measurement renderer.
-    Secondary right-axis legend gaps settle in at most three preliminary draws:
-
-    1. Reserve canvas space for any *named* "outside ..." legend (not an
-       explicit/dragged ``bbox_to_anchor``, which is trusted as-is) by
-       shrinking the native engine's working rectangle. Tight layout uses
-       endpoints; constrained layout uses width/height. The native engine
-       retains ownership of tick/label spacing inside that rectangle.
-    2. Panel titles/suptitle already wrap (``wrap=True``) at the figure
-       width via matplotlib's native text layout; this only needs to ask
-       for a redraw after step 1 changes that width.
-    """
-    from matplotlib.artist import Artist
-    from matplotlib.layout_engine import TightLayoutEngine
-
-    pad_px = pad_inches * fig.dpi
-    for _ in range(3):
-        fig.canvas.draw()
-        if not _align_secondary_legends(fig, pad_px):
-            break
-    renderer = fig.canvas.get_renderer()
-    fig_w, fig_h = fig.bbox.width, fig.bbox.height
-
-    left, bottom, right, top = 0.0, 0.0, 1.0, 1.0
-    changed = False
-    for ax in native_axes(fig):
-        legend = ax.get_legend()
-        if legend is None or not getattr(legend, "_mudplot_auto_margin", False):
-            continue
-        bb = legend.get_window_extent(renderer).transformed(fig.transFigure.inverted())
-        if bb.x1 > 1:
-            right = min(right, 1 - (bb.x1 - 1) - pad_px / fig_w)
-            changed = True
-        if bb.x0 < 0:
-            left = max(left, -bb.x0 + pad_px / fig_w)
-            changed = True
-        if bb.y1 > 1:
-            top = min(top, 1 - (bb.y1 - 1) - pad_px / fig_h)
-            changed = True
-        if bb.y0 < 0:
-            bottom = max(bottom, -bb.y0 + pad_px / fig_h)
-            changed = True
-    from ._shared_guides import shared_guide_bounds
-
-    guide_rect = shared_guide_bounds(fig, renderer, pad_px)
-    if guide_rect != (0.0, 0.0, 1.0, 1.0):
-        left, bottom = max(left, guide_rect[0]), max(bottom, guide_rect[1])
-        right, top = min(right, guide_rect[2]), min(top, guide_rect[3])
-        changed = True
-
-    if (
-        changed
-        and fig.get_layout_engine() is not None
-        and right > left
-        and top > bottom
-    ):
-        engine = fig.get_layout_engine()
-        rect = (
-            (left, bottom, right, top)
-            if isinstance(engine, TightLayoutEngine)
-            else (left, bottom, right - left, top - bottom)
-        )
-        engine.set(rect=rect)
-
-    # Re-draw so wrapped titles measure against the (possibly now smaller)
-    # available width; harmless no-op if nothing changed above.
-    fig.canvas.draw()
-    if _align_secondary_legends(fig, pad_px):
-        fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
-    statistic_guides = getattr(fig, "_mudplot_statistic_guide_check", None)
-    if statistic_guides is not None:
-        statistic_guides.set_visible(True)
-        statistic_guides.draw(renderer)
-    automatic: list[Artist] = [
-        ax.title for ax in native_axes(fig) if ax.title.get_text()
-    ]
-    if fig._suptitle is not None and fig._suptitle.get_text():
-        automatic.append(fig._suptitle)
-    for ax in native_axes(fig):
-        legend = ax.get_legend()
-        if legend is not None and getattr(legend, "_mudplot_auto_margin", False):
-            automatic.append(legend)
-    tight = isinstance(fig.get_layout_engine(), TightLayoutEngine)
-    eligible = set()
-    if tight:
-        from ._quality import drawn_texts
-
-        eligible = {id(text) for text in drawn_texts(fig)}
-        for ax in native_axes(fig):
-            for name in ("xaxis", "yaxis", "zaxis"):
-                axis = getattr(ax, name, None)
-                if axis is not None and id(axis.label) in eligible:
-                    automatic.append(axis.label)
-        automatic = list({id(artist): artist for artist in automatic}.values())
-    boxes = [artist.get_window_extent(renderer) for artist in automatic]
-    outside = any(
-        bb.x0 < fig.bbox.x0 - 1
-        or bb.y0 < fig.bbox.y0 - 1
-        or bb.x1 > fig.bbox.x1 + 1
-        or bb.y1 > fig.bbox.y1 + 1
-        for bb in boxes
-    )
-    overlap = any(
-        min(a.x1, b.x1) - max(a.x0, b.x0) > 1 and min(a.y1, b.y1) - max(a.y0, b.y0) > 1
-        for index, a in enumerate(boxes)
-        for b in boxes[index + 1 :]
-    )
-    tick_overlap = False
-    if tight and boxes and not outside and not overlap:
-        from matplotlib.transforms import Bbox
-
-        def intersects(a, b):
-            return (
-                min(a.x1, b.x1) - max(a.x0, b.x0) > 1
-                and min(a.y1, b.y1) - max(a.y0, b.y0) > 1
-            )
-
-        # Reuse drawn_texts eligibility; never compare all tick pairs. One
-        # union per native axis/side rejects unrelated decoration candidates.
-        for ax in native_axes(fig):
-            for axis in (ax.xaxis, ax.yaxis):
-                ticks = [*axis.get_major_ticks(), *axis.get_minor_ticks()]
-                for side in ("label1", "label2"):
-                    members = [
-                        getattr(tick, side).get_window_extent(renderer)
-                        for tick in ticks
-                        if id(getattr(tick, side)) in eligible
-                    ]
-                    if not members:
-                        continue
-                    broad = Bbox.union(members)
-                    if any(
-                        intersects(decoration, broad)
-                        and any(intersects(decoration, member) for member in members)
-                        for decoration in boxes
-                    ):
-                        tick_overlap = True
-                        break
-                if tick_overlap:
-                    break
-            if tick_overlap:
-                break
-    if outside or overlap or tick_overlap:
-        warnings.warn(
-            "automatic layout text cannot fit the fixed canvas without clipping or "
-            "overlap; add explicit line breaks, increase figure size or reduce text/"
-            "font size. Canvas size is unchanged; "
-            "manual positions remain caller-owned.",
-            UserWarning,
-            stacklevel=2,
-        )
-
-
 @matplotlib_context()
 def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None):
     """Build and return a matplotlib Figure for ``spec``.
@@ -4559,6 +4340,9 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
     Raises ``ValueError`` if ``spec`` is invalid (with all issues listed) or
     owned canvas work exceeds the 40-million-pixel effect budget. The source
     DPI is not clamped; editor previews use their existing capped copy.
+
+    ``layout_policy=None`` uses the policy stored in the figure, if any;
+    ``"off"`` draws without one.
     """
     try:
         import matplotlib.pyplot as plt
@@ -4571,14 +4355,15 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
 
     assert_valid(spec)
     _check_render_budget(spec.size, spec.dpi)
-    if layout_policy == "balanced":
+    policy = resolve_policy(spec, layout_policy)
+    if policy == "balanced":
         from ._balance import render_balanced
 
         return render_balanced(spec, fmt)
-    if layout_policy is not None:
+    if policy is not None:
         from ._quality import prepare
 
-        spec = prepare(spec, layout_policy)
+        spec = prepare(spec, policy)
     from ._axis_options import configured, effective_panels
 
     axis_controls = any(
@@ -4618,6 +4403,8 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
         ),
     )
 
+    from ._figure import SpecFigure
+
     with plt.rc_context(rc), _render_format(fmt, spec.reference_measure_text or ""):
         if spec.journal and not rc["text.usetex"] and fmt != "pgf":
             from matplotlib import font_manager
@@ -4635,6 +4422,10 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                 families.append(name)
             if families:
                 plt.rcParams["font.family"] = families
+        draw_rc = math_rc()
+        if spec.theme.stroke is not None:
+            draw_rc["hatch.linewidth"] = STROKE_PROFILES[spec.theme.stroke].hatch
+        plt.rcParams.update(draw_rc)
         rows, cols = _grid_shape(spec)
         gridspec_kw = {}
         if spec.width_ratios:
@@ -4646,13 +4437,14 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
         # plt.subplots(), which can't give individual panels their own
         # projection (needed for 3-D panels mixed with 2-D ones).
         #
-        # constrained_layout (+ _autofit below) gives precise, overlap-free
+        # constrained_layout (+ finish() below) gives precise, overlap-free
         # spacing for 2-D panels, but matplotlib's 3-D Axes don't support it
         # well (e.g. the z-axis label routinely gets clipped) -- fall back
         # to the older tight_layout() pass for any figure containing a 3-D
         # panel rather than regress that case.
         has_3d = any(p.projection == "3d" for p in spec.panels)
         fig = plt.figure(
+            FigureClass=SpecFigure,
             figsize=tuple(spec.size),
             dpi=spec.dpi,
             layout=(
@@ -4668,6 +4460,7 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                 else "constrained"
             ),
         )
+        cast(SpecFigure, fig).draw_rc = draw_rc
         # Interactive HiDPI backends may round inches to device pixels.
         fig.set_size_inches((spec.size[0], spec.size[1]), forward=False)
         try:
@@ -4720,7 +4513,7 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                     },
                     guide_collector=guide_collector,
                 )
-                _apply_panel_label(ax, spec, panel, i)
+                draw_tag(ax, spec, panel, i)
             link_twin_values(panel_axes, spec)
             # Shared scale setup and late y2 links can replace major tickers.
             # Install bar categories once on the final axes, before user ticks.
@@ -4741,10 +4534,8 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                 from ._matrix_layout import fit_matrix_legends
 
                 fit_matrix_legends(fig)
-            if has_3d and spec.panel_layout is None:
-                fig.tight_layout()
-            else:
-                _autofit(fig)
+            flat = not has_3d or spec.panel_layout is not None
+            repairs = finish(fig, spec, panel_axes, policy, flat=flat)
             if any(
                 layer.type == "clustermap"
                 for panel in spec.panels
@@ -4753,10 +4544,10 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                 from ._cluster_render import freeze_layout
 
                 freeze_layout(fig)
-            if layout_policy is not None:
-                from ._quality import apply_smart
+            if policy is not None:
+                from ._quality import record
 
-                apply_smart(fig, spec, layout_policy)
+                record(fig, spec, policy, repairs)
             if spec.panel_layout is not None:
                 fig.canvas.draw()
                 check_extents(panel_axes)
@@ -4818,14 +4609,24 @@ def _preview_dpi(spec: FigureSpec, *, max_dimension: int = 2000) -> float:
     return min(spec.dpi, max_dimension / max(spec.size))
 
 
+def _written_extents(fig) -> list:
+    """Inches covered by labels that no layout, and so no crop, takes into account."""
+    from matplotlib.text import Text
+
+    renderer = fig.canvas.get_renderer()
+    inches = fig.dpi_scale_trans.inverted()
+    return [
+        text.get_window_extent(renderer).transformed(inches)
+        for text in fig.findobj(Text)
+        if hasattr(text, "_mudplot_generated") and text.get_visible()
+    ]
+
+
 def _save_figure(fig, spec: FigureSpec, destination, fmt: str, *, tight=False) -> None:
     """Save deterministic bytes for the supported publication formats."""
     import matplotlib.pyplot as plt
 
     rc: dict[str, Any] = {"savefig.bbox": None}
-    # Older Matplotlib versions look up the hatch width at draw, not creation.
-    if spec.theme.stroke is not None:
-        rc["hatch.linewidth"] = STROKE_PROFILES[spec.theme.stroke].hatch
     kwargs: dict[str, Any] = {
         "dpi": spec.dpi,
         "bbox_inches": "tight" if tight else None,
@@ -4835,13 +4636,19 @@ def _save_figure(fig, spec: FigureSpec, destination, fmt: str, *, tight=False) -
     _check_render_budget(fig.get_size_inches(), spec.dpi)
     if tight:
         bbox = fig.get_tightbbox()
+        written = _written_extents(fig)
         if bbox is not None:
             pad = kwargs["pad_inches"]
+            if written:
+                bbox = type(bbox).union([bbox, *written])
+                kwargs["bbox_inches"] = bbox.padded(pad)
             _check_render_budget(
                 (bbox.width + 2 * pad, bbox.height + 2 * pad), spec.dpi
             )
     if fmt:
         kwargs["format"] = fmt
+    if fmt in ("pdf", "ps", "eps"):
+        rc.update(embed_rc(fig))
     if fmt == "pdf":
         kwargs["metadata"] = {"CreationDate": None, "ModDate": None}
     elif fmt == "svg":
@@ -4911,11 +4718,7 @@ def save(
     fmt = destination.suffix.lstrip(".").lower()
     if fmt == "pgf":
         _require_texsystem()
-    fig = (
-        render(spec, fmt=fmt)
-        if layout_policy is None
-        else render(spec, fmt=fmt, layout_policy=layout_policy)
-    )
+    fig = render(spec, fmt=fmt, layout_policy=layout_policy)
     try:
         if fmt == "pgf":
             with tempfile.TemporaryDirectory(

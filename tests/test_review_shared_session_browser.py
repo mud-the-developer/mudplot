@@ -171,7 +171,7 @@ def test_two_tabs_and_raw_action_have_serial_commits_without_lost_fields(
         thread.join(timeout=5)
 
 
-def test_stale_axis_form_cannot_edit_either_panel_after_other_tab_selects(browser):
+def test_axis_form_edits_its_own_panel_after_another_tab_selects(browser):
     session = editor.EditorSession()
     session.load_spec(
         json.dumps(
@@ -200,26 +200,28 @@ def test_stale_axis_form_cannot_edit_either_panel_after_other_tab_selects(browse
             page.goto(url)
             _settle(page)
         initial = _spec(url)
-        stale = x_limits(first)
-        assert float(stale.get_by_label("Lower limit").input_value()) == 1
-        stale.get_by_label("Upper limit").fill("8")
+        limits = x_limits(first)
+        assert float(limits.get_by_label("Lower limit").input_value()) == 1
+        limits.get_by_label("Upper limit").fill("8")
         second.get_by_role("group", name="Active panel").get_by_role("button").nth(
             1
         ).click()
         _settle(second)
         assert float(x_limits(second).get_by_label("Lower limit").input_value()) == 10
-        stale.get_by_role("button", name="Apply limits").click()
-        _settle(first)
-        assert first.get_by_role("alert").is_visible()
-        assert _spec(url) == initial
-
-        current = x_limits(first)
-        assert float(current.get_by_label("Lower limit").input_value()) == 10
-        current.get_by_label("Upper limit").fill("80")
-        current.get_by_label("Upper limit").press("Enter")
+        limits.get_by_role("button", name="Apply limits").click()
         _settle(first)
         assert first.get_by_role("alert").count() == 0
-        initial["panels"][1]["x"]["limits"] = [10, 80]
+        initial["panels"][0]["x"]["limits"] = [1, 8]
+        assert _spec(url) == initial
+        # The reply shows the panel that was edited, not the one selected elsewhere.
+        assert float(limits.get_by_label("Lower limit").input_value()) == 1
+
+        # The figure changed meanwhile, so the form of the other tab is out of date.
+        current = x_limits(second)
+        current.get_by_label("Upper limit").fill("80")
+        current.get_by_label("Upper limit").press("Enter")
+        _settle(second)
+        assert second.get_by_role("alert").is_visible()
         assert _spec(url) == initial
     finally:
         for page in (first, second):

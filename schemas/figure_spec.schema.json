@@ -144,6 +144,43 @@
         }
       ],
       "default": null
+    },
+    "layout_policy": {
+      "anyOf": [
+        {
+          "enum": [
+            "smart",
+            "smart-print",
+            "balanced"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "panel_tags": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PanelTagSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "shared_legend": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LegendSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "additionalProperties": false,
@@ -216,6 +253,20 @@
                 "regular",
                 "bold"
               ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "series_styles": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/SeriesStyleSpec"
+              }
             },
             {
               "type": "null"
@@ -373,6 +424,56 @@
               },
               "minItems": 1,
               "maxItems": 64
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "SeriesStyleSpec": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "marker": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "line_style": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hatch": {
+          "anyOf": [
+            {
+              "type": "string"
             },
             {
               "type": "null"
@@ -1901,6 +2002,34 @@
               },
               "minItems": 1,
               "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "interval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntervalSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "label_at": {
+          "anyOf": [
+            {
+              "enum": [
+                "left",
+                "center",
+                "right",
+                "bottom",
+                "top"
+              ]
             },
             {
               "type": "null"
@@ -5943,6 +6072,61 @@
         "kind"
       ]
     },
+    "IntervalSpec": {
+      "type": "object",
+      "properties": {
+        "orient": {
+          "enum": [
+            "v",
+            "h"
+          ],
+          "default": "v"
+        },
+        "dodge": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "order": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "connect": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
     "AxisSpec": {
       "type": "object",
       "properties": {
@@ -7093,6 +7277,34 @@
       "required": [
         "scale_id"
       ]
+    },
+    "PanelTagSpec": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "a)",
+            "(a)",
+            "a",
+            "(A)",
+            "A"
+          ],
+          "default": "(a)"
+        },
+        "position": {
+          "enum": [
+            "above",
+            "below",
+            "xlabel"
+          ],
+          "default": "above"
+        },
+        "bold": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

@@ -64,7 +64,7 @@ def test_label_controls_preserve_position_and_allow_clearing():
     assert "Title &lt;&amp;&quot;" in page
     # labels must stay bound to their control (screen readers, and the
     # browser tests' get_by_label locators, both depend on it)
-    assert "<label>X-axis label<input" in page
+    assert '<label>X-axis label<textarea class="line"' in page
     assert '<label>Spec JSON<textarea name="json"' in page
     store.dispatch(_build_action("set_title", {}, store.state))
     assert store.state.panels[0].title == ""
@@ -903,7 +903,8 @@ def _hx_post(url: str, fields: dict) -> bytes:
     with urllib.request.urlopen(req) as r:
         assert r.status == 200
         body = r.read()
-    assert body.startswith(b'<aside class="inspector"')
+    # An error comes first, so it stays visible above both scrolled columns.
+    assert body.startswith((b'<aside class="inspector"', b'<div class="error"'))
     assert b'id="app-body"' not in body  # innerHTML must not nest the target
     return body
 

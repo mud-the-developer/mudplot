@@ -22,6 +22,24 @@ from .spec import (
 
 LAYOUT_POLICIES = ("smart", "smart-print", "balanced")
 
+
+def resolve_policy(spec, requested=None):
+    """The caller's sizing policy, then the figure's own, then none.
+
+    ``"off"`` always means none, so a stored policy cannot apply twice.
+    """
+    if requested is None:
+        requested = spec.layout_policy
+    if requested is None or requested == "off":
+        return None
+    if requested not in LAYOUT_POLICIES:
+        raise ValueError(
+            f"layout_policy must be one of {LAYOUT_POLICIES} or 'off', "
+            f"got {requested!r}"
+        )
+    return requested
+
+
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,63}\Z")
 
 

@@ -65,6 +65,14 @@ def category_key(value):
     )
 
 
+def raw_key(value):
+    """``category_key`` for raw layers, which also accept groups such as ``""``."""
+    try:
+        return category_key(value)
+    except ValueError:
+        return "str", str(value)
+
+
 def levels(values):
     result, seen = [], set()
     for value in values:

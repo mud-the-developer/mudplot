@@ -13,6 +13,7 @@ from dataclasses import replace
 from typing import Literal, cast
 
 from . import actions as A
+from .data import _to_list
 from .spec import (
     MAX_FIGURE_LAYERS,
     MAX_FIGURE_PANELS,
@@ -22,6 +23,7 @@ from .spec import (
     PaletteSpec,
     PanelSpec,
     ThemeSpec,
+    _decode_fields,
 )
 from .theme import (
     CATEGORICAL_PROFILES,
@@ -63,22 +65,56 @@ def _ensure_panel(spec: FigureSpec, index: int) -> None:
         spec.panels.append(PanelSpec())
 
 
-def _safe_replace(obj, params: dict, action_name: str):
-    """``dataclasses.replace`` with a friendly error on unknown field names.
+def _safe_replace(obj, params: dict, action_name: str, valid=None):
+    """A copy of ``obj`` with only ``params`` changed, typed like a saved file.
 
-    Without this, an agent (or typo) passing e.g. ``{"colour": "..."}`` to
-    ``.font(colour=...)`` would get a raw, unhelpfully-worded ``TypeError``
-    deep inside ``dataclasses.replace`` instead of a clear, actionable
-    message naming the valid fields.
+    Unknown names list the valid fields, and a value of the wrong type is
+    refused here instead of being saved into a file that cannot be reopened.
     """
-    valid = {f.name for f in dc_fields(obj)}
+    if valid is None:
+        valid = {f.name for f in dc_fields(obj)}
+    if not isinstance(params, dict):
+        raise ValueError(f"{action_name}: params must be an object of field values")
     unknown = set(params) - valid
     if unknown:
         raise ValueError(
             f"{action_name}: unknown field(s) {sorted(unknown)}; "
             f"valid fields: {sorted(valid)}"
         )
-    return replace(obj, **copy.deepcopy(params))
+    return replace(obj, **_decode_fields(type(obj), params))
+
+
+def _axis_of(spec: FigureSpec, panel: int, axis, action_name: str) -> AxisSpec:
+    if axis not in ("x", "y", "y2", "z"):
+        raise ValueError(f"{action_name}: axis must be x, y, y2 or z")
+    target = getattr(spec.panels[panel], axis)
+    if target is None:
+        raise ValueError(f"{action_name}: panel {panel} has no {axis} axis to change")
+    return target
+
+
+def _layer_of(spec: FigureSpec, panel, index, action_name: str) -> LayerSpec:
+    if type(panel) is not int or not 0 <= panel < len(spec.panels):
+        raise ValueError(f"{action_name}: panel must name an existing integer index")
+    layers = spec.panels[panel].layers
+    if type(index) is not int or not 0 <= index < len(layers):
+        raise ValueError(
+            f"{action_name}: layer_index must name an existing integer index"
+        )
+    return layers[index]
+
+
+def _transform_problems(layer) -> list[str]:
+    from ._transforms import option_issues
+
+    if isinstance(layer, LayerSpec) and layer.transforms is not None:
+        return option_issues(layer)
+    return []
+
+
+def _admit_transforms(layer) -> None:
+    if problems := _transform_problems(layer):
+        raise ValueError("; ".join(problems))
 
 
 def admit_transform_action(action):
@@ -88,15 +124,14 @@ def admit_transform_action(action):
             layers = (layer,)
         case A.SetFacetTemplate(template=template) if isinstance(template, PanelSpec):
             layers = template.layers
+        case A.UpdateLayer(params={"transforms": [*stages]}):
+            if not 1 <= len(stages) <= 4:
+                raise ValueError("LayerSpec.transforms requires 1..4 stages")
+            return  # The rest depends on the layer that it changes.
         case _:
             return
-    from ._transforms import option_issues
-
     for layer in layers:
-        if isinstance(layer, LayerSpec) and layer.transforms is not None:
-            problems = option_issues(layer)
-            if problems:
-                raise ValueError("; ".join(problems))
+        _admit_transforms(layer)
 
 
 def _edit_twin_peers(spec, panel, axis, *fields):
@@ -182,7 +217,12 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
             # Update columns in place rather than replacing ``s.data``
             # wholesale, so any matrices registered via SetMatrix (e.g.
             # before a later data refresh) aren't silently discarded.
-            s.data.columns = {str(k): copy.deepcopy(list(v)) for k, v in cols.items()}
+            s.data.columns = {
+                str(k): copy.deepcopy(list(v))
+                if isinstance(v, (list, tuple))
+                else _to_list(v)
+                for k, v in cols.items()
+            }
         case A.SetTheme(name=name):
             s.theme = theme_preset(name)
         case A.SetStyle(name=name):
@@ -275,13 +315,23 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
         case A.SetTicksStyle(params=params):
             s.theme.ticks = _safe_replace(s.theme.ticks, params, "SetTicksStyle")
         case A.SetEncoding(params=params):
-            unknown = set(params) - _ENCODING_FIELDS
-            if unknown:
+            s.theme = _safe_replace(s.theme, params, "SetEncoding", _ENCODING_FIELDS)
+        case A.SetSeriesStyles(styles=styles):
+            # An empty map means nothing is styled; keep it out of the file.
+            s.theme.series_styles = copy.deepcopy(styles) or None
+        case A.SetLayoutPolicy(name=name):
+            if name is not None and name not in _layout.LAYOUT_POLICIES:
                 raise ValueError(
-                    f"SetEncoding: unknown field(s) {sorted(unknown)}; valid "
-                    f"fields: {sorted(_ENCODING_FIELDS)}"
+                    f"unknown layout policy {name!r}; "
+                    f"choose one of {', '.join(_layout.LAYOUT_POLICIES)}"
                 )
-            s.theme = replace(s.theme, **copy.deepcopy(params))
+            s.layout_policy = cast(
+                "Literal['smart', 'smart-print', 'balanced'] | None", name
+            )
+        case A.SetPanelTags(tags=tags):
+            s.panel_tags = copy.deepcopy(tags)
+        case A.SetSharedLegend(legend=legend):
+            s.shared_legend = copy.deepcopy(legend)
         case A.SetShare(x=shx, y=shy):
             if shx is not None:
                 s.share_x = shx
@@ -379,6 +429,15 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
             if not isinstance(layer, LayerSpec):
                 raise ValueError("ReplaceLayer: layer must be a typed LayerSpec")
             s.panels[pi].layers[li] = copy.deepcopy(layer)
+        case A.UpdateLayer(layer_index=li, params=params, panel=pi):
+            layer = _layer_of(s, pi, li, "UpdateLayer")
+            if isinstance(params, dict) and "type" in params:
+                raise ValueError("UpdateLayer keeps the layer type; use ReplaceLayer")
+            edited = _safe_replace(layer, params, "UpdateLayer")
+            # Another field can be what the transforms of the layer rely on.
+            if "transforms" in params or not _transform_problems(layer):
+                _admit_transforms(edited)
+            s.panels[pi].layers[li] = edited
         case A.RemoveLayer(layer_index=li, panel=pi):
             _ensure_panel(s, pi)
             n_layers = len(s.panels[pi].layers)
@@ -390,7 +449,7 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
             del s.panels[pi].layers[li]
         case A.SetAxisLabel(axis=axis, text=text, panel=pi):
             _ensure_panel(s, pi)
-            getattr(s.panels[pi], axis).label = text
+            _axis_of(s, pi, axis, "SetAxisLabel").label = text
         case A.SetTitle(text=text, panel=pi, citation=cite, href=href):
             _ensure_panel(s, pi)
             s.panels[pi].title = text
@@ -408,11 +467,11 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
                 raise ValueError("SetTemporalAxis requires an enabled axis")
             target.temporal = copy.deepcopy(temporal)
         case A.SetScale(axis=axis, scale=scale, panel=pi):
-            _ensure_panel(s, pi)
-            getattr(s.panels[pi], axis).scale = scale
             from ._axis_options import axis_issues, configured
 
-            target = getattr(s.panels[pi], axis)
+            _ensure_panel(s, pi)
+            target = _axis_of(s, pi, axis, "SetScale")
+            target.scale = scale
             if configured(target):
                 problems = axis_issues(target)
                 if problems:
@@ -466,7 +525,7 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
                 raise ValueError("SetLimits requires both lo and hi, or neither")
             else:
                 limits = [lo, hi]
-            getattr(s.panels[pi], axis).limits = limits
+            _axis_of(s, pi, axis, "SetLimits").limits = limits
             _edit_twin_peers(s, pi, axis, "limits")
         case A.SetLegend(
             show=show,
@@ -488,6 +547,13 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
                 )
             leg.ncols = ncols
             leg.handler = cast("Literal['line-pair', 'scatter-pair'] | None", handler)
+        case A.UpdateLegend(params=params, panel=pi):
+            if type(pi) is not int or not 0 <= pi < len(s.panels):
+                raise ValueError(
+                    "UpdateLegend: panel must name an existing integer index"
+                )
+            panel = s.panels[pi]
+            panel.legend = _safe_replace(panel.legend, params, "UpdateLegend")
         case A.SetSuptitle(text=text):
             s.suptitle = text
         case A.SetReferenceMeasureText(text=text):
@@ -621,5 +687,5 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
 def reduce_all(state: FigureSpec, actions) -> FigureSpec:
     """Fold a sequence of actions over the state."""
     for action in actions:
-        state = reduce(state, action)
+        state = reduce(state, A.plain_action(action))
     return state

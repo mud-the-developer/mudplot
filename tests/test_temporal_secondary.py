@@ -437,7 +437,7 @@ def test_temporal_primary_and_secondary_artists_share_quality_diagnostics(
             patches = figure.axes[0 if axis == "y" else 1].patches
             assert len(patches) >= 6
             for patch in patches:
-                patch.set_hatch("///")
+                patch.set_hatch("//////")
         issues = [issue for issue in assess(figure, plot.spec) if issue.code == code]
         assert len(issues) == 1 and issues[0].panel == 0
     finally:

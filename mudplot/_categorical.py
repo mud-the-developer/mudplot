@@ -65,6 +65,22 @@ def raw_x_is_categorical(values):
     return False
 
 
+def group_span(layer, width, spacing):
+    """Room the groups of one category share; 0 leaves every mark on its tick.
+
+    Groups that are the categories themselves have nothing to sit beside.
+    """
+    if layer.dodge is not None:
+        return layer.dodge * spacing
+    roles = layer.semantics
+    same = (
+        layer.group == layer.x
+        if roles is None
+        else roles.hue == layer.x and roles.size is None and roles.style is None
+    )
+    return 0 if same else width
+
+
 def native_category_geometry(categories, scale="linear"):
     """Numeric positions/min spacing in axis coordinates; order only selects.
 

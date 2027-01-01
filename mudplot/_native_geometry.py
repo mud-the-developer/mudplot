@@ -23,6 +23,7 @@ SHAPE_FIELDS = {
     "segments": SEGMENTS,
     "span": SPANS,
     "error_magnitudes": {"errorbar"},
+    "interval": {"errorbar"},
     "fill": {"band"},
     "bar_geometry": {"bar", "barh"},
     "pie_geometry": {"pie"},
@@ -192,7 +193,7 @@ def _error_data(columns, layer, axes, groups):
         for p in names
     ]
     needs = [xc, yc, *(series for pair in err if pair is not None for series in pair)]
-    result = []
+    result = []  # per group: level, coordinates, errors and y as written
     for key, group in groups:
         ids = [i for i in group if all(not is_missing(series[i]) for series in needs)]
         xs, ys = (
@@ -217,7 +218,7 @@ def _error_data(columns, layer, axes, groups):
                         "error endpoint collapses at native coordinate precision"
                     )
             native_errors.append(magnitudes)
-        result.append((key, xs, ys, native_errors))
+        result.append((key, xs, ys, native_errors, [yc[i] for i in ids]))
     return result
 
 
@@ -387,6 +388,10 @@ def prepare(columns, layer, panel, selected=None):
         from ._native_bars import bars, pie
 
         return (pie if kind == "pie" else bars)(columns, layer, panel, ids)
+    if layer.interval is not None:
+        from ._interval import intervals
+
+        return intervals(columns, layer, panel, ids)
     groups = cohorts(columns, layer, ids)
     if len(groups) > 64:
         raise ValueError("extended native geometry supports at most 64 raw groups")

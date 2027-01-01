@@ -5,6 +5,7 @@ from matplotlib.colors import Normalize
 from matplotlib.tri import Triangulation
 
 from ._grid_field import LABEL_FORMATS
+from ._series_style import take_color
 
 
 def draw_triangles(ax, layer, plan, color_iter=None):
@@ -14,10 +15,7 @@ def draw_triangles(ax, layer, plan, color_iter=None):
     kind = layer.type
     cfg = layer.triangulation
     if kind == "triplot":
-        color = layer.color
-        if not color:
-            assert color_iter is not None
-            color = next(color_iter)
+        color = take_color(color_iter, layer)
         return ax.triplot(
             tri,
             linestyle=layer.line_style or "-",

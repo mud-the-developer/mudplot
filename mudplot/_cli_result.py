@@ -20,6 +20,10 @@ _CREATE_ROLES = {
     "barh": "x: supplied width, y: category",
     "hist": "x: observations; omit y",
     "box": "x: observations; or x: category, y: observations",
+    "interval": (
+        "x: category or position, y: estimate; or x: estimate, y: category; "
+        "lower/upper: bounds"
+    ),
 }
 KINDS = tuple(_CREATE_ROLES)
 
@@ -119,7 +123,11 @@ def distinct_output(output: str | Path, *inputs: str | Path) -> None:
 def machine_failure(command: str, exc: Exception) -> int:
     from .io import _InvalidSpecError
     from .spec import _UnknownFieldError
+    from .validate import InvalidSpecError
 
+    if isinstance(exc, InvalidSpecError):
+        found = [{"code": "invalid-spec", "message": issue} for issue in exc.issues]
+        return json_result(command, "invalid", findings=found)
     if isinstance(exc, CliProblem):
         code, invalid, location = exc.code, exc.invalid, exc.location
     elif isinstance(exc, _UnknownFieldError):

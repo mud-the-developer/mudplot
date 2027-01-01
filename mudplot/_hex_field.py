@@ -3,6 +3,7 @@
 import math
 
 from ._semantics import category_key
+from ._series_style import take_color
 
 
 def hex_issues(layer, panel):
@@ -77,7 +78,11 @@ def draw_hex_field(ax, columns, layer, panel, row_ids, color_iter):
                 return len(values) if weights is None else math.fsum(values)
 
             for group in groups:
-                edge = layer.edge_color if group is None else next(color_iter)
+                edge = (
+                    layer.edge_color
+                    if group is None
+                    else take_color(color_iter, layer, group)
+                )
                 ids = (
                     range(len(xs))
                     if source_groups is None

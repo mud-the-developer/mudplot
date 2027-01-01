@@ -75,15 +75,17 @@ without an Origin remain supported; this is not remote-user authentication.
   long TEMP with short TMP passed. Verify the selected interpreter first; the bridge
   does not silently switch interpreters or promise general process-tree cleanup.
 - Failed actions, imports, or renders do not mutate the current spec or
-  history. Successful open/reset are undoable snapshots in this Rust editor;
-  Python open/reset instead start fresh history. Successful new edits clear redo.
+  history. Successful open/reset are undoable snapshots in this Rust editor; in
+  the Python editor reset can be undone too, while opening a file starts a fresh
+  history. Successful new edits clear redo.
 - Capabilities generate the all-layer selector/field reference plus theme and
   projection controls; title and exact figure-size controls use the same JSON
   actions as agents.
+- Forms cover the everyday edits: legend, one shared legend, panel tags, the look of each named series, numbers at marks, error columns, grid lines and the stored sizing policy. Both editors translate them through `mudplot/_editor.py` into the actions of the [paper figure guide](../docs/PAPER_FIGURES.md). Applying one form keeps what you typed in the others.
 - Select **Active panel (zero-based)** before editing panel-local controls. Edit x/y labels, linear/log scales, and finite or automatic limits. Enable secondary y, edit its properties separately, or remove it. Valid 3-D panels expose z-axis setup and property controls. Granular edits retain temporal clocks, units, origins, sharing, and other axis settings.
 - Move visible title, legend, text, and annotation handles with the pointer or arrow keys; Shift increases the keyboard step. Titles use Cartesian/polar axes fractions; legends use figure fractions. Text/annotation anchors use their selected Cartesian primary/y2 data coordinates, including inverted, logarithmic, and temporal axes. Unsupported 3-D title/data and polar data-anchor paths are not presented as draggable.
 - Metadata and PNG come from one saved native figure through installed `mudplot`; the bridge does not import `dashboard`. Geometry uses actual PNG canvas dimensions, including fractional size × DPI truncation. Revision-bound images and edits prevent stale handles from changing another state, and keyboard focus survives fragment replacement.
-- The CLI editor protocol is `mudplot render spec.json preview.png --preview --editor-metadata layout.json`. It requires distinct spec/PNG/metadata paths and no layout policy. Consumers commit only after the command and both artifacts succeed; this does not promise simultaneous two-file publication.
+- The CLI editor protocol is `mudplot render spec.json preview.png --preview --editor-metadata layout.json`. It requires distinct spec/PNG/metadata paths and takes no `--layout-policy`; the preview uses the policy stored in the figure. Consumers commit only after the command and both artifacts succeed; this does not promise simultaneous two-file publication.
 - The Linux Rust CI job exercises the specialized controls in a real browser against the source bridge. A release requires this job to pass on the exact `main` commit; it does not run it a second time. Local installed-wheel proof is a separate profile. `MUDPLOT_REQUIRE_BROWSER=1` makes missing qualification setup fail instead of skip. Deterministic queued-key tests need the Playwright Clock test-tool capability, introduced in 1.45. The existing browser-extra floor remains 1.40; Playwright is not a product UI/render dependency.
 - Saved specs can be opened, and exact-size PDF/SVG plus JSON can be exported.
   Cached PNG previews retain the configured DPI until either axis would exceed

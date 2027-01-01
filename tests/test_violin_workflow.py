@@ -674,7 +674,7 @@ def test_live_hue_components_whole_replacement_refill_and_reopen_keep_native_vie
         return [
             axis
             for axis in document.render().axes
-            if axis.get_ylabel() == "Measured response"
+            if axis.get_ylabel().split() == ["Measured", "response"]
         ]
 
     axes = targets(plot)

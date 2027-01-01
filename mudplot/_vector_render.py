@@ -2,13 +2,14 @@
 
 import numpy as np
 
+from ._series_style import take_color
+
 
 def draw_vectors(ax, spec, layer, plan, color_iter):
     from matplotlib.lines import Line2D
 
     from ._render import _decorate
 
-    color = layer.color
     kind = layer.type
     if kind == "streamplot":
         cfg = layer.vector
@@ -17,7 +18,7 @@ def draw_vectors(ax, spec, layer, plan, color_iter):
         hidden = np.isnan(u)
         if cfg.mask is not None:
             hidden |= np.asarray(cfg.mask, dtype=bool)
-        ink = color or next(color_iter)
+        ink = take_color(color_iter, layer)
         before = len(ax.patches)
         artists = ax.streamplot(
             np.asarray(cfg.x_coords, dtype=float),
@@ -33,7 +34,7 @@ def draw_vectors(ax, spec, layer, plan, color_iter):
         for arrow in ax.patches[before:]:
             arrow.set_alpha(layer.alpha)
         return artists
-    palette = [color or next(color_iter) for _ in plan.groups]
+    palette = [take_color(color_iter, layer, group) for group in plan.groups]
     if not plan.rows:
         return None
     options = dict(plan.options)

@@ -23,6 +23,19 @@ MAX_LINE_STATE_BYTES = 268_435_456
 MAX_LINE_CHOICES = 1_000_000
 
 
+def configured_line(layer: LayerSpec) -> bool:
+    """Lines that use explicit row selection rather than raw series masks."""
+    return layer.type == "lineplot" or (
+        layer.type == "line"
+        and (
+            layer.semantics is not None
+            or layer.orient == "h"
+            or layer.line is not None
+            or layer.order is not None
+        )
+    )
+
+
 def categorical_predictor(layer: LayerSpec) -> bool:
     return isinstance(layer.line, LineSpec) and layer.line.predictor == "categorical"
 

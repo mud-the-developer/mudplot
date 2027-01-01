@@ -38,6 +38,9 @@ log = p.action_log         # [{"type": "SetData", ...}, ...]
 assert mp.apply(log).to_dict() == p.spec.to_dict()   # reproducible
 ```
 
+The log holds what happened after the start. For a figure opened from a file,
+replay it on that file: `mp.apply(log, spec=mp.load_spec("fig.mplot.json"))`.
+
 ## CLI (for agent/shell automation)
 
 The v2.2 CLI can create a figure from a table without Python code. Given `runs.csv` with columns `step,method,latency_ms`:
@@ -58,14 +61,16 @@ Check `mudplot capabilities --section styles` for the actual choices; use
 `--name technical` for one recipe. Older engines can read the resulting style
 fields but cannot replay `SetStyle`. [Compare styles](PUBLICATION.md#paper-styles).
 
-For automatic print sizing, check `cli.layout_policies` and pass the same
-policy to both commands. It is not saved in the spec or used by bundle builds.
-Keep the render command with your exports. For fixed weights instead, use
-`create --stroke fine`, `regular` or `bold`.
+For automatic print sizing, store a policy in the figure with
+`create --layout-policy balanced` or the action
+`{"type":"SetLayoutPolicy","name":"balanced"}`. `render`, `view`, `lint --visual`,
+bundles and both editors then use it. `--layout-policy` on a command overrides
+the stored one and `off` ignores it; `cli.layout_policies` lists the names. For
+fixed weights instead, use `create --stroke fine`, `regular` or `bold`.
 
 ```sh
-mudplot lint figure.mplot.json --visual --layout-policy balanced --json
-mudplot render figure.mplot.json paper.pdf --layout-policy balanced --json
+mudplot lint figure.mplot.json --visual --json
+mudplot render figure.mplot.json paper.pdf --json
 ```
 
 `inspect` reports column names, types and missing counts, not observations. `create` accepts CSV, TSV, JSON records or JSON column maps. In delimited files empty fields mean missing; use `--missing TOKEN` for another token or `--text COLUMN` to preserve a column as text. Identifiers such as `01` stay text. Pass visual x/y roles: `barh` takes the numeric horizontal value as `--x` and the vertical category as `--y`. A histogram uses just `--x`; for a box plot use `--x VALUE` or `--x CATEGORY --y VALUE`. The quick path draws supplied data rather than choosing how to aggregate repeats. Use declarative actions for other layer types, panels or axes.
@@ -74,12 +79,43 @@ If a group label is missing, `create` reports its column and first data row (cou
 
 The new spec embeds the selected columns, in their original row order. Unused notes or identifiers are not copied from the source table. Editing an existing spec does not remove its other columns.
 
+### Create options
+
+These options of `create` need v4.1. They write ordinary settings that
+[later edits](PAPER_FIGURES.md) can change.
+
+| Option | Result |
+| --- | --- |
+| `--kind interval` | Estimates with their bounds. Numbers as `--x` and names as `--y` list the names down the page |
+| `--lower COLUMN --upper COLUMN` | Absolute bounds: error bars for `bar`, `barh`, `interval` and a `line` over named categories, a band along any other `line` |
+| `--value-labels [FORMAT]` | The value written at each mark, such as `.1f%` |
+| `--facet COLUMN` | One panel per value with common axes and one legend; not for `barh` |
+| `--date [ZONE]` | `--x` read as ISO dates. Dates without a zone use `ZONE`, by default UTC |
+| `--highlight NAME` | This series in colour, the others in grey |
+| `--series-styles FILE` | Looks from a JSON object such as `{"Proposed": {"color": "#1975FB", "marker": "o"}}` |
+| `--legend PLACE` | `"upper left"`, `"outside top"`, `direct` (names beside the curves) or `none` |
+| `--size WIDTH HEIGHT` | Size in inches |
+| `--layout-policy NAME` | A stored sizing policy |
+
+Grouped histograms share their bins and are drawn as outlines, so no group hides
+another. `barh` lists the first row on top. If `--x` holds ISO dates and `--date`
+is missing, the axis shows one name per date; the JSON result says so in
+`notices` with the code `iso-dates`.
+
 To change the title and produce a patterned greyscale edition, save this as `edits.json`:
 
 ```json
 [{"type":"SetTitle","text":"Latency by method","panel":0},
  {"type":"SetPalette","profile":"mono-lightstep"}]
 ```
+
+`SetLegend` and `ReplaceLayer` replace every setting of a legend or layer. `UpdateLegend` and `UpdateLayer` change only what `params` names:
+
+```json
+{"type":"UpdateLayer","layer_index":0,"params":{"marker":"s","value_labels":true}}
+```
+
+`mudplot capabilities --section models --name LayerSpec` lists every field with its type, default and choices.
 
 Run `mudplot apply figure.mplot.json edits.json -o print.mplot.json --json`. A single action object still works. Each action must leave a valid spec; no output is written until all succeed. An invalid edit reports its zero-based `action_index`. Use a different output path from both input files. Inspect individual action fields with `mudplot capabilities --section actions --name SetTitle`, and use `--section custom_categorical_palette --name mono-lightstep` for one palette.
 
@@ -103,7 +139,7 @@ In the dashboard or Rust editor, **Run preflight** checks the open figure. Paste
 
 ### Hand off figures to a coauthor
 
-Run `mudplot bundle build examples/paper_handoff/paper.json -o paper.zip`. The plan names the editable input and requested formats for each figure. The archive includes outputs and a manifest, but no editable data or bibliography unless you pass `--include-specs` or `--include-bib`, respectively. A supplied bibliography is checked even when not shared. A failed build leaves the previous archive alone.
+Run `mudplot bundle build examples/paper_handoff/paper.json -o paper.zip`. This example also asks for PGF files, which need a TeX installation with `xelatex`. The plan names the editable input and requested formats for each figure. The archive includes outputs and a manifest, but no editable data or bibliography unless you pass `--include-specs` or `--include-bib`, respectively. A supplied bibliography is checked even when not shared. A failed build leaves the previous archive alone.
 
 Run `mudplot bundle verify paper.zip --json` after receiving it. The core package checks the inventory and hashes without extracting files or invoking a renderer. This detects changed or missing files; it does not authenticate the sender. See the [worked example, including how to compile PGF with its images](OUTPUT_PROVENANCE.md).
 

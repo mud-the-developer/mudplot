@@ -8,6 +8,8 @@ path a future Rust/htmx editor would drive.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from types import EllipsisType
 from typing import TYPE_CHECKING, Any, cast
 
 from . import actions as A
@@ -40,14 +42,17 @@ from .spec import (
     HeatmapSpec,
     Histogram2DSpec,
     HistogramSpec,
+    IntervalSpec,
     KDE2DSpec,
     KDESpec,
     LayerSpec,
+    LegendSpec,
     LineSpec,
     LiteralTableSpec,
     PanelLayoutSpec,
     PanelPlacementSpec,
     PanelSpec,
+    PanelTagSpec,
     PatchSpec,
     PathEffectSpec,
     PieGeometrySpec,
@@ -57,6 +62,7 @@ from .spec import (
     SecondaryAxisSpec,
     SegmentSpec,
     SemanticSpec,
+    SeriesStyleSpec,
     SharedGuideSpec,
     SpanSpec,
     SpatialSpec,
@@ -83,6 +89,16 @@ __all__ = ["Plot", "apply", "color_palette", "plot"]
 
 
 from .data import to_columns as _columns_from
+
+
+def _value_labels(style: dict) -> dict:
+    """``value_labels=".1f"`` switches the labels on and sets their format."""
+    form = style.get("value_labels")
+    if not isinstance(form, str):
+        return style
+    if "label_format" in style:
+        raise ValueError("pass the format as value_labels or label_format, not both")
+    return {**style, "value_labels": True, "label_format": form}
 
 
 class Plot:
@@ -151,6 +167,7 @@ class Plot:
         Independent roles map raw curves, never estimates. Size is stroke
         points; style owns real markers and declared dashes. LineSpec may
         declare categorical predictor slots, but never raw-line inference.
+        ``value_labels=".1f"`` writes each value above its point.
         """
         mapped = any(value is not None for value in (hue, size, style))
         if semantics is not None and mapped:
@@ -186,7 +203,7 @@ class Plot:
                     axis=axis,
                     order=order,
                     hue_order=hue_order,
-                    **appearance,
+                    **_value_labels(appearance),
                 ),
                 panel=panel,
             )
@@ -408,6 +425,7 @@ class Plot:
         Advanced kinds/orders/linear bounds/diameters/markers use SemanticSpec
         or its strict dict. Numeric guides are mappings, not invented samples.
         Do not combine legacy group/c or scalar overrides with mapped roles.
+        ``value_labels=".1f"`` writes each y value beside its point.
         """
         mapped = any(value is not None for value in (hue, size, style))
         if semantics is not None and mapped:
@@ -437,7 +455,7 @@ class Plot:
                     clabel=clabel,
                     semantics=config,
                     scalar_display=self._scalar_display(scalar_display),
-                    **appearance,
+                    **_value_labels(appearance),
                 ),
                 panel=panel,
             )
@@ -944,6 +962,8 @@ class Plot:
 
         Null cells require an opt-in grid consumer or clustermap missing policy.
         """
+        if getattr(values, "ndim", 0) == 2 and hasattr(values, "tolist"):
+            values = values.tolist()
         return self.dispatch(A.SetMatrix(name, [list(row) for row in values]))
 
     @staticmethod
@@ -1153,6 +1173,7 @@ class Plot:
         a precomputed interval (e.g. 95% CI), not error magnitudes. No
         statistical estimation is performed. ``bar_width`` controls the
         total category span (default 0.8), divided between grouped bars.
+        ``value_labels=".1f"`` writes each height beyond its bar or error bar.
         """
         if isinstance(geometry, dict):
             geometry = BarGeometrySpec.from_dict(geometry)
@@ -1169,7 +1190,7 @@ class Plot:
                     bar_width=bar_width,
                     bar_geometry=geometry,
                     label=label,
-                    **style,
+                    **_value_labels(style),
                 ),
                 panel=panel,
             )
@@ -1187,7 +1208,10 @@ class Plot:
         panel: int = 0,
         **style,
     ) -> Plot:
-        """Draw supplied horizontal widths, with the baseline at left."""
+        """Draw supplied horizontal widths, with the baseline at left.
+
+        ``value_labels=".1f"`` writes each width beyond its bar.
+        """
         if isinstance(geometry, dict):
             geometry = BarGeometrySpec.from_dict(geometry)
         return self.dispatch(
@@ -1200,7 +1224,7 @@ class Plot:
                     bar_width=bar_width,
                     group=group,
                     label=label,
-                    **style,
+                    **_value_labels(style),
                 ),
                 panel=panel,
             )
@@ -1523,10 +1547,53 @@ class Plot:
                     error_magnitudes=magnitudes,
                     group=group,
                     label=label,
-                    **style,
+                    **_value_labels(style),
                 ),
                 panel=panel,
             )
+        )
+
+    def interval(
+        self,
+        x: str,
+        y: str,
+        *,
+        lower: str | None = None,
+        upper: str | None = None,
+        yerr: str | None = None,
+        orient: str = "v",
+        group: str | None = None,
+        order: list[Any] | None = None,
+        dodge: float | None = None,
+        connect: bool = False,
+        label: str | None = None,
+        panel: int = 0,
+        **style,
+    ) -> Plot:
+        """Supplied estimates with their intervals beside named categories.
+
+        ``x`` names the categories or positions and ``y`` the estimates, also
+        for ``orient="h"``, which lists the categories down the page with the
+        first on top. Give absolute ``lower``/``upper`` columns or symmetric
+        ``yerr``; nothing is estimated here. Over :meth:`bar` with the same
+        ``group`` each interval stands on its bar. Otherwise groups sit close
+        together in their category, and numeric positions move only when ``dodge``
+        is set. ``connect=True`` joins the estimates of each group.
+        """
+        config = IntervalSpec(
+            orient=cast(Any, orient), dodge=dodge, order=order, connect=connect
+        )
+        return self.errorbar(
+            x,
+            y,
+            yerr=yerr,
+            y_lower=lower,
+            y_upper=upper,
+            group=group,
+            label=label,
+            panel=panel,
+            interval=config,
+            **style,
         )
 
     def band(
@@ -1663,20 +1730,56 @@ class Plot:
         )
 
     def hline(
-        self, value: float, *, label: str | None = None, panel: int = 0, **style
+        self,
+        value: float,
+        *,
+        label: str | None = None,
+        label_at: str | None = None,
+        panel: int = 0,
+        **style,
     ) -> Plot:
+        """Draw a horizontal reference line.
+
+        ``label_at="left"``, ``"center"`` or ``"right"`` writes the label on the
+        line instead of in the legend.
+        """
         return self.dispatch(
             A.AddLayer(
-                LayerSpec(type="hline", value=value, label=label, **style), panel=panel
+                LayerSpec(
+                    type="hline",
+                    value=value,
+                    label=label,
+                    label_at=cast(Any, label_at),
+                    **style,
+                ),
+                panel=panel,
             )
         )
 
     def vline(
-        self, value: float, *, label: str | None = None, panel: int = 0, **style
+        self,
+        value: float,
+        *,
+        label: str | None = None,
+        label_at: str | None = None,
+        panel: int = 0,
+        **style,
     ) -> Plot:
+        """Draw a vertical reference line.
+
+        ``label_at="bottom"``, ``"center"`` or ``"top"`` writes the label beside
+        the line instead of in the legend.
+        """
         return self.dispatch(
             A.AddLayer(
-                LayerSpec(type="vline", value=value, label=label, **style), panel=panel
+                LayerSpec(
+                    type="vline",
+                    value=value,
+                    label=label,
+                    label_at=cast(Any, label_at),
+                    **style,
+                ),
+                panel=panel,
             )
         )
 
@@ -2882,20 +2985,46 @@ class Plot:
 
     def zlabel(
         self,
-        label: str = "",
+        label: str | EllipsisType = ...,
         *,
-        scale: str = "linear",
+        scale: str | None = None,
         limits: list[float] | None = None,
         panel: int = 0,
     ) -> Plot:
-        """Configure the z-axis of a ``projection3d()`` panel."""
+        """Configure the z-axis of a ``projection3d()`` panel.
+
+        A later call changes only what it names; ``""`` clears the label.
+        """
+        if self._has_axis("z", panel):
+            return self._change_axis("z", label, scale, limits, panel)
+        text = "" if label is ... else label
         return self.dispatch(
-            A.SetZAxis(label=label, scale=scale, limits=limits, panel=panel)
+            A.SetZAxis(label=text, scale=scale or "linear", limits=limits, panel=panel)
         )
+
+    def _has_axis(self, axis: str, panel: int) -> bool:
+        panels = self._store._state.panels
+        return 0 <= panel < len(panels) and getattr(panels[panel], axis) is not None
+
+    def _change_axis(self, axis, label, scale, limits, panel) -> Plot:
+        if label is not ...:
+            self.dispatch(A.SetAxisLabel(axis, label, panel=panel))
+        if scale is not None:
+            self.dispatch(A.SetScale(axis, scale, panel=panel))
+        if limits is not None:
+            low, high = limits
+            self.dispatch(A.SetLimits(axis, low, high, panel=panel))
+        return self
 
     def remove_layer(self, layer_index: int, *, panel: int = 0) -> Plot:
         """Remove the layer at ``layer_index`` from ``panel`` (0-indexed)."""
         return self.dispatch(A.RemoveLayer(layer_index, panel=panel))
+
+    def edit_layer(self, layer_index: int, *, panel: int = 0, **changes) -> Plot:
+        """Change only the named fields of one layer, e.g. ``color="#1975FB"``."""
+        return self.dispatch(
+            A.UpdateLayer(layer_index, _value_labels(changes), panel=panel)
+        )
 
     def set_layer_at(
         self, layer_index: int, at: list[float], *, panel: int = 0
@@ -3172,6 +3301,22 @@ class Plot:
         """Auto-tag multi-panel figures a), b), c)... in the top-left corner."""
         return self.dispatch(A.SetAutoLabel(enabled))
 
+    def panel_tags(
+        self, style: str | None = "(a)", *, position: str = "above", bold: bool = False
+    ) -> Plot:
+        """Tag every panel as ``"a)"``, ``"(a)"``, ``"a"``, ``"(A)"`` or ``"A"``.
+
+        ``position="below"`` centres the tag and the panel title under the
+        x label, as in a journal subcaption; ``"xlabel"`` puts the tag in front of
+        the x label. ``None`` returns to the plain bold tags.
+        """
+        if style is None:
+            return self.dispatch(A.SetPanelTags(None))
+        tags = PanelTagSpec(
+            style=cast(Any, style), position=cast(Any, position), bold=bold
+        )
+        return self.dispatch(A.SetPanelTags(tags)).dispatch(A.SetAutoLabel(True))
+
     # -- axes / labels ------------------------------------------------------
     def labels(
         self,
@@ -3186,7 +3331,16 @@ class Plot:
         if y is not None:
             self.dispatch(A.SetAxisLabel("y", y, panel=panel))
         if title is not None:
-            self.dispatch(A.SetTitle(title, panel=panel))
+            panels = self._store._state.panels
+            old = panels[panel] if 0 <= panel < len(panels) else None
+            self.dispatch(
+                A.SetTitle(
+                    title,
+                    panel=panel,
+                    citation=old.title_citation if old else None,
+                    href=old.title_href if old else None,
+                )
+            )
         return self
 
     def title_reference(
@@ -3358,10 +3512,14 @@ class Plot:
         ncols: int | None = None,
         handler: str | None = None,
     ) -> Plot:
-        """``bbox_to_anchor=[x, y]`` (figure-fraction, 0..1) pins the legend
+        """Replace the legend settings of one panel.
+
+        ``location`` takes a Matplotlib name, ``"outside right"``, ``"outside
+        top"`` or ``"outside bottom"``, or ``"direct"`` to write each name beside
+        its curve; an ordinary legend appears when there is no clean place.
+        ``bbox_to_anchor=[x, y]`` (figure-fraction, 0..1) pins the legend
         to an exact spot, overriding ``location`` (e.g. after dragging it in
-        the interactive editor). Leave it ``None`` for the usual named
-        locations."""
+        the interactive editor). ``edit_legend`` changes single settings."""
         return self.dispatch(
             A.SetLegend(
                 show=show,
@@ -3374,6 +3532,30 @@ class Plot:
                 handler=handler,
             )
         )
+
+    def edit_legend(self, *, panel: int = 0, **changes) -> Plot:
+        """Change only the named legend settings, e.g. ``location="upper left"``."""
+        return self.dispatch(A.UpdateLegend(changes, panel=panel))
+
+    def shared_legend(
+        self,
+        location: str | None = "outside top",
+        *,
+        title: str | None = None,
+        frame: bool = False,
+        ncols: int | None = None,
+    ) -> Plot:
+        """Draw one legend for all panels at the top, bottom or right.
+
+        Each name appears once; ``series_styles`` keeps its look the same in
+        every panel. ``None`` returns to one legend per panel.
+        """
+        legend = (
+            None
+            if location is None
+            else LegendSpec(location=location, title=title, frame=frame, ncols=ncols)
+        )
+        return self.dispatch(A.SetSharedLegend(legend))
 
     def shared_guides(self, guides: list[SharedGuideSpec | dict] | None) -> Plot:
         """Replace figure-owned named-scope requests through the pure reducer.
@@ -3478,22 +3660,85 @@ class Plot:
         """
         return self.dispatch(A.SetEncoding(params=params))
 
+    def series_styles(
+        self, styles: Mapping[str, SeriesStyleSpec | dict[str, Any]] | None
+    ) -> Plot:
+        """Fix the look of named series in every panel.
+
+        Keys are the names readers see: group values as text, or the label of an
+        ungrouped layer. Each entry sets any of ``color``, ``marker``,
+        ``line_style`` and ``hatch``; other series skip those values. Reuse one
+        dictionary for all figures of a paper. Explicit layer values still win;
+        ``None`` clears the map.
+        """
+        declared = (
+            None
+            if styles is None
+            else {
+                str(name): SeriesStyleSpec.from_dict(
+                    style.to_dict() if isinstance(style, SeriesStyleSpec) else style
+                )
+                for name, style in styles.items()
+            }
+        )
+        return self.dispatch(A.SetSeriesStyles(declared))
+
+    def highlight(self, *names: str, color: str | None = None) -> Plot:
+        """Put the named series in colour and all others in grey.
+
+        Call it after adding the layers. It writes ordinary ``series_styles`` and
+        clears layer colours that would hide them, so every step can be undone or
+        edited. Layers that map colour to data keep their colours.
+        """
+        if not names:
+            raise ValueError("name at least one series to highlight")
+        from ._series_style import highlight
+
+        styles, changes, mapped = highlight(self._store._state, names, color)
+        self.dispatch(A.SetSeriesStyles(styles))
+        for (panel, index), fields in changes.items():
+            self.dispatch(A.UpdateLayer(index, fields, panel=panel))
+        if mapped:
+            import warnings
+
+            where = ", ".join(f"panel {p} layer {i}" for p, i in mapped)
+            warnings.warn(
+                f"highlight left the colour mapping of {where} unchanged", stacklevel=2
+            )
+        return self
+
     def share(self, x: str | None = None, y: str | None = None) -> Plot:
         """Share axes across panels: "none" | "all" | "row" | "col"."""
         return self.dispatch(A.SetShare(x=x, y=y))
 
     def secondary_yaxis(
         self,
-        label: str | None = "",
+        label: str | EllipsisType | None = ...,
         *,
-        scale: str = "linear",
+        scale: str | None = None,
         limits: list[float] | None = None,
         panel: int = 0,
     ) -> Plot:
-        """Configure y2; pass ``None`` as the label to remove it."""
+        """Add or configure y2; pass ``None`` as the label to remove it.
+
+        A later call changes only what it names; ``""`` clears the label.
+        """
+        if label is not None and self._has_axis("y2", panel):
+            return self._change_axis("y2", label, scale, limits, panel)
+        text = "" if label is ... else label
         return self.dispatch(
-            A.SetSecondaryAxis(label=label, scale=scale, limits=limits, panel=panel)
+            A.SetSecondaryAxis(
+                label=text, scale=scale or "linear", limits=limits, panel=panel
+            )
         )
+
+    def layout_policy(self, name: str | None) -> Plot:
+        """Store a sizing policy in the figure: smart, smart-print or balanced.
+
+        Render, save, lint, bundles and both editors then use it unless they are
+        given another one. ``None`` removes it.
+        """
+        return self.dispatch(A.SetLayoutPolicy(name))
 
     def size(self, width: float, height: float) -> Plot:
         return self.dispatch(A.SetSize(width, height))
@@ -3535,7 +3780,10 @@ class Plot:
 
     # -- materialise (effects) ---------------------------------------------
     def render(self, *, layout_policy: str | None = None):
-        """Opt into smart placement or ``balanced`` print-space sizing."""
+        """Opt into smart placement or ``balanced`` print-space sizing.
+
+        ``None`` uses the policy stored in the figure; ``"off"`` ignores it.
+        """
         from ._render import render
 
         return render(self.spec, layout_policy=layout_policy)

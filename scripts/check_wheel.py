@@ -41,6 +41,14 @@ SDIST_FILES = (
     "docs/GUIDE.ko.md",
     "docs/INSTALL.md",
     "docs/INSTALL.ko.md",
+    "docs/PAPER_FIGURES.md",
+    "docs/PAPER_FIGURES.ko.md",
+    "examples/paper_figure.py",
+    *(
+        f"docs/images/paper-figures/{name}.{extension}"
+        for name in ("throughput", "effects", "error-curve", "error-panels")
+        for extension in ("png", "mplot.json")
+    ),
     "docs/PUBLICATION.md",
     "docs/PUBLICATION.ko.md",
     "docs/AUTOMATION.md",
@@ -308,6 +316,7 @@ SDIST_FILES = (
     "mudplot-editor/README.md",
     "mudplot-editor/README.ko.md",
     "mudplot-editor/default_spec.json",
+    "mudplot-editor/src/forms.rs",
     "mudplot-editor/src/lib.rs",
     "mudplot-editor/src/main.rs",
     "mudplot-editor/src/model.rs",

@@ -393,7 +393,7 @@ def test_stale_layer_draft_is_read_only_without_rebinding(editor, browser, form)
     expect(page.get_by_label("Rejected layer draft (read-only)")).to_have_count(0)
 
 
-def test_failed_simple_add_forms_keep_only_submitted_fields(editor):
+def test_failed_simple_add_forms_keep_everything_typed(editor):
     page, url = editor
     before = _spec(url)
     preview = _preview(page, url)
@@ -425,7 +425,8 @@ def test_failed_simple_add_forms_keep_only_submitted_fields(editor):
         expect(series.get_by_label(name, exact=True)).to_have_value(value)
     expect(annotation_kind).to_have_value("text")
     expect(annotation.get_by_label("Text", exact=True)).to_have_value("")
-    expect(annotation.get_by_label("x", exact=True)).to_have_value("0")
+    # The middle of the drawn 0 to 10 range, not the corner at zero.
+    expect(annotation.get_by_label("x", exact=True)).to_have_value("5")
     _expect_history(page, 2)
 
     annotation_kind.select_option("annotate")
@@ -439,8 +440,9 @@ def test_failed_simple_add_forms_keep_only_submitted_fields(editor):
     expect(annotation.get_by_label("Text", exact=True)).to_have_value("Recover <& this")
     expect(annotation.get_by_label("x", exact=True)).to_have_value("")
     expect(annotation.get_by_label("y", exact=True)).to_have_value("0.5")
-    expect(series_kind).to_have_value("line")
-    expect(series.get_by_label("Legend label (optional)")).to_have_value("")
+    expect(series_kind).to_have_value("scatter")
+    for name, value in fields.items():
+        expect(series.get_by_label(name, exact=True)).to_have_value(value)
     assert _spec(url) == before
     assert _preview(page, url) == preview
     _expect_history(page, 2)
@@ -538,10 +540,10 @@ def test_rejected_layer_form_post_does_not_bind_draft(editor, path, fields, erro
     before = _spec(url)
     preview = _preview(page, url)
     form = page.locator("#edit-layer-0-0").locator("xpath=ancestor::form")
-    generation = form.locator('input[name="view_generation"]').input_value()
+    revision = form.locator('input[name="revision"]').input_value()
     response = page.request.post(
         url + path,
-        form={"panel": "0", "view_generation": generation, **fields},
+        form={"panel": "0", "revision": revision, **fields},
         max_redirects=0,
     )
     assert response.status == 200

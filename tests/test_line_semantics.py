@@ -167,9 +167,11 @@ def test_listwise_roles_weights_units_selection_precedes_domain_and_log_checks()
     )
     assert mp.validate(p.spec) == []
     assert semantic_rows(p.spec.data.columns, p.spec.panels[0].layers[0]) == [0, 1]
-    lines = _data_lines(p.render().axes[0])
-    assert len(lines) == 1
-    assert np.asarray(lines[0].get_ydata(), dtype=float)[0] == 2.5
+    # One estimate has no segment, so a dot shows it beside the empty curve.
+    curve, dot = _data_lines(p.render().axes[0])
+    assert np.asarray(curve.get_ydata(), dtype=float)[0] == 2.5
+    assert (dot.get_linestyle(), dot.get_marker()) == ("None", "o")
+    assert dot.get_ydata() == [2.5]
     assert p.render().axes[0].get_legend_handles_labels()[1] == ["hue: h=A"]
 
 

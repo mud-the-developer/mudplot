@@ -41,7 +41,7 @@ def test_explicit_temporal_axis_draws_elapsed_days_without_changing_data(kind):
         )
         assert list(x) == [20454, 20455, 20464]
         assert list(x[1:] - x[:-1]) == [1, 9]
-        assert any("2026-01" in t.get_text() for t in ax.get_xticklabels())
+        assert ax.get_xticklabels()[0].get_text() == "Jan\n2026"
         assert plot.to_json() == original and plot.spec.data.columns["t"] == DATES
     finally:
         plt.close(figure)
@@ -80,7 +80,7 @@ def test_temporal_response_axis_routing(axis):
             20455,
             20464,
         ]
-        assert any("2026-01" in t.get_text() for t in ax.get_yticklabels())
+        assert any(t.get_text() == "Jan 2026" for t in ax.get_yticklabels())
     finally:
         plt.close(figure)
 
@@ -426,7 +426,7 @@ before=d.get_epoch()
 p=mp.plot({'t':['2026-01-01','2026-01-11'],'v':[1,2]}).scatter('t','v').date_axis('x',timezone='UTC')
 f=p.render()
 assert list(f.axes[0].collections[0].get_offsets()[:,0])==[20454,20464]
-assert any('2026-01' in t.get_text() for t in f.axes[0].get_xticklabels())
+assert f.axes[0].get_xticklabels()[0].get_text().split() == ['Jan','2026']
 assert d.get_epoch()==before
 plt.close(f)
 """
@@ -436,3 +436,12 @@ plt.close(f)
         env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
         check=True,
     )
+
+
+def test_fractions_of_a_second_beside_a_y_axis_keep_their_clock():
+    days = ["1970-01-12T12:34:12.000Z", "1970-01-12T12:34:12.400Z"]
+    plot = mp.plot({"x": [0, 1], "t": days}).size(3, 4).line("x", "t")
+    figure = plot.date_axis("y", timezone="UTC").render()
+    figure.canvas.draw()
+    texts = [t.get_text() for t in figure.axes[0].get_yticklabels() if t.get_text()]
+    assert any("12:34" in text for text in texts)

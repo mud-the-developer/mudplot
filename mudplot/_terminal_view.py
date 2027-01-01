@@ -74,6 +74,8 @@ def _captions(fig, suptitle: str, keys=None) -> list[str]:
 
     for ax in panel_axes(fig):
         heading = f"Panel {ax.__dict__['_mudplot_panel'] + 1}"
+        if tag := getattr(ax, "_mudplot_tag", ""):
+            heading += f" {_plain(tag)}"
         title = getattr(ax, "_mudplot_title_artist", None)
         title = _plain(title.get_text() if title is not None else ax.get_title())
         parts = [f"{heading}: {title}" if title else heading]
@@ -90,6 +92,14 @@ def _captions(fig, suptitle: str, keys=None) -> list[str]:
                 parts.append(f"{role}: {label}")
         lines.append(" | ".join(parts))
         legend_line(panel_legend(ax))
+        for kind, name in (("direct-label", "Curves"), ("line-label", "Lines")):
+            names = [
+                _plain(text.get_text())
+                for text in ax.texts
+                if getattr(text, "_mudplot_generated", None) == kind
+            ]
+            if names:
+                lines.append(f"{name}: {', '.join(names)}")
     for ax in native_axes(fig):
         bar = getattr(ax, "_colorbar", None)
         if bar is not None:
@@ -193,16 +203,7 @@ def _reader(fig, spec, mode, captions) -> Callable[[int, int], list[str]]:
 
     canvas = cast(FigureCanvasAgg, fig.canvas)
     with matplotlib_context():
-        if spec.theme.stroke is None:
-            canvas.draw()
-        else:
-            from matplotlib import rc_context
-
-            from .theme import STROKE_PROFILES
-
-            hatch = STROKE_PROFILES[spec.theme.stroke].hatch
-            with rc_context({"hatch.linewidth": hatch}):
-                canvas.draw()
+        canvas.draw()
     if mode == "ascii":
         import numpy as np
         from PIL import Image as PilImage

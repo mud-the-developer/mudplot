@@ -958,7 +958,7 @@ def _review_failure_contracts(base: str) -> None:
         assert response.status == 200
     before = capture()
     invalid = (
-        mp.plot({"x": [1, 2], "y": [2, 3]}).line("x", "y", color="not-a-color").spec
+        mp.plot({"x": [1, 2], "y": [2, 3]}).line("x", "y", color="xkcd:no such").spec
     )
     assert mp.validate(invalid) == []
     for failure in ("invalid_action", "damaged_json", "render_action", "render_import"):
@@ -1198,7 +1198,7 @@ def _browser_check(base: str, executable: Path | None = None) -> None:
             assert response.status == 200, (path, response.status)
             response.body()
 
-        title = page.locator('form[hx-post="/control/title"] input[name="text"]')
+        title = page.locator('form[hx-post="/control/title"] [name="text"]')
         title.fill("Browser verified")
         submit_post("/control/title", 'form[hx-post="/control/title"] button')
         expect(title).to_have_value("Browser verified")
@@ -1316,7 +1316,7 @@ def main(*, browser: bool = False, browser_executable: Path | None = None) -> in
             assert "frame-ancestors 'none'" in error.headers["Content-Security-Policy"]
 
         html = _submit(base, "/control/title", {"text": "Visual form", "panel": "0"})
-        assert b'value="Visual form"' in html
+        assert b">\nVisual form</textarea>" in html.replace(b"\r\n", b"\n")
         html = _submit(base, "/control/theme", {"name": "paper-grid"})
         assert b'value="paper-grid" selected' in html
         html = _submit(base, "/control/size", {"width": "4", "height": "3"})

@@ -21,12 +21,13 @@
     .drag-handle:focus-visible { outline: 3px solid #164e63; outline-offset: 2px; }
     .drag-handle:disabled { opacity: .4; cursor: wait; }
     fieldset { min-width: 0; margin-bottom: .8rem; border: 1px solid #c8c2b5; }
-    .hint { font-size: .85rem; }
+    .hint { margin-block: .3rem .6rem; font-size: .85rem; }
     .controls h2 { margin-top: 0; }
     .control-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: end; margin-bottom: .8rem; }
-    .control-form .hint { grid-column: 1 / -1; }
+    .control-form .hint, .control-form .wide { grid-column: 1 / -1; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; align-items: end; }
     .size-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .size-form button { grid-column: 1 / -1; justify-self: start; }
+    .size-form button, .title-form button { grid-column: 1 / -1; justify-self: start; }
     #app { align-items: start; }
     .canvas, .inspector { box-sizing: border-box; max-height: calc(100dvh - 6rem); overflow: auto; }
     .canvas { position: sticky; top: 1rem; }
@@ -37,14 +38,27 @@
     #publication-preflight { overflow-wrap: anywhere; }
     #publication-preflight li { margin-block: .8rem; }
     textarea { font: .85rem ui-monospace, monospace; }
+    textarea.line { font: 400 .85rem system-ui, sans-serif; resize: vertical; field-sizing: content; }
+    .unapplied { border-color: #9a4a00; box-shadow: inset 3px 0 0 #9a4a00; }
+    .check { font-weight: 400; }
+    .swatches { display: flex; gap: .35rem; align-items: center; }
+    .swatches input[type=color] { flex: 0 0 2.2rem; height: 2.2rem; padding: .15rem; }
+    .swatches input.automatic { opacity: .35; }
+    .series-row { padding-block: .5rem; border-bottom: 1px solid #e4dfd3; overflow-wrap: anywhere; }
+    [hidden] { display: none !important; }
+    form:has(option[value="band"]:checked) .not-band,
+    form:not(:has(option:is([value="band"], [value="errorbar"]):checked)) .bounds,
+    form:not(:has(option[value="errorbar"]:checked)) .errors { display: none; }
     button, .exports a { display: inline-block; margin: .6rem .35rem 0 0; padding: .45rem .8rem; cursor: pointer; }
     details { margin-top: .8rem; }
     summary { cursor: pointer; font-weight: 600; }
     .exports { margin-top: .6rem; }
     .registry ul { max-height: 15rem; overflow: auto; padding-left: 1.25rem; font-size: .78rem; }
-    .error, .rejected-layer-draft { grid-column: 1 / -1; }
+    .error, .notice, .rejected-layer-draft { grid-column: 1 / -1; }
     .rejected-layer-draft p { white-space: pre-wrap; overflow-wrap: anywhere; }
-    .error { margin: 0; padding: .7rem; border-left: .3rem solid #a52a2a; background: #fff0f0; }
+    .error, .notice { position: sticky; top: .5rem; z-index: 5; margin: 0; padding: .7rem; border-left: .3rem solid #a52a2a; background: #fff0f0; box-shadow: 0 .2rem .9rem #0003; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40dvh; overflow: auto; }
+    .notice { border-color: #b7791f; background: #fff8e1; }
+    .error .notice { position: static; max-height: none; margin-top: .5rem; box-shadow: none; }
     pre { max-height: 24rem; overflow: auto; padding: .7rem; background: #f6f6f6; font-size: .75rem; }
     .api { font-size: .85rem; }
     @media (max-width: 48rem) {

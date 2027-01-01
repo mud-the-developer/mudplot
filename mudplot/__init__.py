@@ -60,14 +60,17 @@ from .spec import (
     Histogram2DSpec,
     HistogramSpec,
     InsetSpec,
+    IntervalSpec,
     KDE2DSpec,
     KDESpec,
     LayoutGridSpec,
+    LegendSpec,
     LineSpec,
     LiteralTableSpec,
     LocatorSpec,
     PanelLayoutSpec,
     PanelPlacementSpec,
+    PanelTagSpec,
     PatchSpec,
     PathEffectSpec,
     PieGeometrySpec,
@@ -84,6 +87,7 @@ from .spec import (
     SecondaryAxisSpec,
     SegmentSpec,
     SemanticSpec,
+    SeriesStyleSpec,
     SharedGuideSpec,
     SpanSpec,
     SpatialSpec,
@@ -116,7 +120,7 @@ from .validate import assert_valid, validate
 
 Reference = ReferenceSpec  # short alias for fluent-API/agent ergonomics
 
-__version__ = "4.0.1"
+__version__ = "4.1.0"
 
 # -- effect layer: needs numpy / matplotlib (lazy via PEP 562) -------------
 #
@@ -213,10 +217,12 @@ __all__ = [
     "Histogram2DSpec",
     "HistogramSpec",
     "InsetSpec",
+    "IntervalSpec",
     "JournalProfile",
     "KDE2DSpec",
     "KDESpec",
     "LayoutGridSpec",
+    "LegendSpec",
     "LineSpec",
     "LintIssue",
     "LintReport",
@@ -224,6 +230,7 @@ __all__ = [
     "LocatorSpec",
     "PanelLayoutSpec",
     "PanelPlacementSpec",
+    "PanelTagSpec",
     "PatchSpec",
     "PathEffectSpec",
     "PieGeometrySpec",
@@ -243,6 +250,7 @@ __all__ = [
     "SecondaryAxisSpec",
     "SegmentSpec",
     "SemanticSpec",
+    "SeriesStyleSpec",
     "SharedGuideSpec",
     "SpanSpec",
     "SpatialSpec",

@@ -169,6 +169,21 @@ TESTS = (
     "tests/test_paired_fields.py",
     "tests/test_kernel_fields.py",
     "tests/test_full_hdr.py",
+    "tests/test_axis_text.py",
+    "tests/test_balanced.py",
+    "tests/test_bar_slots.py",
+    "tests/test_create_options.py",
+    "tests/test_direct_labels.py",
+    "tests/test_figure_checks.py",
+    "tests/test_fonts.py",
+    "tests/test_intervals.py",
+    "tests/test_legend_place.py",
+    "tests/test_panel_tags.py",
+    "tests/test_paper_styles.py",
+    "tests/test_partial_edits.py",
+    "tests/test_series_looks.py",
+    "tests/test_validation_gate.py",
+    "tests/test_value_labels.py",
 )
 
 

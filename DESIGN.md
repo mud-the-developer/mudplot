@@ -104,6 +104,14 @@ traverses real child axes; editor metadata never infers panel identity from
 panels and appends explicitly new ones in lexicographic ID order. See the
 [layout/identity/sharing/upgrade contract](docs/PANEL_LAYOUTS.md).
 
+Since v4.1 a figure is drawn in three steps. `_series_style` resolves the look of
+each named series once, and every layer takes it from there. `_render` then draws
+the panels. `_finish` measures the drawn figure, repairs axis text, value labels
+and legends, and repeats until nothing moves, within a fixed number of passes.
+Labels that stand inside the axes (names beside curves, numbers in bars) come last
+because they cannot move anything. `render`, `save`, lint and the editor previews
+share this path; the sizing policies in `_balance` re-run it with other marks.
+
 ## 4b. State management: pure reducer + effects at the edges (functional core / imperative shell)
 
 Rather than simply mutating the spec, the reducer models each state transition
@@ -414,7 +422,9 @@ mudplot/                 # declarative engine; dependency-free state core
   reducer.py             # reduce(state, action) -> state (pure)
   store.py               # imperative-shell driver (dispatch/subscribe)
   theme.py               # ThemeSpec presets & rcParams mapping
+  _series_style.py       # one look per named series (dependency-free)
   _render.py             # effect: Spec -> matplotlib Figure
+  _finish.py             # effect: fit text, labels and legends to the canvas
   tex.py                 # TeX-aware sizing/preview (effect)
   io.py                  # effect: spec <-> json (.mplot.json)
   api.py                 # fluent builder (sugar for dispatching actions)

@@ -1,6 +1,7 @@
 <main id="app" hx-disabled-elt="#app button, #app input, #app select, #app textarea">
   {% if has_error %}
-  <p class="error" role="alert">{{ error }}</p>
+  <div class="error" role="alert"><strong>Not applied:</strong> {{ error }}
+The figure is unchanged. Correct the value and apply it again.</div>
   {% endif %}
   {% if let Some(rejected) = drafts.rejected_layer %}
   <section class="controls rejected-layer-draft" aria-label="Rejected layer draft">
@@ -12,8 +13,8 @@
   </section>
   {% endif %}
   <section class="canvas" aria-label="Figure preview">
-    <div class="preview-wrap" data-layout="{{ current.layout }}" data-revision="{{ revision }}" data-target="#app">
-      <img src="/fig.png?revision={{ revision }}" alt="Current mudplot figure preview">
+    <div class="preview-wrap" data-layout="{{ current.layout }}" data-revision="{{ view }}" data-target="#app">
+      <img src="/fig.png?revision={{ view }}" alt="Current mudplot figure preview">
     </div>
     <p class="preview-status" role="status" aria-live="polite">Loading preview…</p>
     <p class="hint">Drag a handle or focus it and use arrow keys (Shift: larger step). Titles use Cartesian/polar axes fractions; legends use figure fractions. Text/annotation dragging supports Cartesian 2-D panels. 3-D title/data dragging is unavailable.</p>
@@ -25,7 +26,7 @@
     </nav>
     {% include "preflight.html" %}
   </section>
-  <section class="controls inspector" aria-label="Editor controls">
+  <section class="controls inspector" aria-label="Editor controls" data-revision="{{ revision }}" data-panel="{{ current.active }}" data-panels="{{ current.panel_ids }}">
     <h2>Visual controls</h2>
     <form class="control-form" hx-post="/control/panel" hx-target="#app" hx-swap="outerHTML">
       <label>Active panel (zero-based)
@@ -42,6 +43,7 @@
       <p>Edit typed JSON actions below. Mosaic rows use stable panel IDs or null empty positions; repeated IDs must form rectangles. Cell spans are zero-based; inset bounds are parent-axes fractions. Mosaic/nest assigns IDs to anonymous panels. Preserve all existing IDs unless explicitly renamed/removed. Nesting, reordering and placement preserve live facet ownership; removing a live cell leaves saved materialized views.</p>
       {% for action in current.layout_actions %}
       <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <label>{{ action.0 }} <textarea name="json" rows="7">{{ action.1 }}</textarea></label>
         <button type="submit">{{ action.0 }}</button>
       </form>
@@ -51,6 +53,7 @@
       <summary>Figure-wide shared semantic guides</summary>
       <p>One authoritative request list. Membership is the stored SemanticSpec.scale_id, across every compatible member and empty facet template. Use guides: [{"scale_id": "your-scope"}]; null clears all requests. Each strict request also accepts location (outside right/top/bottom), title, frame and a finite [x,y] figure-fraction bbox_to_anchor. Dataset labels and unrelated scales remain panel-owned.</p>
       <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <label>SetSharedGuides · populated authoritative action <textarea name="json" rows="9">{{ current.shared_guides_action }}</textarea></label>
         <button type="submit">Set shared guides</button>
       </form>
@@ -61,24 +64,28 @@
       <p>Saved panels are authoritative local views. This explicit whole-template action replaces every frozen cell and supersedes local overrides, preserving selectors, N13 IDs/placements and shared-guide membership. SetData and reopening never apply it automatically. Omitted same-channel orders retain reservations; reset_orders recaptures them.</p>
       <p>Change a layer's <code>transforms</code> here to update all fixed cells. Use the layer editor below for one cell only.</p>
       <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <label>SetFacetTemplate · populated authoritative action <textarea name="json" rows="14">{{ action }}</textarea></label>
         <button type="submit">Replace whole facet template</button>
       </form>
     </details>
     {% endif %}
     <h3>Axes · panel {{ current.active }}</h3>
-    <p>Leave both limits blank for automatic limits. Temporal limits and text anchors use renderer UTC-day coordinates; editing labels, scales or limits preserves the declared clock and sharing.</p>
+    <p>Leave both limits blank for automatic limits. Date axes accept dates such as 2024-01-31 or 2024-01-31T09:30; editing labels, scales or limits preserves the declared clock and sharing.</p>
     {% for axis in current.axes %}
     <fieldset aria-label="{{ axis.name }} axis">
       <legend>{{ axis.name }} axis</legend>
       <form hx-post="/control/axis" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <input type="hidden" name="panel" value="{{ current.active }}">
         <input type="hidden" name="axis" value="{{ axis.name }}">
         <input type="hidden" name="operation" value="label">
-        <label>{{ axis.name }} label <input name="text" value="{{ axis.label }}"></label>
+        <label>{{ axis.name }} label <textarea class="line" name="text" rows="1" aria-label="{{ axis.name }} label">
+{{ axis.label }}</textarea></label>
         <button type="submit">Set {{ axis.name }} label</button>
       </form>
       <form hx-post="/control/axis" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <input type="hidden" name="panel" value="{{ current.active }}">
         <input type="hidden" name="axis" value="{{ axis.name }}">
         <input type="hidden" name="operation" value="scale">
@@ -94,17 +101,19 @@
         <button type="submit">Set {{ axis.name }} scale</button>
       </form>
       <form hx-post="/control/axis" hx-target="#app" hx-swap="outerHTML">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <input type="hidden" name="panel" value="{{ current.active }}">
         <input type="hidden" name="axis" value="{{ axis.name }}">
         <input type="hidden" name="operation" value="limits">
-        <label>{{ axis.name }} lower limit <input name="lo" type="number" step="any" value="{{ axis.lo }}"></label>
-        <label>{{ axis.name }} upper limit <input name="hi" type="number" step="any" value="{{ axis.hi }}"></label>
+        <label>{{ axis.name }} lower limit{% if let Some(zone) = axis.date_zone %} ({{ zone }}) <input name="lo" placeholder="2024-01-31" data-clock="{{ zone }}"{% else %} <input name="lo" type="number" step="any"{% endif %} value="{{ axis.lo }}"></label>
+        <label>{{ axis.name }} upper limit{% if let Some(zone) = axis.date_zone %} ({{ zone }}) <input name="hi" placeholder="2024-01-31" data-clock="{{ zone }}"{% else %} <input name="hi" type="number" step="any"{% endif %} value="{{ axis.hi }}"></label>
         <button type="submit">Set {{ axis.name }} limits</button>
       </form>
     </fieldset>
     {% endfor %}
     {% if current.projection == "2d" %}
     <form hx-post="/control/secondary" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="revision" value="{{ revision }}">
       <input type="hidden" name="panel" value="{{ current.active }}">
       {% if current.has_y2 %}
       <input type="hidden" name="operation" value="remove">
@@ -117,15 +126,53 @@
     {% endif %}
     {% if current.projection == "3d" && !current.has_z %}
     <form hx-post="/control/z" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="revision" value="{{ revision }}">
       <input type="hidden" name="panel" value="{{ current.active }}">
       <input type="hidden" name="operation" value="enable">
       <button type="submit">Set up z axis</button>
     </form>
     {% endif %}
-    <form class="control-form" hx-post="/control/title" hx-target="#app" hx-swap="outerHTML">
+    {% if let Some(form) = current.form %}
+    <h3>Legend</h3>
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="type" value="update_legend">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <input type="hidden" name="panel" value="{{ current.active }}">
+      <label class="check"><input type="checkbox" name="show" value="1"{% if form.legend.show %} checked{% endif %}> Show legend</label>
+      <label>Legend location
+        <select name="location">
+          {% for item in form.locations() %}<option value="{{ item.value }}"{% if item.chosen %} selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Legend title <textarea class="line" name="title" rows="1" aria-label="Legend title">
+{{ form.legend.title }}</textarea></label>
+      <label>Legend columns <input type="number" name="ncols" min="1" max="8" step="1" placeholder="automatic" value="{{ form.legend.ncols }}"></label>
+      <label class="check"><input type="checkbox" name="frame" value="1"{% if form.legend.frame %} checked{% endif %}> Legend frame</label>
+      {% if form.shared_legend.show %}
+      <p class="hint">This figure draws one shared legend, so the legend of a single panel is not shown. Change it under <a href="#shared-legend">Shared legend</a>.</p>
+      {% endif %}
+      {% if form.legend.moved %}
+      <p class="hint">The legend was dragged or placed by hand. Choosing another location ends that.</p>
+      {% endif %}
+      <button type="submit">Apply legend</button>
+    </form>
+    {% if form.legend.moved %}
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="type" value="reset_legend_position">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <input type="hidden" name="panel" value="{{ current.active }}">
+      <button type="submit">Reset position</button>
+    </form>
+    {% endif %}
+    {% endif %}
+    <h3>Title and look</h3>
+    <form class="control-form title-form" hx-post="/control/title" hx-target="#app" hx-swap="outerHTML">
       <input name="revision" type="hidden" value="{{ revision }}">
-      <label>Panel title <input name="text" type="text" value="{{ current.title }}"{% if let Some(issue) = target %}{% if issue.layer.is_none() %} id="preflight-target" autofocus{% endif %}{% endif %}></label>
-      <label>Title citation <input name="citation" value="{{ current.title_citation }}"></label>
+      <label class="wide">Panel title <textarea class="line" name="text" rows="1" aria-label="Panel title"{% if let Some(issue) = target %}{% if issue.layer.is_none() %} id="preflight-target" autofocus{% endif %}{% endif %}>
+{{ current.title }}</textarea></label>
+      <p class="hint">Enter applies; Shift+Enter starts a new line.</p>
+      <label class="wide">Title citation <input name="citation" value="{{ current.title_citation }}"></label>
       <input name="panel" type="hidden" value="{{ current.active }}">
       <button type="submit">Set title</button>
     </form>
@@ -188,7 +235,43 @@
       <button type="submit">Apply palette</button>
     </form>
     {% endif %}
+    {% if let Some(form) = current.form %}
+    <h3>Series colours</h3>
+    {% if form.series.is_empty() %}
+    <p class="hint">No named series yet. Give a layer a group column or a legend label.</p>
+    {% else %}
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML" data-draft="series">
+      <input type="hidden" name="type" value="set_series_styles">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      {% for item in form.series %}
+      <div class="series-row">
+        <input type="hidden" name="name_{{ loop.index0 }}" value="{{ item.key }}">
+        <strong>{{ item.name }}</strong>
+        <div class="pair">
+          {% if item.has_color %}
+          <span class="swatches">
+            <input type="color" value="#808080" aria-label="Pick the colour of {{ item.name }}">
+            <input class="color-text" name="color_{{ loop.index0 }}" value="{{ item.color }}" placeholder="automatic" data-draft="color {{ item.key }}" aria-label="Colour of {{ item.name }}">
+          </span>
+          {% else %}
+          <span class="hint">Coloured by its data.</span>
+          {% endif %}
+          {% if item.has_marker %}
+          <select name="marker_{{ loop.index0 }}" data-draft="marker {{ item.key }}" aria-label="Marker of {{ item.name }}">
+            {% for choice in form.markers(item.marker.as_str()) %}<option value="{{ choice.value }}"{% if choice.chosen %} selected{% endif %}>{{ choice.label }}</option>
+            {% endfor %}
+          </select>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      <p class="hint">Applies to every panel. Use a name such as teal or a code such as #1975FB; empty means the palette decides.</p>
+      <button type="submit">Apply series looks</button>
+    </form>
+    {% endif %}
+    {% endif %}
     <form class="control-form" hx-post="/control/projection" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="revision" value="{{ revision }}">
       <label>Projection
         <select name="projection">
           {% for projection in controls.projections %}
@@ -201,23 +284,151 @@
       <button type="submit">Set projection</button>
     </form>
     <form class="control-form size-form" hx-post="/control/size" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="revision" value="{{ revision }}">
       <label>Width (in) <input name="width" type="number" min="0.01" step="any" value="{{ current.width }}"></label>
       <label>Height (in) <input name="height" type="number" min="0.01" step="any" value="{{ current.height }}"></label>
       <button type="submit">Set size</button>
     </form>
+    {% if let Some(form) = current.form %}
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="type" value="set_layout_policy">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <label>Sizing policy
+        <select name="name">
+          {% for item in form.policies() %}<option value="{{ item.value }}"{% if item.chosen %} selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <p class="hint">Saved in the figure and used by the preview, the exports and the preflight.</p>
+      <button type="submit">Apply sizing</button>
+    </form>
+    <h3>Panel tags</h3>
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="type" value="set_panel_tags">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <label>Tag style
+        <select name="style">
+          {% for item in form.tag_styles() %}<option value="{{ item.value }}"{% if item.chosen %} selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Tag position
+        <select name="position">
+          {% for item in form.tag_positions() %}<option value="{{ item.value }}"{% if item.chosen %} selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="bold" value="1"{% if form.tags.bold %} checked{% endif %}> Bold tags</label>
+      {% if !form.tags.own.is_empty() %}
+      <p class="hint">These panels have a letter of their own: {{ form.tags.own }}. No tags removes those letters too.</p>
+      {% endif %}
+      <button type="submit">Apply tags</button>
+    </form>
+    <h3 id="shared-legend">Shared legend</h3>
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="type" value="set_shared_legend">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <label class="check"><input type="checkbox" name="show" value="1"{% if form.shared_legend.show %} checked{% endif %}> One legend for all panels</label>
+      <label>Shared legend location
+        <select name="location">
+          {% for item in form.shared_locations() %}<option value="{{ item.value }}"{% if item.chosen %} selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Shared legend title <textarea class="line" name="title" rows="1" aria-label="Shared legend title">
+{{ form.shared_legend.title }}</textarea></label>
+      <label>Shared legend columns <input type="number" name="ncols" min="1" max="8" step="1" placeholder="automatic" value="{{ form.shared_legend.ncols }}"></label>
+      <label class="check"><input type="checkbox" name="frame" value="1"{% if form.shared_legend.frame %} checked{% endif %}> Shared legend frame</label>
+      {% if form.shared_legend.moved %}
+      <p class="hint">The legend was dragged or placed by hand. Choosing another location ends that.</p>
+      {% endif %}
+      <p class="hint">Replaces the legends of the single panels.</p>
+      <button type="submit">Apply shared legend</button>
+    </form>
+    <h3>Grid</h3>
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="type" value="set_layout">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <div class="pair">
+        <label>Rows <input type="number" min="1" name="rows" value="{{ form.grid[0] }}"></label>
+        <label>Columns <input type="number" min="1" name="cols" value="{{ form.grid[1] }}"></label>
+      </div>
+      {% if current.panel_count > 1 %}
+      <div class="grid-loss" data-panels="{{ form.panels }}" hidden>
+        <label class="check"><input type="checkbox" name="remove" value="1"> <span></span></label>
+      </div>
+      {% endif %}
+      <button type="submit">Set grid</button>
+    </form>
+    <h3>Add layer</h3>
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML" data-draft="add series">
+      <input type="hidden" name="type" value="add_layer">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <input type="hidden" name="panel" value="{{ current.active }}">
+      <label>Layer type
+        <select name="layer_type">
+          <option value="line">line</option>
+          <option value="scatter">scatter</option>
+          <option value="bar">bar</option>
+          <option value="errorbar">errorbar</option>
+          <option value="band">band</option>
+        </select>
+      </label>
+      <label>x column <input name="x" list="cols"></label>
+      <div class="not-band"><label>y column <input name="y" list="cols"></label></div>
+      <div class="errors">
+        <label>Error column (±) <input name="yerr" list="cols"></label>
+        <label>x error column (±) <input name="xerr" list="cols"></label>
+      </div>
+      <div class="bounds">
+        <label>Lower column <input name="y_lower" list="cols"></label>
+        <label>Upper column <input name="y_upper" list="cols"></label>
+      </div>
+      <p class="hint errors">An error bar needs an error column, or a lower and an upper column with absolute values.</p>
+      <label>group column (optional) <input name="group" list="cols"></label>
+      <label>Legend label (optional) <textarea class="line" name="label" rows="1" aria-label="Legend label (optional)">
+</textarea></label>
+      <label>Citation key (optional) <input name="citation" placeholder="fischler1981"></label>
+      <label>Link (optional) <input name="href" placeholder="https://doi.org/..."></label>
+      <button type="submit">Add layer</button>
+    </form>
+    <datalist id="cols">{% for name in form.columns %}<option value="{{ name }}">{% endfor %}</datalist>
+    {% if current.projection != "3d" %}
+    <h3>Add text / annotation</h3>
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML" data-draft="add annotation">
+      <input type="hidden" name="type" value="add_layer">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <input type="hidden" name="panel" value="{{ current.active }}">
+      <label>Kind
+        <select name="layer_type">
+          <option value="text">text</option>
+          <option value="annotate">annotate</option>
+        </select>
+      </label>
+      <label>Text <textarea class="line" name="text" rows="1" aria-label="Text" placeholder="label">
+</textarea></label>
+      <div class="pair">
+        <label>x <input name="x" {% if let Some(date) = form.dates.get("x") %}data-clock="{{ date.zone }}"{% else %}type="number" step="any"{% endif %} value="{{ form.center[0] }}"></label>
+        <label>y <input name="y" {% if let Some(date) = form.dates.get("y") %}data-clock="{{ date.zone }}"{% else %}type="number" step="any"{% endif %} value="{{ form.center[1] }}"></label>
+      </div>
+      <p class="hint">Starts in the middle of the visible range, in data coordinates. Drag it into place on the preview afterwards.</p>
+      <button type="submit">Add annotation</button>
+    </form>
+    {% endif %}
+    {% endif %}
 
     <details open>
       <summary>Add any registered layer</summary>
-      <form hx-post="/layers" hx-target="#app" hx-swap="outerHTML">
+      <form hx-post="/layers" hx-target="#app" hx-swap="outerHTML" data-draft="add any">
         <input name="origin_panel" type="hidden" value="{{ current.active }}">
         <input name="origin_revision" type="hidden" value="{{ revision }}">
         <label>Layer type
           <select name="layer_type">
-            {% for layer in controls.layers %}<option value="{{ layer.name }}"{% if let Some(add) = drafts.add_layer %}{% if layer.name.as_str() == add.layer_type.as_str() %} selected{% endif %}{% endif %}>{{ layer.name }}</option>{% endfor %}
+            {% for layer in controls.layers %}<option value="{{ layer.name }}"{% if !layer.template.is_empty() %} data-template="{{ layer.template }}"{% endif %}{% if let Some(add) = drafts.add_layer %}{% if layer.name.as_str() == add.layer_type.as_str() %} selected{% endif %}{% endif %}>{{ layer.name }}</option>{% endfor %}
           </select>
         </label>
         <label>LayerSpec fields (JSON object, without <code>type</code>)
-          <textarea name="fields" rows="4" spellcheck="false">
+          <textarea name="fields" rows="4" data-sample="{&quot;x&quot;:&quot;x&quot;,&quot;y&quot;:&quot;y&quot;}" spellcheck="false">
 {% if let Some(add) = drafts.add_layer %}{{ add.fields }}{% else %}{"x":"x","y":"y"}{% endif %}</textarea>
         </label>
         <label>Panel <input name="panel" type="number" min="0" value="{% if let Some(add) = drafts.add_layer %}{{ add.panel }}{% else %}{{ current.active }}{% endif %}"></label>
@@ -246,7 +457,36 @@
       </details>
     </details>
 
+    <h3>Current layers</h3>
+    {% if let Some(form) = current.form %}
+    <datalist id="value-formats">{% for text in form.formats() %}<option value="{{ text }}">{% endfor %}</datalist>
+    {% endif %}
     {% for action in current.layer_actions %}
+    {% if let Some(form) = current.form %}{% if let Some(layer) = form.layer(action.0) %}
+    <details data-key="layer-fields-{{ current.active }}-{{ layer.index }}">
+      <summary>Quick edit layer {{ layer.index }}</summary>
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML" data-draft="layer {{ layer.identity }}">
+      <input type="hidden" name="type" value="update_layer">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <input type="hidden" name="panel" value="{{ current.active }}">
+      <input type="hidden" name="layer_index" value="{{ layer.index }}">
+      {% for field in layer.fields %}
+      {% if field.kind == "check" %}
+      <label class="check"><input type="checkbox" name="{{ field.name }}" value="1"{% if field.checked() %} checked{% endif %}> {{ field.label }}</label>
+      {% else if field.kind == "text" %}
+      <label>{{ field.label }} <textarea class="line" name="{{ field.name }}" rows="1" aria-label="{{ field.label }}">
+{{ field.text() }}</textarea></label>
+      {% else if field.kind == "column" %}
+      <label>{{ field.label }} <input name="{{ field.name }}" list="cols" value="{{ field.text() }}"></label>
+      {% else %}
+      <label>{{ field.label }} <input name="{{ field.name }}" list="value-formats" value="{{ field.text() }}"></label>
+      <p class="hint">.1f writes 12.3, .1f% writes 12.3%, and .1% turns 0.123 into 12.3%.</p>
+      {% endif %}
+      {% endfor %}
+      <button type="submit">Update layer {{ layer.index }}</button>
+    </form>
+    </details>
+    {% endif %}{% endif %}
     {% let replacement = drafts.replacement(action.0) %}
     <details data-key="replace-layer-{{ current.active }}-{{ action.0 }}"{% if replacement.is_some() %} open{% else if let Some(issue) = target %}{% if issue.at_layer(action.0) %} open{% endif %}{% endif %}>
       <summary>Edit panel {{ current.active }}, layer {{ action.0 }}</summary>
@@ -317,7 +557,7 @@
 
     <details data-key="open-spec"{% if drafts.open.is_some() %} open{% endif %}>
       <summary>Open or replace a FigureSpec</summary>
-      <form hx-post="/open" hx-target="#app" hx-swap="outerHTML">
+      <form hx-post="/open" hx-target="#app" hx-swap="outerHTML" data-draft="open">
         <label>FigureSpec JSON
           <textarea name="json" rows="10" spellcheck="false">
 {% if let Some(draft) = drafts.open %}{{ draft }}{% else %}{{ spec_json }}{% endif %}</textarea>
@@ -328,7 +568,8 @@
     </details>
     <details data-key="raw-action"{% if drafts.action.is_some() %} open{% endif %}>
       <summary>Raw JSON action</summary>
-      <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML">
+      <form hx-post="/action/raw" hx-target="#app" hx-swap="outerHTML" data-draft="add action">
+        <input type="hidden" name="revision" value="{{ revision }}">
         <input type="hidden" name="advanced" value="true">
         <label>Action from the mudplot action vocabulary
           <textarea name="json" rows="5" spellcheck="false">

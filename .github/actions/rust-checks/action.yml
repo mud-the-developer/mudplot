@@ -62,7 +62,8 @@ runs:
         fi
         MUDPLOT_EDITOR_BIN="$CARGO_TARGET_DIR/debug/mudplot-editor" \
         MUDPLOT_BRIDGE_PYTHON="$PWD/.venv/bin/python" \
-          uv run --no-sync pytest -q tests/test_rust_specialized_controls.py "${extra[@]}"
+          uv run --no-sync pytest -q tests/test_rust_specialized_controls.py \
+          tests/test_editor_forms_browser.py "${extra[@]}"
     - name: Interpreter selection, Unicode/spaced paths and request boundaries
       shell: bash
       env:

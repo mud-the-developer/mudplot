@@ -18,6 +18,9 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
+from ._facet import panel_columns
+from ._layout import resolve_policy
+from ._series_style import companions, names_on_axis, present_groups, unlisted_layers
 from .bib import ReferenceCatalog
 from .spec import FigureSpec
 from .theme import JOURNAL_PROFILES, JournalProfile
@@ -73,19 +76,35 @@ class LintReport:
 
 
 def _legend_entry_counts(spec: FigureSpec) -> list[int]:
-    counts = []
+    """Names in every legend a reader gets: one per panel, or a shared one.
+
+    The drawn figure tells how many entries they take, as one name can have two looks
+    or two sources; see ``legend_sizes``.
+    """
+    shared = spec.shared_legend is not None
+    counts: list[int] = []
+    names: set[str] = set()
     for panel in spec.panels:
-        if not panel.legend.show:
-            counts.append(0)
+        if not panel.legend.show and not shared:
             continue
-        n = 0
-        for layer in panel.layers:
-            if layer.group and layer.group in spec.data.columns:
-                n += len({str(v) for v in spec.data.columns[layer.group]})
+        columns = panel_columns(spec.data.columns, panel)
+        unlisted = unlisted_layers(spec, panel)
+        pairs = companions(panel, columns)
+        entries: dict[int, set[str]] = {}
+        for index, layer in enumerate(panel.layers):
+            if index in unlisted or layer.label_at is not None:
+                continue
+            if layer.group and layer.group in columns:
+                entries[index] = set(map(str, present_groups(columns, layer, panel)))
             elif layer.label:
-                n += 1
-        counts.append(n)
-    return counts
+                entries[index] = {layer.label}
+        for index, owner in pairs.items():
+            if index in entries and owner in entries:
+                entries[index] -= entries[owner]
+        found = [name for group in entries.values() for name in group]
+        counts.append(len(found))
+        names.update(found)
+    return [len(names)] if shared else counts
 
 
 def _check_geometry(
@@ -179,8 +198,7 @@ def _check_font_sizes(spec: FigureSpec, min_pt: float, issues: list) -> None:
         issues.append(LintIssue("ok", f"all text >= {min_pt:g}pt"))
 
 
-def _check_legend_size(spec: FigureSpec, max_entries: int, issues: list) -> None:
-    counts = _legend_entry_counts(spec)
+def _check_legend_size(counts: list[int], max_entries: int, issues: list) -> None:
     worst = max(counts, default=0)
     if worst == 0:
         return
@@ -196,15 +214,89 @@ def _check_legend_size(spec: FigureSpec, max_entries: int, issues: list) -> None
         issues.append(LintIssue("ok", f"legend size ({worst} entries) is reasonable"))
 
 
-def _check_references(spec: FigureSpec, issues: list) -> None:
-    from .validate import validate
+def _omitted_groups(spec: FigureSpec, panel, layer) -> tuple[int, int]:
+    """Groups and rows that an explicit order leaves out of this panel."""
+    from ._semantics import categorical, category_key
 
-    ref_problems = [
-        p for p in validate(spec) if "citation" in p or "href" in p or "reference" in p
+    roles = layer.semantics
+    column, order = layer.group, layer.hue_order
+    if roles is not None:
+        if roles.hue_kind != "categorical":
+            return 0, 0
+        column, order = roles.hue, roles.hue_order
+    if order is None or column not in spec.data.columns:
+        return 0, 0
+    kept = {category_key(level) for level in order if categorical(level)}
+    left_out = [
+        key
+        for value in panel_columns(spec.data.columns, panel)[column]
+        if categorical(value) and (key := category_key(value)) not in kept
     ]
-    if ref_problems:
-        for p in ref_problems:
-            issues.append(LintIssue("error", p))
+    return len(set(left_out)), len(left_out)
+
+
+def _check_layers(spec: FigureSpec, issues: list) -> None:
+    """Options that quietly drop data or draw nothing."""
+    for pi, panel in enumerate(spec.panels):
+        unlisted = unlisted_layers(spec, panel)
+        for li, layer in enumerate(panel.layers):
+
+            def note(code, message, suggestion, pi=pi, li=li):
+                issues.append(
+                    LintIssue("warning", message, code, suggestion, panel=pi, layer=li)
+                )
+
+            groups, rows = _omitted_groups(spec, panel, layer)
+            if groups:
+                note(
+                    "omitted-groups",
+                    f"hue_order leaves out {groups} group(s) of this panel "
+                    f"({rows} rows).",
+                    "Add them to hue_order, or say in the caption that they are "
+                    "not shown.",
+                )
+            mapped = layer.c is not None or (
+                layer.semantics is not None
+                and layer.semantics.hue is not None
+                and layer.semantics.hue_kind == "numeric"
+            )
+            if (
+                layer.colorbar
+                and layer.type in ("barplot", "pointplot", "scatter")
+                and not mapped
+            ):
+                note(
+                    "missing-colorbar",
+                    f"colorbar=True draws nothing: no numeric column colours this "
+                    f"{layer.type}.",
+                    'Map one with semantics={"hue": ..., "hue_kind": "numeric"}, or '
+                    "remove colorbar.",
+                )
+            if (
+                panel.legend.show
+                and spec.shared_legend is None
+                and li not in unlisted
+                and names_on_axis(panel, layer, spec.data.columns)
+            ):
+                note(
+                    "repeated-names",
+                    f"The legend repeats the {layer.x!r} names that the axis "
+                    "already shows.",
+                    "Hide it with .legend(show=False), or leave the legend at its "
+                    "default, which omits such names.",
+                )
+
+
+def _about_references(problem: str) -> bool:
+    return any(word in problem for word in ("citation", "href", "reference"))
+
+
+def _check_references(problems: list[str], issues: list) -> None:
+    """``problems`` are what structural validation says about the references."""
+    if problems:
+        issues.extend(
+            LintIssue("error", problem, "invalid-spec") for problem in problems
+        )
     else:
         issues.append(LintIssue("ok", "citation/href metadata is well-formed"))
 
@@ -292,13 +384,34 @@ def lint_figure(
 
     ``bib`` checks citation keys against a ``ReferenceCatalog`` or a UTF-8
     ``.bib`` path. Missing citations and duplicate definitions are errors.
+
+    ``visual=True`` measures the drawn figure with its stored layout policy;
+    ``layout_policy`` picks another one or ``"off"``.
     """
+    from .validate import validate
+
     if layout_policy is not None and not visual:
         raise ValueError("layout_policy requires visual=True")
-    if layout_policy is not None:
+    problems = validate(spec)
+    if problems and (visual or not all(map(_about_references, problems))):
+        # Nothing else about a figure that cannot be drawn is worth a check.
+        return LintReport(
+            tuple(
+                LintIssue(
+                    "error",
+                    problem,
+                    "invalid-spec",
+                    "Correct it first; the figure cannot be drawn.",
+                )
+                for problem in problems
+            )
+        )
+    # A stored policy changes the drawing only, so static checks ignore it.
+    policy = resolve_policy(spec, layout_policy) if visual else None
+    if policy is not None:
         from ._quality import prepare
 
-        spec = prepare(spec, layout_policy)
+        spec = prepare(spec, policy)
     target = journal if journal is not None else spec.journal
     if isinstance(target, JournalProfile):
         profile: JournalProfile | None = target
@@ -325,8 +438,10 @@ def lint_figure(
     _check_geometry(spec, profile, journal_name, issues)
     _check_dpi(spec, profile, issues)
     _check_font_sizes(spec, effective_min_font, issues)
-    _check_legend_size(spec, effective_max_legend, issues)
-    _check_references(spec, issues)
+    if not visual:  # The drawing has the real legends.
+        _check_legend_size(_legend_entry_counts(spec), effective_max_legend, issues)
+    _check_layers(spec, issues)
+    _check_references(problems, issues)
     measurements = {}
     slots = {}
     try:
@@ -350,24 +465,25 @@ def lint_figure(
             ) from exc
 
         from ._lint_artists import RenderTrace
-        from ._quality import assess
+        from ._quality import assess, legend_sizes
         from ._render import _LINT_TRACE, render
 
         trace = RenderTrace()
         token = _LINT_TRACE.set(trace)
         try:
-            figure = render(spec, layout_policy=layout_policy)
+            figure = render(spec, layout_policy=policy or "off")
         finally:
             _LINT_TRACE.reset(token)
         try:
             visual_font = (
                 effective_min_font if min_font_pt is not None or profile else 8.0
             )
-            result = assess(figure, spec, min_font_pt=visual_font)
+            result = assess(figure, spec, min_font_pt=visual_font, trace=trace)
             issues.extend(result.issues)
+            _check_legend_size(legend_sizes(figure), effective_max_legend, issues)
             measurements = result.measurements
             slots = trace.check_marks(spec, figure, issues)
-            if layout_policy is not None:
+            if policy is not None:
                 measurements["repairs"] = cast(Any, figure).mudplot_quality["repairs"]
         finally:
             plt.close(figure)

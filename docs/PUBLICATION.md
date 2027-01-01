@@ -56,7 +56,13 @@ Use it for ordinary 2D lines, scatter, bars (including horizontal), error bars
 and reference lines. Specialized plots, mapped roles and nested layouts keep
 their original rendering. Leave the sizes you want fitted unset. Explicit
 layer sizes and stroke presets take priority. Standard axes, ticks and type can
-grow when there is room. This is a render option, not an edit to the file.
+grow when there is room. A legend that covers data moves above the axes.
+
+The option changes one output, not the file. To keep it with the figure, store
+it: `plot.layout_policy("balanced")`, `create --layout-policy balanced` or the
+**Sizing policy** form in either editor. Every later render, check, bundle and
+preview then uses it, unless another policy or `off` is asked for. Files with a
+stored policy need v4.1.
 
 Run `mudplot lint plot.mplot.json --layout-policy balanced --json` to see the
 chosen targets or the reason for keeping the original in `measurements.repairs`.
@@ -72,7 +78,7 @@ Try `classic` for an open frame, `modern` for comparing heights across groups,
 starting points, not venue rules.
 
 **Compare your own figure.** The wheel does not include examples. Open the
-root of the [v4.0.1 source](https://github.com/mud-the-developer/mudplot/tree/v4.0.1)
+root of the [v4.1.0 source](https://github.com/mud-the-developer/mudplot/tree/v4.1.0)
 and run `python examples/paper_styles.py previews --spec figure.mplot.json`.
 Choose a new output directory. The [example](../examples/paper_styles.py)
 keeps the axis scales, limits, data and dimensions. It writes five editable
@@ -144,11 +150,14 @@ the physical size you set (directly, via `.size()`, or via `.tex_size()`) is
 what you get, which matters for TeX placement. Instead, before returning the
 figure it:
 
-- wraps titles/suptitle that would otherwise overflow the figure width
-  (matplotlib's native text wrapping, measured against the real renderer —
-  not a hand-rolled estimate);
-- reserves exact canvas space for a named `"outside ..."` legend location so
-  it's fully visible, never overlapping the axes or clipped at the edge.
+- wraps titles, suptitle and axis names that would leave the figure or run into
+  other text, measured against the real renderer. Math and words in brackets
+  stay together where they can;
+- wraps category names that would collide, or turns them by 30, 45 or 90 degrees
+  if lines are not enough. Ticks and rotations that you set stay as they are;
+- shows fewer dates on a date axis when their labels would touch;
+- puts a named `"outside ..."` legend a few points from the axis names, in as
+  many columns as fit, and reserves exact canvas space for it.
 
 An explicit `bbox_to_anchor=[x, y]` (see below) is trusted as-is and isn't
 auto-adjusted, since overlapping the plot may be a deliberate placement
@@ -245,6 +254,10 @@ p.title_position([0.1, 0.85])         # axes-fraction [x, y]; None restores defa
 p.set_layer_at(layer_index, [3, 0.5]) # move a text/annotate layer (data coords)
 ```
 
+For names beside their curves, one legend for all panels and panel tags, see
+[paper figures without hand-placed text](PAPER_FIGURES.md). `p.edit_legend(...)`
+changes single legend settings and keeps the others.
+
 This is also what the interactive editor's draggable handles use (mouse or
 arrow keys, right on the preview) — see [dashboard documentation](../dashboard/README.md).
 
@@ -261,13 +274,29 @@ for issue in report:
               issue.message)
 ```
 
-The four findings answer different questions: `color-separation` checks colour separation including simulated red–green deficiencies; `grayscale-separation` checks lightness differences; `background-contrast` compares marks with their background; `noncolor-cues` checks cues such as markers, dashes or hatches. Distinct shapes cannot make identical colours pass the colour check.
+The four findings answer different questions: `color-separation` checks colour separation including simulated red–green deficiencies; `grayscale-separation` checks lightness differences; `background-contrast` compares marks with their background, where the dark frame of a pale bar counts; `noncolor-cues` checks cues such as markers, dashes or hatches. Distinct shapes cannot make identical colours pass the colour check. Only named series are compared. An error bar or band that belongs to a curve is not a second series.
 
-For ordinary line, scatter and bar series, the visual check compares marks with their legend samples. For example, `+` and `-|` both draw the same crosshatch; different spelling cannot distinguish the bars. Complex marks without a reliable comparison are reported as unmeasured.
+For ordinary line, scatter and bar series, the visual check compares marks with their legend samples. For example, `+` and `-|` both draw the same crosshatch; different spelling cannot distinguish the bars. Complex marks without a reliable comparison are left out, and one `unmeasured` note per panel says how many.
 
-For ordinary lines and scatter plots, `marker-overlap` reports the first pair of series in each panel whose markers share substantial ink pixels. It ignores crossing strokes and overlays of the same series. Try smaller markers or a taller panel, not moving the measurements. Very large canvases can be marked unmeasured. For plain text, `missing-glyph` lists up to six character codes absent from the resolved fonts. Choose an installed font covering those characters **after** applying the paper style. Check math and TeX output separately.
+For ordinary lines and scatter plots, `marker-overlap` reports the first pair of series in each panel whose markers cover each other by half their area or more, and how many markers do. It ignores crossing strokes and overlays of the same series. Try smaller markers or a taller panel, not moving the measurements. Very large canvases can be marked unmeasured. For plain text, `missing-glyph` lists up to six character codes absent from the resolved fonts. Choose an installed font covering those characters **after** applying the paper style. Check math and TeX output separately.
 
-`interval-marker` warns when an opaque circle or square can cover an error-bar endpoint and its cap. Try a smaller marker, a wider cap or a detail view. Check other marker shapes, zero-width intervals and missing values against the source table; no warning is not proof of visibility.
+`interval-marker` counts the intervals that end behind their own circle, square or diamond. Try a smaller marker, a wider cap or a detail view. Check other marker shapes, zero-width intervals and missing values against the source table; no warning is not proof of visibility.
+
+These findings from v4.1 concern what a reader would miss or misread:
+
+| Code | Meaning |
+| --- | --- |
+| `invalid-spec` (error) | The figure cannot be drawn; nothing else is checked |
+| `hidden-bars` (error) | Some bars lie completely behind others |
+| `bar-baseline` | The value axis does not start at zero, so bar lengths exaggerate a difference; the message gives both ratios |
+| `log-loss` | Zero or negative values are missing on a log axis |
+| `separate-bins` | Histograms in one panel count in different bins |
+| `changing-series` | One name has two looks in different panels |
+| `text-on-data`, `faint-text` | Text prints over marks, or its contrast is below 3:1 |
+| `type3-font` | A PDF would embed a font as Type 3, which some publishers reject |
+| `omitted-groups` | `hue_order` leaves rows out of a panel |
+| `missing-colorbar` | `colorbar=True` has no numeric column to explain |
+| `repeated-names` | The legend repeats the names on the axis |
 
 Without `visual=True`, lint can reason from explicit styles and known cycles, but it has not inspected the rendered figure. Visual lint inspects supported marks and legends at the configured size. `measured: false` means **unmeasured**, not pass; `null` is for a finding that is not a measurement, such as a missing citation. A warning does not make `report.ok` false; an error does. Journal geometry, DPI, font and legend checks still apply where relevant.
 

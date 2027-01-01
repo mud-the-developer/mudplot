@@ -13,7 +13,12 @@ from matplotlib.patches import PathPatch
 from matplotlib.path import Path
 
 from ._box_render import _mapped_style, _semantic_mapping
-from ._categorical import distribution_channels, distribution_plan, sample_rows
+from ._categorical import (
+    distribution_channels,
+    distribution_plan,
+    group_span,
+    sample_rows,
+)
 from ._components import (
     apply_component_style,
     finalize_component_stroke,
@@ -21,6 +26,7 @@ from ._components import (
 )
 from ._scatter_semantics import draw_semantic_colourbar
 from ._semantics import category_key, numeric_guides, numeric_mapping
+from ._series_style import layer_cue, take_color
 from ._violin import prepare_violin
 from ._violin_options import (
     VIOLIN_DASHES,
@@ -279,11 +285,12 @@ def draw_violins(ax, columns, layer, color_iter, theme, *, domain=None, guides=T
     if mapping is None or config.hue is None:
         color_levels = categories if one_column and hue is None else hues
         colors = {
-            None if item is None else category_key(item): layer.color
-            or next(color_iter)
+            None if item is None else category_key(item): take_color(
+                color_iter, layer, item
+            )
             for item in color_levels
         }
-    span = width if layer.dodge is None else layer.dodge * spacing
+    span = group_span(layer, width, spacing)
     dodged = (
         len(groups) > 1
         and span != 0
@@ -351,15 +358,15 @@ def draw_violins(ax, columns, layer, color_iter, theme, *, domain=None, guides=T
                 theme.redundant_encoding
                 and len(hues if hue is not None else categories) > 1
             )
-            if redundant and not (
-                isinstance(config, SemanticSpec) and config.style is not None
-            ):
-                index = (
-                    hue_indices[hue_key]
-                    if hue is not None
-                    else category_indices[cat_key]
+            if not (isinstance(config, SemanticSpec) and config.style is not None):
+                level, index = (
+                    (cell["category"], category_indices[cat_key])
+                    if hue is None
+                    else (cell["hue"], hue_indices[hue_key])
                 )
-                body.set_hatch(theme.hatches[index % len(theme.hatches)])
+                hatch = layer_cue(theme, "hatches", layer, level, index, redundant)
+                if hatch is not None:
+                    body.set_hatch(hatch)
             requested_stroke = (
                 stroke is not None
                 or dash is not None

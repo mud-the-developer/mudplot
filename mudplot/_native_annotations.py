@@ -2,6 +2,7 @@
 
 from ._components import _color, apply_component_style
 from ._ecdf import finite_number
+from ._series_style import take_color
 from .spec import AnnotationSpec, LiteralTableSpec, PatchSpec, PathEffectSpec
 
 FRAMES = ("data", "axes", "figure")
@@ -334,11 +335,11 @@ def draw_literal(ax, layer, prepared, colors, index):
     from matplotlib.patches import Ellipse, PathPatch, Polygon, Rectangle
     from matplotlib.path import Path
 
-    from ._render import _decorate, _set_url
+    from ._render import _decorate, _set_url, _text_ink
 
     if layer.type == "patch":
         cfg, vertices, codes = prepared
-        ink = layer.color or next(colors)
+        ink = take_color(colors, layer)
         kw = {
             "fill": cfg.fill,
             "facecolor": ink if cfg.fill else "none",
@@ -403,7 +404,7 @@ def draw_literal(ax, layer, prepared, colors, index):
                 cell.get_text().set_color(cfg.text_color)
         return
     cfg, at, to, target_frame = prepared
-    color = layer.color or next(colors)
+    color = layer.color or _text_ink()
     values = {
         "color": color,
         "alpha": layer.alpha,

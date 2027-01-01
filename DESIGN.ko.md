@@ -90,6 +90,13 @@ inset을 안정적 패널/grid ID에 연결합니다. Mosaic/nest는 같은 공�
 완전 교체는 최종 ID를 쓰고 기존 패널을 모두 유지하며 명시적 새 패널은 ID 사전식
 순서로 추가합니다. [배치·ID·공유·업그레이드 계약](docs/PANEL_LAYOUTS.ko.md) 참고.
 
+v4.1부터 그림은 세 단계로 그립니다. `_series_style`이 이름 있는 계열마다 모양을 한 번
+정하고 모든 레이어가 그것을 씁니다. 이어서 `_render`가 패널을 그립니다. `_finish`는
+그려진 그림을 재서 축 글자·값 표시·범례를 고치고, 더 움직일 것이 없을 때까지 정해진
+횟수 안에서 되풀이합니다. 축 안에 놓이는 글자(곡선 옆 이름, 막대 안 숫자)는 다른 것을
+움직이지 않으므로 마지막에 놓습니다. `render`, `save`, lint, 편집기 미리보기가 모두 이
+경로를 쓰고, `_balance`의 크기 조절 방식은 표식만 바꿔 다시 실행합니다.
+
 ## 4b. 상태 관리: 순수 reducer + effect 분리 (functional core / imperative shell)
 
 Spec을 단순히 변이(mutate)하지 않고, **reducer가 각 상태 전이를 순수
@@ -301,7 +308,9 @@ mudplot/                 # 선언적 엔진; 상태 core는 의존성 없음
   reducer.py             # reduce(state, action) -> state (순수)
   store.py               # imperative shell 드라이버 (dispatch/subscribe)
   theme.py               # ThemeSpec 프리셋 & rcParams 매핑
+  _series_style.py       # 이름 있는 계열마다 모양 하나 (의존성 없음)
   _render.py             # effect: Spec -> matplotlib Figure
+  _finish.py             # effect: 글자·값 표시·범례를 지면에 맞춤
   tex.py                 # TeX-aware 크기/미리보기 (effect)
   io.py                  # effect: spec <-> json (.mplot.json)
   api.py                 # fluent 빌더 (action dispatch 설탕)

@@ -58,14 +58,16 @@ cross-origin browser mutation을 거부하며 이 거부를 포함한 applicatio
   긴TMP는 capture와 무관하게 interpreter 시작도 막았고 긴TEMP+짧은TMP는 통과했다.
   선택한 interpreter를 먼저 확인해야 하며 자동 대체나 일반 process-tree 정리 보장은 없다.
 - 실패한 action/import/render는 현재 spec과 history를 변경하지 않는다. Rust의
-  정상 open/reset은 undo 가능한 snapshot이며 Python open/reset은 새 이력을 시작한다.
+  정상 open/reset은 undo 가능한 snapshot이다. Python editor도 reset은 되돌릴 수 있지만
+  파일을 열면 새 이력을 시작한다.
   두 editor 모두 정상적인 새 편집 후 redo를 지운다.
 - capability에서 전체 layer selector/field reference와 theme/projection
   control을 생성하고 title·정확한 figure size도 같은 JSON action으로 변경한다.
+- 자주 하는 편집은 폼으로 합니다. 범례, 공용 범례, 패널 기호, 방법별 모양, 표식의 숫자, 오차 열, 격자, 저장된 크기 조절 방식을 고칠 수 있습니다. 두 편집기 모두 `mudplot/_editor.py`를 거쳐 [논문 그림 안내](../docs/PAPER_FIGURES.ko.md)의 작업으로 바꿉니다. 한 폼을 적용해도 다른 폼에 쓰던 내용은 남습니다.
 - **Active panel (zero-based)**를 선택한 뒤 패널별 x/y label·linear/log scale·유한/자동 범위를 편집합니다. y2는 활성화 후 각 속성을 별도로 편집하거나 제거합니다. 유효한 3-D 패널에서는 z 축을 설정하고 편집합니다. 기존 축의 시간대·단위·원점·공유 설정은 granular action으로 보존합니다.
 - 제목·범례·text/annotate 핸들을 마우스나 방향키로 이동하며 Shift는 이동 폭을 늘립니다. 제목은 Cartesian/polar axes fraction, 범례는 figure fraction을 사용합니다. text/annotate는 선택 패널의 기본/y2 데이터 좌표와 반전·log·날짜 축을 따릅니다. 지원하지 않는 3-D 제목/data 및 polar data-anchor 이동은 지원 기능처럼 표시하지 않습니다.
 - 설치한 `mudplot`의 한 native render에서 PNG와 metadata를 함께 얻으며 bridge는 `dashboard`를 import하지 않습니다. 좌표는 소수 크기×DPI의 절삭까지 포함한 실제 PNG canvas를 기준으로 합니다. revision이 다른 이미지·이동은 거부하고 HTMX 교체 뒤 키보드 focus를 복원합니다.
-- CLI protocol은 `mudplot render spec.json preview.png --preview --editor-metadata layout.json`입니다. 세 경로는 달라야 하며 layout policy와 함께 사용할 수 없습니다. 두 산출물과 command가 모두 성공한 뒤에만 소비자가 commit하며 두 파일의 동시 공개를 보장하지는 않습니다.
+- CLI protocol은 `mudplot render spec.json preview.png --preview --editor-metadata layout.json`입니다. 세 경로는 달라야 하며 `--layout-policy`는 받지 않습니다. 미리보기는 그림에 저장된 크기 조절 방식을 따릅니다. 두 산출물과 command가 모두 성공한 뒤에만 소비자가 commit하며 두 파일의 동시 공개를 보장하지는 않습니다.
 - Linux Rust CI는 실제 브라우저와 소스 브리지로 특수 제어를 검사합니다. 릴리스는 같은 `main` 커밋에서 이 작업이 통과했는지 확인하며 다시 실행하지 않습니다. 설치된 wheel 검증은 별도입니다. `MUDPLOT_REQUIRE_BROWSER=1`에서는 필수 준비가 없으면 skip 대신 실패합니다. 결정적 queued-key 검사는 Playwright 1.45에서 도입한 Clock 테스트 도구 기능을 요구하지만 기존 browser extra 하한 1.40은 바꾸지 않습니다. 제품 UI/render는 Playwright에 의존하지 않습니다.
 - 저장 spec 열기와 정확한 크기의 PDF/SVG/JSON export를 지원한다. cached
   PNG preview는 어느 축이든 2000 pixel을 넘을 때만 DPI를 낮추며

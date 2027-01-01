@@ -456,8 +456,11 @@ def test_lint_uses_pooled_semantic_palette_not_isolated_cell_domains():
         assert {(i.panel, i.layer, i.level, i.measured) for i in contrast} == {
             (0, 0, "ok", True),
             (1, 0, "ok", True),
-            (0, 1, "warning", False),
-            (1, 1, "warning", False),
+        }
+        skipped = [i for i in report if i.code == "unmeasured"]
+        assert {(i.panel, i.layer, i.measured) for i in skipped} == {
+            (0, 1, False),
+            (1, 1, False),
         }
 
 

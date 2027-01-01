@@ -1,9 +1,7 @@
-# Opt-in scientific composition and QA (Unreleased)
+# Opt-in scientific composition and QA
 
-The existing Matplotlib renderer, default calls, FigureSpec and JSON schema stay
-unchanged. No new dependency is required. These features are available from the
-unpublished v1.1.0 checkout and its locally built wheel/sdist, not retroactively
-from the published v1.0.0 wheel.
+Sizing policies and visual checks are opt-in; they never change data or explicit
+limits and need no extra dependency.
 
 ## Layout policy
 
@@ -26,8 +24,9 @@ plt.close(fig)
 Both policies keep the selected categorical palette, including the Contrast 6 default.
 Only a theme identical to the original 0.1 paper defaults, without literal
 colours, switches to the publication theme. For that appearance on a new
-figure, call `p.theme("publication")`. Layout policies are **render-time
-options**: select one again when reopening a saved figure.
+figure, call `p.theme("publication")`. A policy given to a command or call applies
+once; `p.layout_policy("smart")` [stores it in the
+figure](PAPER_FIGURES.md#keep-the-sizing-with-the-figure).
 
 - Render and measure legend bounds against visible bars, lines, collections and
   images in display coordinates, including neighboring panels and inset axes.
@@ -41,10 +40,14 @@ options**: select one again when reopening a saved figure.
   Other fills are untouched. Selecting a palette does not select a layout policy.
 - Deduplicate identical legends across panels, comparing labels **and styles**.
   Shared or colliding legends move outside; choose columns and top/bottom
-  placement using measured bounds. Preserve distinct encodings and reference URLs.
+  placement using measured bounds. Legends are merged only if every name keeps one
+  look; otherwise a note in `repairs` says why they stay. Named guides, a
+  [shared legend](PAPER_FIGURES.md#several-panels), names beside curves and dragged
+  legends are left alone.
 - Draw again and validate the repaired layout. Unresolved problems are reported,
   not hidden by cropping, shrinking measurements, or deleting labels.
-- Missing, unambiguous axis labels get a readable column-name fallback. This is
+- Missing, unambiguous axis labels get a readable column-name fallback, on the axis
+  that shows the column. Axes whose ticks are hidden stay unnamed. This is
   **not** a scientific description or an inference of units. Supply known labels
   with `.labels()`; generic/internal descriptions remain QA findings.
 - Small/large linear y values use scientific notation. Axes are never silently
@@ -60,14 +63,17 @@ arbitrarily long labels, unusual projections or arbitrarily many panels.
 `p.render(layout_policy="balanced")` fits default weights and marker sizes to
 the space inside the axes. Use the same option on `save` and on
 `p.lint(visual=True, layout_policy="balanced")`. Unlike `smart`, it does not
-replace labels, move keys or switch themes. It leaves the spec unchanged.
+replace labels or switch themes. It moves a legend only if it covers data, to
+above the axes. It leaves the spec unchanged.
 
 The first render measures panel dimensions, visible marker pitch, stroke
 length, bar breadth and gaps, and interval clearance in print points. An
-unmarked line does not become crowded just because it has more samples.
-Ordinary 2D line, scatter, bar and error-bar figures can get a second render.
-Reference lines keep their weights. The candidate must not introduce new
-composition or mark warnings; the original is retained if it does. Inspect
+unmarked line does not become crowded just because it has more samples, and one
+close pair among many points does not shrink every symbol. Ordinary 2D line,
+scatter, bar and error-bar figures, also with text, can get further renders with
+larger type where there is room. Reference lines keep their weights. A candidate
+must not introduce new composition or mark warnings; the original is retained if
+none passes. Inspect
 `figure.mudplot_quality["repairs"]` for the decision. Settings are per panel,
 so do not use this option when physical marker size encodes a quantity across
 panels. Journal settings, explicit layer sizes and named weights take priority.
@@ -115,6 +121,9 @@ supported. Original strings are retained. Selected role columns must have equal
 lengths, and advice is withheld when no row has usable coordinates and
 measurements; those rows are not silently deleted.
 
+Each recommendation has a `settings` list of `{call, reason}` pairs, such as
+`.legend(location="direct")` for two to six curves.
+
 Recommendations name existing geometries and their prerequisites, not new plot
 types or executable statistical claims. The author must choose/implement them.
 No sorting, smoothing, imputation, pairing by row position, aggregation, outlier
@@ -145,8 +154,9 @@ faces. Raster opacity combines per-pixel and artist alpha.
 Checks include legend/data collisions, duplicate legends, text bounding-box
 overlaps, clipped text/legends, minimum rendered font size, undersized panels,
 marker-cell overcrowding, hatch noise, generic labels/titles, all-zero values,
-small numerical magnitudes and wide ranges. Small magnitudes **do not establish
-scientific negligibility**. Log suggestions explicitly exclude nonpositive data.
+small numerical magnitudes and wide ranges. The [publication
+guide](PUBLICATION.md#figure-lint--publication-preflight) lists the findings of
+v4.1. Small magnitudes **do not establish scientific negligibility**. Log suggestions explicitly exclude nonpositive data.
 Intentional clipping of measurements to an explicit viewport is not a defect.
 Text/artist bounds are deterministic composition proxies, not aesthetic scores;
 review unusual glyphs/projections and the final publication placement yourself.

@@ -39,6 +39,9 @@ def numeric_warnings(values):
     if not numbers:
         return []
     nonzero = [abs(v) for v in numbers if v != 0]
+    # A true zero that rounding left at 1e-16 does not widen the range.
+    noise = max(nonzero, default=0) * 1e-15
+    sizes = [v for v in nonzero if v > noise]
     warnings = []
     if not nonzero:
         warnings.append(
@@ -56,12 +59,16 @@ def numeric_warnings(values):
                 "Use scientific notation and known units; retain original values.",
             )
         )
-    if nonzero and math.log10(max(nonzero)) - math.log10(min(nonzero)) >= 4:
+    if (
+        sizes
+        and (min(numbers) >= 0 or max(numbers) <= 0)
+        and math.log10(max(sizes)) - math.log10(min(sizes)) >= 4
+    ):
         warnings.append(
             (
                 "wide-scale",
                 "Nonzero magnitudes span at least four orders of magnitude.",
-                "Use log only for positive values, or explicitly justified symlog.",
+                "Use a log axis if all values are positive, or symlog if zeros matter.",
             )
         )
     if any(isinstance(value, int) and float(value) != value for value in numbers):
@@ -74,6 +81,49 @@ def numeric_warnings(values):
             )
         )
     return warnings
+
+
+def _settings(kind, x, values, groups):
+    """Figure settings that suit one recommended chart, each with its reason."""
+    found = []
+
+    def use(call, reason):
+        found.append({"call": call, "reason": reason})
+
+    if kind in ("trend", "paired") and 2 <= groups <= 6:
+        use(
+            '.legend(location="direct")',
+            f"Names beside {groups} curves are read faster than a separate legend.",
+        )
+    if kind == "comparison":
+        low, high = min(values), max(values)
+        if low > 0 and high < 1.25 * low:
+            use(
+                f".interval({x!r}, y)",
+                f"Bars from zero would look equal, because the largest value is only "
+                f"{float(Fraction(high) / Fraction(low)):.3g} times the smallest.",
+            )
+        elif len(values) <= 12:
+            use(
+                'value_labels=".3g"',
+                f"{len(values)} bars leave room to print each value.",
+            )
+    if kind == "distribution" and x is not None:
+        use(
+            f".interval({x!r}, estimate, lower=..., upper=...)",
+            "Means with bounds you have computed need no bars from zero.",
+        )
+    if groups > 8:
+        use(
+            '.shared_legend(location="outside top")',
+            "Facets of many groups need the names only once.",
+        )
+    if kind in ("trend", "paired", "comparison", "relationship"):
+        use(
+            '.layout_policy("balanced")',
+            "It fits line widths and symbols to the printed size.",
+        )
+    return found
 
 
 def _quantile(ordered, fraction):
@@ -198,8 +248,13 @@ def recommend(
                 )
     recommendations = []
 
+    groups = profiles[group]["cardinality"] if group else 1
+
     def add(kind, layers, reason, **options):
-        recommendations.append(dict(kind=kind, layers=layers, reason=reason, **options))
+        settings = _settings(kind, x, _numeric(columns[y]), groups)
+        recommendations.append(
+            dict(kind=kind, layers=layers, reason=reason, settings=settings, **options)
+        )
 
     def warn(code, message, suggestion):
         warnings.append({"code": code, "message": message, "suggestion": suggestion})
@@ -406,8 +461,8 @@ def recommend(
     if group and profiles[group]["cardinality"] > 8:
         warn(
             "many-groups",
-            "More than eight groups would overload a small legend.",
-            "Use facets or a justified subset; explicitly report omitted groups.",
+            f"{profiles[group]['cardinality']} groups would overload a small legend.",
+            f"Use .facet(col={group!r}) or a justified subset; report omitted groups.",
         )
     if not recommendations:
         warn(

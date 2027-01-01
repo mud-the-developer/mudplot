@@ -53,7 +53,7 @@ impl Issue {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct RunForm {
-    revision: u64,
+    revision: String,
     #[serde(default)]
     bib: String,
 }
@@ -63,7 +63,7 @@ pub(super) async fn run(
     Form(form): Form<RunForm>,
 ) -> Result<Response, WebError> {
     let mut session = lock(&state);
-    if session.revision != form.revision {
+    if session.token() != form.revision {
         session.error = Some("Figure changed. Run preflight on the current figure.".into());
     } else {
         // The bridge runs under the same revision lock as apply/open/undo.
@@ -85,14 +85,14 @@ pub(super) async fn run(
 
 #[derive(Deserialize)]
 pub(super) struct Location {
-    revision: u64,
+    revision: String,
     generation: u64,
     issue: usize,
 }
 
 impl Location {
     pub fn resolve<'a>(&self, session: &'a Session) -> Option<&'a Issue> {
-        if self.revision != session.revision || self.generation != session.preflight.generation {
+        if self.revision != session.token() || self.generation != session.preflight.generation {
             return None;
         }
         let issue = session.preflight.report.as_ref()?.issues.get(self.issue)?;
@@ -129,7 +129,7 @@ pub(super) async fn locate(
     // shared fragment handler's normal focus, scroll and disclosure restoration.
     let href = format!(
         "/?revision={}&generation={}&issue={}#preflight-target",
-        session.revision, location.generation, location.issue
+        location.revision, location.generation, location.issue
     );
     Ok([("HX-Redirect", href)].into_response())
 }

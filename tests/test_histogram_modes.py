@@ -227,7 +227,7 @@ def test_poly_collections_keep_hatch_quality_diagnostics(axis):
     plot = (
         mp.plot(source)
         .secondary_yaxis("Mass")
-        .encoding(redundant_encoding=True, hatches=["///"])
+        .encoding(redundant_encoding=True, hatches=["//////"])
         .hist("x", bins=[0, 1, 2, 3], group="g", element="poly", fill=True, axis=axis)
     )
     before = plot.to_json()

@@ -28,6 +28,18 @@ class _InvalidSpecError(ValueError):
     """The submitted bytes could not be decoded as a FigureSpec."""
 
 
+class _JsonValueError(ValueError):
+    """Names where a value cannot be saved; the path is built while unwinding."""
+
+    def __init__(self, problem: str):
+        super().__init__(problem)
+        self.parts: list[str] = []
+
+    def __str__(self) -> str:
+        path = "".join(reversed(self.parts)).removeprefix(".")
+        return f"{self.args[0]} (at {path})" if path else self.args[0]
+
+
 def _reject_json_constant(value: str) -> None:
     raise ValueError(f"non-standard JSON constant {value!r}")
 
@@ -48,27 +60,36 @@ def _validate_json_value(value: Any) -> None:
         return
     if isinstance(value, float):
         if not math.isfinite(value):
-            raise ValueError("JSON numbers must be finite")
+            raise _JsonValueError("JSON numbers must be finite")
         return
     if isinstance(value, str):
         if any("\ud800" <= char <= "\udfff" for char in value):
-            raise ValueError("JSON strings must not contain lone surrogates")
+            raise _JsonValueError("JSON strings must not contain lone surrogates")
         return
     if isinstance(value, list):
-        for item in value:
-            _validate_json_value(item)
+        for index, item in enumerate(value):
+            try:
+                _validate_json_value(item)
+            except _JsonValueError as error:
+                error.parts.append(f"[{index}]")
+                raise
         return
     if isinstance(value, dict):
         for key, item in value.items():
             if not isinstance(key, str):
-                raise ValueError("JSON object keys must be strings")
+                raise _JsonValueError("JSON object keys must be strings")
             if key == _RESERVED_JSON_KEY:
                 # ponytail: use a custom Rust JSON AST if this key is ever needed.
-                raise ValueError(f"JSON object key {key!r} is reserved")
+                raise _JsonValueError(f"JSON object key {key!r} is reserved")
             _validate_json_value(key)
-            _validate_json_value(item)
+            try:
+                _validate_json_value(item)
+            except _JsonValueError as error:
+                plain = key.isascii() and key.isidentifier()
+                error.parts.append(f".{key}" if plain else f"[{json.dumps(key)}]")
+                raise
         return
-    raise ValueError(f"{type(value).__name__} is not a JSON value")
+    raise _JsonValueError(f"{type(value).__name__} is not a JSON value")
 
 
 def _loads_json(text: str, *, parse_float: Callable[[str], float] | None = None) -> Any:

@@ -23,10 +23,11 @@ from ._boxen import (
     merged_band_body,
     merged_boxen_components,
 )
-from ._categorical import distribution_channels, sample_rows
+from ._categorical import distribution_channels, group_span, sample_rows
 from ._components import apply_component_style, finalize_component_stroke
 from ._scatter_semantics import draw_semantic_colourbar
 from ._semantics import category_key, numeric_guides, numeric_mapping
+from ._series_style import layer_cue, take_color
 from .spec import SemanticSpec
 
 
@@ -406,7 +407,7 @@ def draw_boxen(ax, plan, layer, color_iter, theme, *, domain=None, guides=True):
         None
         if mapping is not None and config.hue is not None
         else {
-            key(item): layer.color or next(color_iter)
+            key(item): take_color(color_iter, layer, item)
             for item in (categories if one_column and hue is None else hues)
         }
     )
@@ -416,7 +417,7 @@ def draw_boxen(ax, plan, layer, color_iter, theme, *, domain=None, guides=True):
         cat_key, hue_key = key(cell["category"]), key(cell["hue"])
         center = float(positions[category_indices[cat_key]])
         drawn_width = width
-        span = width if layer.dodge is None else layer.dodge * spacing
+        span = group_span(layer, width, spacing)
         if (
             len(groups) > 1
             and span != 0
@@ -450,15 +451,14 @@ def draw_boxen(ax, plan, layer, color_iter, theme, *, domain=None, guides=True):
             theme.redundant_encoding
             and len(hues if hue is not None else categories) > 1
         )
-        hatch = (
-            theme.hatches[
-                (hue_indices[hue_key] if hue is not None else category_indices[cat_key])
-                % len(theme.hatches)
-            ]
-            if redundant
-            and not (isinstance(config, SemanticSpec) and config.style is not None)
-            else None
-        )
+        hatch = None
+        if not (isinstance(config, SemanticSpec) and config.style is not None):
+            level, index = (
+                (cell["category"], category_indices[cat_key])
+                if hue is None
+                else (cell["hue"], hue_indices[hue_key])
+            )
+            hatch = layer_cue(theme, "hatches", layer, level, index, redundant)
         contexts.append(
             {
                 "summary": summary,

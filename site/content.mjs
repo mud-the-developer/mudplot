@@ -53,6 +53,7 @@ export const groups = [
     slug: 'guides',
     titles: ['Publication and tools', '출판과 도구'],
     pages: [
+      ['paper-figures', 'docs/PAPER_FIGURES.md', 'docs/PAPER_FIGURES.ko.md'],
       ['publication', 'docs/PUBLICATION.md', 'docs/PUBLICATION.ko.md'],
       ['demos', 'docs/DEMO.md', 'docs/DEMO.md'],
       ['visual-quality', 'docs/VISUAL_QUALITY.md', 'docs/VISUAL_QUALITY.ko.md'],

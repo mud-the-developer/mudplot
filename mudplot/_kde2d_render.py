@@ -7,7 +7,6 @@ figure ledger admit actual closure vertices and retained geometry first.
 
 from __future__ import annotations
 
-import itertools
 import warnings
 from typing import Any, cast
 
@@ -22,6 +21,7 @@ from ._density_input import prepare_input
 from ._kde import kernel_query_grid, prepare_kernel_profiles
 from ._kde2d import computed_conditional_levels, evaluate_computed_field
 from ._kernel_math import IntervalMath, KernelPrecisionError
+from ._series_style import layer_cue, take_color
 from .spec import KDE2DSpec
 
 NativeContours = tuple[list[np.ndarray], list[np.ndarray]]
@@ -190,16 +190,15 @@ def draw_kernel_fields(
         )
         base_cmap = _continuous_cmap(layer.cmap_kind)
         if curve_styles is None:
-            dashes = (
-                itertools.cycle(theme.line_styles)
-                if theme.redundant_encoding and len(plan.profiles) > 1
-                else itertools.repeat("-")
-            )
-            for profile in plan.profiles:
+            redundant = theme.redundant_encoding and len(plan.profiles) > 1
+            for slot, profile in enumerate(plan.profiles):
+                cue = layer_cue(
+                    theme, "line_styles", layer, profile.hue, slot, redundant
+                )
                 styles[profile.index] = {
-                    "color": layer.color or next(color_iter),
+                    "color": take_color(color_iter, layer, profile.hue),
                     "width": field_stroke_width(layer),
-                    "dash": layer.line_style or next(dashes),
+                    "dash": layer.line_style or cue or "-",
                     "edge_color": layer.edge_color,
                 }
         fitted = False

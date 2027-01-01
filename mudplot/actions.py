@@ -10,16 +10,20 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import cast
 
+from .data import plain_arguments
 from .spec import (
     Camera3DSpec,
     KDESpec,
     LayerSpec,
+    LegendSpec,
     PanelLayoutSpec,
     PanelPlacementSpec,
     PanelSpec,
+    PanelTagSpec,
     ScaleOptionsSpec,
     SecondaryAxisSpec,
     SemanticSpec,
+    SeriesStyleSpec,
     SharedGuideSpec,
     TemporalSpec,
     TickSpec,
@@ -60,6 +64,7 @@ __all__ = [
     "SetJournal",
     "SetLayerAt",
     "SetLayout",
+    "SetLayoutPolicy",
     "SetLegend",
     "SetLimits",
     "SetLiveFacets",
@@ -70,12 +75,15 @@ __all__ = [
     "SetPanelLabel",
     "SetPanelLayout",
     "SetPanelPlacement",
+    "SetPanelTags",
     "SetProjection",
     "SetReferenceMeasureText",
     "SetScale",
     "SetSecondaryAxis",
+    "SetSeriesStyles",
     "SetShare",
     "SetSharedGuides",
+    "SetSharedLegend",
     "SetSize",
     "SetStroke",
     "SetStyle",
@@ -86,6 +94,8 @@ __all__ = [
     "SetTitle",
     "SetTitlePosition",
     "SetZAxis",
+    "UpdateLayer",
+    "UpdateLegend",
     "action_from_dict",
     "action_to_dict",
 ]
@@ -164,6 +174,34 @@ class SetTicksStyle:
 class SetEncoding:
     # redundant marker/line-style cycling in addition to colour
     params: dict = field(default_factory=dict)  # e.g. {"redundant_encoding": True}
+
+
+@dataclass(frozen=True)
+class SetSeriesStyles:
+    """Replace the looks of named series in every panel; None clears them."""
+
+    styles: dict[str, SeriesStyleSpec] | None
+
+
+@dataclass(frozen=True)
+class SetLayoutPolicy:
+    """Store the sizing policy used when no other one is requested."""
+
+    name: str | None
+
+
+@dataclass(frozen=True)
+class SetPanelTags:
+    """Style and place the panel tags; None restores the bold ``a)`` tags."""
+
+    tags: PanelTagSpec | None
+
+
+@dataclass(frozen=True)
+class SetSharedLegend:
+    """Draw one legend for all panels; None returns to panel legends."""
+
+    legend: LegendSpec | None
 
 
 @dataclass(frozen=True)
@@ -381,6 +419,15 @@ class ReplaceLayer:
 
 
 @dataclass(frozen=True)
+class UpdateLayer:
+    """Change only the named fields of one layer; ``type`` needs ReplaceLayer."""
+
+    layer_index: int
+    params: dict
+    panel: int = 0
+
+
+@dataclass(frozen=True)
 class SetAxisLabel:
     axis: str  # "x" | "y"
     text: str
@@ -479,6 +526,14 @@ class SetLegend:
 
 
 @dataclass(frozen=True)
+class UpdateLegend:
+    """Change only the named legend fields; SetLegend replaces all of them."""
+
+    params: dict
+    panel: int = 0
+
+
+@dataclass(frozen=True)
 class SetSuptitle:
     text: str
 
@@ -558,6 +613,12 @@ Action = (
     | SetAxisTicks
     | SetDerivedAxis
     | SetSharedGuides
+    | SetSeriesStyles
+    | SetLayoutPolicy
+    | SetPanelTags
+    | SetSharedLegend
+    | UpdateLayer
+    | UpdateLegend
 )
 
 # --------------------------------------------------------------------------
@@ -620,8 +681,24 @@ _ACTION_CLASSES = (
     SetAxisTicks,
     SetDerivedAxis,
     SetSharedGuides,
+    SetSeriesStyles,
+    SetLayoutPolicy,
+    SetPanelTags,
+    SetSharedLegend,
+    UpdateLayer,
+    UpdateLegend,
 )
 ACTION_REGISTRY: dict[str, type] = {cls.__name__: cls for cls in _ACTION_CLASSES}
+
+
+def plain_action(action: Action) -> Action:
+    """Store NumPy scalars in the arguments as plain values, so they can be saved.
+
+    Tables are normalised when they are read; do not walk their cells again.
+    """
+    if isinstance(action, (SetData, SetMatrix)):
+        return action
+    return cast(Action, plain_arguments(action))
 
 
 def action_to_dict(action) -> dict:

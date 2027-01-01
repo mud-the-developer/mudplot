@@ -2,6 +2,54 @@
 
 *[한국어 문서 / Korean docs: COMPATIBILITY.ko.md](COMPATIBILITY.ko.md)*
 
+## 4.1: new settings and redrawn figures
+
+Every valid figure from 4.0 opens in 4.1 without conversion, and its file does
+not change. Two things differ.
+
+**New settings need 4.1.** mudplot 4.0 refuses a file that uses one of these and
+names the field. Files that use none of them open in both versions.
+
+| Setting | In the file |
+| --- | --- |
+| [Looks of named series](PAPER_FIGURES.md#one-look-per-method) | `theme.series_styles` |
+| [Intervals](PAPER_FIGURES.md#estimates-with-intervals) | `interval` on an `errorbar` layer |
+| [Numbers at supplied marks](PAPER_FIGURES.md#numbers-and-error-bars-on-bars) | `value_labels` on `bar`, `barh`, `errorbar`, `line` or `scatter` |
+| [Names beside curves](PAPER_FIGURES.md#names-beside-the-curves) | `legend.location` is `"direct"` |
+| Name on a reference line | `label_at` |
+| [One legend, panel tags](PAPER_FIGURES.md#several-panels) | `shared_legend`, `panel_tags` |
+| [Stored sizing policy](PAPER_FIGURES.md#keep-the-sizing-with-the-figure) | `layout_policy` |
+
+The actions `SetSeriesStyles`, `SetSharedLegend`, `SetPanelTags`,
+`SetLayoutPolicy`, `UpdateLayer` and `UpdateLegend` need 4.1 as well. Older
+actions still replace everything they set, so a saved action list gives the same
+figure.
+
+**Some figures look different.** These changes repair faults and apply to saved
+figures too. Keep an export if you need the earlier picture.
+
+- Axis names, category names and dates wrap, turn or thin out instead of leaving
+  the figure or running into each other.
+- `"outside ..."` legends stand a few points from the axis names, in as many
+  columns as fit. With two y axes, `"best"` looks for a place off the curves of
+  both.
+- Reference lines and remarks without a colour are dark grey and no longer use up
+  the colour of the next series.
+- Error bars and bands without a colour take the colour of the curve they belong
+  to and share its legend entry.
+- Bars grouped by their own category column fill the category, and a legend left
+  at its defaults no longer repeats the names under them.
+- Bars on a numeric axis are as wide as the spacing of the data allows, a missing
+  bar keeps its place, and ticks and grid lines lie below the bars.
+- Error bars on dark bars have a light edge. `line_style` on `errorbar` joins the
+  points, and a single observation of a line without markers is a dot.
+- Formulas use the typeface of the surrounding text. PDF files embed TrueType
+  fonts instead of Type 3.
+
+`validate()` also rejects what used to fail later or draw nothing: unknown
+colours, markers, line styles and journals, text in a number column, and an order
+that names no existing group. `lint` reports such a figure as `invalid-spec`.
+
 ## 3.0: unknown model fields stop a load
 
 A valid FigureSpec **0.1** opens without conversion, including one with no `version` field. Python, command-line tools and both editors now reject unknown **model fields** before using a decoded figure. User-defined column, matrix and group-reference names are not model fields. An explicit null or unsupported version is not a missing version.

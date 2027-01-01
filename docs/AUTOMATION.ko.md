@@ -37,6 +37,9 @@ log = p.action_log         # [{"type": "SetData", ...}, ...]
 assert mp.apply(log).to_dict() == p.spec.to_dict()   # 재현 가능
 ```
 
+이력에는 시작한 뒤의 작업만 남습니다. 파일에서 연 그림이라면 그 파일을 시작점으로
+주세요. `mp.apply(log, spec=mp.load_spec("fig.mplot.json"))`처럼 씁니다.
+
 ## CLI (에이전트/셸 자동화용)
 
 v2.2 CLI에서는 Python 스크립트 없이 표에서 그림을 만들 수 있습니다. `runs.csv`에 `step,method,latency_ms` 열이 있다면:
@@ -57,14 +60,16 @@ v4에서 `create`에 `--style classic`을 추가하면 세리프 서체와 얇�
 이전 엔진은 저장된 스타일 필드를 읽을 수 있지만 `SetStyle` 작업을 재생할 수는 없습니다.
 [스타일 비교](PUBLICATION.ko.md#논문용-스타일)
 
-인쇄 크기에 맞추려면 `cli.layout_policies`에서 지원 여부를 확인한 뒤
-검사와 출력에 같은 옵션을 쓰세요. 편집본에는 저장되지 않으며 그림 묶음에도
-적용되지 않습니다. 재현을 위해 출력 명령을 함께 보관하세요.
+인쇄 크기에 맞추려면 `create --layout-policy balanced`나
+`{"type":"SetLayoutPolicy","name":"balanced"}` 작업으로 크기 조절 방식을 그림에
+저장하세요. `render`, `view`, `lint --visual`, 그림 묶음과 두 편집기가 그 방식을
+따릅니다. 명령에 `--layout-policy`를 붙이면 저장된 방식보다 우선하고, `off`는
+쓰지 않겠다는 뜻입니다. 이름은 `cli.layout_policies`에서 볼 수 있습니다.
 고정 굵기는 `create --stroke fine`, `regular`, `bold` 중에서 고릅니다.
 
 ```sh
-mudplot lint figure.mplot.json --visual --layout-policy balanced --json
-mudplot render figure.mplot.json paper.pdf --layout-policy balanced --json
+mudplot lint figure.mplot.json --visual --json
+mudplot render figure.mplot.json paper.pdf --json
 ```
 
 `inspect`는 관측값을 출력하지 않고 열 이름·타입·결측 수를 보여줍니다. CSV·TSV, JSON 행 목록이나 열별 배열을 받습니다. 구분자 파일의 빈 셀은 결측이고 `--missing TOKEN`으로 다른 표기를 지정할 수 있습니다. `01` 같은 식별자는 문자열로 보존합니다. 필요하면 `--text COLUMN`으로 열 타입을 고정하세요. `barh`는 실제 가로축 값이 `--x`, 세로축 범주가 `--y`입니다. 히스토그램은 `--x` 하나, 상자그림은 `--x VALUE` 또는 `--x CATEGORY --y VALUE`를 씁니다. 반복값을 임의로 집계하지 않습니다. 더 복잡한 레이어·패널·축은 작업 JSON으로 편집하세요.
@@ -73,12 +78,43 @@ mudplot render figure.mplot.json paper.pdf --layout-policy balanced --json
 
 새 스펙에는 선택한 열만 원래 행 순서로 저장합니다. 쓰지 않은 메모나 식별자는 표에서 복사하지 않습니다. 이미 저장된 그림을 편집할 때는 다른 열을 제거하지 않습니다.
 
+### create 옵션
+
+아래 옵션은 v4.1부터 쓸 수 있습니다. 모두 평범한 설정으로 저장되므로
+[나중에 고칠 수](PAPER_FIGURES.ko.md) 있습니다.
+
+| 옵션 | 결과 |
+| --- | --- |
+| `--kind interval` | 추정값과 범위. `--x`에 숫자, `--y`에 이름을 주면 이름을 위에서 아래로 늘어놓습니다 |
+| `--lower COLUMN --upper COLUMN` | 실제 값으로 준 하한과 상한. `bar`, `barh`, `interval`과 이름 범주 위의 `line`에는 오차 막대로, 그 밖의 `line`에는 띠로 그립니다 |
+| `--value-labels [FORMAT]` | 각 표식에 값 적기. 예: `.1f%` |
+| `--facet COLUMN` | 값마다 패널 하나, 공통 축과 범례 하나. `barh`에는 쓸 수 없습니다 |
+| `--date [ZONE]` | `--x`를 ISO 날짜로 읽습니다. 시간대가 없는 날짜는 `ZONE`으로 보며 기본은 UTC입니다 |
+| `--highlight NAME` | 이 계열은 색으로, 나머지는 회색으로 |
+| `--series-styles FILE` | `{"Proposed": {"color": "#1975FB", "marker": "o"}}` 같은 JSON에서 모양 읽기 |
+| `--legend PLACE` | `"upper left"`, `"outside top"`, `direct`(곡선 옆 이름), `none` |
+| `--size WIDTH HEIGHT` | 인치 단위 크기 |
+| `--layout-policy NAME` | 그림에 저장할 크기 조절 방식 |
+
+그룹으로 나눈 히스토그램은 구간을 함께 쓰고 윤곽선으로 그려서 서로 가리지
+않습니다. `barh`는 첫 행을 맨 위에 놓습니다. `--x`가 ISO 날짜인데 `--date`가
+없으면 날짜마다 이름을 하나씩 적는 축이 되며, JSON 결과의 `notices`에
+`iso-dates`로 알려 줍니다.
+
 제목과 팔레트를 함께 바꾸려면 다음 내용을 `edits.json`으로 저장합니다.
 
 ```json
 [{"type":"SetTitle","text":"Latency by method","panel":0},
  {"type":"SetPalette","profile":"mono-lightstep"}]
 ```
+
+`SetLegend`와 `ReplaceLayer`는 범례나 레이어의 모든 설정을 바꿉니다. `UpdateLegend`와 `UpdateLayer`는 `params`에 적은 것만 바꿉니다.
+
+```json
+{"type":"UpdateLayer","layer_index":0,"params":{"marker":"s","value_labels":true}}
+```
+
+`mudplot capabilities --section models --name LayerSpec`은 모든 필드의 타입과 기본값, 선택지를 보여 줍니다.
 
 `mudplot apply figure.mplot.json edits.json -o print.mplot.json --json`으로 흑백 사본을 만듭니다. 기존 단일 작업 객체도 허용합니다. 각 작업 결과가 유효해야 하고, 모두 성공해야 파일 하나를 저장합니다. 실패한 작업의 `action_index`는 0부터 셉니다. 출력은 두 입력과 다른 경로를 지정하세요. `capabilities --section actions --name SetTitle`로 작업 필드를, `--section custom_categorical_palette --name mono-lightstep`으로 특정 팔레트를 조회합니다.
 
@@ -107,7 +143,7 @@ mudplot bundle build examples/paper_handoff/paper.json -o paper.zip
 mudplot bundle verify paper.zip --json
 ```
 
-[예제 계획 파일](../examples/paper_handoff/paper.json)에는 그림별 식별자·입력 파일·출력 형식을 씁니다. 입력 경로는 계획 파일을 기준으로 합니다. 식별자는 압축 파일 안의 그림 이름이지 인용 키가 아닙니다. 기본 묶음은 그려진 파일과 검증 목록만 담습니다. `--include-specs`는 **데이터가 들어 있는 원본**, `--include-bib`는 **쓰지 않은 항목을 포함한 참고문헌 전체**를 각각 추가합니다. 참고문헌을 지정하면 공유 여부와 관계없이 인용 키를 검사합니다. 실패해도 이전 묶음은 보존합니다.
+이 예제는 PGF 파일도 만들기 때문에 `xelatex`가 들어 있는 TeX 배포판이 필요합니다. [예제 계획 파일](../examples/paper_handoff/paper.json)에는 그림별 식별자·입력 파일·출력 형식을 씁니다. 입력 경로는 계획 파일을 기준으로 합니다. 식별자는 압축 파일 안의 그림 이름이지 인용 키가 아닙니다. 기본 묶음은 그려진 파일과 검증 목록만 담습니다. `--include-specs`는 **데이터가 들어 있는 원본**, `--include-bib`는 **쓰지 않은 항목을 포함한 참고문헌 전체**를 각각 추가합니다. 참고문헌을 지정하면 공유 여부와 관계없이 인용 키를 검사합니다. 실패해도 이전 묶음은 보존합니다.
 
 받는 사람은 렌더러 없이 `verify`로 누락·변경된 파일을 확인할 수 있습니다. 발신자의 신원까지 증명하지는 않습니다. 편집본을 받았다면 압축을 푼 뒤 `mudplot validate figures/curves/curves.mplot.json`으로 다시 여세요. LaTeX 출력은 `figures/field/` 아래 그림과 부속 이미지를 함께 두고 `\usepackage{import}`와 `\import{figures/field/}{field.pgf}`로 불러옵니다. [컴파일 가능한 논문 예제](../examples/paper_handoff/paper.tex)도 있습니다.
 

@@ -15,6 +15,7 @@ import copy
 import functools
 import io
 import ipaddress
+import secrets
 import socket
 import threading
 from dataclasses import replace
@@ -24,6 +25,7 @@ from urllib.parse import parse_qs, urlparse
 
 import mudplot as mp
 from mudplot import actions as A
+from mudplot._editor import form_actions
 from mudplot._mpl_context import matplotlib_context
 from mudplot.capabilities import LAYER_TYPES
 from mudplot.io import _loads_json
@@ -48,6 +50,18 @@ __all__ = ["EditorSession", "make_server", "serve"]
 
 _HTMX_JS = (Path(__file__).parent / "static" / "htmx.min.js").read_bytes()
 _MAX_BODY_BYTES = 16 * 1024 * 1024
+# Forms that both editors offer and the core translates.
+_SHARED_FORMS = {
+    "add_layer",
+    "update_layer",
+    "update_legend",
+    "set_shared_legend",
+    "set_panel_tags",
+    "set_series_styles",
+    "set_layout_policy",
+    "set_layout",
+    "set_limits",
+}
 _CSP = (
     "default-src 'self'; img-src 'self'; script-src 'self'; "
     "style-src 'unsafe-inline'; object-src 'none'; form-action 'self'; "
@@ -81,6 +95,48 @@ def _is_loopback_host(host: str) -> bool:
     )
 
 
+class _EditorStore(Store):
+    """A store whose undo and redo treat the actions of one form as one step."""
+
+    def __init__(self, state: FigureSpec | None = None) -> None:
+        super().__init__(state)
+        # Names the document, also after a restart; undo and redo keep it.
+        self.document = secrets.token_hex(8)
+        # History positions that belong to the step before them.
+        self._joined: set[int] = set()
+
+    def _dispatch(self, action: A.Action) -> None:
+        start = len(self._history)
+        self._joined = {i for i in self._joined if i < start}
+        super()._dispatch(action)
+
+    def dispatch_step(self, actions: list[A.Action]) -> None:
+        start = len(self._history)
+        for action in actions:
+            self._dispatch(action)
+        self._joined.update(range(start + 1, len(self._history)))
+
+    def undo(self) -> FigureSpec:
+        while len(self._history) - 1 in self._joined:
+            super().undo()
+        return super().undo()
+
+    def redo(self) -> FigureSpec:
+        super().redo()
+        while self._redo_stack and len(self._history) in self._joined:
+            super().redo()
+        return self.state
+
+
+def _error_text(error: Exception) -> str:
+    """The reason in words; only an unexpected error shows its Python type."""
+    if isinstance(error, KeyError):
+        return f"the form is missing {error}"
+    if isinstance(error, (ValueError, TypeError, IndexError)):
+        return str(error)
+    return f"{type(error).__name__}: {error}"
+
+
 class EditorSession:
     """One editor's worth of state: a Store plus the last render, if any.
 
@@ -92,7 +148,10 @@ class EditorSession:
     """
 
     def __init__(self) -> None:
-        self.store = Store()
+        self.store = _EditorStore()
+        # Documents that Reset replaced, and those an Undo of Reset replaced.
+        self._before: list[tuple[_EditorStore, int]] = []
+        self._after: list[tuple[_EditorStore, int]] = []
         self.error: str | None = None
         self.lock = threading.Lock()
         self.png: bytes = b""
@@ -103,7 +162,24 @@ class EditorSession:
         self.active_panel = 0
         self._response_generation = 0
         self._view_generation = 0
+        self._figure_changes = 0
         self.refresh()
+
+    @property
+    def revision(self) -> str:
+        """Names the document and its content; selecting a panel changes neither."""
+        return f"{self.store.document}.{self._figure_changes}"
+
+    def check_form(self, fields: dict[str, str]) -> None:
+        """Refuse a form shown for another figure and turn to the panel it names."""
+        if fields.get("revision") != self.revision:
+            raise ValueError("Figure changed. Look at the current one first.")
+        if "panel" in fields:
+            panel = _int_field(fields, "panel")
+            if panel != self.active_panel:
+                self.select_panel(panel)
+                if self.error:
+                    raise ValueError(self.error)
 
     def _advance_response(self, *, view_changed: bool) -> None:
         # Order every action reply, but expire forms and images only on success.
@@ -119,7 +195,7 @@ class EditorSession:
         try:
             png, layout = self._render_preview(spec, index)
         except Exception as e:
-            self.error = f"{type(e).__name__}: {e}"
+            self.error = _error_text(e)
             return
         self.active_panel = index
         self.png, self.layout, self.error = png, layout, None
@@ -134,7 +210,7 @@ class EditorSession:
     def action_log(self) -> list[dict]:
         return [A.action_to_dict(a) for a in self.store.history]
 
-    def _commit_store(self, candidate: Store, active_panel: int) -> None:
+    def _commit_store(self, candidate: _EditorStore, active_panel: int) -> None:
         spec = candidate.state
         assert_valid(spec)
         previous = self.store.state.panels
@@ -152,45 +228,72 @@ class EditorSession:
             )
         active_panel = min(active_panel, max(len(spec.panels) - 1, 0))
         png, layout = self._render_preview(spec, active_panel)
+        # A committed edit can change a series name even when 1 == 1.0.
+        self._figure_changes += 1
         self.store = candidate
         self.active_panel = active_panel
         self.png, self.layout, self.error = png, layout, None
 
     def dispatch_safe(self, action) -> None:
+        """Apply one action, or a list that undoes as one step."""
         candidate = copy.deepcopy(self.store)
         try:
-            candidate._dispatch(action)
+            if isinstance(action, list):
+                candidate.dispatch_step(action)
+            else:
+                candidate._dispatch(action)
             self._commit_store(candidate, self.active_panel)
+            self._after.clear()
         except Exception as e:
-            self.error = f"{type(e).__name__}: {e}"
+            self.error = _error_text(e)
 
     def undo(self) -> None:
-        candidate = copy.deepcopy(self.store)
         try:
+            if self._before and not self.store.history:
+                current = self.store, self.active_panel
+                self._commit_store(*self._before[-1])
+                self._before.pop()
+                self._after.append(current)
+                return
+            candidate = copy.deepcopy(self.store)
             candidate.undo()
             self._commit_store(candidate, self.active_panel)
         except Exception as e:
-            self.error = f"{type(e).__name__}: {e}"
+            self.error = _error_text(e)
 
     def redo(self) -> None:
-        candidate = copy.deepcopy(self.store)
         try:
+            if self._after and not self.store._redo_stack:
+                current = self.store, self.active_panel
+                self._commit_store(*self._after[-1])
+                self._after.pop()
+                self._before.append(current)
+                return
+            candidate = copy.deepcopy(self.store)
             candidate.redo()
             self._commit_store(candidate, self.active_panel)
         except Exception as e:
-            self.error = f"{type(e).__name__}: {e}"
+            self.error = _error_text(e)
 
     def reset(self) -> None:
+        """Start an empty figure; the next undo brings the replaced one back."""
+        previous, panel = self.store, self.active_panel
         try:
-            self._commit_store(Store(), 0)
+            self._commit_store(_EditorStore(), 0)
+            # Reset is a new edit, so steps undone before it cannot be redone.
+            previous._redo_stack.clear()
+            self._before.append((previous, panel))
+            self._after.clear()
         except Exception as e:
-            self.error = f"{type(e).__name__}: {e}"
+            self.error = _error_text(e)
 
     def load_spec(self, text: str) -> None:
         """Open a saved .mplot.json atomically after validation and rendering."""
         try:
             spec = mp.from_json(text)
-            self._commit_store(Store(spec), 0)
+            self._commit_store(_EditorStore(spec), 0)
+            self._before.clear()
+            self._after.clear()
         except Exception as e:
             raise ValueError(f"invalid figure spec: {e}") from e
 
@@ -213,7 +316,7 @@ class EditorSession:
             self.error = None
             return
         except Exception as e:
-            self.error = f"{type(e).__name__}: {e}"
+            self.error = _error_text(e)
             self.layout = {}
 
         fig = self._error_figure(self.error)
@@ -326,7 +429,12 @@ def _layer_from_json(fields: dict) -> LayerSpec:
     return layer
 
 
-def _build_action(action_type: str, fields: dict, spec: FigureSpec) -> A.Action:
+def _build_action(
+    action_type: str, fields: dict, spec: FigureSpec
+) -> A.Action | list[A.Action]:
+    if action_type in _SHARED_FORMS:
+        actions = form_actions(spec, {**fields, "type": action_type})
+        return actions[0] if len(actions) == 1 else actions
     if action_type == "set_cluster_cut":
         panel = _int_field(fields, "panel", 0)
         axis = fields.get("axis")
@@ -376,41 +484,11 @@ def _build_action(action_type: str, fields: dict, spec: FigureSpec) -> A.Action:
         return A.AddLayer(
             _layer_from_json(fields), panel=_int_field(fields, "panel", 0)
         )
-    if action_type == "add_layer":
-        layer_type = fields["layer_type"]
-        panel = _int_field(fields, "panel", 0)
-        if layer_type in ("text", "annotate"):
-            at = [_float_field(fields, "x"), _float_field(fields, "y")]
-            return A.AddLayer(
-                LayerSpec(
-                    type=layer_type,
-                    text=fields.get("text", ""),
-                    at=at,
-                    citation=fields.get("citation") or None,
-                    href=fields.get("href") or None,
-                ),
-                panel=panel,
-            )
-        group = fields.get("group") or None
-        return A.AddLayer(
-            LayerSpec(
-                type=layer_type,
-                x=fields["x"],
-                y=fields["y"],
-                group=group,
-                label=fields.get("label") or None,
-                citation=fields.get("citation") or None,
-                href=fields.get("href") or None,
-            ),
-            panel=panel,
-        )
     if action_type == "remove_layer":
         return A.RemoveLayer(
             _int_field(fields, "layer_index"),
             panel=_int_field(fields, "panel", 0),
         )
-    if action_type == "set_layout":
-        return A.SetLayout(_int_field(fields, "rows"), _int_field(fields, "cols"))
     if action_type == "set_projection":
         return A.SetProjection(
             fields.get("projection", "2d"),
@@ -437,10 +515,6 @@ def _build_action(action_type: str, fields: dict, spec: FigureSpec) -> A.Action:
             fields.get("scale", "linear"),
             panel=_int_field(fields, "panel", 0),
         )
-    if action_type == "set_limits":
-        limits = _limits_fields(fields)
-        lo, hi = limits if limits is not None else (None, None)
-        return A.SetLimits(fields["axis"], lo, hi, panel=_int_field(fields, "panel", 0))
     if action_type == "set_secondary_axis":
         return A.SetSecondaryAxis(
             label=fields.get("label", ""),
@@ -498,7 +572,8 @@ def _parse_form(body: bytes) -> dict:
     parsed = parse_qs(
         body.decode("utf-8"), keep_blank_values=True, max_num_fields=1_000
     )
-    return {k: v[0] for k, v in parsed.items()}
+    # A browser sends line breaks as CRLF; the figure stores plain ones.
+    return {k: v[0].replace("\r\n", "\n") for k, v in parsed.items()}
 
 
 _ADD_LAYER_FORMS = {
@@ -511,13 +586,8 @@ _ADD_LAYER_FORMS = {
 def _layer_form_origin(
     session: EditorSession, fields: dict[str, str]
 ) -> tuple[FigureSpec, int]:
-    if fields.get("view_generation") != str(session._view_generation):
-        raise ValueError("Figure changed; reopen the layer form before editing.")
-    panel = _int_field(fields, "panel")
-    spec = session.store.state
-    if panel != session.active_panel or not 0 <= panel < len(spec.panels):
-        raise ValueError("Layer form no longer names the current panel.")
-    return spec, panel
+    session.check_form(fields)
+    return session.store.state, _int_field(fields, "panel")
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -550,9 +620,22 @@ class _Handler(BaseHTTPRequestHandler):
             if self.headers.get("Sec-Fetch-Site") == "cross-site" or (
                 origin is not None and origin != f"http://{host}"
             ):
-                self.send_error(403, "cross-origin mutations are not allowed")
+                self._fail(403, "cross-origin mutations are not allowed")
                 return True
         return False
+
+    def _fail(self, status: int, reason: str, detail: str | None = None) -> None:
+        """Refuse a request; the page shows the reason of its own requests."""
+        if self.headers.get("HX-Request") != "true":
+            self.send_error(status, reason, detail)
+            return
+        text = reason if detail is None else f"{reason}: {detail}"
+        data = text.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def _send_html(
         self, body: str, status: int = 200, *, view_generation: int | None = None
@@ -621,6 +704,7 @@ class _Handler(BaseHTTPRequestHandler):
                 error=session.error,
                 active_panel=session._clamp_panel(),
                 view_generation=session._view_generation,
+                revision=session.revision,
                 draft_json=draft_json,
                 action_draft=action_draft,
                 layer_draft=layer_draft,
@@ -639,6 +723,7 @@ class _Handler(BaseHTTPRequestHandler):
                     error=session.error,
                     active_panel=session._clamp_panel(),
                     view_generation=session._view_generation,
+                    revision=session.revision,
                     draft_json=draft_json,
                     action_draft=action_draft,
                     layer_draft=layer_draft,
@@ -677,6 +762,7 @@ class _Handler(BaseHTTPRequestHandler):
                     error=session.error,
                     active_panel=session._clamp_panel(),
                     view_generation=session._view_generation,
+                    revision=session.revision,
                     draft_json=draft,
                 )
             self._send_html(page)
@@ -740,8 +826,8 @@ class _Handler(BaseHTTPRequestHandler):
     def _preflight(self, fields: dict) -> None:
         session = self.session
         with session.lock:
-            generation = session._view_generation
-            if fields.get("view_generation") != str(generation):
+            revision = session.revision
+            if fields.get("revision") != revision:
                 self.send_error(409, "Figure changed. Run preflight again.")
                 return
             spec = session.store.state
@@ -753,13 +839,13 @@ class _Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError, ImportError, OSError) as exc:
             self.send_error(400, "Preflight could not measure this figure", str(exc))
             return
-        self._send_html(render_preflight_page(report, generation, bib is not None))
+        self._send_html(render_preflight_page(report, revision, bib is not None))
 
     def _locate_finding(self, fields: dict) -> None:
         # A report refers to the input snapshot, never to a matching display name.
         session = self.session
         with session.lock:
-            if fields.get("view_generation") != str(session._view_generation):
+            if fields.get("revision") != session.revision:
                 self.send_error(409, "This report is stale. Run preflight again.")
                 return
             try:
@@ -788,6 +874,7 @@ class _Handler(BaseHTTPRequestHandler):
                     session.layout,
                     active_panel=panel,
                     view_generation=session._view_generation,
+                    revision=session.revision,
                     focus=FindingLocation(panel, layer, fields.get("group"), entry),
                 )
             except (ValueError, TypeError, IndexError) as exc:
@@ -803,7 +890,7 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             fields = _parse_form(self._read_body())
         except (UnicodeDecodeError, ValueError) as e:
-            self.send_error(400, str(e))
+            self._fail(400, str(e))
             return
         if path == "/preflight":
             self._preflight(fields)
@@ -828,23 +915,17 @@ class _Handler(BaseHTTPRequestHandler):
                                 f"Unknown layer type {kind!r} for this form."
                             )
                         editable = True
-                    elif (
-                        "view_generation" in fields
-                        and _int_field(fields, "view_generation")
-                        != session._view_generation
-                    ):
-                        raise ValueError(
-                            "preview changed; use the current loaded handle"
-                        )
                     else:
+                        if "revision" in fields:
+                            session.check_form(fields)
                         spec = session.store.state
                     # Unbound clients can still omit the panel. Rendered
-                    # controls submit their own panel and view generation.
+                    # controls submit their own panel and revision.
                     fields.setdefault("panel", str(session.active_panel))
                     action = _build_action(action_type, fields, spec)
                     session.dispatch_safe(action)
                 except Exception as e:
-                    session.error = f"{type(e).__name__}: {e}"
+                    session.error = _error_text(e)
                 layer_draft = None
                 if session.error and origin is not None:
                     draft_origin = (
@@ -875,17 +956,13 @@ class _Handler(BaseHTTPRequestHandler):
                                 "Layer form no longer names an existing layer."
                             )
                         origin_layer = index
-                    elif "view_generation" in fields and fields[
-                        "view_generation"
-                    ] != str(session._view_generation):
-                        raise ValueError(
-                            "Figure changed; reopen the layer before editing."
-                        )
+                    elif "revision" in fields:
+                        session.check_form(fields)
                     data = _loads_json(draft)
                     action = A.action_from_dict(data)
                     session.dispatch_safe(action)
                 except Exception as e:
-                    session.error = f"{type(e).__name__}: {e}"
+                    session.error = _error_text(e)
                 layer_draft = (
                     LayerDraft(
                         "replace-layer", fields, origin_layer is not None, origin_layer
@@ -895,7 +972,10 @@ class _Handler(BaseHTTPRequestHandler):
                 )
                 action_draft = (
                     draft
-                    if session.error and origin is None and "advanced" in fields
+                    if session.error
+                    and origin is None
+                    and "advanced" in fields
+                    and fields.get("revision", session.revision) == session.revision
                     else None
                 )
                 self._respond_after_action(
@@ -915,7 +995,7 @@ class _Handler(BaseHTTPRequestHandler):
                 try:
                     session.load_spec(draft)
                 except Exception as e:
-                    session.error = f"{type(e).__name__}: {e}"
+                    session.error = _error_text(e)
                 self._respond_after_action(
                     session,
                     draft_json=draft if session.error else None,
@@ -925,14 +1005,14 @@ class _Handler(BaseHTTPRequestHandler):
                 try:
                     session.select_panel(_int_field(fields, "panel", 0))
                 except Exception as e:
-                    session.error = f"{type(e).__name__}: {e}"
+                    session.error = _error_text(e)
                 self._respond_after_action(session)
         elif path == "/reset":
             with session.lock:
                 session.reset()
                 self._respond_after_action(session)
         else:
-            self.send_error(404, "not found")
+            self._fail(404, "not found")
 
 
 class _IPv6ThreadingHTTPServer(ThreadingHTTPServer):

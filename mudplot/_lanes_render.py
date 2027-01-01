@@ -18,6 +18,7 @@ from ._semantics import (
     numeric_mapping,
     semantic_levels,
 )
+from ._series_style import take_color
 
 EVENT_DASHES = ("-", "--", "-.", ":")
 
@@ -31,7 +32,9 @@ def draw_lanes(ax, columns, layer, panel, color_iter, *, domain=None):
     config = layer.semantics
     mapped = config is not None and config.hue is not None
     group_colors = (
-        [] if mapped else [layer.color or next(color_iter) for _ in plan.levels]
+        []
+        if mapped
+        else [take_color(color_iter, layer, level) for level in plan.levels]
     )
     if not plan.members:
         return

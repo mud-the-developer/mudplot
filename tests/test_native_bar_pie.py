@@ -263,11 +263,12 @@ def test_shared_barh_domain_preserves_typed_order_native_positions_and_y2():
     try:
         first, second = [ax for ax in fig.axes if hasattr(ax, "_mudplot_panel")]
         twin = first._mudplot_secondary_axis
-        assert [t.get_text() for t in first.get_yticklabels()] == ["1", "True", "1"]
+        # Source order, although the first and last category lack a value here.
+        assert [t.get_text() for t in first.get_yticklabels()] == ["True", "1", "1"]
         assert list(second.get_yticks()) == [0.25, 1.25, 2.25]
         assert [
             r.get_y() + r.get_height() / 2 for r in second.patches
-        ] == pytest.approx([1.25, 0.25, 2.25, 7, 11, 19])
+        ] == pytest.approx([0.25, 1.25, 2.25, 7, 11, 19])
         assert [t.get_text() for t in twin.get_yticklabels()] == ["east", "west"]
         assert list(twin.get_yticks()) == [0, 1]
     finally:
@@ -308,20 +309,22 @@ def test_raw_series_share_supplied_bar_positions_and_add_categories(raw_first):
     try:
         FigureCanvasAgg(fig).draw()
         ax = fig.axes[0]
-        assert list(ax.get_xticks()) == [0, 1, 2]
-        assert [t.get_text() for t in ax.get_xticklabels()] == ["A", "B", "C"]
+        # A named category keeps its slot although its height is missing.
+        assert list(ax.get_xticks()) == [0, 1, 2, 3]
+        names = [t.get_text() for t in ax.get_xticklabels()]
+        assert names == ["A", "B", "unused", "C"]
         centers = {
             b.get_label(): [r.get_x() + r.get_width() / 2 for r in b.patches]
             for b in ax.containers
         }
         assert centers["supplied"] == pytest.approx([0, 1])
-        assert centers["raw"][:3] == pytest.approx([1, 0, 2])
+        assert centers["raw"][:3] == pytest.approx([1, 0, 3])
         assert math.isnan(centers["raw"][3])
         coordinates = ax.lines[0].get_xdata()
-        assert list(coordinates[:3]) == [1, 0, 2]
+        assert list(coordinates[:3]) == [1, 0, 3]
         assert math.isnan(coordinates[3])
         offsets = ax.collections[0].get_offsets()
-        assert offsets[:3, 0].tolist() == [1, 0, 2]
+        assert offsets[:3, 0].tolist() == [1, 0, 3]
         assert offsets.mask[3, 0]
     finally:
         plt.close(fig)
