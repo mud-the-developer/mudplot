@@ -1316,7 +1316,7 @@ def main(*, browser: bool = False, browser_executable: Path | None = None) -> in
             assert "frame-ancestors 'none'" in error.headers["Content-Security-Policy"]
 
         html = _submit(base, "/control/title", {"text": "Visual form", "panel": "0"})
-        assert b">\nVisual form</textarea>" in html
+        assert b">\nVisual form</textarea>" in html.replace(b"\r\n", b"\n")
         html = _submit(base, "/control/theme", {"name": "paper-grid"})
         assert b'value="paper-grid" selected' in html
         html = _submit(base, "/control/size", {"width": "4", "height": "3"})
