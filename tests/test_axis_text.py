@@ -157,6 +157,7 @@ def test_neighbouring_long_titles_wrap_instead_of_overlapping():
         plot.line("x", "y", panel=panel).labels(x="t", y="v", title=title, panel=panel)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        warnings.simplefilter("ignore", DeprecationWarning)
         figure = plot.render()
     assert_readable(figure, (5, 2.6))
     shown = [ax.get_title().replace("\n", " ") for ax in figure.axes]
@@ -289,6 +290,7 @@ def test_automatic_dates_fit_and_state_each_year_once(span, side, width):
     plot = mp.plot(table).line(*columns).date_axis(side, timezone="UTC")
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        warnings.simplefilter("ignore", DeprecationWarning)
         figure = plot.labels(x="Date", y="Date").size(width, 2.6).render()
     assert_readable(figure, (width, 2.6))
     axis = getattr(figure.axes[0], side + "axis")

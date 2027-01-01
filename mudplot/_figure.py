@@ -17,3 +17,8 @@ class SpecFigure(Figure):
     def draw(self, renderer):
         with mpl.rc_context(getattr(self, "draw_rc", {})):
             super().draw(renderer)
+
+    def savefig(self, *args, **kwargs):
+        # SVG writes its hatches after the drawing.
+        with mpl.rc_context(getattr(self, "draw_rc", {})):
+            super().savefig(*args, **kwargs)

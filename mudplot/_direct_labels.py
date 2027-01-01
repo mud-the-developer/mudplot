@@ -23,7 +23,7 @@ from ._legend_place import draw_ordinary, wants_direct
 _GAP_PT = 1.5  # between a label and its own line
 _INSET_PT = 3.0  # between a label and the frame
 _CONTRAST = 4.5
-_CURVES = {"line", "lineplot", "errorbar", "interval"}
+_CURVES = {"line", "lineplot", "errorbar"}
 _UNJOINED = ("None", "none", "", " ")
 _PER_CURVE = 24  # candidates kept for one curve and one side
 _TRIES = 4000
@@ -55,7 +55,7 @@ def decide(fig, spec, axes) -> bool:
     for index, ax in enumerate(axes):
         if _is_direct(ax, spec, spec.panels[index]) and _solve(fig, ax)[1] is None:
             if not _open_margin(fig, ax):
-                _fall_back(fig, ax, spec.panels[index], index)
+                _fall_back(fig, ax, spec.panels[index], index, move=True)
             changed = True
     return changed
 
@@ -76,7 +76,7 @@ def place(fig, spec, axes) -> bool:
                 _register(text, handle) if fits else text.remove()
         if direct and not (names if beside is None else fits):
             _fall_back(fig, ax, panel, index)
-            fig.canvas.draw()
+            fig.canvas.draw()  # "best" finds its place while drawing.
             references, _ = _solve(fig, ax, curves=False)
         for label in names or ():
             _write(ax, label, "direct-label")
@@ -103,15 +103,17 @@ def _is_direct(ax, spec, panel) -> bool:
     )
 
 
-def _fall_back(fig, ax, panel, index: int) -> None:
-    """An ordinary legend, above the axes if it would cover data inside them."""
+def _fall_back(fig, ax, panel, index: int, *, move=False) -> None:
+    """An ordinary legend; ``move`` puts it above the axes rather than over data.
+
+    Only a layout that can still answer has room for it there.
+    """
     from ._render import _LINT_TRACE
 
     ax._mudplot_direct_refused = True
-    picture, entries = _Picture(fig, ax), ax._mudplot_legend_entries
+    picture, entries = _Picture(fig, ax) if move else None, ax._mudplot_legend_entries
     legend = draw_ordinary(ax, _twin(ax), entries, panel.legend)
-    box = legend.get_window_extent(picture.renderer)
-    if picture.covers(box):
+    if picture and picture.covers(legend.get_window_extent(picture.renderer)):
         legend.remove()
         if (trace := _LINT_TRACE.get()) is not None:
             trace.legends.pop()

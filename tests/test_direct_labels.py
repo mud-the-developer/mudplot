@@ -49,6 +49,8 @@ def render():
     def draw(plot, *, quiet=True):
         with warnings.catch_warnings():
             warnings.simplefilter("error" if quiet else "always")
+            # Older Matplotlib calls deprecated names of its parser library.
+            warnings.simplefilter("ignore", DeprecationWarning)
             figure = plot.render()
         figures.append(figure)
         return figure

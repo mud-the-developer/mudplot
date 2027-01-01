@@ -52,6 +52,7 @@ def render():
     def draw(plot, **options):
         with warnings.catch_warnings():
             warnings.simplefilter("error")
+            warnings.simplefilter("ignore", DeprecationWarning)
             figure = plot.render(**options)
         figures.append(figure)
         return figure

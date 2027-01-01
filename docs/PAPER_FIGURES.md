@@ -133,8 +133,8 @@ In a JSON action list these are `UpdateLayer` and `UpdateLegend`:
  {"type": "UpdateLegend", "params": {"location": "lower left"}}]
 ```
 
-Both editors have forms for the legend, the looks, the number labels, the error
-columns, the panel tags and the sizing policy.
+Both editors have forms for the legend, one shared legend, the looks, the number
+labels, the error columns, the panel tags and the sizing policy.
 
 ## From a table in one command
 
