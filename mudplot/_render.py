@@ -4333,6 +4333,8 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
         ),
     )
 
+    from ._figure import SpecFigure
+
     with plt.rc_context(rc), _render_format(fmt, spec.reference_measure_text or ""):
         if spec.journal and not rc["text.usetex"] and fmt != "pgf":
             from matplotlib import font_manager
@@ -4350,7 +4352,10 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                 families.append(name)
             if families:
                 plt.rcParams["font.family"] = families
-        plt.rcParams.update(math_rc())
+        draw_rc = math_rc()
+        if spec.theme.stroke is not None:
+            draw_rc["hatch.linewidth"] = STROKE_PROFILES[spec.theme.stroke].hatch
+        plt.rcParams.update(draw_rc)
         rows, cols = _grid_shape(spec)
         gridspec_kw = {}
         if spec.width_ratios:
@@ -4369,6 +4374,7 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
         # panel rather than regress that case.
         has_3d = any(p.projection == "3d" for p in spec.panels)
         fig = plt.figure(
+            FigureClass=SpecFigure,
             figsize=tuple(spec.size),
             dpi=spec.dpi,
             layout=(
@@ -4384,6 +4390,7 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                 else "constrained"
             ),
         )
+        cast(SpecFigure, fig).draw_rc = draw_rc
         # Interactive HiDPI backends may round inches to device pixels.
         fig.set_size_inches((spec.size[0], spec.size[1]), forward=False)
         try:
@@ -4537,9 +4544,6 @@ def _save_figure(fig, spec: FigureSpec, destination, fmt: str, *, tight=False) -
     import matplotlib.pyplot as plt
 
     rc: dict[str, Any] = {"savefig.bbox": None}
-    # Older Matplotlib versions look up the hatch width at draw, not creation.
-    if spec.theme.stroke is not None:
-        rc["hatch.linewidth"] = STROKE_PROFILES[spec.theme.stroke].hatch
     kwargs: dict[str, Any] = {
         "dpi": spec.dpi,
         "bbox_inches": "tight" if tight else None,

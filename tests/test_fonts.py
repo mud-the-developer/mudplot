@@ -110,6 +110,31 @@ def test_math_matches_a_times_like_face():
         plt.close(figure)
 
 
+@pytest.fixture
+def sans_family():
+    """An installed sans face with italic and bold faces."""
+    for family in ("Liberation Sans", "Arial", "Helvetica", "FreeSans"):
+        if _fonts._has_styles(family):
+            return family
+    pytest.skip("no Helvetica-like family is installed")
+
+
+def test_math_in_a_sans_figure_uses_the_text_face_in_every_draw(tmp_path, sans_family):
+    plot = _plot().font(family=sans_family).labels(title=r"$\mathbf{46}$ of $x_i$")
+    figure = plot.render()
+    try:
+        assert _math_faces(figure) == {sans_family}
+        # The theme's settings are gone here, and a redraw still keeps the face.
+        before = bytes(figure.canvas.buffer_rgba())
+        figure.canvas.draw()
+        assert bytes(figure.canvas.buffer_rgba()) == before
+    finally:
+        plt.close(figure)
+    plot.save(tmp_path / "a.pdf")
+    data = (tmp_path / "a.pdf").read_bytes()
+    assert b"DejaVu" not in data and b"/Type3" not in data
+
+
 def test_math_of_the_dejavu_faces_stays_in_their_family():
     figure = _plot().render()
     try:

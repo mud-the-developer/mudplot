@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 
 
@@ -9,6 +10,7 @@ def math_rc() -> dict:
     """rcParams that draw ``$math$`` in a face matching the text face.
 
     Reads the active rcParams, after a journal has pinned its available faces.
+    Matplotlib looks them up when it draws, see ``_figure.SpecFigure``.
     """
     import matplotlib as mpl
 
@@ -22,7 +24,33 @@ def math_rc() -> dict:
         return {}
     if face.startswith("DejaVu Serif"):
         return {"mathtext.fontset": "dejavuserif"}
-    return {"mathtext.fontset": "stix" if _is_serif(face) else "stixsans"}
+    if _is_serif(face):
+        return {"mathtext.fontset": "stix"}
+    if not _has_styles(face):
+        return {"mathtext.fontset": "stixsans"}
+    # No math face looks like Helvetica, so letters and digits come from the text
+    # face itself; symbols it lacks come from STIX.
+    name = re.sub(r"([\\:\-,])", r"\\\1", face)
+    return {
+        "mathtext.fontset": "custom",
+        "mathtext.fallback": "stixsans",
+        "mathtext.rm": name,
+        "mathtext.sf": name,
+        "mathtext.it": f"{name}:italic",
+        "mathtext.bf": f"{name}:bold",
+        "mathtext.bfit": f"{name}:italic:bold",
+        "mathtext.cal": "cmsy10",
+    }
+
+
+def _has_styles(face: str) -> bool:
+    """Whether a family has the italic and bold faces that math needs."""
+    from matplotlib import font_manager
+
+    faces = [font for font in font_manager.fontManager.ttflist if font.name == face]
+    return any(font.style in ("italic", "oblique") for font in faces) and any(
+        isinstance(font.weight, int) and font.weight >= 600 for font in faces
+    )
 
 
 def _text_face() -> str | None:
@@ -93,6 +121,13 @@ def type3_faces(fig) -> list[str]:
 
 def _drawn_faces(fig) -> list:
     """The font of every glyph the figure draws, fallback and math faces included."""
+    import matplotlib as mpl
+
+    with mpl.rc_context(getattr(fig, "draw_rc", {})):
+        return _faces(fig)
+
+
+def _faces(fig) -> list:
     from matplotlib import font_manager
     from matplotlib.mathtext import MathTextParser
     from matplotlib.text import Text
