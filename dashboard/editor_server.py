@@ -54,6 +54,8 @@ _SHARED_FORMS = {
     "add_layer",
     "update_layer",
     "update_legend",
+    "set_shared_legend",
+    "set_panel_tags",
     "set_series_styles",
     "set_layout_policy",
     "set_layout",

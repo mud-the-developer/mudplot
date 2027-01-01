@@ -137,6 +137,7 @@ textarea.line { font-family: inherit; min-height: 0; resize: vertical;
 .series-row { padding: .45rem 0 .55rem; border-bottom: 1px solid #f0f1f3; }
 .series-row strong { font-size: .82rem; overflow-wrap: anywhere; }
 .series-row .row > label { margin-top: .25rem; }
+.form-title { margin: 1.1rem 0 .3rem; font-size: .85rem; }
 [hidden] { display: none !important; }
 form:has(option[value="band"]:checked) .not-band,
 form:not(:has(option:is([value="band"], [value="errorbar"]):checked)) .bounds,
@@ -1043,6 +1044,40 @@ def _layers_panel(
     return f'<div class="panel"><h2>Current layers</h2>{rows}</div>'
 
 
+def _tags_form(form: dict, generation: int) -> str:
+    tags, choices = form["tags"], form["choices"]
+    own = (
+        f'<p class="hint">These panels have a letter of their own: {tags["own"]}. '
+        "No tags removes those letters too.</p>"
+        if tags["own"]
+        else ""
+    )
+    return '<h3 class="form-title">Panel tags</h3>' + _hx_form(
+        "/action",
+        {"type": "set_panel_tags", "view_generation": generation},
+        _field("Tag style", _choice("style", choices["tag_styles"], tags["style"]))
+        + _field(
+            "Tag position",
+            _choice("position", choices["tag_positions"], tags["position"]),
+        )
+        + _check("Bold tags", "bold", tags["bold"])
+        + own,
+        "Apply tags",
+    )
+
+
+def _shared_legend_form(form: dict, generation: int) -> str:
+    legend = form["shared_legend"]
+    return '<h3 class="form-title" id="shared-legend">Shared legend</h3>' + _hx_form(
+        "/action",
+        {"type": "set_shared_legend", "view_generation": generation},
+        _check("One legend for all panels", "show", legend["show"])
+        + _legend_fields("Shared legend", legend, form["choices"]["shared_locations"])
+        + '<p class="hint">Replaces the legends of the single panels.</p>',
+        "Apply shared legend",
+    )
+
+
 def _figure_panel(spec: FigureSpec, form: dict, generation: int) -> str:
     body = _line_field("Suptitle", "text", spec.suptitle)
     suptitle_form = _hx_form("/action", {"type": "set_suptitle"}, body, "Set suptitle")
@@ -1073,6 +1108,7 @@ def _figure_panel(spec: FigureSpec, form: dict, generation: int) -> str:
         "and the preflight.</p>",
         "Apply sizing",
     )
+    figure_forms = _tags_form(form, generation) + _shared_legend_form(form, generation)
     shared_action = json.dumps(
         action_to_dict(SetSharedGuides(spec.shared_guides)),
         ensure_ascii=False,
@@ -1133,7 +1169,7 @@ def _figure_panel(spec: FigureSpec, form: dict, generation: int) -> str:
         )
     return (
         f'<div class="panel"><h2>Figure</h2>{suptitle_form}{size_form}'
-        f"{policy_form}"
+        f"{policy_form}{figure_forms}"
         f"{shared_form}{template_form}</div>"
     )
 
@@ -1283,34 +1319,38 @@ def _reference_fields_prefilled(panel) -> str:
     )
 
 
-def _legend_panel(form: dict, panel_fields: dict[str, int]) -> str:
-    legend = form["legend"]
-    hints = ""
-    if legend["shared"]:
-        hints += (
-            '<p class="hint">This figure draws one shared legend, so the legend of '
-            "a single panel is not shown.</p>"
-        )
-    if legend["moved"]:
-        hints += (
-            '<p class="hint">The legend was dragged. Choosing another location '
-            "ends that, and so does Reset position.</p>"
-        )
-    body = (
-        _check("Show legend", "show", legend["show"])
+def _legend_fields(name: str, legend: dict, locations) -> str:
+    moved = (
+        '<p class="hint">The legend was dragged or placed by hand. Choosing another '
+        "location ends that.</p>"
+        if legend["moved"]
+        else ""
+    )
+    return (
+        _field(f"{name} location", _choice("location", locations, legend["location"]))
+        + _line_field(f"{name} title", "title", legend["title"])
         + _field(
-            "Legend location",
-            _choice(
-                "location", form["choices"]["legend_locations"], legend["location"]
-            ),
-        )
-        + _line_field("Legend title", "title", legend["title"])
-        + _field(
-            "Legend columns",
+            f"{name} columns",
             f'<input type="number" name="ncols" min="1" max="8" step="1" '
             f'placeholder="automatic" value="{legend["ncols"]}">',
         )
-        + _check("Legend frame", "frame", legend["frame"])
+        + _check(f"{name} frame", "frame", legend["frame"])
+        + moved
+    )
+
+
+def _legend_panel(form: dict, panel_fields: dict[str, int]) -> str:
+    legend = form["legend"]
+    hints = ""
+    if form["shared_legend"]["show"]:
+        hints += (
+            '<p class="hint">This figure draws one shared legend, so the legend of '
+            'a single panel is not shown. Change it under <a href="#shared-legend">'
+            "Shared legend</a>.</p>"
+        )
+    body = (
+        _check("Show legend", "show", legend["show"])
+        + _legend_fields("Legend", legend, form["choices"]["legend_locations"])
         + hints
     )
     applied = _hx_form(

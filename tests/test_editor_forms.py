@@ -7,7 +7,7 @@ import mudplot as mp
 import pytest
 from dashboard.editor_server import EditorSession, _build_action
 from mudplot import actions as A
-from mudplot._editor import _main, day_text, form_actions, render_preview
+from mudplot._editor import _main, day_text, form_actions, form_data, render_preview
 from mudplot.spec import LegendSpec, SeriesStyleSpec, TemporalSpec
 
 
@@ -111,6 +111,57 @@ def test_legend_form_ends_a_drag_only_when_the_location_changes():
     )
     moved = submit(spec, **{**form, "location": "direct"}).panels[0].legend
     assert moved.bbox_to_anchor is None and moved.location == "direct"
+
+
+def grid_figure():
+    plot = mp.plot({"x": [1, 2], "y": [1, 2]}).layout(1, 2)
+    return plot.line("x", "y", label="A").line("x", "y", label="A", panel=1)
+
+
+def test_tags_form_does_what_the_python_call_does_and_removes_all_tags():
+    plot = grid_figure()
+    form = {"type": "set_panel_tags", "style": "(a)", "position": "below"}
+    tagged = submit(plot.spec, **form)
+    assert tagged == plot.panel_tags("(a)", position="below").spec
+    with pytest.raises(ValueError, match="nothing was changed"):
+        submit(tagged, **form)
+    bold = submit(tagged, **{**form, "style": "A"}, bold="1").panel_tags
+    assert bold is not None and (bold.style, bold.bold) == ("A", True)
+    # Letters set on a single panel are tags to the reader, so they go as well.
+    tagged.panels[1].label = "x"
+    assert form_data(tagged, 0)["tags"]["own"] == "1"
+    assert submit(tagged, type="set_panel_tags", style="") == grid_figure().spec
+    with pytest.raises(ValueError, match="choose a tag style"):
+        submit(grid_figure().spec, **{**form, "style": ""})
+
+
+def test_a_file_with_only_automatic_tags_shows_them():
+    spec = grid_figure().auto_label().spec
+    shown = {"style": "a)", "position": "above", "bold": True, "own": ""}
+    assert form_data(spec, 0)["tags"] == shown
+    plain = submit(spec, type="set_panel_tags", style="a)", position="above")
+    assert plain.panel_tags is not None and not plain.panel_tags.bold
+    assert submit(spec, type="set_panel_tags", style="") == grid_figure().spec
+
+
+def test_shared_legend_form_changes_keeps_and_removes_it():
+    plain = grid_figure().spec
+    form = {"type": "set_shared_legend", "location": "outside top"}
+    with pytest.raises(ValueError, match="tick “One legend for all panels”"):
+        submit(plain, **form, title="Method")
+    spec = submit(plain, **form, show="1", title="Method", ncols="2")
+    expected = grid_figure().shared_legend("outside top", title="Method", ncols=2)
+    assert spec == expected.spec
+    legend = spec.shared_legend
+    assert legend is not None
+    legend.handler, legend.bbox_to_anchor = "line-pair", [0.5, 0.9]
+    kept = submit(spec, **form, show="1", frame="1").shared_legend
+    assert kept is not None and kept.title is None and kept.frame
+    assert (kept.handler, kept.bbox_to_anchor) == ("line-pair", [0.5, 0.9])
+    form["location"] = "outside right"
+    moved = submit(spec, **form, show="1").shared_legend
+    assert moved is not None and moved.bbox_to_anchor is None
+    assert submit(spec, **form) == plain
 
 
 def test_layer_form_changes_only_its_own_fields():

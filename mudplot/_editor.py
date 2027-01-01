@@ -16,11 +16,13 @@ from datetime import UTC, datetime, timedelta
 from . import actions as A
 from ._layout import allocated_ids
 from ._layout_render import native_axes, panel_legend
+from ._legend_style import FIGURE_LOCATIONS, TAG_STYLES
 from ._mpl_context import matplotlib_context
+from ._panel_tags import tag_text
 from ._series_style import _UNNAMED, _levels, series_names
 from ._temporal import temporal_coordinates, temporal_timezone
 from .capabilities import LAYER_TYPES
-from .spec import LayerSpec, PanelSpec, SeriesStyleSpec
+from .spec import LayerSpec, LegendSpec, PanelSpec, PanelTagSpec, SeriesStyleSpec
 
 # Choices and wording that the Python and the Rust editor both show.
 CHOICES = {
@@ -40,6 +42,13 @@ CHOICES = {
         ["outside top", "Outside top"],
         ["outside bottom", "Outside bottom"],
         ["direct", "Direct: names beside the curves"],
+    ],
+    "shared_locations": [[name, name.capitalize()] for name in FIGURE_LOCATIONS],
+    "tag_styles": [["", "No tags"], *([style, style] for style in TAG_STYLES)],
+    "tag_positions": [
+        ["above", "Above the panel"],
+        ["below", "Below the axis name"],
+        ["xlabel", "In front of the axis name"],
     ],
     "markers": [
         ["", "Automatic"],
@@ -195,6 +204,32 @@ def _layer_form(index: int, layer) -> dict:
     }
 
 
+def _tag_form(spec) -> dict:
+    """The tags as drawn; a figure without its own style has bold ``a)`` tags."""
+    drawn = any(tag_text(spec, panel, i) for i, panel in enumerate(spec.panels))
+    tags = spec.panel_tags
+    if tags is None:
+        tags = PanelTagSpec(style="a)", bold=drawn)
+    return {
+        "style": tags.style if drawn else "",
+        "position": tags.position,
+        "bold": tags.bold,
+        "own": ", ".join(str(i) for i, p in enumerate(spec.panels) if p.label),
+    }
+
+
+def _shared_legend_form(spec) -> dict:
+    legend = spec.shared_legend or LegendSpec(location="outside top")
+    return {
+        "show": spec.shared_legend is not None,
+        "title": legend.title or "",
+        "location": legend.location,
+        "ncols": "" if legend.ncols is None else str(legend.ncols),
+        "frame": legend.frame,
+        "moved": legend.bbox_to_anchor is not None,
+    }
+
+
 def form_data(spec, index: int, *, series=None) -> dict:
     """Current values of the forms both editors offer for panel ``index``."""
     panel = spec.panels[index]
@@ -216,8 +251,9 @@ def form_data(spec, index: int, *, series=None) -> dict:
             "ncols": "" if legend.ncols is None else str(legend.ncols),
             "frame": legend.frame,
             "moved": legend.bbox_to_anchor is not None,
-            "shared": spec.shared_legend is not None,
         },
+        "shared_legend": _shared_legend_form(spec),
+        "tags": _tag_form(spec),
         "policy": spec.layout_policy or "",
         "series": _series(spec) if series is None else series,
         "layers": [_layer_form(i, layer) for i, layer in enumerate(panel.layers)],
@@ -305,10 +341,9 @@ def _update_layer(spec, fields: dict, panel: int) -> list:
     return [A.UpdateLayer(index, params, panel)] if params else []
 
 
-def _update_legend(spec, fields: dict, panel: int) -> list:
-    legend = spec.panels[panel].legend
+def _legend_params(legend, fields: dict) -> dict:
+    """What a legend form changes, apart from whether the legend shows."""
     params = {
-        "show": "show" in fields,
         "title": fields.get("title") or None,
         "location": fields.get("location", legend.location),
         "frame": "frame" in fields,
@@ -317,8 +352,52 @@ def _update_legend(spec, fields: dict, panel: int) -> list:
     if params["location"] != legend.location:
         # A dragged position would hide the location chosen here.
         params["bbox_to_anchor"] = None
-    params = {k: v for k, v in params.items() if getattr(legend, k) != v}
+    return {k: v for k, v in params.items() if getattr(legend, k) != v}
+
+
+def _update_legend(spec, fields: dict, panel: int) -> list:
+    legend = spec.panels[panel].legend
+    params = _legend_params(legend, fields)
+    if ("show" in fields) != legend.show:
+        params["show"] = "show" in fields
     return [A.UpdateLegend(params, panel)] if params else []
+
+
+def _set_shared_legend(spec, fields: dict) -> list:
+    current = spec.shared_legend
+    legend = current or LegendSpec(location="outside top")
+    params = _legend_params(legend, fields)
+    if "show" not in fields:
+        if current is None and params:
+            raise ValueError("tick “One legend for all panels” to draw this legend")
+        return [A.SetSharedLegend(None)] if current is not None else []
+    if current is not None and not params:
+        return []
+    return [A.SetSharedLegend(replace(legend, **params))]
+
+
+def _set_tags(spec, fields: dict) -> list:
+    current = _tag_form(spec)
+    style = fields.get("style", "")
+    position = fields.get("position", current["position"])
+    bold = "bold" in fields
+    look = (position, bold) != (current["position"], current["bold"])
+    if not style:
+        if not current["style"]:
+            if look:
+                raise ValueError("choose a tag style to draw tags")
+            return []
+        # A letter set on one panel is drawn without the figure's setting too.
+        own = [
+            A.SetPanelLabel(None, panel=i)
+            for i, panel in enumerate(spec.panels)
+            if panel.label
+        ]
+        return [A.SetPanelTags(None), A.SetAutoLabel(False), *own]
+    if style == current["style"] and not look:
+        return []
+    tags = PanelTagSpec.from_dict({"style": style, "position": position, "bold": bold})
+    return [A.SetPanelTags(tags), A.SetAutoLabel(True)]
 
 
 def _style_series(spec, fields: dict) -> list:
@@ -416,6 +495,10 @@ def form_actions(spec, fields: dict) -> list:
             actions = _update_layer(spec, fields, panel)
         case "update_legend":
             actions = _update_legend(spec, fields, panel)
+        case "set_shared_legend":
+            actions = _set_shared_legend(spec, fields)
+        case "set_panel_tags":
+            actions = _set_tags(spec, fields)
         case "set_series_styles":
             actions = _style_series(spec, fields)
         case "reset_legend_position":

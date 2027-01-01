@@ -12,6 +12,8 @@ pub(super) struct FormData {
     choices: Choices,
     pub columns: Vec<String>,
     pub legend: Legend,
+    pub shared_legend: Legend,
+    pub tags: Tags,
     policy: String,
     pub series: Vec<Series>,
     pub layers: Vec<LayerFields>,
@@ -24,6 +26,9 @@ pub(super) struct FormData {
 #[derive(Deserialize)]
 struct Choices {
     legend_locations: Vec<(String, String)>,
+    shared_locations: Vec<(String, String)>,
+    tag_styles: Vec<(String, String)>,
+    tag_positions: Vec<(String, String)>,
     markers: Vec<(String, String)>,
     policies: Vec<(String, String)>,
     formats: Vec<String>,
@@ -37,7 +42,15 @@ pub(super) struct Legend {
     pub ncols: String,
     pub frame: bool,
     pub moved: bool,
-    pub shared: bool,
+}
+
+#[derive(Deserialize)]
+pub(super) struct Tags {
+    style: String,
+    position: String,
+    pub bold: bool,
+    /// Panels whose letter is set on the panel itself.
+    pub own: String,
 }
 
 #[derive(Deserialize)]
@@ -112,6 +125,18 @@ impl FormData {
 
     pub fn locations(&self) -> Vec<Choice<'_>> {
         options(&self.choices.legend_locations, &self.legend.location)
+    }
+
+    pub fn shared_locations(&self) -> Vec<Choice<'_>> {
+        options(&self.choices.shared_locations, &self.shared_legend.location)
+    }
+
+    pub fn tag_styles(&self) -> Vec<Choice<'_>> {
+        options(&self.choices.tag_styles, &self.tags.style)
+    }
+
+    pub fn tag_positions(&self) -> Vec<Choice<'_>> {
+        options(&self.choices.tag_positions, &self.tags.position)
     }
 
     pub fn markers<'a>(&'a self, current: &'a str) -> Vec<Choice<'a>> {

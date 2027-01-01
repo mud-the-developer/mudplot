@@ -169,16 +169,91 @@ def test_a_stopped_server_and_a_too_large_file_say_so(front, tmp_path):
 
 def test_legend_form_shows_and_changes_the_current_legend(front):
     page = front.page
-    page.get_by_label("Legend location").select_option("outside right")
-    page.get_by_label("Legend title").fill("Method")
-    page.get_by_label("Legend frame").check()
+    page.get_by_role("combobox", name="Legend location", exact=True).select_option(
+        "outside right"
+    )
+    page.get_by_label("Legend title", exact=True).fill("Method")
+    page.get_by_label("Legend frame", exact=True).check()
     front.press("Apply legend")
-    expect(page.get_by_label("Legend frame")).to_be_checked()
+    expect(page.get_by_label("Legend frame", exact=True)).to_be_checked()
     page.get_by_label("Show legend").uncheck()
     front.press("Apply legend")
     legend = front.spec()["panels"][0]["legend"]
     assert legend["location"] == "outside right" and legend["title"] == "Method"
     assert legend["frame"] is True and legend["show"] is False
+
+
+def test_panel_tags_are_shown_changed_removed_and_undone(front):
+    page = front.page
+    style = page.get_by_label("Tag style")
+    expect(style).to_have_value("")
+    before = front.spec()
+    style.select_option("(a)")
+    page.get_by_label("Tag position").select_option("below")
+    front.press("Apply tags")
+    tagged = front.spec()
+    assert tagged["panel_tags"] == {"style": "(a)", "position": "below", "bold": False}
+    assert tagged["auto_label_panels"] is True
+    page.reload()
+    _settle(page)
+    expect(style).to_have_value("(a)")
+    expect(page.get_by_label("Tag position")).to_have_value("below")
+    page.get_by_label("Bold tags").check()
+    front.press("Apply tags")
+    assert front.spec()["panel_tags"]["bold"] is True
+    style.select_option("")
+    front.press("Apply tags")
+    assert front.spec() == before
+    front.press("Undo")
+    expect(page.get_by_label("Bold tags")).to_be_checked()
+    front.press("Undo")
+    assert front.spec() == tagged
+    front.press("Undo")
+    assert front.spec() == before
+
+
+def test_automatic_tags_of_an_older_file_are_shown(front):
+    action = json.dumps({"type": "SetAutoLabel", "enabled": True})
+    front.page.request.post(front.url + "/action/raw", form={"json": action})
+    front.page.reload()
+    _settle(front.page)
+    expect(front.page.get_by_label("Tag style")).to_have_value("a)")
+    expect(front.page.get_by_label("Bold tags")).to_be_checked()
+
+
+def test_shared_legend_is_shown_changed_removed_and_undone(front):
+    page = front.page
+    before = front.spec()
+    link = page.get_by_role("link", name="Shared legend")
+    expect(link).to_have_count(0)
+    title = page.get_by_label("Shared legend title")
+    title.fill("Method")
+    front.press("Apply shared legend")
+    expect(front.alert()).to_contain_text("One legend for all panels")
+    expect(title).to_have_value("Method")
+    page.get_by_label("One legend for all panels").check()
+    front.press("Apply shared legend")
+    shared = front.spec()
+    assert shared["shared_legend"]["title"] == "Method"
+    page.reload()
+    _settle(page)
+    expect(page.get_by_label("One legend for all panels")).to_be_checked()
+    expect(title).to_have_value("Method")
+    link.click()
+    expect(page.get_by_role("heading", name="Shared legend")).to_be_in_viewport()
+    location = page.get_by_label("Shared legend location")
+    location.select_option("outside right")
+    page.get_by_label("Shared legend frame").check()
+    front.press("Apply shared legend")
+    changed = front.spec()["shared_legend"]
+    assert changed["location"] == "outside right" and changed["frame"] is True
+    page.get_by_label("One legend for all panels").uncheck()
+    front.press("Apply shared legend")
+    assert front.spec() == before
+    front.press("Undo")
+    expect(location).to_have_value("outside right")
+    front.press("Undo")
+    assert front.spec() == shared
 
 
 def test_dragged_legend_can_return_to_its_location(front):

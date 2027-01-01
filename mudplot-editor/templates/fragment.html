@@ -141,11 +141,11 @@ The figure is unchanged. Correct the value and apply it again.</div>
 {{ form.legend.title }}</textarea></label>
       <label>Legend columns <input type="number" name="ncols" min="1" max="8" step="1" placeholder="automatic" value="{{ form.legend.ncols }}"></label>
       <label class="check"><input type="checkbox" name="frame" value="1"{% if form.legend.frame %} checked{% endif %}> Legend frame</label>
-      {% if form.legend.shared %}
-      <p class="hint">This figure draws one shared legend, so the legend of a single panel is not shown.</p>
+      {% if form.shared_legend.show %}
+      <p class="hint">This figure draws one shared legend, so the legend of a single panel is not shown. Change it under <a href="#shared-legend">Shared legend</a>.</p>
       {% endif %}
       {% if form.legend.moved %}
-      <p class="hint">The legend was dragged. Choosing another location ends that, and so does Reset position.</p>
+      <p class="hint">The legend was dragged or placed by hand. Choosing another location ends that.</p>
       {% endif %}
       <button type="submit">Apply legend</button>
     </form>
@@ -289,6 +289,49 @@ The figure is unchanged. Correct the value and apply it again.</div>
       </label>
       <p class="hint">Saved in the figure and used by the preview, the exports and the preflight.</p>
       <button type="submit">Apply sizing</button>
+    </form>
+    <h3>Panel tags</h3>
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="type" value="set_panel_tags">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <label>Tag style
+        <select name="style">
+          {% for item in form.tag_styles() %}<option value="{{ item.value }}"{% if item.chosen %} selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Tag position
+        <select name="position">
+          {% for item in form.tag_positions() %}<option value="{{ item.value }}"{% if item.chosen %} selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="bold" value="1"{% if form.tags.bold %} checked{% endif %}> Bold tags</label>
+      {% if !form.tags.own.is_empty() %}
+      <p class="hint">These panels have a letter of their own: {{ form.tags.own }}. No tags removes those letters too.</p>
+      {% endif %}
+      <button type="submit">Apply tags</button>
+    </form>
+    <h3 id="shared-legend">Shared legend</h3>
+    <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML">
+      <input type="hidden" name="type" value="set_shared_legend">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <label class="check"><input type="checkbox" name="show" value="1"{% if form.shared_legend.show %} checked{% endif %}> One legend for all panels</label>
+      <label>Shared legend location
+        <select name="location">
+          {% for item in form.shared_locations() %}<option value="{{ item.value }}"{% if item.chosen %} selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Shared legend title <textarea class="line" name="title" rows="1" aria-label="Shared legend title">
+{{ form.shared_legend.title }}</textarea></label>
+      <label>Shared legend columns <input type="number" name="ncols" min="1" max="8" step="1" placeholder="automatic" value="{{ form.shared_legend.ncols }}"></label>
+      <label class="check"><input type="checkbox" name="frame" value="1"{% if form.shared_legend.frame %} checked{% endif %}> Shared legend frame</label>
+      {% if form.shared_legend.moved %}
+      <p class="hint">The legend was dragged or placed by hand. Choosing another location ends that.</p>
+      {% endif %}
+      <p class="hint">Replaces the legends of the single panels.</p>
+      <button type="submit">Apply shared legend</button>
     </form>
     <h3>Grid</h3>
     <form hx-post="/control/form" hx-target="#app" hx-swap="outerHTML">
