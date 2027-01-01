@@ -15,7 +15,12 @@ MINUS = "\N{MINUS SIGN}"
 
 
 def valid_value_format(text) -> bool:
-    return isinstance(text, str) and _FORMAT.fullmatch(text) is not None
+    # "%.1f" would read as an exact percentage followed by the letters ".1f".
+    return (
+        isinstance(text, str)
+        and _FORMAT.fullmatch(text) is not None
+        and not (text[0] == "%" and len(text) > 1)
+    )
 
 
 def format_value(value, text: str, *, minus: str = MINUS) -> str:

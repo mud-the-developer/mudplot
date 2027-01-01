@@ -308,6 +308,7 @@ SDIST_FILES = (
     "mudplot-editor/README.md",
     "mudplot-editor/README.ko.md",
     "mudplot-editor/default_spec.json",
+    "mudplot-editor/src/forms.rs",
     "mudplot-editor/src/lib.rs",
     "mudplot-editor/src/main.rs",
     "mudplot-editor/src/model.rs",

@@ -75,8 +75,9 @@ without an Origin remain supported; this is not remote-user authentication.
   long TEMP with short TMP passed. Verify the selected interpreter first; the bridge
   does not silently switch interpreters or promise general process-tree cleanup.
 - Failed actions, imports, or renders do not mutate the current spec or
-  history. Successful open/reset are undoable snapshots in this Rust editor;
-  Python open/reset instead start fresh history. Successful new edits clear redo.
+  history. Successful open/reset are undoable snapshots in this Rust editor; in
+  the Python editor reset can be undone too, while opening a file starts a fresh
+  history. Successful new edits clear redo.
 - Capabilities generate the all-layer selector/field reference plus theme and
   projection controls; title and exact figure-size controls use the same JSON
   actions as agents.

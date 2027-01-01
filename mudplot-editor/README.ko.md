@@ -58,7 +58,8 @@ cross-origin browser mutation을 거부하며 이 거부를 포함한 applicatio
   긴TMP는 capture와 무관하게 interpreter 시작도 막았고 긴TEMP+짧은TMP는 통과했다.
   선택한 interpreter를 먼저 확인해야 하며 자동 대체나 일반 process-tree 정리 보장은 없다.
 - 실패한 action/import/render는 현재 spec과 history를 변경하지 않는다. Rust의
-  정상 open/reset은 undo 가능한 snapshot이며 Python open/reset은 새 이력을 시작한다.
+  정상 open/reset은 undo 가능한 snapshot이다. Python editor도 reset은 되돌릴 수 있지만
+  파일을 열면 새 이력을 시작한다.
   두 editor 모두 정상적인 새 편집 후 redo를 지운다.
 - capability에서 전체 layer selector/field reference와 theme/projection
   control을 생성하고 title·정확한 figure size도 같은 JSON action으로 변경한다.

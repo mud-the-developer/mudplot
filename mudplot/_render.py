@@ -4539,6 +4539,19 @@ def _preview_dpi(spec: FigureSpec, *, max_dimension: int = 2000) -> float:
     return min(spec.dpi, max_dimension / max(spec.size))
 
 
+def _written_extents(fig) -> list:
+    """Inches covered by labels that no layout, and so no crop, takes into account."""
+    from matplotlib.text import Text
+
+    renderer = fig.canvas.get_renderer()
+    inches = fig.dpi_scale_trans.inverted()
+    return [
+        text.get_window_extent(renderer).transformed(inches)
+        for text in fig.findobj(Text)
+        if hasattr(text, "_mudplot_generated") and text.get_visible()
+    ]
+
+
 def _save_figure(fig, spec: FigureSpec, destination, fmt: str, *, tight=False) -> None:
     """Save deterministic bytes for the supported publication formats."""
     import matplotlib.pyplot as plt
@@ -4553,8 +4566,12 @@ def _save_figure(fig, spec: FigureSpec, destination, fmt: str, *, tight=False) -
     _check_render_budget(fig.get_size_inches(), spec.dpi)
     if tight:
         bbox = fig.get_tightbbox()
+        written = _written_extents(fig)
         if bbox is not None:
             pad = kwargs["pad_inches"]
+            if written:
+                bbox = type(bbox).union([bbox, *written])
+                kwargs["bbox_inches"] = bbox.padded(pad)
             _check_render_budget(
                 (bbox.width + 2 * pad, bbox.height + 2 * pad), spec.dpi
             )

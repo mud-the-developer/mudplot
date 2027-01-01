@@ -45,7 +45,7 @@ POLICY = (
 RUST_TESTS = (
     "rust_specialized_controls rust_editor_preflight box_editor_browser "
     "boxen_editor_browser swarm_editor_browser violin_editor_browser "
-    "statistical_editor_browser"
+    "statistical_editor_browser editor_forms_browser"
 )
 TEX_TESTS = (
     "references review_pgf_bundle review_string_boundaries signal_spectra "
@@ -68,19 +68,21 @@ BARS = (
     "native_bar_pie native_planar_geometry bar_uncertainty raw_group_order "
     "review_group_identity review_numeric_geometry bugfixes temporal_native "
     "histogram_fill histogram_statistics weighted_counts categorical_scales "
-    "review_layer_limits review_bivariate_limits review_layout_boundaries new_layers"
+    "review_layer_limits review_bivariate_limits review_layout_boundaries new_layers "
+    "bar_slots value_labels intervals"
 )
 # Each row is a semantic domain. Builders, CLI subprocesses, dispatch by layer
 # kind and native artist assertions often share *no* direct Python import.
 DOMAINS = (
-    ("_cli_table", "cli_table cli_workflow no_deps"),
+    ("_cli_table", "cli_table cli_workflow create_options no_deps"),
     (
         "_bundle_build _bundle_format _cli_bundle",
         "bundle_build bundle_format bundle_handoff",
     ),
     (
         "_cli_result",
-        "cli_workflow cli_apply cli_migrate lint strict_fields agent terminal_view",
+        "cli_workflow cli_apply cli_migrate lint strict_fields agent terminal_view "
+        "create_options validation_gate",
     ),
     ("_cli_view", CLI_VIEW_TESTS),
     (

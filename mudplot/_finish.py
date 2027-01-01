@@ -19,18 +19,29 @@ PAD_INCHES = 0.02
 
 
 def _settle(fig) -> None:
-    """Draw and repair until nothing changes; the last state is always drawn."""
-    for _ in range(PASSES):
-        fig.canvas.draw()
-        # No short circuit: every helper must see the same drawn state.
-        moved = [
-            _axis_text.fit(fig),
-            _value_labels.fit(fig),
-            _legend_place.place(fig, PAD_INCHES * fig.dpi),
-        ]
-        if not any(moved):
-            return
-    fig.canvas.draw()
+    """Draw and repair until nothing changes; the last state is always drawn.
+
+    Only that state may warn: a name too long for the canvas collapses the layout of
+    the first draw, and then wraps.
+    """
+    for left in reversed(range(PASSES + 1)):
+        with warnings.catch_warnings(record=True) as raised:
+            warnings.simplefilter("always")
+            fig.canvas.draw()
+        if left:
+            # No short circuit: every helper must see the same drawn state.
+            moved = [
+                _axis_text.fit(fig),
+                _value_labels.fit(fig),
+                _legend_place.place(fig, PAD_INCHES * fig.dpi),
+            ]
+            if any(moved):
+                continue
+        for item in raised:
+            warnings.warn_explicit(
+                item.message, item.category, item.filename, item.lineno
+            )
+        return
 
 
 def _tick_spacing_size(_axis_name) -> float:
@@ -107,6 +118,9 @@ def _warn_unfit(fig) -> None:
         legend = ax.get_legend()
         if legend is not None and getattr(legend, "_mudplot_auto_margin", False):
             automatic.append(legend)
+    automatic += [
+        legend for legend in fig.legends if getattr(legend, "_mudplot_auto_margin", 0)
+    ]
     tight = isinstance(fig.get_layout_engine(), TightLayoutEngine)
     eligible = set()
     if tight:

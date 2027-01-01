@@ -12,7 +12,7 @@ from pathlib import Path
 from scripts.check_required_test_paths import REQUIRED, audit_report, require_nodes
 from scripts.select_ci import RUST_TESTS, names
 
-RUST_CONTROLS = "tests/test_rust_specialized_controls.py"
+RUST_CONTROLS = names("rust_specialized_controls editor_forms_browser")
 ADAPTER_TESTS = names(
     "review_missing_data review_table_formats review_temporal_precision"
 )
@@ -33,8 +33,8 @@ def flags(plan: dict) -> dict[str, bool]:
     checks["work"] = checks["deps"] or checks["workflow"] or checks["audit"]
     # These pytest consumers explicitly opt into the source Rust bridge fixture.
     checks["bridge"] = bool(checks["browser"] and tests & names(RUST_TESTS))
-    # The Rust job runs this file itself unless this strict Python run owns it.
-    checks["rust_controls"] = checks["bridge"] and RUST_CONTROLS in plan["tests"]
+    # The Rust job runs these files itself unless this strict Python run owns them.
+    checks["rust_controls"] = checks["bridge"] and set(plan["tests"]) >= RUST_CONTROLS
     checks["adapters"] = not tests.isdisjoint(ADAPTER_TESTS)
     return checks
 
