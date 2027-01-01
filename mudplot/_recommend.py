@@ -40,7 +40,8 @@ def numeric_warnings(values):
         return []
     nonzero = [abs(v) for v in numbers if v != 0]
     # A true zero that rounding left at 1e-16 does not widen the range.
-    sizes = [v for v in nonzero if v > max(nonzero) * 1e-15]
+    noise = max(nonzero, default=0) * 1e-15
+    sizes = [v for v in nonzero if v > noise]
     warnings = []
     if not nonzero:
         warnings.append(
