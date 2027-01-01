@@ -357,7 +357,8 @@ def _check_style_names(layer, where: str, issues: list[str]) -> None:
 
 def _check_numbers(cols, layer, panel, where: str, issues: list[str]) -> None:
     """Text in a value column of a raw layer, unless its axis reads dates."""
-    axis = panel.y2 if layer.axis == "y2" else panel.y
+    turned = layer.orient == "h" and layer.type in ("band", "line")
+    axis = panel.x if turned else panel.y2 if layer.axis == "y2" else panel.y
     if axis is not None and axis.temporal is not None:
         return
     for name in _NUMBER_FIELDS.get(layer.type, ()):
@@ -399,8 +400,8 @@ def _check_hue_order(columns, layer, where: str, issues: list[str]) -> None:
 
 def _check_levels(layer, where: str, issues: list[str]) -> None:
     levels = layer.levels
-    if levels is None or (type(levels) is int and 0 <= levels <= 512):
-        return  # 0 is an older spelling of the default
+    if levels is None or (type(levels) is int and levels >= 0):
+        return  # 0 is an older spelling of the default; typed grids have their limit
     smallest = 2 if layer.type == "contourf" else 1
     if (
         not isinstance(levels, (list, tuple))
@@ -409,7 +410,7 @@ def _check_levels(layer, where: str, issues: list[str]) -> None:
         or any(a >= b for a, b in pairwise(levels))
     ):
         issues.append(
-            f"{where}: levels must be a count from 1 to 512 or at least {smallest} "
+            f"{where}: levels must be a count of at least 1 or at least {smallest} "
             "increasing numbers"
         )
 

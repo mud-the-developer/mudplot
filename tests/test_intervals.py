@@ -31,9 +31,8 @@ def _ranges(ax):
     result = []
     for container in ax.containers:
         for lines in getattr(container, "lines", (None, None, ()))[2]:
-            result.append(
-                [(a[0], a[1], b[1]) for a, b in np.round(lines.get_segments(), 6)]
-            )
+            segments = [np.round(s, 6) for s in lines.get_segments() if len(s)]
+            result.append([(a[0], a[1], b[1]) for a, b in segments])
     return result
 
 
@@ -103,7 +102,9 @@ def test_a_missing_bound_pair_leaves_the_point_alone():
     ax = mp.plot(data).interval("m", "d", lower="lo", upper="hi").render().axes[0]
     (container,) = ax.containers
     assert list(container.lines[0].get_ydata()) == [1, 2]
-    assert _ranges(ax)[0][1] == (1, 2, 2)
+    assert _ranges(ax) == [[(0, 0.5, 1.5)]]
+    lower, upper = container.lines[1]  # no cap marks a bound that was not given
+    assert np.isfinite([lower.get_ydata(), upper.get_ydata()]).sum() == 2
 
 
 def test_connected_estimates_break_where_a_category_is_missing():
@@ -152,3 +153,96 @@ def test_intervals_survive_a_saved_file_and_stay_out_of_other_figures(tmp_path):
     assert mp.load_spec(tmp_path / "f.mplot.json") == plot.spec
     assert mp.apply(plot.action_log) == plot.spec
     assert "interval" not in mp.plot(DATA).errorbar("m", "d", yerr="e").to_json()
+
+
+def _centres(ax):
+    return sorted(round(p.get_x() + p.get_width() / 2, 6) for p in ax.patches)
+
+
+def _places(ax):
+    return sorted(at for series in _ranges(ax) for at, *_ in series)
+
+
+def test_intervals_follow_the_bar_of_their_group_in_any_order():
+    data = {"m": ["A", "B"] * 2, "d": [1, 2, 3, 4], "e": [0.1] * 4}
+    data["g"] = ["x", "x", "y", "y"]
+    plot = mp.plot(data).bar("m", "d", group="g", hue_order=["x", "y"])
+    plot.interval("m", "d", yerr="e", group="g", hue_order=["y", "x"])
+    ax = plot.render().axes[0]
+    ends = {round(p.get_x() + p.get_width() / 2, 6): p.get_height() for p in ax.patches}
+    shown = {at: (low + high) / 2 for s in _ranges(ax) for at, low, high in s}
+    assert shown == pytest.approx(ends)
+
+
+def test_intervals_of_one_of_several_groups_stand_on_its_bars():
+    plot = mp.plot({**DATA, "d": [4, 3, 2, 5, 1, 6]}).bar("m", "d", group="g")
+    plot.interval("m", "d", yerr="e", group="g", hue_order=["train"])
+    ax = plot.render().axes[0]
+    assert set(_places(ax)) < set(_centres(ax)) and len(_places(ax)) == 3
+
+
+@pytest.mark.parametrize("geometry", [None, {}])
+def test_a_group_without_any_bar_does_not_move_the_intervals(geometry):
+    data = {"m": ["a", "b"] * 3, "d": [1, 2, None, None, 3, 4], "e": [0.1] * 6}
+    data["g"] = ["x", "x", "gone", "gone", "y", "y"]
+    plot = mp.plot(data).bar("m", "d", group="g", geometry=geometry)
+    ax = plot.interval("m", "d", yerr="e", group="g").render().axes[0]
+    assert _places(ax) == pytest.approx(_centres(ax))
+
+
+def test_bars_of_another_column_do_not_space_the_intervals():
+    data = {"x": [0, 1] * 2, "other": [0, 5] * 2, "y": [1, 2, 3, 4], "e": [0.1] * 4}
+    data["g"] = ["a", "a", "b", "b"]
+    plot = mp.plot(data).bar("other", "y", group="g", bar_width=2)
+    ax = plot.interval("x", "y", yerr="e", group="g").render().axes[0]
+    assert _places(ax) == [0, 0, 1, 1]
+
+
+@pytest.mark.parametrize("on_bars", [True, False])
+def test_dates_keep_their_spacing(on_bars):
+    data = {"t": [0, 60] * 2, "y": [1, 2, 3, 4], "e": [0.1] * 4, "g": list("aabb")}
+    plot = mp.plot(data)
+    if on_bars:
+        plot.bar("t", "y", group="g", geometry={}, bar_width=40)
+    plot.interval("t", "y", yerr="e", group="g", dodge=None if on_bars else 0.5)
+    start = "1970-01-01T00:00:00Z"
+    plot.date_axis("x", unit="s", origin=start, timezone="UTC")
+    ax = plot.render().axes[0]
+    if on_bars:
+        assert _places(ax) == pytest.approx(_centres(ax), abs=1e-6)
+    else:
+        first, second = (s[0][0] for s in _ranges(ax))
+        assert (second - first) * 86400 == pytest.approx(30, abs=1)
+
+
+def test_an_axis_without_any_group_stays_empty():
+    data = {"m": ["a", "b"], "y": [1, 2], "e": [0.1, 0.1], "g": [None, None]}
+    plot = mp.plot(data).bar("m", "y", group="g", geometry={})
+    ax = plot.interval("m", "y", yerr="e", group="g").render().axes[0]
+    assert _ranges(ax) == []
+
+
+def test_bounds_keep_their_own_digits():
+    data = {"m": ["a", "b"], "y": [1e18, 2e18], "lo": [1.0, 3.0], "hi": [3e18, 4e18]}
+    plot = mp.plot(data).interval("m", "y", lower="lo", upper="hi")
+    ax = plot.yscale("log").render().axes[0]
+    assert [low for (_, low, _) in _ranges(ax)[0]] == [1.0, 3.0]
+    (container,) = ax.containers
+    assert list(container.lines[1][0].get_ydata()) == [1.0, 3.0]
+    assert ax.get_ylim()[0] <= 1
+
+
+@pytest.mark.parametrize("geometry", [{"bottom": 1}, {"multiple": "stack"}])
+def test_an_estimate_that_no_bar_ends_at_keeps_its_marker(geometry):
+    data = {"m": ["a", "b"] * 2, "y": [1, 2, 3, 4], "e": [0.1] * 4, "g": list("ppqq")}
+    plot = mp.plot(data).bar("m", "y", group="g", geometry=geometry)
+    ax = plot.interval("m", "y", yerr="e", group="g").render().axes[0]
+    markers = {c.lines[0].get_marker() for c in ax.containers if hasattr(c, "lines")}
+    assert "none" not in markers
+
+
+def test_an_unnamed_category_without_a_value_is_left_out():
+    data = {"m": ["a", ""], "y": [1, None], "e": [0.1, None]}
+    plot = mp.plot(data).bar("m", "y", geometry={}).interval("m", "y", yerr="e")
+    assert mp.validate(plot.spec) == []
+    assert _names(plot.render().axes[0].xaxis) == ["a"]

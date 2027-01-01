@@ -7,6 +7,7 @@ fixed the limits, a label without room moves inside its bar.
 
 from __future__ import annotations
 
+import math
 import warnings
 from dataclasses import dataclass, field
 from typing import Any
@@ -59,17 +60,32 @@ def texts(layer, values) -> list[str | None]:
         plt.rcParams["axes.unicode_minus"] and not plt.rcParams["text.usetex"]
     )
     minus = MINUS if unicode_minus else "-"
+    numbers = [_number(value) for value in values]
     return [
         None
         if value is None or value != value
         else format_value(value, layer.label_format, minus=minus)
-        for value in values
+        for value in numbers
     ]
+
+
+def _number(value):
+    """Numeric-looking text as the number that its mark stands for."""
+    if not isinstance(value, str):
+        return value
+    try:
+        return int(value)
+    except ValueError:
+        return float(value)
 
 
 def _add(ax, labels: _Labels, words, rows, size) -> None:
     for word, row in zip(words, rows, strict=True):
         mark = _Mark(None, *row)
+        # A missing bound leaves the value itself as the end.
+        mark.low, mark.high = (
+            mark.value if end != end else end for end in (mark.low, mark.high)
+        )
         if word is None or mark.at != mark.at or mark.end != mark.end:
             continue
         point = (mark.end, mark.at) if labels.horizontal else (mark.at, mark.end)
@@ -155,20 +171,21 @@ def _crowded(marks, renderer, gap: float) -> bool:
     """Whether upright labels touch each other or a neighbouring bar."""
     import numpy as np
 
-    texts = np.array([m.text.get_window_extent(renderer).extents for m in marks])
-    bars = np.array([m.bar.get_window_extent(renderer).extents for m in marks])
-
-    def near(a, b):
-        return (
-            np.minimum.outer(a[:, 2], b[:, 2]) - np.maximum.outer(a[:, 0], b[:, 0])
-            > -gap
-        ) & (
-            np.minimum.outer(a[:, 3], b[:, 3]) - np.maximum.outer(a[:, 1], b[:, 1])
-            > -gap
-        )
-
-    others = ~np.eye(len(marks), dtype=bool)
-    return bool(((near(texts, texts) | near(texts, bars)) & others).any())
+    artists = [m.text for m in marks] + [m.bar for m in marks]
+    boxes = np.array([a.get_window_extent(renderer).extents for a in artists])
+    order = np.argsort(boxes[:, 0], kind="stable")
+    x0, y0, x1, y1 = boxes[order].T
+    owner, is_text = order % len(marks), order < len(marks)
+    # Seen from the left, a box only reaches the next few.
+    for step in range(1, len(order)):
+        a, b = slice(None, -step), slice(step, None)
+        near = x0[b] - x1[a] < gap
+        if not near.any():
+            return False
+        near &= np.minimum(y1[a], y1[b]) - np.maximum(y0[a], y0[b]) > -gap
+        if (near & (is_text[a] | is_text[b]) & (owner[a] != owner[b])).any():
+            return True
+    return False
 
 
 def _grow(ax, name: str, needs) -> bool:
@@ -202,29 +219,61 @@ def _grow(ax, name: str, needs) -> bool:
 
 
 def _clear_ranges(ax, groups) -> None:
-    """Bar labels also clear the error bars that another layer draws on them."""
+    """Bar labels also clear the error bars that another layer draws on them.
+
+    An error bar belongs to a bar that ends at its estimate.
+    """
+    import numpy as np
     from matplotlib.container import ErrorbarContainer
 
-    ranges = [c for c in ax.containers if isinstance(c, ErrorbarContainer)]
-    if not ranges:
-        return
-    marks: dict[tuple[bool, float], list[_Mark]] = {}
-    for labels in groups:
-        for mark in labels.marks if labels.place == "end" else ():
-            marks.setdefault((labels.horizontal, round(mark.at, 9)), []).append(mark)
-    for container in ranges:
-        for lines in container.lines[2]:
-            for path in lines.get_segments() if marks else ():
-                (x0, y0), (x1, y1) = path[0], path[-1]
-                horizontal = bool(y0 == y1)
-                at, *ends = (y0, x0, x1) if horizontal else (x0, y0, y1)
-                for mark in marks.get((horizontal, round(float(at), 9)), ()):
-                    mark.low = min(mark.low, *ends)
-                    mark.high = max(mark.high, *ends)
+    for horizontal in (False, True):
+        marks = [
+            (mark.at, mark)
+            for labels in groups
+            if labels.place == "end" and labels.horizontal is horizontal
+            for mark in labels.marks
+        ]
+        marks.sort(key=lambda pair: pair[0])
+        for container in ax.containers if marks else ():
+            if not isinstance(container, ErrorbarContainer):
+                continue
+            line, _, ranges = container.lines
+            if line is None or not (
+                container.has_xerr if horizontal else container.has_yerr
+            ):
+                continue
+            # Ranges along x come first.
+            segments = ranges[0 if horizontal else -1].get_segments()
+            estimates = np.asarray(line.get_xydata())
+            for estimate, path in zip(estimates, segments, strict=True):
+                if len(path):  # empty where the value or a bound is missing
+                    across, along = (1, 0) if horizontal else (0, 1)
+                    ends = float(path[0][along]), float(path[-1][along])
+                    place = float(estimate[across]), float(estimate[along])
+                    _widen(marks, place, ends, horizontal)
 
 
-def _stacked(ax, labels: _Labels) -> bool:
-    """Whether another bar goes on where one of these bars starts or ends."""
+def _widen(marks, place, ends, horizontal) -> None:
+    from bisect import bisect_left
+
+    at, value = place
+
+    def slack(mark):
+        bar = mark.bar
+        return 1e-6 * abs(bar.get_height() if horizontal else bar.get_width())
+
+    first = bisect_left(marks, at, key=lambda pair: pair[0] + slack(pair[1]))
+    for index in range(first, len(marks)):
+        centre, mark = marks[index]
+        if centre - slack(mark) > at:
+            break
+        if math.isclose(mark.value, value, rel_tol=1e-9):
+            mark.low = min(mark.low, *ends)
+            mark.high = max(mark.high, *ends)
+
+
+def _continued(ax, labels: _Labels) -> list[bool]:
+    """Which of these bars another bar goes on from, or leads up to."""
     import numpy as np
     from matplotlib.container import BarContainer
 
@@ -234,29 +283,35 @@ def _stacked(ax, labels: _Labels) -> bool:
         across, along = (x, x + width), (y, y + height)
         return (*along, *across) if labels.horizontal else (*across, *along)
 
-    bars = [
-        bar
-        for container in ax.containers
-        if isinstance(container, BarContainer)
-        and (container.orientation == "horizontal") is labels.horizontal
-        for bar in container.patches
-    ]
-    left, right, base, end = spans([mark.bar for mark in labels.marks])
-    lefts, rights, bases, ends = spans(bars)
-    shared = np.minimum.outer(right, rights) - np.maximum.outer(left, lefts)
-    way = np.sign(end - base)
-
-    def meet(a, b):
-        gap = np.abs(np.subtract.outer(a, b))
-        return gap <= 1e-9 * np.maximum.outer(np.abs(a), np.abs(b))
-
-    return bool(
-        (
-            (2 * shared > np.minimum.outer(right - left, rights - lefts))
-            & (np.multiply.outer(way, np.sign(ends - bases)) > 0)
-            & (meet(end, bases) | meet(base, ends))
-        ).any()
+    lefts, rights, bases, ends = spans(
+        [
+            bar
+            for container in ax.containers
+            if isinstance(container, BarContainer)
+            and (container.orientation == "horizontal") is labels.horizontal
+            for bar in container.patches
+        ]
     )
+    ways = np.sign(ends - bases)
+
+    def meet(a, many):
+        return np.abs(a - many) <= 1e-9 * np.maximum(abs(a), np.abs(many))
+
+    return [
+        bool(
+            (
+                (
+                    2 * (np.minimum(right, rights) - np.maximum(left, lefts))
+                    > np.minimum(right - left, rights - lefts)
+                )
+                & (np.sign(end - base) * ways > 0)
+                & (meet(end, bases) | meet(base, ends))
+            ).any()
+        )
+        for left, right, base, end in zip(
+            *spans([mark.bar for mark in labels.marks]), strict=True
+        )
+    ]
 
 
 def _join_stacks(ax, groups) -> None:
@@ -264,11 +319,17 @@ def _join_stacks(ax, groups) -> None:
     if ax.__dict__.setdefault("_mudplot_stacks_joined", False):
         return
     ax._mudplot_stacks_joined = True
-    for labels in groups:
-        if labels.piled and _stacked(ax, labels):
-            labels.place = "centre"
-            for mark in labels.marks:
-                mark.text.set(anncoords="data", ha="center", va="center")
+    for labels in list(groups):
+        joined = _continued(ax, labels) if labels.piled else ()
+        if not any(joined):
+            continue
+        marks = list(zip(labels.marks, joined, strict=True))
+        labels.marks = [mark for mark, inside in marks if not inside]
+        piled = _Labels("centre", labels.horizontal, labels.gap)
+        piled.marks = [mark for mark, inside in marks if inside]
+        for mark in piled.marks:
+            mark.text.set(anncoords="data", ha="center", va="center")
+        groups.append(piled)
 
 
 def _frame_room(ax, name: str, high: bool) -> float:
@@ -290,6 +351,9 @@ def _fit_axes(ax, groups, renderer) -> bool:
     changed = False
     _join_stacks(ax, groups)
     _clear_ranges(ax, groups)
+    for labels in groups:
+        for mark in labels.marks:
+            mark.text.set_visible(True)  # the last pass may have found no room
     pixel = ax.figure.dpi / 72
     upright = [
         mark
@@ -358,7 +422,8 @@ def _put_bar_label(ax, name, labels, mark, value, side, pixels) -> None:
         near = pixel(mark.low if mark.up else mark.high)
         start, stop = (start, min(stop, near)) if side > 0 else (max(start, near), stop)
     if stop - start < pixels:
-        return  # Neither place has room; checks report the clipped label.
+        mark.text.set_visible(False)
+        return
     anchor = ax.transData.transform(point(value))
     anchor[along] = stop if side > 0 else start
     mark.text.xy = tuple(ax.transData.inverted().transform(anchor))
@@ -396,7 +461,7 @@ def _centre(ax, groups, renderer) -> int:
         x = max(box.x0, ax.bbox.x0), min(box.x1, ax.bbox.x1)
         y = max(box.y0, ax.bbox.y0), min(box.y1, ax.bbox.y1)
         segments.append((x, y))
-        mark.text.set_rotation(0)
+        mark.text.set(rotation=0, visible=True)
         text = mark.text.get_window_extent(renderer)
         sizes.append((text.width, text.height))
 
@@ -485,13 +550,29 @@ def _hits(box, lines, dots, boxes) -> int:
 _SIDES = {"top": (0, 1), "bottom": (0, -1), "right": (1, 0), "left": (-1, 0)}
 
 
-def _beside_points(ax, groups, renderer) -> None:
-    """Give each point the first side that is free, its far end first."""
+def _numbers_at(axes, renderer):
+    """Boxes of the numbers that bars of these axes already carry."""
     import numpy as np
 
-    peers = [other for other in native_axes(ax.figure) if _same_place(ax, other)]
+    boxes = [
+        mark.text.get_window_extent(renderer).extents
+        for ax in axes
+        for labels in ax.__dict__.get("_mudplot_value_labels", ())
+        for mark in labels.marks
+        if labels.place != "point" and mark.text.get_visible()
+    ]
+    return np.array(boxes).reshape(-1, 4)
+
+
+def _beside_points(ax, groups, renderer, peers, taken):
+    """Give each point the first side that is free, its far end first.
+
+    ``taken`` holds the numbers that stand on the same spot of the page; the result
+    adds the new ones.
+    """
+    import numpy as np
+
     lines, dots = _obstacles(peers)
-    taken = np.empty((0, 4))
     frame = ax.bbox
     for labels in groups:
         reach = labels.gap * ax.figure.dpi / 72
@@ -547,6 +628,7 @@ def _beside_points(ax, groups, renderer) -> None:
                 ha={1: "left", 0: "center", -1: "right"}[dx],
                 va={1: "bottom", 0: "center", -1: "top"}[dy],
             )
+    return taken
 
 
 def _same_place(a, b) -> bool:
@@ -557,26 +639,45 @@ def _same_place(a, b) -> bool:
 
 def place(fig) -> bool:
     """Settle labels that cannot change the layout; True if there are any."""
+    axes = list(native_axes(fig))
+    labelled = [
+        (ax, groups)
+        for ax in axes
+        if (groups := ax.__dict__.get("_mudplot_value_labels"))
+    ]
+    if not labelled:
+        return False
+    renderer = fig.canvas.get_renderer()
     placed, dropped = False, 0
-    renderer = None
-    for ax in native_axes(fig):
-        groups = ax.__dict__.get("_mudplot_value_labels")
-        if not groups:
-            continue
-        renderer = renderer or fig.canvas.get_renderer()
+    for ax, groups in labelled:
+        dropped += sum(
+            not mark.text.get_visible()
+            for labels in groups
+            if labels.place == "end"
+            for mark in labels.marks
+        )
         centred = [labels for labels in groups if labels.place == "centre"]
         if centred:
             dropped += _centre(ax, centred, renderer)
             placed = True
+    # A secondary axis writes its numbers over the same panel.
+    taken: list[tuple[Any, Any]] = []
+    for ax, groups in labelled:
         points = [labels for labels in groups if labels.place == "point"]
-        if points:
-            _beside_points(ax, points, renderer)
-            placed = True
+        if not points:
+            continue
+        peers = [other for other in axes if _same_place(ax, other)]
+        spot = next((i for i, (a, _) in enumerate(taken) if a in peers), None)
+        if spot is None:
+            spot = len(taken)
+            taken.append((ax, _numbers_at(peers, renderer)))
+        boxes = _beside_points(ax, points, renderer, peers, taken[spot][1])
+        taken[spot] = ax, boxes
+        placed = True
     if dropped:
         warnings.warn(
-            f"{dropped} value label(s) do not fit inside their stacked segments and "
-            "are left out; enlarge the figure, shorten label_format or label fewer "
-            "series",
+            f"{dropped} value label(s) do not fit at their bars and are left out; "
+            "enlarge the figure, shorten label_format or label fewer series",
             UserWarning,
             stacklevel=4,
         )

@@ -139,3 +139,18 @@ def test_wrong_actions_name_their_position_and_write_nothing(action, tmp_path):
     (finding,) = json.loads(done.stdout)["findings"]
     assert done.returncode == 1 and finding["location"]["action_index"] == 1
     assert not (tmp_path / "new.json").exists()
+
+
+def test_horizontal_bands_may_span_dates():
+    days = ["2024-01-01T00:00:00Z", "2024-01-03T00:00:00Z"]
+    data = {"row": [0, 1], "start": days, "end": ["2024-02-01T00:00:00Z"] * 2}
+    plot = mp.plot(data).date_axis("x", timezone="UTC")
+    plot.band("row", "start", "end", orient="h")
+    assert mp.validate(plot.spec) == []
+    plot.render()
+
+
+def test_a_matrix_contour_may_have_many_levels():
+    grid = [[float(i * j) for i in range(4)] for j in range(4)]
+    plot = mp.plot().matrix("z", grid).contourf("z", levels=600, colorbar=False)
+    assert mp.validate(plot.spec) == []

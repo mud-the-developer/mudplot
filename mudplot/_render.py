@@ -87,6 +87,7 @@ from .theme import (
     _bar_outline,
     _bar_width,
     _curve_width,
+    _error_points,
     _error_strokes,
     _histogram_width,
     _layer_cue_slots,
@@ -116,7 +117,8 @@ _SERIES_TYPES = {
     "band",
 }
 _STAT_TYPES = STAT_LAYER_TYPES
-_FILLED_TYPES = {"bar", "barh", "barplot", "countplot", "hist", "broken_barh"}
+_BAR_TYPES = {"bar", "barh", "barplot", "countplot"}
+_FILLED_TYPES = _BAR_TYPES | {"hist", "broken_barh"}
 # layer types that draw a distribution of a single column (support ``group``)
 _DIST_TYPES = {"hist", "box", "boxenplot", "violin", "kde", "kde2d", "ecdf", "rug"}
 # layer types that draw a 2-D matrix
@@ -263,17 +265,29 @@ def _set_url(artist, href: str | None) -> None:
         artist.set_url(href)
 
 
-def _legend_href(layer: LayerSpec, label) -> str | None:
-    """The href of the legend entry ``layer`` drew under ``label``.
+def _legend_source(layer: LayerSpec, label) -> tuple[str | None, str | None] | None:
+    """Citation and href of the legend entry ``layer`` drew under ``label``.
 
-    An ungrouped layer links its own label. A grouped layer links each
+    An ungrouped layer describes its own label. A grouped layer describes each
     series through ``layer.references`` (see ``ReferenceSpec``), since the
     group value *is* the legend text for each of that layer's series.
     """
     if layer.group is None:
-        return layer.href if layer.label and label == layer.label else None
-    ref = (layer.references or {}).get(label)
-    return ref.href if ref else None
+        found = layer if layer.label and label == layer.label else None
+    else:
+        found = (layer.references or {}).get(label)
+    if found is None or not (found.citation or found.href):
+        return None
+    return found.citation or None, found.href or None
+
+
+def split_references(label: str) -> tuple[str, tuple | None]:
+    """A label decorated for PGF as the reader sees it, and the sources behind it."""
+    measure, refs = _REF_MEASURE.get(), _REFS.get() or []
+    filler = f"(?:{re.escape(f' {measure}')})?" if measure else ""
+    pattern = re.compile(filler + _PGF_REF_RE.pattern)
+    found = tuple(refs[int(index)] for index in pattern.findall(label))
+    return pattern.sub("", label), found or None
 
 
 def _substitute_pgf_references(
@@ -1111,11 +1125,6 @@ def _draw_series_layer(
             yerr = _y_errors(data_cols, layer, mask)
             xerr = _col(data_cols, layer.xerr)[mask] if layer.xerr else None
             error_width, cap_width = _error_strokes(layer, theme)
-            points = (
-                {"fmt": marker}
-                if layer.line_style is None
-                else {"fmt": "", "marker": marker, "linestyle": layer.line_style}
-            )
             handle = target.errorbar(
                 x,
                 y,
@@ -1124,7 +1133,7 @@ def _draw_series_layer(
                 label=label,
                 color=color,
                 ecolor=layer.error_color,
-                **points,
+                **_error_points(marker, layer.line_style),
                 markersize=4 if layer.marker_size is None else layer.marker_size,
                 linewidth=layer.line_width,
                 elinewidth=error_width,
@@ -3169,7 +3178,10 @@ def _draw_marker_layer(ax, ax2, layer: LayerSpec, color_iter, layer_index: int):
             alpha=layer.alpha,
         )
         if layer.label_at is not None:
-            ax.__dict__.setdefault("_mudplot_line_labels", []).append((line, layer))
+            line._mudplot_source = _legend_source(layer, layer.label)
+            name = _decorate_series_label(layer, None)
+            written = ax.__dict__.setdefault("_mudplot_line_labels", [])
+            written.append((line, layer, name))
     elif layer.type == "text":
         assert layer.at is not None
         artist = target.text(
@@ -3982,14 +3994,16 @@ def _draw_panel(
 
     from ._light_edge import edge_errors
 
+    hidden = _FILLED_TYPES if plt.rcParams["axes.grid"] else _BAR_TYPES
     for target in (ax, ax2):
         if target is not None:
             edge_errors(target)
-    if plt.rcParams["axes.grid"] and any(
-        layer.type in _FILLED_TYPES for layer in panel.layers
-    ):
-        # The default draws the grid across fills.
-        ax.set_axisbelow(True)
+            if any(
+                layer.type in hidden and _target_axes(ax, ax2, layer) is target
+                for layer in panel.layers
+            ):
+                # The default draws the grid and inward ticks across fills.
+                target.set_axisbelow(True)
     for lease in coordinate_leases:
         lease.close()
     layer_columns = None

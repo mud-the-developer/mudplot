@@ -69,3 +69,28 @@ def test_old_full_replacement_actions_replay_unchanged():
     plot.dispatch(A.SetLegend(location="upper left"))
     legend = plot.spec.panels[0].legend
     assert (legend.title, legend.ncols) == (None, None)
+
+
+def test_an_edit_takes_numpy_numbers():
+    np = pytest.importorskip("numpy")
+    plot = mp.plot({"x": [0, 1], "y": [0, 1]}).line("x", "y")
+    plot.font(size=np.float64(9)).edit_layer(0, line_width=np.float64(1.5))
+    assert plot.spec.panels[0].layers[0].line_width == 1.5
+    assert type(plot.spec.theme.font.size) is float
+
+
+def test_an_edit_cannot_add_a_transform_that_the_layer_ignores():
+    plot = mp.plot({"x": [1, 2], "y": [1, 2]}).scatter("x", "y")
+    before = plot.to_json()
+    with pytest.raises(ValueError, match="transform"):
+        plot.edit_layer(0, transforms=[{"role": "x", "name": "log"}])
+    assert plot.to_json() == before
+
+
+def test_an_empty_label_clears_the_label_of_a_configured_axis():
+    plot = mp.plot({"x": [0, 1], "y": [0, 1]}).line("x", "y")
+    plot.secondary_yaxis("Rate", limits=[1, 10]).secondary_yaxis(scale="log")
+    assert plot.spec.panels[0].y2.label == "Rate"
+    plot.secondary_yaxis("")
+    assert plot.spec.panels[0].y2.label == ""
+    assert plot.spec.panels[0].y2.limits == [1, 10]

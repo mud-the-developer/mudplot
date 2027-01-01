@@ -183,3 +183,56 @@ def test_the_output_may_not_replace_an_input(create):
     )
     assert json.loads(done.stdout)["error"]["code"] == "output-is-input"
     assert (create.folder / "looks.json").read_text() == "{}"
+
+
+def _table(tmp_path, columns):
+    rows = [list(columns), *map(list, zip(*columns.values(), strict=True))]
+    (tmp_path / "t.csv").write_text("\n".join(",".join(map(str, r)) for r in rows))
+    return "t.csv"
+
+
+def test_bounds_of_a_line_stand_at_their_estimates(create, tmp_path):
+    table = _table(
+        tmp_path, {"id": ["01", "03"], "v": [2, 4], "lo": [1, 3], "hi": [3, 5]}
+    )
+    options = ["--kind", "line", "--x", "id", "--y", "v"]
+    spec, _ = create(table, *options, "--lower", "lo", "--upper", "hi")
+    ax = mp.render(spec).axes[0]
+    (container,) = ax.containers
+    assert container.lines[0].get_linestyle() == "-"
+    ranges = [s.tolist() for s in container.lines[2][0].get_segments()]
+    assert ranges == [[[0, 1], [0, 3]], [[1, 3], [1, 5]]]
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["01", "03"]
+
+
+def test_numbers_on_a_line_over_categories_are_written(create, tmp_path):
+    table = _table(tmp_path, {"x": ["A", "B"], "y": [1, 2]})
+    spec, _ = create(
+        table, "--kind", "line", "--x", "x", "--y", "y", "--value-labels", ".1f"
+    )
+    assert [t.get_text() for t in mp.render(spec).axes[0].texts] == ["1.0", "2.0"]
+
+
+def test_one_column_in_both_roles_keeps_vertical_bounds(create, tmp_path):
+    table = _table(tmp_path, {"v": [1, 3], "lo": [0.5, 2], "hi": [2, 4]})
+    options = ["--kind", "bar", "--x", "v", "--y", "v", "--lower", "lo"]
+    spec, _ = create(table, *options, "--upper", "hi")
+    assert spec.panels[0].layers[1].interval.orient == "v"
+
+
+def test_facets_of_plain_observations_share_their_bins(create, tmp_path):
+    table = _table(tmp_path, {"value": [1, 2, 2, 5, 6, 9], "site": list("aaabbb")})
+    spec, _ = create(table, "--kind", "hist", "--x", "value", "--facet", "site")
+    figure = mp.render(spec)
+    edges = [{round(p.get_x(), 6) for p in ax.patches} for ax in figure.axes[:2]]
+    assert edges[0] == edges[1] and len(edges[0]) > 1
+
+
+def test_a_highlight_of_an_ambiguous_name_writes_nothing(create, tmp_path):
+    (tmp_path / "t.json").write_text(
+        json.dumps({"x": [1, 2], "y": [1, 2], "g": [1, "1"]})
+    )
+    options = ["--kind", "line", "--x", "x", "--y", "y", "--group", "g"]
+    result = create("t.json", *options, "--highlight", "1", status="invalid")
+    (finding,) = result["findings"]
+    assert "text group" in finding["message"]

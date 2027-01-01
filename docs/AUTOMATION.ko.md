@@ -86,7 +86,7 @@ mudplot render figure.mplot.json paper.pdf --json
 | 옵션 | 결과 |
 | --- | --- |
 | `--kind interval` | 추정값과 범위. `--x`에 숫자, `--y`에 이름을 주면 이름을 위에서 아래로 늘어놓습니다 |
-| `--lower COLUMN --upper COLUMN` | 실제 값으로 준 하한과 상한의 오차 막대. `line`, `bar`, `barh`, `interval`에 씁니다 |
+| `--lower COLUMN --upper COLUMN` | 실제 값으로 준 하한과 상한. `bar`, `barh`, `interval`과 이름 범주 위의 `line`에는 오차 막대로, 그 밖의 `line`에는 띠로 그립니다 |
 | `--value-labels [FORMAT]` | 각 표식에 값 적기. 예: `.1f%` |
 | `--facet COLUMN` | 값마다 패널 하나, 공통 축과 범례 하나. `barh`에는 쓸 수 없습니다 |
 | `--date [ZONE]` | `--x`를 ISO 날짜로 읽습니다. 시간대가 없는 날짜는 `ZONE`으로 보며 기본은 UTC입니다 |

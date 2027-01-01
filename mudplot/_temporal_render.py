@@ -185,7 +185,7 @@ class AutomaticCalendarFormatter(ticker.Formatter):
             head, context = label(moment, previous)
             if shown and context:
                 head = (
-                    _beside_label(moment, head, context)
+                    _beside_label(moment, head, context, label is _day_label)
                     if beside
                     else f"{head}\n{context}"
                 )
@@ -251,10 +251,10 @@ def _fraction_label(moment, before):
     return fraction, f"{moment:%b} {moment.day}, {moment.year} {moment:%H:%M}"
 
 
-def _beside_label(moment, head, context):
+def _beside_label(moment, head, context, counts_days: bool):
     if not head[0].isdigit():
         return f"{head}{', ' if head[-1].isdigit() else ' '}{context}"
-    if head == str(moment.day):
+    if counts_days:
         return f"{moment:%b} {moment.day}, {moment.year}"
     # Too wide for one line; the blank line keeps the time at its tick.
     return f"\n{head}\n{context}"

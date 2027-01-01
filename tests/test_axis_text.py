@@ -373,3 +373,22 @@ def test_fitting_a_finished_figure_again_changes_nothing():
         assert (figure.axes[0].get_xlabel(), figure.axes[0].get_ylabel()) == before
         shown = [label.get_text() for label in drawn_ticks(figure.axes[0].xaxis)]
         assert shown == ticks
+
+
+@pytest.mark.parametrize("which", ["major", "minor"])
+def test_names_fit_beside_other_tick_settings(which):
+    data = {"m": METHODS, "v": [1, 2, 3, 4, 5, 6]}
+    plot = mp.plot(data).size(3.5, 2.4).bar("m", "v", geometry={})
+    plot.ticks("x", {"locator": {"kind": "auto"}}, which=which)
+    assert_readable(plot.render(), (3.5, 2.4))
+
+
+def test_texts_listed_for_a_colour_bar_stay_as_written():
+    grid = [[float(i * j) for i in range(4)] for j in range(4)]
+    figure = mp.plot().matrix("z", grid).size(3.5, 1.2).heatmap("z").render()
+    (bar,) = [ax for ax in figure.axes if hasattr(ax, "_colorbar")]
+    names = ["a rather long name of a value", "one more long name of a value"]
+    bar._colorbar.set_ticks([4, 4.5], labels=names)
+    figure.canvas.draw()
+    _axis_text.fit(figure)
+    assert [t.get_text() for t in bar.get_yticklabels()] == names

@@ -211,13 +211,15 @@ def test_label_colour_keeps_the_hue_and_reads_on_paper(color):
     assert (luminance(light) + 0.05) / 0.05 >= 4.5
 
 
-def _errors(count):
+def _errors(count, *, meet=False):
     """Steep parallel curves with markers: no room for a name between them."""
     snr = list(range(0, 17, 2))
     data = {"x": snr} | {
         name: [1 / (1 + math.exp(0.75 * (x - 5 - 2 * i))) for x in snr]
         for i, name in enumerate(NAMES[:count])
     }
+    if meet:
+        data[NAMES[1]][-1] = data[NAMES[0]][-1]
     plot = mp.plot(data).size(3.5, 2.4).yscale("log")
     for name in NAMES[:count]:
         plot.line("x", name, label=name, marker="o")
@@ -258,14 +260,14 @@ def test_names_of_close_ends_are_spread_in_order(render):
         assert lower.y1 <= upper.y0 + 1
 
 
-@pytest.mark.parametrize("case", ["converge", "cut off", "second axis"])
+@pytest.mark.parametrize("case", ["converge", "cut off", "meet", "second axis"])
 def test_no_margin_for_names_that_would_not_be_level_with_their_curve(render, case):
-    plot = _errors(3)
+    plot = _errors(3, meet=case == "meet")
     if case == "converge":
         plot.yscale("linear")
     elif case == "cut off":
         plot.ylim(1e-2, 1.5)
-    else:
+    elif case == "second axis":
         plot.secondary_yaxis("Copy").line("x", NAMES[0], label="Other", axis="y2")
     with pytest.warns(UserWarning, match="ordinary legend"):
         figure = render(plot, quiet=False)
@@ -439,3 +441,10 @@ def test_terminal_captions_name_directly_labelled_curves(capsys):
     assert "Panel 1 (a)" in output
     assert "Curves: Proposed, Baseline" in output
     assert "Lines: Target" in output
+
+
+def test_a_name_at_a_line_keeps_its_link(tmp_path):
+    plot = mp.plot({"x": X, "y": X}).line("x", "y")
+    plot.hline(4, label="Limit", label_at="left", href="https://e.org/limit")
+    plt.close(plot.save(tmp_path / "a.svg"))
+    assert "https://e.org/limit" in (tmp_path / "a.svg").read_text()

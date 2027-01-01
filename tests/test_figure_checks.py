@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import mudplot as mp
 import numpy as np
 import pytest
+from mudplot._quality import assess
 
 AXES: dict[str, Any] = {"x": "Load (%)", "y": "Delay (ms)"}
 
@@ -443,3 +444,118 @@ def test_a_figure_that_cannot_be_drawn_fails_the_check(visual):
     report = mp.lint_figure(spec, visual=visual)
     assert not report.ok and [issue.code for issue in report] == ["invalid-spec"]
     assert "speed" in report.issues[0].message
+
+
+LINKS = ["https://e.org/a", "https://e.org/b"]
+
+
+def _same_legend_twice(links, **legend):
+    plot = mp.plot({"x": [0, 1, 2], "y": [0, 1, 2]}).size(7, 3).layout(1, 2)
+    for panel, link in enumerate(links):
+        plot.line("x", "y", label="Model", color="blue", href=link, panel=panel)
+        plot.legend(location="center", panel=panel, **legend)
+    return plot
+
+
+def test_smart_keeps_the_legends_of_one_name_with_two_sources(tmp_path):
+    plot = _same_legend_twice(LINKS)
+    figure = plot.render(layout_policy="smart")
+    assert len(legends(figure)) == 2
+    assert "another source" in str(figure.mudplot_quality["repairs"])
+    plot.save(tmp_path / "a.svg", layout_policy="smart")
+    text = (tmp_path / "a.svg").read_text()
+    assert all(link in text for link in LINKS)
+
+
+def test_smart_keeps_the_only_link_of_a_common_legend(tmp_path):
+    plot = _same_legend_twice([None, LINKS[1]])
+    assert len(legends(plot.render(layout_policy="smart"))) == 1
+    plot.save(tmp_path / "a.svg", layout_policy="smart")
+    text = (tmp_path / "a.svg").read_text()
+    assert LINKS[1] in text
+
+
+def test_smart_keeps_the_panel_legends_without_room_for_a_common_one():
+    data = grouped(6)
+    data["g"] = [f"A very long name of method number {g[-1]}" for g in data["g"]]
+    plot = mp.plot(data).size(2.6, 1.3).layout(1, 2)
+    for panel in range(2):
+        plot.line("x", "y", group="g", panel=panel)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        figure = plot.render(layout_policy="smart")
+    assert len(legends(figure)) == 2 and not figure.legends
+    assert all(legend.get_visible() for legend in legends(figure))
+    assert "no free place" in str(figure.mudplot_quality["repairs"])
+
+
+@pytest.mark.parametrize("field", [{"href": "not-a-uri"}, {"citation": "a}bad"}])
+def test_a_malformed_reference_is_reported_before_drawing(field):
+    plot = mp.plot({"x": [0, 1], "y": [0, 1]}).line("x", "y", label="A", **field)
+    for visual in (False, True):
+        report = plot.lint(visual=visual)
+        assert not report.ok
+        assert [i.code for i in report if i.level == "error"] == ["invalid-spec"]
+
+
+def test_every_pair_of_coincident_texts_counts():
+    n = 1500
+    data = {"x": [1.0] * n, "y": [1.0] * n}
+    plot = mp.plot(data).scatter("x", "y").labels(**AXES)
+    figure = plot.render()
+    ax = figure.axes[0]
+    for _ in range(n):
+        ax.text(1, 1, "123")
+    (issue,) = [i for i in assess(figure, plot.spec) if i.code == "text-overlap"]
+    assert issue.message.startswith(f"{n * (n - 1) // 2} text overlaps")
+
+
+def test_log_axes_only_lose_values_of_drawn_groups():
+    data = {"x": [1, 2, 3], "y": [1, 2, -1], "g": ["A", "A", "B"]}
+    plot = mp.plot(data).line("x", "y", group="g", hue_order=["A"]).yscale("log")
+    assert not found(plot.labels(**AXES), "log-loss")
+    assert found(mp.plot(data).line("x", "y", group="g").yscale("log"), "log-loss")
+
+
+@pytest.mark.parametrize("visual", [False, True])
+def test_the_entry_limit_counts_the_legend_a_reader_gets(visual):
+    def warned(plot, limit):
+        report = plot.lint(visual=visual, max_legend_entries=limit)
+        return any("legend contains" in i.message for i in report)
+
+    data = {"x": [0, 1], "a": [0, 1], "b": [1, 2], "e": [0.1, 0.1]}
+    plot = mp.plot(data).layout(1, 2).line("x", "a", label="A")
+    plot.line("x", "b", label="B", panel=1)
+    assert not warned(plot, 1)
+    assert warned(plot.shared_legend(), 1) and not warned(plot, 2)
+    plot = mp.plot(data).line("x", "a", label="A")
+    plot.errorbar("x", "a", yerr="e", label="A")
+    plot.hline(0.5, label="L", label_at="left")
+    assert not warned(plot, 1)
+
+
+def test_bars_that_float_apart_hide_nothing():
+    data = {"x": ["A"] * 3, "bottom": [4, 0, 8], "height": [1, 2, 2]}
+    plot = mp.plot(data).bar("x", "height", geometry={"bottom": "bottom"})
+    assert not found(plot, "hidden-bars")
+    data = {"x": ["A"] * 3, "bottom": [1, 0, 2], "height": [2, 2, 2]}
+    plot = mp.plot(data).bar("x", "height", geometry={"bottom": "bottom"})
+    assert found(plot, "hidden-bars")
+
+
+def test_every_source_of_a_common_entry_keeps_its_slot(tmp_path):
+    bib = tmp_path / "refs.bib"
+    bib.write_text("@article{known, title={T}}")
+    plot = mp.plot({"x": [0, 1], "y": [0, 1]}).layout(1, 2)
+    for panel in range(2):
+        plot.line("x", "y", label="Model", citation="missing", panel=panel)
+    report = plot.shared_legend().lint(visual=True, bib=bib)
+    missing = [i for i in report if i.code == "bib-missing"]
+    assert [(i.panel, i.legend_entry) for i in missing] == [(0, 0), (1, 0)]
+
+
+def test_bars_cover_the_ticks_of_a_frame_without_a_grid():
+    data = {"m": ["a", "b"], "v": [1, 2]}
+    plot = mp.plot(data).bar("m", "v").grid_style(show=False)
+    figure = plot.secondary_yaxis("B").bar("m", "v", axis="y2").render()
+    assert [ax.get_axisbelow() for ax in figure.axes] == [True, True]

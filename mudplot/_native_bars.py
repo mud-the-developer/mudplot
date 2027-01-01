@@ -9,7 +9,7 @@ from struct import pack, unpack
 
 from ._components import BODY_FIELDS, _color, apply_component_style, style_issues
 from ._ecdf import finite_number
-from ._semantics import category_key
+from ._semantics import categorical, category_key, raw_key
 from ._stat import is_missing
 from .spec import AxisSpec, BarGeometrySpec, PieGeometrySpec
 from .theme import _bar_outline, _bar_width
@@ -118,12 +118,7 @@ class _CategoryAxis:
         return self.supplied_count - 1 - slot if self.top_down else slot
 
     def raw_position(self, value):
-        try:
-            key = category_key(value)
-        except ValueError:
-            # Raw layers historically accept labels such as the empty string.
-            key = ("str", str(value))
-        return self.place(self.slot(key)) + self.tick_offset
+        return self.place(self.slot(raw_key(value))) + self.tick_offset
 
     def claims(self, values):
         """Whether a raw column of another name holds one of these text categories.
@@ -216,11 +211,69 @@ def bar_domains(spec, pending):
                     if rows.categories and not domain.slots:
                         domain.tick_offset = rows.shift
                     for raw in rows.categories:
-                        domain.slot(category_key(raw))
+                        # A drawn row without a usable name is reported in place.
+                        if categorical(raw):
+                            domain.slot(category_key(raw))
             # Raw overlays may append ticks later, but cannot claim other columns.
             domain.supplied_count = len(domain.slots)
         for key, rows, joins in joined:
             yield key, rows, domain if joins else None
+
+
+def group_offsets(columns, layer, panel, ids) -> dict | None:
+    """Distance of each group's bars from their category, for an interval layer.
+
+    The one bar layer with the same groups on the same positions decides; ``None``
+    without such a layer. Groups are found by identity, in whatever order each layer
+    lists them.
+    """
+    kind = "barh" if layer.interval.orient == "h" else "bar"
+    found = [
+        bar
+        for bar in panel.layers
+        if bar.type == kind
+        and bar.group is not None
+        and (bar.x, bar.group, bar.axis) == (layer.x, layer.group, layer.axis)
+        and (
+            (cfg := bar.bar_geometry) is None
+            or (cfg.multiple, cfg.align) == ("dodge", "center")
+        )
+    ]
+    if len(found) != 1:
+        return None
+    bar = found[0]
+    if kind == "bar" and bar.bar_geometry is None:
+        width, levels = _raw_slots(columns, bar, panel, ids)
+    else:
+        try:
+            rows = bars(columns, bar, panel, ids)
+        except ValueError:
+            return None  # the bars report this themselves
+        width, levels = rows.width, [raw_key(key) for key, _ in rows.groups]
+    pitch = 0 if bar.group == bar.x else width / max(len(levels), 1)
+    return {
+        level: (index - (len(levels) - 1) / 2) * pitch
+        for index, level in enumerate(levels)
+    }
+
+
+def _raw_slots(columns, bar, panel, ids):
+    """Span and groups of raw bars, which skip a group that has no value at all."""
+    width = bar.bar_width
+    if width is None:
+        width = default_width(columns.get(bar.x, ()), panel.x)
+    if bar.hue_order is not None:
+        return width, [raw_key(level) for level in bar.hue_order]
+    drawn: dict = {}
+    for i in ids:
+        level, height = raw_key(columns[bar.group][i]), columns[bar.y][i]
+        try:
+            finite = math.isfinite(float(height))
+        except (TypeError, ValueError, OverflowError):
+            finite = False  # missing, or reported by the bars themselves
+        finite = finite and not is_missing(columns[bar.x][i])
+        drawn[level] = drawn.get(level, False) or finite
+    return width, [level for level, finite in drawn.items() if finite]
 
 
 def bars(columns, layer, panel, ids):

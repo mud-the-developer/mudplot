@@ -18,30 +18,29 @@ PASSES = 4
 PAD_INCHES = 0.02
 
 
-def _settle(fig) -> None:
-    """Draw and repair until nothing changes; the last state is always drawn.
+def _settle(fig) -> bool:
+    """Draw and repair until nothing changes; False if that takes too long.
 
-    Only that state may warn: a name too long for the canvas collapses the layout of
-    the first draw, and then wraps.
+    The last state is always drawn. Only that state may warn: a name too long for the
+    canvas collapses the layout of the first draw, and then wraps.
     """
-    for left in reversed(range(PASSES + 1)):
+    for left in reversed(range(PASSES + 2)):
         with warnings.catch_warnings(record=True) as raised:
             warnings.simplefilter("always")
             fig.canvas.draw()
-        if left:
-            # No short circuit: every helper must see the same drawn state.
-            moved = [
+        # No short circuit: every helper must see the same drawn state.
+        settled = left > 0 and not any(
+            [
                 _axis_text.fit(fig),
                 _value_labels.fit(fig),
                 _legend_place.place(fig, PAD_INCHES * fig.dpi),
             ]
-            if any(moved):
-                continue
-        for item in raised:
-            warnings.warn_explicit(
-                item.message, item.category, item.filename, item.lineno
-            )
-        return
+        )
+        if settled or not left:
+            break
+    for item in raised:
+        warnings.warn_explicit(item.message, item.category, item.filename, item.lineno)
+    return settled
 
 
 def _tick_spacing_size(_axis_name) -> float:
@@ -75,24 +74,28 @@ def finish(fig, spec, axes, policy: str | None, *, flat: bool = True) -> list[st
         _hold_tick_count(fig)
     repairs = name_axes(fig, spec, axes) if policy is not None else []
     _legend_place.shared_legend(fig, spec, axes)
+    settled = True
     if flat:
-        _settle(fig)
+        settled = _settle(fig)
     else:
         _legend_place.tight(fig, PAD_INCHES * fig.dpi)
         _value_labels.fit(fig)  # of the 2-D panels beside them
     if _direct_labels.decide(fig, spec, axes):
-        _settle(fig) if flat else fig.canvas.draw()
+        if flat:
+            settled = _settle(fig)
+        else:
+            fig.canvas.draw()
     if policy is not None:
         merged = merge_legends(fig, spec, axes, policy)
         if merged:
             repairs += merged
             if flat:
-                _settle(fig)
+                settled = _settle(fig)
     # Bitwise on purpose: both must run before the final draw.
     if _value_labels.place(fig) | _direct_labels.place(fig, spec, axes):
         fig.canvas.draw()
     if flat:
-        _warn_unfit(fig)
+        _warn_unfit(fig, settled)
     return repairs
 
 
@@ -102,7 +105,7 @@ def _intersects(a, b) -> bool:
     )
 
 
-def _warn_unfit(fig) -> None:
+def _warn_unfit(fig, settled: bool) -> None:
     """Say so when automatic text still leaves the canvas or overlaps."""
     from matplotlib.layout_engine import TightLayoutEngine
 
@@ -141,7 +144,7 @@ def _warn_unfit(fig) -> None:
         or bb.y1 > fig.bbox.y1 + 1
         for bb in boxes
     )
-    unfit = outside or any(
+    unfit = (not settled or outside) or any(
         _intersects(a, b) for index, a in enumerate(boxes) for b in boxes[index + 1 :]
     )
     if tight and boxes and not unfit:

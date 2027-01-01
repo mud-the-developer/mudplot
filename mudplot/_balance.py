@@ -6,6 +6,7 @@ import re
 import warnings
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 from itertools import pairwise
 from math import inf, sqrt
 from typing import Any
@@ -15,6 +16,7 @@ import numpy as np
 from matplotlib.collections import PathCollection
 from matplotlib.container import BarContainer, ErrorbarContainer
 from matplotlib.lines import Line2D
+from matplotlib.text import Text
 from numpy.typing import NDArray
 
 from ._layout_render import panel_axes
@@ -401,8 +403,24 @@ class _Trial:
             for i, ax in enumerate(panel_axes(self.figure))
         ]
 
+    @cached_property
     def risks(self):
         return _risks(self.spec, self.figure, self.trace, self.report)
+
+    @cached_property
+    def written(self):
+        """Names and numbers at the marks, which are left out where they lack room."""
+        return Counter(
+            text.get_text()
+            for text in self.figure.findobj(Text)
+            if hasattr(text, "_mudplot_generated") and text.get_visible()
+        )
+
+    def adds_to(self, base: _Trial) -> str | None:
+        """What this version makes worse, if anything."""
+        if added := self.risks - base.risks:
+            return "introduced " + ", ".join(sorted({key[0] for key in added}))
+        return "hid a name or number" if base.written - self.written else None
 
 
 def render_balanced(spec, fmt):
@@ -427,7 +445,6 @@ def render_balanced(spec, fmt):
             _LINT_TRACE.reset(token)
 
     def finish(trial, notes):
-        owned.remove(trial.figure)
         if outer is not None:
             vars(outer).update(vars(trial.trace))
         trial.figure.mudplot_quality = {
@@ -440,6 +457,7 @@ def render_balanced(spec, fmt):
             warnings.warn_explicit(
                 item.message, item.category, item.filename, item.lineno
             )
+        owned.remove(trial.figure)  # Until here an error closes this one too.
         return trial.figure
 
     try:
@@ -447,16 +465,17 @@ def render_balanced(spec, fmt):
         if not _eligible(spec):
             return finish(original, ["Kept the original: specialized layout or marks."])
         base, moved = original, []
-        covering = {i.panel for i in original.report if i.code == "legend-data"}
+        covering = _covering(original)
         if covering:
             cleared = draw(_legends_above(spec, covering))
-            if not cleared.risks() - original.risks():
+            freed = covering - _covering(cleared)
+            if freed and cleared.adds_to(original) is None:
                 base = cleared
                 moved = [
                     f"Panel {i}: moved the legend above the axes, off the data."
-                    for i in sorted(covering)
+                    for i in sorted(freed)
                 ]
-        spaces, risks = base.spaces(), base.risks()
+        spaces = base.spaces()
         reason, previous = "every size is already set", None
         for type_sizes in _TYPE_SIZES:
             theme = _frame(base.spec.theme, base.spec, spaces, type_sizes)
@@ -474,9 +493,8 @@ def render_balanced(spec, fmt):
                 if crowded is not None:
                     reason = f"panel {crowded} lost clearance"
                     continue
-            if added := trial.risks() - risks:
-                codes = ", ".join(sorted({key[0] for key in added}))
-                reason = f"sizing introduced {codes}"
+            if (problem := trial.adds_to(base)) is not None:
+                reason = f"sizing {problem}"
                 continue
             return finish(trial, moved + notes)
         return finish(base, [*moved, f"Kept the original sizes: {reason}."])
@@ -485,14 +503,26 @@ def render_balanced(spec, fmt):
             plt.close(figure)
 
 
+def _covering(trial) -> set[int]:
+    """Panels whose own legend lies on data, where the layout chose its place."""
+    if trial.spec.shared_legend is not None:
+        return set()
+    covering = {i.panel for i in trial.report if i.code == "legend-data"}
+    return {
+        index
+        for index, panel in enumerate(trial.spec.panels)
+        if index in covering
+        and panel.legend.bbox_to_anchor is None
+        and panel.legend.location != "direct"
+    }
+
+
 def _legends_above(spec, panels):
     return replace(
         spec,
         panels=[
             replace(panel, legend=replace(panel.legend, location="outside top"))
             if i in panels
-            and panel.legend.bbox_to_anchor is None
-            and panel.legend.location != "direct"
             else panel
             for i, panel in enumerate(spec.panels)
         ],

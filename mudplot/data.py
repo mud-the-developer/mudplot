@@ -35,7 +35,7 @@ def _plain_value(value):
     if value is None or type(value) in (bool, int, str):
         return value
     if isinstance(value, float):
-        return None if math.isnan(value) else value
+        return None if math.isnan(value) else float(value)  # also of np.float64
     value_type = type(value)
     if value_type.__name__ in (
         "NAType",

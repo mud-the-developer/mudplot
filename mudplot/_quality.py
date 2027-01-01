@@ -31,6 +31,7 @@ from ._lint import LintIssue, LintReport
 from ._lint_artists import bar_findings
 from ._mpl_context import matplotlib_context
 from ._recommend import numeric_warnings
+from ._semantics import raw_key
 from .color.convert import srgb_to_lab
 from .color.distance import delta_e2000
 from .spec import ThemeSpec
@@ -130,12 +131,13 @@ def _corners_overlap(a, b):
 
 
 def _overlapping_texts(texts, boxes, renderer):
-    """Index pairs of texts that print over each other, in drawing order."""
+    """How many pairs of texts print over each other, and the first one drawn."""
     if len(texts) < 2:
-        return []
+        return 0, None
     bounds = np.array([box.extents for box in boxes])
     order = np.argsort(bounds[:, 0], kind="stable")
     bounds = bounds[order]
+    upright = np.array([texts[i].get_rotation() % 90 == 0 for i in order])
     corners = {}
 
     def outline(index):
@@ -143,7 +145,7 @@ def _overlapping_texts(texts, boxes, renderer):
             corners[index] = _text_corners(texts[index], boxes[index], renderer)
         return corners[index]
 
-    pairs = []
+    count, first = 0, (len(texts), 0)
     ends = np.searchsorted(bounds[:, 0], bounds[:, 2] - 1)
     for i, end in enumerate(ends):
         near = slice(i + 1, end)
@@ -151,11 +153,20 @@ def _overlapping_texts(texts, boxes, renderer):
             bounds[near, 1], bounds[i, 1]
         )
         widths = np.minimum(bounds[near, 2], bounds[i, 2]) - bounds[near, 0]
-        for j in np.flatnonzero((shared > 1) & (widths > 1)) + i + 1:
-            left, right = sorted((int(order[i]), int(order[j])))
-            if _corners_overlap(outline(left), outline(right)):
-                pairs.append((left, right))
-    return sorted(pairs)
+        hits = np.flatnonzero((shared > 1) & (widths > 1)) + i + 1
+        # The boxes of upright texts are exact, only tilted ones need a closer look.
+        exact = upright[i] & upright[hits]
+        found = [int(j) for j in order[hits[exact]]]
+        found += [
+            int(j)
+            for j in order[hits[~exact]]
+            if _corners_overlap(outline(int(order[i])), outline(int(j)))
+        ]
+        if found:
+            count += len(found)
+            one, other = sorted((int(order[i]), min(found)))
+            first = min(first, (one, other))
+    return count, first if count else None
 
 
 def _overlaps(a, b):
@@ -283,6 +294,11 @@ def _legends(figure):
         for legend in [*(ax.get_legend() for ax in _axes(figure)), *figure.legends]
         if legend is not None and legend.get_visible()
     ]
+
+
+def legend_sizes(figure) -> list[int]:
+    """Entries of every legend that is drawn."""
+    return [len(legend.get_texts()) for legend in _legends(figure)]
 
 
 def _collisions(figure, renderer):
@@ -561,6 +577,10 @@ def _lost_on_log(panel, columns, axes):
     for li, layer in enumerate(panel.layers):
         target = axes[1] if layer.axis == "y2" and len(axes) > 1 else axes[0]
         fields = _axis_fields(layer)
+        listed = True
+        if layer.group in columns and layer.hue_order is not None:
+            order = set(map(raw_key, layer.hue_order))
+            listed = np.array([raw_key(v) in order for v in columns[layer.group]])
         missing = [
             [
                 v is None or (isinstance(v, float) and math.isnan(v))
@@ -575,7 +595,7 @@ def _lost_on_log(panel, columns, axes):
             if scale != "log" or name not in columns:
                 continue
             values = np.array(_numbers(columns[name]))
-            drawn = np.isfinite(values) & ~np.any(missing, axis=0)
+            drawn = np.isfinite(values) & ~np.any(missing, axis=0) & listed
             lost = int(np.count_nonzero(drawn & (values <= 0)))
             if lost:
                 yield li, name, lost, int(drawn.sum())
@@ -763,10 +783,9 @@ def assess(figure, spec, *, min_font_pt=8.0, trace=None):
             "Choose an installed font covering these characters after setting style.",
         )
     boxes = [_text_box(text, renderer) for text in texts]
-    overlapping = _overlapping_texts(texts, boxes, renderer)
-    overlaps = len(overlapping)
-    if overlapping:
-        left, right = (texts[index] for index in overlapping[0])
+    overlaps, first = _overlapping_texts(texts, boxes, renderer)
+    if first is not None:
+        left, right = (texts[index] for index in first)
         add(
             "text-overlap",
             f"{overlaps} text overlaps; first: "
@@ -1190,11 +1209,14 @@ def _ordinary_legends(spec, axes):
 
 
 def _common_entries(legends):
-    """One entry per name and look, or the sentence that says why not."""
+    """Every entry with all of its handles, or the sentence that says why not."""
+    from ._legend_place import entry_name
+
     titles = {legend.get_title().get_text() for _, _, legend, _ in legends}
     if len(titles) > 1:
         return None, "their titles differ"
-    looks, names, entries = {}, {}, []
+    looks, names, sources = {}, {}, {}
+    entries, by_name = [], {}
     for index, ax, legend, _ in legends:
         offered = ax._mudplot_legend_entries
         styles = dict(
@@ -1204,8 +1226,9 @@ def _common_entries(legends):
                 strict=True,
             )
         )
-        for handle, name in zip(offered.handles, offered.labels, strict=True):
-            look = _look(handle) or (styles.get(name) or (None,))[-1]
+        for handle, label in zip(offered.handles, offered.labels, strict=True):
+            look = _look(handle) or (styles.get(label) or (None,))[-1]
+            name, source = entry_name(handle, label)
             owner, known = looks.setdefault(name, (index, look))
             if owner != index and known != look:
                 return None, f"{name!r} looks different in panels {owner} and {index}"
@@ -1216,14 +1239,69 @@ def _common_entries(legends):
                     "look the same"
                 )
             if looks[name][0] == index:
-                entries.append((handle, name))
+                entries.append([(handle, label)])
+                by_name.setdefault(name, entries[-1])
+                sources.setdefault(name, source)
+                continue
+            known = sources[name]
+            if source and known and source != known:
+                return None, f"{name!r} has another source in panel {index}"
+            # The handle that carries the source speaks for the entry.
+            sources[name] = known or source
+            by_name[name].insert(
+                len(by_name[name]) if known or not source else 0, (handle, label)
+            )
     return entries, ""
+
+
+def _place_common(figure, entries, legends, size):
+    """One outside legend for ``entries``, or ``None`` where no place is free."""
+    from ._legend_style import legend_handlers
+
+    handles, labels = map(list, zip(*(same[0] for same in entries), strict=True))
+    handlers = {}
+    for _, ax, _, config in legends:
+        offered = ax._mudplot_legend_entries
+        handlers |= legend_handlers(offered.handles, config, offered.handlers)
+    first = legends[0]
+    replaced = [text for _, _, old, _ in legends for text in _legend_texts(old)]
+    for location in ("outside upper center", "outside lower center"):
+        for columns in range(min(4, len(handles)), 0, -1):
+            shared = figure.legend(
+                handles,
+                labels,
+                loc=location,
+                ncols=columns,
+                fontsize=size,
+                title=first[3].title,
+                frameon=first[3].frame,
+                handler_map=handlers,
+            )
+            figure.canvas.draw()
+            renderer = figure.canvas.get_renderer()
+            box = shared.get_window_extent(renderer)
+            own = [*replaced, *_legend_texts(shared)]
+            if (
+                _inside(box, figure.bbox)
+                and not any(_overlaps(box, ax.bbox) for ax in native_axes(figure))
+                and not any(
+                    _overlaps(box, text.get_window_extent(renderer))
+                    for text in drawn_texts(figure)
+                    if text not in own
+                )
+            ):
+                return shared
+            shared.remove()
+    return None
+
+
+def _legend_texts(legend):
+    return [*legend.get_texts(), legend.get_title()]
 
 
 def merge_legends(figure, spec, axes, policy):
     """Replace colliding or repeated panel legends on a settled, drawn layout."""
     from ._legend_place import link_texts
-    from ._legend_style import legend_handlers
     from ._render import _LINT_TRACE
 
     repairs = []
@@ -1246,49 +1324,25 @@ def merge_legends(figure, spec, axes, policy):
     legends = _ordinary_legends(spec, axes)
     keys = [_legend_key(legend) for _, _, legend, _ in legends]
     own = {legend for _, _, legend, _ in legends}
-    if len(set(keys)) < len(keys) or any(
+    if len(set(keys)) == len(keys) and not any(
         legend in own for legend, _ in _collisions(figure, figure.canvas.get_renderer())
     ):
-        entries, reason = _common_entries(legends)
-        if entries is None:
-            repairs.append(f"Kept the panel legends: {reason}.")
-            return repairs
-        handles, labels = map(list, zip(*entries, strict=True))
-        handlers = {}
-        for _, ax, legend, config in legends:
-            offered = ax._mudplot_legend_entries
-            handlers |= legend_handlers(offered.handles, config, offered.handlers)
-            legend.remove()
-        placed = False
-        for location in ("outside upper center", "outside lower center"):
-            for columns in range(min(4, len(handles)), 0, -1):
-                shared = figure.legend(
-                    handles,
-                    labels,
-                    loc=location,
-                    ncols=columns,
-                    fontsize=spec.theme.font.tick_size,
-                    title=legends[0][3].title,
-                    frameon=legends[0][3].frame,
-                    handler_map=handlers,
-                )
-                figure.canvas.draw()
-                renderer = figure.canvas.get_renderer()
-                box = shared.get_window_extent(renderer)
-                own_texts = [*shared.get_texts(), shared.get_title()]
-                placed = _inside(box, figure.bbox) and not any(
-                    _overlaps(box, text.get_window_extent(renderer))
-                    for text in drawn_texts(figure)
-                    if text not in own_texts
-                )
-                if placed or (location == "outside lower center" and columns == 1):
-                    break
-                shared.remove()
-            if placed:
-                break
-        link_texts(shared, handles)
-        repairs.append("Moved colliding/repeated legends to one outside legend.")
-    return repairs
+        return repairs
+    entries, reason = _common_entries(legends)
+    if entries is None:
+        return [*repairs, f"Kept the panel legends: {reason}."]
+    for legend in own:
+        legend.set_visible(False)
+    shared = _place_common(figure, entries, legends, spec.theme.font.tick_size)
+    if shared is None:
+        for legend in own:
+            legend.set_visible(True)
+        return [*repairs, "Kept the panel legends: one for all has no free place."]
+    for legend in own:
+        legend.remove()
+    shared._mudplot_entry_handles = [[h for h, _ in same] for same in entries]
+    link_texts(shared, [same[0][0] for same in entries])
+    return [*repairs, "Moved colliding/repeated legends to one outside legend."]
 
 
 def record(figure, spec, policy, repairs):

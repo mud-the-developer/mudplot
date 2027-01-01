@@ -383,3 +383,41 @@ def test_references_and_a_shared_legend_keep_such_names(render):
     shared.bar("m", "v", group="m").bar("m", "v", group="m", panel=1)
     figure = render(shared.shared_legend("outside top"))
     assert _texts(figure.legends[0]) == ["Ours", "Neural"]
+
+
+LINKS = ["https://e.org/a", "https://e.org/b"]
+
+
+@pytest.mark.parametrize("links", [LINKS, [LINKS[0], None], [None, LINKS[0]]])
+def test_a_common_legend_loses_no_link(links, tmp_path):
+    plot = mp.plot({"x": [0, 1], "y": [0, 1]}).layout(1, 2)
+    for panel, link in enumerate(links):
+        plot.line("x", "y", label="Model", color="blue", href=link, panel=panel)
+    plot.shared_legend().save(tmp_path / "links.svg")
+    text = (tmp_path / "links.svg").read_text()
+    assert all(link in text for link in links if link)
+    figure = plot.render()
+    assert len(figure.legends[0].get_texts()) == len([link for link in links if link])
+
+
+def test_a_common_legend_lists_a_range_once():
+    data = {"x": [0, 1], "a": [0, 1], "b": [1, 2], "c": [4, 9]}
+    plot = mp.plot(data).layout(1, 2)
+    plot.band("x", "a", "b", label="Range", color="blue")
+    plot.band("x", "a", "c", label="Range", color="blue", panel=1)
+    (legend,) = plot.shared_legend().render().legends
+    assert [t.get_text() for t in legend.get_texts()] == ["Range"]
+
+
+def test_a_common_legend_below_a_named_guide_leaves_the_panels_alone():
+    data = {"x": [0, 1, 2], "y": [1, 2, 3], "c": [1.0, 2.0, 3.0]}
+    plot = mp.plot(data).size(7, 3).layout(1, 2)
+    for panel in range(2):
+        roles = {"hue": "c", "hue_kind": "numeric", "scale_id": "c"}
+        plot.scatter("x", "y", semantics=roles, colorbar=True, panel=panel)
+        plot.line("x", "y", label="Fit", panel=panel)
+    plot.shared_guides([{"scale_id": "c", "location": "outside top"}])
+    figure = plot.shared_legend("outside top").render()
+    frame = panel_axes(figure)[0].bbox
+    assert frame.height > 0.5 * figure.bbox.height
+    assert not problems(figure)

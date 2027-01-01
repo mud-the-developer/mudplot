@@ -436,3 +436,12 @@ plt.close(f)
         env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
         check=True,
     )
+
+
+def test_fractions_of_a_second_beside_a_y_axis_keep_their_clock():
+    days = ["1970-01-12T12:34:12.000Z", "1970-01-12T12:34:12.400Z"]
+    plot = mp.plot({"x": [0, 1], "t": days}).size(3, 4).line("x", "t")
+    figure = plot.date_axis("y", timezone="UTC").render()
+    figure.canvas.draw()
+    texts = [t.get_text() for t in figure.axes[0].get_yticklabels() if t.get_text()]
+    assert any("12:34" in text for text in texts)

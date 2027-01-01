@@ -1,6 +1,7 @@
 """Physical-size and data-integrity checks for whitespace-aware print sizing."""
 
 import json
+import warnings
 from contextlib import contextmanager
 from dataclasses import replace
 
@@ -259,3 +260,35 @@ def test_cli_balanced_export_and_lint_preserve_source(tmp_path, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["measurements"]["repairs"]
     assert src.read_bytes() == original
+
+
+def test_a_warning_as_error_leaves_no_figure_open():
+    plot = mp.plot({"m": ["a", "b"], "v": [1, 2]}).bar("m", "v", label="A")
+    plot.legend(location="direct")
+    before = plt.get_fignums()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        with pytest.raises(UserWarning):
+            plot.render(layout_policy="balanced")
+    assert plt.get_fignums() == before
+
+
+def test_larger_type_never_costs_a_number():
+    def shown(figure):
+        texts = [t for ax in figure.axes for t in ax.texts if t.get_visible()]
+        return sorted(t.get_text() for t in texts)
+
+    data = {"m": ["a", "b"] * 3, "v": [3, 4, 1, 1, 3, 2], "g": list("ppqqrr")}
+    plot = mp.plot(data)
+    plot.bar("m", "v", group="g", geometry={"multiple": "stack"}, value_labels=".2f")
+    for height in (1.2, 1.35, 1.5, 1.65, 1.8):
+        plot.size(3.5, height)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            assert shown(plot.render(layout_policy="balanced")) == shown(plot.render())
+
+
+def test_only_a_moved_legend_is_reported():
+    plot = _plot().legend(bbox_to_anchor=[0.5, 0.5])
+    with _balanced(plot) as fig:
+        assert not any("moved" in note for note in fig.mudplot_quality["repairs"])

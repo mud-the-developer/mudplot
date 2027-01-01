@@ -5,7 +5,7 @@ from itertools import pairwise
 from ._components import apply_component_style
 from ._native_geometry import SEGMENTS, SPANS
 from ._series_style import layer_cue, take_color
-from .theme import _error_strokes
+from .theme import _error_points, _error_strokes
 
 
 def apply_scatter_style(artist, style):
@@ -27,13 +27,13 @@ def apply_scatter_style(artist, style):
         artist.set_alpha(style.alpha)
 
 
-def _label_error_points(ax, layer, xs, ys, errors) -> None:
+def _label_error_points(ax, layer, xs, ys, errors, written) -> None:
     from ._value_labels import label_points, label_size, texts
 
     below, above = ([0.0] * len(ys),) * 2 if errors is None else errors
     label_points(
         ax,
-        texts(layer, ys),
+        texts(layer, written),
         xs,
         ys,
         [y - e for y, e in zip(ys, below, strict=True)],
@@ -96,7 +96,7 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
         draw_intervals(ax, layer, prepared, colors, theme, layer_slot)
         return
     trace = _LINT_TRACE.get()
-    for key, xs, ys, errors in prepared if kind == "errorbar" else ():
+    for key, xs, ys, errors, written in prepared if kind == "errorbar" else ():
         ink = take_color(colors, layer, key)
         if not xs:
             continue
@@ -106,11 +106,6 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
             or layer_cue(theme, "markers", layer, key, 0, cycle=False)
             or "o"
         )
-        points = (
-            {"fmt": marker}
-            if layer.line_style is None
-            else {"fmt": "", "marker": marker, "linestyle": layer.line_style}
-        )
         error_width, cap_width = _error_strokes(layer, theme)
         # Line and error ranges have separate existing stroke owners.
         container = ax.errorbar(
@@ -118,7 +113,7 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
             ys,
             xerr=errors[0],
             yerr=errors[1],
-            **points,
+            **_error_points(marker, layer.line_style),
             label=_decorate_series_label(layer, key),
             color=ink,
             alpha=layer.alpha,
@@ -135,7 +130,7 @@ def draw_geometry(ax, layer, prepared, colors, index, theme, layer_slot):
         if point is not None:
             apply_component_style(point, style)
         if layer.value_labels:
-            _label_error_points(ax, layer, xs, ys, errors[1])
+            _label_error_points(ax, layer, xs, ys, errors[1], written)
     if kind == "band":
         draw = ax.fill_betweenx if layer.orient == "h" else ax.fill_between
         cfg = layer.fill

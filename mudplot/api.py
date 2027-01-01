@@ -9,6 +9,7 @@ path a future Rust/htmx editor would drive.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from types import EllipsisType
 from typing import TYPE_CHECKING, Any, cast
 
 from . import actions as A
@@ -2984,7 +2985,7 @@ class Plot:
 
     def zlabel(
         self,
-        label: str = "",
+        label: str | EllipsisType = ...,
         *,
         scale: str | None = None,
         limits: list[float] | None = None,
@@ -2992,12 +2993,13 @@ class Plot:
     ) -> Plot:
         """Configure the z-axis of a ``projection3d()`` panel.
 
-        A later call changes only what it names.
+        A later call changes only what it names; ``""`` clears the label.
         """
         if self._has_axis("z", panel):
             return self._change_axis("z", label, scale, limits, panel)
+        text = "" if label is ... else label
         return self.dispatch(
-            A.SetZAxis(label=label, scale=scale or "linear", limits=limits, panel=panel)
+            A.SetZAxis(label=text, scale=scale or "linear", limits=limits, panel=panel)
         )
 
     def _has_axis(self, axis: str, panel: int) -> bool:
@@ -3005,7 +3007,7 @@ class Plot:
         return 0 <= panel < len(panels) and getattr(panels[panel], axis) is not None
 
     def _change_axis(self, axis, label, scale, limits, panel) -> Plot:
-        if label:
+        if label is not ...:
             self.dispatch(A.SetAxisLabel(axis, label, panel=panel))
         if scale is not None:
             self.dispatch(A.SetScale(axis, scale, panel=panel))
@@ -3711,7 +3713,7 @@ class Plot:
 
     def secondary_yaxis(
         self,
-        label: str | None = "",
+        label: str | EllipsisType | None = ...,
         *,
         scale: str | None = None,
         limits: list[float] | None = None,
@@ -3719,13 +3721,14 @@ class Plot:
     ) -> Plot:
         """Add or configure y2; pass ``None`` as the label to remove it.
 
-        A later call changes only what it names.
+        A later call changes only what it names; ``""`` clears the label.
         """
         if label is not None and self._has_axis("y2", panel):
             return self._change_axis("y2", label, scale, limits, panel)
+        text = "" if label is ... else label
         return self.dispatch(
             A.SetSecondaryAxis(
-                label=label, scale=scale or "linear", limits=limits, panel=panel
+                label=text, scale=scale or "linear", limits=limits, panel=panel
             )
         )
 

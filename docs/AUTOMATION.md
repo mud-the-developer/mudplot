@@ -87,7 +87,7 @@ These options of `create` need v4.1. They write ordinary settings that
 | Option | Result |
 | --- | --- |
 | `--kind interval` | Estimates with their bounds. Numbers as `--x` and names as `--y` list the names down the page |
-| `--lower COLUMN --upper COLUMN` | Error bars from absolute bounds, for `line`, `bar`, `barh` and `interval` |
+| `--lower COLUMN --upper COLUMN` | Absolute bounds: error bars for `bar`, `barh`, `interval` and a `line` over named categories, a band along any other `line` |
 | `--value-labels [FORMAT]` | The value written at each mark, such as `.1f%` |
 | `--facet COLUMN` | One panel per value with common axes and one legend; not for `barh` |
 | `--date [ZONE]` | `--x` read as ISO dates. Dates without a zone use `ZONE`, by default UTC |

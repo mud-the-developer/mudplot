@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import pairwise
+from typing import Any
 
 from ._ecdf import finite_number
-from ._native_bars import BarRows, default_width, position_bars
-from ._semantics import category_key
+from ._native_bars import BarRows, group_offsets, position_bars
+from ._semantics import categorical, category_key, raw_key
 from ._stat import is_missing
 from .spec import AxisSpec, IntervalSpec
 
@@ -39,8 +40,8 @@ class IntervalRows:
     groups: list
     spacing: float
     apart: bool
-    # Distance between the grouped bars these intervals sit on, if there are any.
-    pitch: float | None
+    # Place of each group on the grouped bars of the panel, if there are any.
+    offsets: dict | None
     # A list down the page starts at the top; bars on the same axis overrule it.
     top_down: bool
     shift = 0.0
@@ -70,6 +71,7 @@ def intervals(columns, layer, panel, ids) -> IntervalRows:
         _value_axes,
         check_coordinate,
         cohorts,
+        coordinates,
     )
 
     cfg = layer.interval
@@ -140,7 +142,10 @@ def intervals(columns, layer, panel, ids) -> IntervalRows:
                 if bound is not None:
                     check_coordinate(bound, val_axis.scale)
         points[i] = (value, low, high, written[i])
-    found = sorted({float(v) for v in category if finite_number(v)})
+    places = [value for value in category if not is_missing(value)]
+    counted = pos_axis.temporal is not None or all(map(finite_number, places))
+    at: list[Any] = coordinates(places, pos_axis) if counted else []
+    found = sorted(set(at))
     spacing = min((b - a for a, b in pairwise(found)), default=1.0)
     return IntervalRows(
         cfg,
@@ -154,27 +159,22 @@ def intervals(columns, layer, panel, ids) -> IntervalRows:
         spacing,
         # Groups that are the categories themselves have nothing beside them.
         len(groups) > 1 and layer.group != layer.x,
-        _bar_pitch(columns, layer, panel, pos_axis, len(groups)),
+        _bar_places(columns, layer, panel, ids, groups),
         horizontal,
     )
 
 
-def _bar_pitch(columns, layer, panel, pos_axis, count: int) -> float | None:
-    kind = "barh" if layer.interval.orient == "h" else "bar"
-    for bar in panel.layers:
-        cfg = bar.bar_geometry
-        if (
-            bar.type == kind
-            and bar.group is not None
-            and (bar.group, bar.axis, bar.hue_order)
-            == (layer.group, layer.axis, layer.hue_order)
-            and (cfg is None or (cfg.multiple, cfg.align) == ("dodge", "center"))
-        ):
-            width = bar.bar_width
-            if width is None:
-                width = default_width(columns.get(bar.x, ()), pos_axis)
-            return width / count
-    return None
+def _bar_places(columns, layer, panel, ids, groups) -> dict | None:
+    if layer.group is None or layer.interval.dodge is not None:
+        return None
+    offsets = group_offsets(columns, layer, panel, ids)
+    drawn = [
+        raw_key(key)
+        for key, rows in groups
+        if any(not is_missing(columns[layer.y][i]) for i in rows)
+    ]
+    # A group without a bar has no place among them.
+    return offsets if offsets and all(key in offsets for key in drawn) else None
 
 
 # Supplied marks that share the category slots of their axis.
@@ -197,35 +197,33 @@ def position_intervals(rows: IntervalRows, domain):
     if domain is not None:
         if rows.pos_axis.scale != "linear":
             raise ValueError("interval categories need a linear position axis")
-        at = {
-            i: domain.place(domain.slot(category_key(raw))) + domain.tick_offset
+        slots = {
+            i: domain.slot(category_key(raw))
             for i, raw in rows.positions.items()
+            if rows.points[i][0] is not None or categorical(raw)
         }
+        at = {i: domain.place(slot) + domain.tick_offset for i, slot in slots.items()}
         domain.filled |= {
-            domain.slot(category_key(raw))
-            for i, raw in rows.positions.items()
-            if rows.points[i][0] is not None
+            slot for i, slot in slots.items() if rows.points[i][0] is not None
         }
     else:
         placed = coordinates(rows.positions.values(), rows.pos_axis)
         at = dict(zip(rows.positions, placed, strict=True))
     step = 0.0
-    if rows.apart:
-        if cfg.dodge is not None:
-            if rows.pos_axis.scale != "linear" and cfg.dodge:
-                raise ValueError("interval dodge needs a linear position axis")
-            step = cfg.dodge * spacing / (len(groups) - 1)
-        elif rows.pitch is not None:
-            step = rows.pitch
-        elif domain is not None:
-            step = _SPAN / len(groups)
-    # The first group leads in reading order: left, or on top of a list. Bars keep
-    # their own order.
-    if rows.horizontal and rows.pitch is None and (domain is None or domain.top_down):
+    if rows.apart and cfg.dodge is not None:
+        if rows.pos_axis.scale != "linear" and cfg.dodge:
+            raise ValueError("interval dodge needs a linear position axis")
+        step = cfg.dodge * spacing / (len(groups) - 1)
+    elif rows.apart and domain is not None:
+        step = _SPAN / len(groups)
+    # The first group leads in reading order: left, or on top of a list.
+    if rows.horizontal and (domain is None or domain.top_down):
         step = -step
     result = []
     for index, (key, members) in enumerate(groups):
         offset = (index - (len(groups) - 1) / 2) * step
+        if rows.offsets is not None:
+            offset = rows.offsets.get(raw_key(key), 0.0)
         points = []
         for i in members:
             if i not in at:
@@ -255,6 +253,19 @@ def _joined(points, domain):
     return joined
 
 
+def _draw_bounds(ax, container, at, bounds, horizontal) -> None:
+    """Put the supplied bounds on the page; distances from the value round them."""
+    import numpy as np
+
+    _, caps, (ranges,) = container.lines
+    for cap, ends in zip(caps, bounds, strict=True) if caps else ():
+        (cap.set_xdata if horizontal else cap.set_ydata)(ends)
+    corners = [(ends, at) if horizontal else (at, ends) for ends in bounds]
+    segments = np.stack([np.column_stack(corner) for corner in corners], axis=1)
+    ranges.set_segments(list(segments))
+    ax.update_datalim(segments[np.isfinite(segments).all(axis=(1, 2))].reshape(-1, 2))
+
+
 def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
     import numpy as np
 
@@ -268,13 +279,13 @@ def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
     trace = _LINT_TRACE.get()
     cycle = theme.redundant_encoding and (len(groups) > 1 or layer_slot is not None)
     width, cap_width = _error_strokes(layer, theme)
-    on_bars = getattr(colors, "on_bars", False)
     size = 5 if layer.marker_size is None else layer.marker_size
     for index, (key, points) in enumerate(groups):
         ink = take_color(colors, layer, key)
         if all(point.value is None for point in points):
             continue
         slot = index if layer_slot is None else layer_slot
+        on_bars = colors.on_bar(key)
         marker = layer.marker
         if marker is None:
             # A bar already shows the estimate with its end.
@@ -289,16 +300,15 @@ def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
         values = np.array(
             [np.nan if point.value is None else point.value for point in points]
         )
+        # A point without bounds draws no range, not one of length zero.
         lows, highs = (
-            np.array(
-                [
-                    value if (bound := getattr(point, side)) is None else bound
-                    for point, value in zip(points, values, strict=True)
-                ]
+            np.array([np.nan if bound is None else bound for bound in side])
+            for side in (
+                [point.low for point in points],
+                [point.high for point in points],
             )
-            for side in ("low", "high")
         )
-        bounded = any(point.low is not None for point in points)
+        bounded = np.isfinite(lows).any()
         errors = np.array([values - lows, highs - values]) if bounded else None
         container = ax.errorbar(
             *((values, at) if rows.horizontal else (at, values)),
@@ -317,6 +327,8 @@ def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
             capthick=cap_width,
             alpha=layer.alpha,
         )
+        if bounded:
+            _draw_bounds(ax, container, at, (lows, highs), rows.horizontal)
         if on_bars and not (layer.color or layer.error_color):
             note_errors(ax, container)
         if trace is not None:

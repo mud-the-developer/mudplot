@@ -193,7 +193,7 @@ def _error_data(columns, layer, axes, groups):
         for p in names
     ]
     needs = [xc, yc, *(series for pair in err if pair is not None for series in pair)]
-    result = []
+    result = []  # per group: level, coordinates, errors and y as written
     for key, group in groups:
         ids = [i for i in group if all(not is_missing(series[i]) for series in needs)]
         xs, ys = (
@@ -218,7 +218,7 @@ def _error_data(columns, layer, axes, groups):
                         "error endpoint collapses at native coordinate precision"
                     )
             native_errors.append(magnitudes)
-        result.append((key, xs, ys, native_errors))
+        result.append((key, xs, ys, native_errors, [yc[i] for i in ids]))
     return result
 
 

@@ -15,6 +15,7 @@ from ._line import categorical_predictor, line_rows
 from ._semantics import category_key, levels
 from ._series_style import layer_cue, take_color
 from ._stat import explicit_line_inference, stat_config, stat_key
+from ._value_labels import label_points, label_size, texts
 from .theme import _curve_width, _lightstep_cues
 
 
@@ -344,3 +345,17 @@ def draw_raw_lines(
         dot_isolated(ax, artist)
         if mapped is not None:
             mapped["artist"] = artist
+        elif layer.value_labels:
+            written = [data[layer.y][row] for row in np.flatnonzero(mask)]
+            size = 6 if marker_size is None else marker_size
+            label_points(
+                ax,
+                texts(layer, written),
+                predictor,
+                response,
+                response,
+                response,
+                radius=0 if marker is None else size / 2,
+                horizontal=horizontal,
+                size=label_size(),
+            )

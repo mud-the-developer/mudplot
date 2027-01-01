@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from ._layout import resolve_policy
-from ._series_style import names_on_axis, unlisted_layers
+from ._series_style import companions, names_on_axis, unlisted_layers
 from .bib import ReferenceCatalog
 from .spec import FigureSpec
 from .theme import JOURNAL_PROFILES, JournalProfile
@@ -75,22 +75,30 @@ class LintReport:
 
 
 def _legend_entry_counts(spec: FigureSpec) -> list[int]:
-    counts = []
+    """Entries of every legend a reader gets: one per panel, or a shared one."""
+    columns, shared = spec.data.columns, spec.shared_legend is not None
+    counts, names = [], set()
     for panel in spec.panels:
-        if not panel.legend.show:
-            counts.append(0)
+        if not panel.legend.show and not shared:
             continue
-        n = 0
         unlisted = unlisted_layers(spec, panel)
+        pairs = companions(panel, columns)
+        found = []
         for index, layer in enumerate(panel.layers):
-            if index in unlisted:
+            owner = panel.layers[pairs[index]] if index in pairs else None
+            if (
+                index in unlisted
+                or layer.label_at is not None
+                or (owner is not None and (layer.group or layer.label == owner.label))
+            ):
                 continue
-            if layer.group and layer.group in spec.data.columns:
-                n += len({str(v) for v in spec.data.columns[layer.group]})
+            if layer.group and layer.group in columns:
+                found += {str(v) for v in columns[layer.group]}
             elif layer.label:
-                n += 1
-        counts.append(n)
-    return counts
+                found.append(layer.label)
+        counts.append(len(found))
+        names.update(found)
+    return [len(names)] if shared else counts
 
 
 def _check_geometry(
@@ -184,8 +192,7 @@ def _check_font_sizes(spec: FigureSpec, min_pt: float, issues: list) -> None:
         issues.append(LintIssue("ok", f"all text >= {min_pt:g}pt"))
 
 
-def _check_legend_size(spec: FigureSpec, max_entries: int, issues: list) -> None:
-    counts = _legend_entry_counts(spec)
+def _check_legend_size(counts: list[int], max_entries: int, issues: list) -> None:
     worst = max(counts, default=0)
     if worst == 0:
         return
@@ -282,7 +289,9 @@ def _about_references(problem: str) -> bool:
 def _check_references(problems: list[str], issues: list) -> None:
     """``problems`` are what structural validation says about the references."""
     if problems:
-        issues.extend(LintIssue("error", problem) for problem in problems)
+        issues.extend(
+            LintIssue("error", problem, "invalid-spec") for problem in problems
+        )
     else:
         issues.append(LintIssue("ok", "citation/href metadata is well-formed"))
 
@@ -379,7 +388,7 @@ def lint_figure(
     if layout_policy is not None and not visual:
         raise ValueError("layout_policy requires visual=True")
     problems = validate(spec)
-    if not all(map(_about_references, problems)):
+    if problems and (visual or not all(map(_about_references, problems))):
         # Nothing else about a figure that cannot be drawn is worth a check.
         return LintReport(
             tuple(
@@ -424,7 +433,8 @@ def lint_figure(
     _check_geometry(spec, profile, journal_name, issues)
     _check_dpi(spec, profile, issues)
     _check_font_sizes(spec, effective_min_font, issues)
-    _check_legend_size(spec, effective_max_legend, issues)
+    if not visual:  # The drawing has the real legends.
+        _check_legend_size(_legend_entry_counts(spec), effective_max_legend, issues)
     _check_layers(spec, issues)
     _check_references(problems, issues)
     measurements = {}
@@ -450,7 +460,7 @@ def lint_figure(
             ) from exc
 
         from ._lint_artists import RenderTrace
-        from ._quality import assess
+        from ._quality import assess, legend_sizes
         from ._render import _LINT_TRACE, render
 
         trace = RenderTrace()
@@ -465,6 +475,7 @@ def lint_figure(
             )
             result = assess(figure, spec, min_font_pt=visual_font, trace=trace)
             issues.extend(result.issues)
+            _check_legend_size(legend_sizes(figure), effective_max_legend, issues)
             measurements = result.measurements
             slots = trace.check_marks(spec, figure, issues)
             if policy is not None:

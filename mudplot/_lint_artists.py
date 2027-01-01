@@ -75,11 +75,19 @@ class RenderTrace:
         counts = Counter(self.sources.values())
         reference_slots = {}
         direct = {handle for _, handle in self.direct}
+
+        def entries(legend, handles):
+            """All handles of each entry; a common legend draws one of them."""
+            common = getattr(legend, "_mudplot_entry_handles", ())
+            common = {id(same[0]): same for same in common}
+            return [common.get(id(handle), [handle]) for handle in handles]
+
         kept = {
             handle
             for legend, handles in self.legends
             if legend in live and legend.get_visible()
-            for handle in handles
+            for same in entries(legend, handles)
+            for handle in same
         }
         for legend, handles in self.legends:
             if legend not in live or not legend.get_visible():
@@ -87,8 +95,12 @@ class RenderTrace:
                     h for h in handles if h in self.sources and h not in direct | kept
                 )
                 continue
-            for i, (text, handle) in enumerate(zip(legend.texts, handles, strict=True)):
-                if text.get_visible() and handle in self.sources:
+            for i, (text, same) in enumerate(
+                zip(legend.texts, entries(legend, handles), strict=True)
+            ):
+                for handle in same if text.get_visible() else ():
+                    if handle not in self.sources:
+                        continue
                     self.handle_slots[handle] = i
                     key = self.sources[handle]
                     if counts[key] == 1:
@@ -708,6 +720,17 @@ def _covered(front, back, slack):
     return covered, covered & longer
 
 
+def _joined(spans, slack):
+    """The same spans, one for each run without a gap."""
+    runs = []
+    for low, high in sorted(spans):
+        if runs and low <= runs[-1][1] + slack:
+            runs[-1] = runs[-1][0], max(runs[-1][1], high)
+        else:
+            runs.append((low, high))
+    return runs
+
+
 def _repeated(boxes, slack):
     """Bars of one series that a later bar of the same series hides."""
     spans, seen, solid = boxes
@@ -716,11 +739,12 @@ def _repeated(boxes, slack):
         slots.setdefault(round(spans[i, 0].sum() / (2 * max(slack, 1))), []).append(i)
     hidden = 0
     for members in slots.values():
-        low, high = np.inf, -np.inf
+        taken = []  # separate spans that later bars cover
         for i in reversed(members):
-            hidden += low <= spans[i, 1, 0] + slack and high >= spans[i, 1, 1] - slack
+            low, high = spans[i, 1]
+            hidden += any(a <= low + slack and b >= high - slack for a, b in taken)
             if solid[i]:
-                low, high = min(low, spans[i, 1, 0]), max(high, spans[i, 1, 1])
+                taken = _joined([*taken, (low, high)], slack)
     return hidden
 
 

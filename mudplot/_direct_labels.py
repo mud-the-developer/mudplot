@@ -82,7 +82,7 @@ def place(fig, spec, axes) -> bool:
             _write(ax, label, "direct-label")
         for label in references:
             _write(ax, label, "line-label")
-        for _, layer in _missing(ax, references):
+        for _, layer, _ in _missing(ax, references):
             warnings.warn(
                 f"panel {index}: no free place for the label {layer.label!r} of a "
                 f"{layer.type}, so it is not drawn; choose another label_at or "
@@ -183,7 +183,7 @@ def _align_margin(fig, ax, names) -> bool:
     from ._panel_tags import set_offset
 
     picture, frame = _Picture(fig, ax), ax.bbox
-    levels = []
+    levels: list[Any] = []
     for _, line, _ in names:
         end = picture.trace(line)
         if not len(end.columns):
@@ -192,6 +192,10 @@ def _align_margin(fig, ax, names) -> bool:
         if frame.x1 - (end.x0 + column) > _END_SHARE * frame.width:
             return False
         levels.append((end.low[column] + end.high[column]) / 2)
+    # Curves that end together could not tell whose name is the upper one.
+    stroke = max(line.get_linewidth() for _, line, _ in names) * picture.scale
+    if np.min(np.diff(np.sort(levels)), initial=np.inf) < stroke:
+        return False
     height = max(text.get_window_extent().height for text, *_ in names)
     places = _spread(levels, 1.1 * height, frame.y0 + height / 2, frame.y1 - height / 2)
     if places is None or np.abs(places - levels).max() > height:
@@ -242,9 +246,10 @@ def _write(ax, label: _Label, kind: str) -> None:
 
 def _register(text, handle) -> None:
     """Link a written name like a legend entry, and tell the checks about it."""
-    from ._render import _LINT_TRACE, _set_url
+    from ._legend_place import link_text
+    from ._render import _LINT_TRACE
 
-    _set_url(text, getattr(handle, "_mudplot_legend_href", None))
+    link_text(text, handle)
     if (trace := _LINT_TRACE.get()) is not None:
         trace.direct.append((text, handle))
 
@@ -465,8 +470,8 @@ def _solve(fig, ax, *, curves: bool = True):
         return [], None
     picture = _Picture(fig, ax)
     references = []
-    for line, layer in lines:
-        label = _Label(layer.label, line, _measure(picture, layer.label))
+    for line, layer, name in lines:
+        label = _Label(name, line, _measure(picture, name))
         if _at_line(picture, label, layer):
             picture.cover(label)
             references.append(label)

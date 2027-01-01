@@ -1,5 +1,7 @@
 """Numbers written at supplied marks without hand-placed text."""
 
+import math
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -230,3 +232,83 @@ def test_labels_refuse_what_they_cannot_say():
         assert any(message in issue for issue in mp.validate(plot.spec))
     with pytest.raises(ValueError, match="not both"):
         mp.plot(data).bar("c", "v", geometry={"value_format": "g"}, value_labels=True)
+
+
+def test_error_bars_of_other_data_do_not_move_a_bar_label():
+    data = {"m": ["A"], "v": [1], "far": [10], "e": [1]}
+    plot = mp.plot(data).bar("m", "v", value_labels=".0f").ylim(0, 12)
+    figure, ax = _render(plot.errorbar("m", "far", yerr="e"))
+    (label,), (bar,) = _boxes(figure, _labels(ax)), _boxes(figure, ax.patches)
+    assert 0 < (label.y0 - bar.y1) * 72 / figure.dpi < 6
+
+
+def test_a_gap_between_joined_intervals_does_not_stop_the_bar_labels():
+    data = {"m": ["A", "B", "C"], "v": [1, None, 2], "e": [0.1, None, 0.2]}
+    plot = mp.plot(data).bar("m", "v", value_labels=".0f")
+    _, ax = _render(plot.interval("m", "v", yerr="e", connect=True))
+    assert [t.get_text() for t in _labels(ax)] == ["1", "2"]
+
+
+def test_numbers_written_as_text_are_numbers():
+    data = {"x": [1, 2, 3], "y": ["1.5", "2.5", "9007199254740993"]}
+    plot = mp.plot(data).scatter("x", "y", value_labels=".0f")
+    _, ax = _render(plot)
+    assert [t.get_text() for t in _labels(ax)] == ["2", "2", "9007199254740993"]
+
+
+def test_integers_keep_every_digit_beside_error_bars():
+    data = {"x": [0], "y": [9007199254740993], "lo": [2], "hi": [2]}
+    plot = mp.plot(data).errorbar(
+        "x", "y", magnitudes={"y": ["lo", "hi"]}, value_labels=".0f"
+    )
+    _, ax = _render(plot)
+    assert [t.get_text() for t in _labels(ax)] == ["9007199254740993"]
+
+
+@pytest.mark.parametrize(
+    "line", [{"orient": "h"}, {"line": {"predictor": "categorical"}}]
+)
+def test_configured_lines_write_their_numbers(line):
+    data = {"m": ["A", "B", "C"], "x": [1, 2, 3], "v": [1, 3, 2]}
+    where = "m" if "line" in line else "x"
+    plot = mp.plot(data).line(where, "v", marker="o", value_labels=".1f", **line)
+    figure, ax = _render(plot)
+    texts = _labels(ax)
+    assert [t.get_text() for t in texts] == ["1.0", "3.0", "2.0"]
+    points = ax.transData.transform(ax.lines[0].get_xydata())
+    for box, (x, y) in zip(_boxes(figure, texts), points, strict=True):
+        near = (min(max(x, box.x0), box.x1), min(max(y, box.y0), box.y1))
+        distance = math.hypot(near[0] - x, near[1] - y)
+        assert distance * 72 / figure.dpi < 12
+
+
+def test_numbers_of_both_y_axes_stay_apart():
+    data = {"x": [1, 2, 3], "a": [1, 2, 3], "b": [10, 20, 30]}
+    plot = mp.plot(data).scatter("x", "a", value_labels=".0f").secondary_yaxis("B")
+    plot.scatter("x", "b", axis="y2", value_labels=".0f")
+    figure, _ = _render(plot)
+    texts = [t for axes in figure.axes for t in _labels(axes)]
+    boxes = _boxes(figure, texts)
+    assert len(texts) == 6
+    assert not any(_overlap(a, b) for i, a in enumerate(boxes) for b in boxes[:i])
+
+
+def test_a_bar_label_without_any_room_is_left_out_with_a_warning():
+    data = {"m": list("ABCDEFGH"), "v": [0.9] * 8}
+    plot = mp.plot(data).size(0.9, 0.55).ylim(0, 1)
+    with pytest.warns(UserWarning, match="value label"):
+        _, ax = _render(plot.bar("m", "v", value_labels=".4f"))
+    assert _labels(ax) == []
+
+
+def test_only_bars_that_another_layer_continues_are_centred():
+    data = {"m": ["p", "q"], "a": [2, 2], "b": [None, 1]}
+    plot = mp.plot(data).bar("m", "a", label="a", value_labels=".0f")
+    plot.bar("m", "b", label="b", geometry={"bottom": "a"}, value_labels=".0f")
+    figure, ax = _render(plot)
+    alone, below, above = (t for t in _labels(ax))
+    bars = _boxes(figure, ax.patches)
+    boxes = _boxes(figure, [alone, below, above])
+    assert boxes[0].y0 > bars[0].y1  # nothing stands on this bar
+    for box, bar in zip(boxes[1:], bars[1:], strict=True):
+        assert bar.y0 < box.y0 and box.y1 < bar.y1

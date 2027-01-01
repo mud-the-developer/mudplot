@@ -104,6 +104,15 @@ def _layer_of(spec: FigureSpec, panel, index, action_name: str) -> LayerSpec:
     return layers[index]
 
 
+def _admit_transforms(layer) -> None:
+    from ._transforms import option_issues
+
+    if isinstance(layer, LayerSpec) and layer.transforms is not None:
+        problems = option_issues(layer)
+        if problems:
+            raise ValueError("; ".join(problems))
+
+
 def admit_transform_action(action):
     """Check the finite declaration before a typed action is defensively copied."""
     match action:
@@ -114,16 +123,11 @@ def admit_transform_action(action):
         case A.UpdateLayer(params={"transforms": [*stages]}):
             if not 1 <= len(stages) <= 4:
                 raise ValueError("LayerSpec.transforms requires 1..4 stages")
-            return
+            return  # The rest depends on the layer that it changes.
         case _:
             return
-    from ._transforms import option_issues
-
     for layer in layers:
-        if isinstance(layer, LayerSpec) and layer.transforms is not None:
-            problems = option_issues(layer)
-            if problems:
-                raise ValueError("; ".join(problems))
+        _admit_transforms(layer)
 
 
 def _edit_twin_peers(spec, panel, axis, *fields):
@@ -425,7 +429,10 @@ def reduce(state: FigureSpec, action: A.Action) -> FigureSpec:
             layer = _layer_of(s, pi, li, "UpdateLayer")
             if isinstance(params, dict) and "type" in params:
                 raise ValueError("UpdateLayer keeps the layer type; use ReplaceLayer")
-            s.panels[pi].layers[li] = _safe_replace(layer, params, "UpdateLayer")
+            layer = _safe_replace(layer, params, "UpdateLayer")
+            if "transforms" in params:
+                _admit_transforms(layer)
+            s.panels[pi].layers[li] = layer
         case A.RemoveLayer(layer_index=li, panel=pi):
             _ensure_panel(s, pi)
             n_layers = len(s.panels[pi].layers)

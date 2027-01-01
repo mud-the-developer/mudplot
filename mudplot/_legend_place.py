@@ -40,17 +40,18 @@ def raw_handles(ax, ax2=None):
 def mark_source(layer, handles, previous, colors=None) -> None:
     """Tag the legend handles ``layer`` just drew with what they stand for.
 
-    The SVG href is recorded on the handle rather than looked up by visible
-    label, so it survives deduplication, twin-axis merging and any legend
+    Citation and href are recorded on the handle rather than looked up by visible
+    label, so they survive deduplication, twin-axis merging and any legend
     order. The source key lets repeated raw series collapse to one entry.
     ``colors`` is the panel's ``SeriesColors``: a curve and the range that
     describes it share one entry, which the curve owns.
     """
-    from ._render import _FMT, _LINT_TRACE, _legend_href
+    from ._render import _LINT_TRACE, _legend_source
 
     drawn = [handle for handle in handles if id(handle) not in previous]
     for handle in drawn:
         handle._mudplot_layer_type = layer.type
+        handle._mudplot_source = _legend_source(layer, handle.get_label())
     if (
         (trace := _LINT_TRACE.get()) is not None
         and layer.group is None
@@ -58,11 +59,6 @@ def mark_source(layer, handles, previous, colors=None) -> None:
         and layer.semantics is None
     ):
         trace.source(drawn[0])
-    if _FMT.get() == "svg":
-        for handle in drawn:
-            href = _legend_href(layer, handle.get_label())
-            if href:
-                handle._mudplot_legend_href = href
     key = _raw_legend_source(layer)
     if key is not None:
         for handle in drawn:
@@ -107,7 +103,7 @@ def link_texts(legend_artist, handles) -> None:
     href stays plain. Matplotlib lays out one text per handle it has a
     handler for.
     """
-    from ._render import _FMT, _LINT_TRACE, _set_url
+    from ._render import _FMT, _LINT_TRACE
 
     trace = _LINT_TRACE.get()
     if trace is None and _FMT.get() != "svg":
@@ -123,7 +119,15 @@ def link_texts(legend_artist, handles) -> None:
         if _FMT.get() != "svg":
             return
     for text, handle in zip(legend_artist.get_texts(), entries, strict=True):
-        _set_url(text, getattr(handle, "_mudplot_legend_href", None))
+        link_text(text, handle)
+
+
+def link_text(text, handle) -> None:
+    """Make a written name the link of its legend entry (SVG only)."""
+    from ._render import _set_url
+
+    source = getattr(handle, "_mudplot_source", None)
+    _set_url(text, None if source is None else source[1])
 
 
 def collect(ax, ax2=None, guide_collector=None, without=()) -> LegendEntries:
@@ -266,19 +270,19 @@ def wants_direct(config) -> bool:
     return config.show and config.location == "direct" and config.bbox_to_anchor is None
 
 
-def _name(label: str) -> str:
-    """The name a reader sees; PGF numbers every mention of a reference."""
-    from ._render import _FMT, _PGF_REF_RE, _REFS
+def entry_name(handle, label: str) -> tuple[str, tuple | None]:
+    """The name a reader sees and the sources behind it, in any file format."""
+    from ._render import _FMT, split_references
 
-    if _FMT.get() != "pgf":
-        return label
-    refs = _REFS.get() or []
-    return _PGF_REF_RE.sub(lambda match: repr(refs[int(match[1])]), label)
+    if _FMT.get() == "pgf":  # Its labels carry their references themselves.
+        return split_references(label)
+    return label, getattr(handle, "_mudplot_source", None)
 
 
 def _look(handle) -> tuple:
     """What tells two legend keys apart; sizes and widths do not."""
     import numpy as np
+    from matplotlib.collections import PathCollection
     from matplotlib.colors import to_hex, to_rgba
 
     if isinstance(handle, tuple):  # Bars, error bars and their like.
@@ -299,23 +303,35 @@ def _look(handle) -> tuple:
         for name in ("marker", "hatch")
         if hasattr(handle, f"get_{name}")
     ]
-    if hasattr(handle, "get_sizes"):
+    if isinstance(handle, PathCollection):
         path = handle.get_paths()[0] if handle.get_paths() else None
-        look.append(None if path is None else path.vertices.round(6).tobytes())
+        look.append(
+            None if path is None else np.asarray(path.vertices).round(6).tobytes()
+        )
     elif hasattr(handle, "get_marker"):
         look.append(handle.get_linestyle())
     return tuple(map(str, look))
 
 
-def _figure_entries(axes) -> dict[tuple, list]:
-    """Entries of all panels in first-seen order: ``(name, look)`` to its handles."""
-    found: dict[tuple, list] = {}
+def _figure_entries(axes) -> list[list[tuple[Any, str]]]:
+    """Entries of all panels in first-seen order, each with all of its handles.
+
+    One name and look is one entry, and the handle with a source speaks for it. Panels
+    that give it different sources keep an entry each, so none is lost.
+    """
+    found: dict[tuple, dict] = {}
     for ax in axes:
         entries = ax._mudplot_legend_entries
         for handle, label in zip(entries.handles, entries.labels, strict=True):
-            key = _name(label), _look(handle)
-            found.setdefault(key, []).append((handle, label))
-    return found
+            name, source = entry_name(handle, label)
+            sources = found.setdefault((name, _look(handle)), {})
+            sources.setdefault(source, []).append((handle, label))
+    result = []
+    for sources in found.values():
+        plain = sources.pop(None, [])
+        first, *others = sources.values() or ([],)
+        result += [[*first, *plain], *others]
+    return result
 
 
 def shared_legend(fig, spec, axes) -> None:
@@ -323,15 +339,12 @@ def shared_legend(fig, spec, axes) -> None:
     config = spec.shared_legend
     if config is None:
         return
-    entries = list(_figure_entries(axes).values())
+    entries = _figure_entries(axes)
     if not entries:
         return
     from ._legend_style import legend_handlers
 
     handles, labels = map(list, zip(*(same[0] for same in entries), strict=True))
-    for handle, same in zip(handles, entries, strict=True):
-        hrefs = (getattr(other, "_mudplot_legend_href", None) for other, _ in same)
-        handle._mudplot_legend_href = next(filter(None, hrefs), None)
     handlers: dict = {}
     for ax in axes:
         handlers.update(ax._mudplot_legend_entries.handlers)
@@ -524,7 +537,7 @@ def _place_shared(fig, legend, renderer, gap: float) -> bool:
 
     side = legend._mudplot_outside
     canvas = fig.bbox
-    span = Bbox.union([ax.bbox for ax in native_axes(fig)])
+    span = Bbox.union([ax.bbox for ax in _movable(fig)])
     title = fig._suptitle
     title = None if title is None or not title.get_text() else title
     taken = [
@@ -561,6 +574,12 @@ def _place_shared(fig, legend, renderer, gap: float) -> bool:
     return True
 
 
+def _movable(fig) -> list:
+    """Axes that the layout places; a named guide keeps its own strip."""
+    fixed = {id(a) for a in getattr(fig, "_mudplot_shared_guide_artists", ())}
+    return [ax for ax in native_axes(fig) if id(ax) not in fixed]
+
+
 def _shared_legend_rect(fig, renderer, pad_px: float, old) -> tuple:
     """The layout rectangle ``old``, moved until the panels just clear the legend.
 
@@ -572,7 +591,7 @@ def _shared_legend_rect(fig, renderer, pad_px: float, old) -> tuple:
     legend = getattr(fig, "_mudplot_shared_legend", None)
     if legend is None or not legend._mudplot_auto_margin:
         return old
-    panels = [ax.get_tightbbox(renderer) for ax in native_axes(fig)]
+    panels = [ax.get_tightbbox(renderer) for ax in _movable(fig)]
     panels = Bbox.union([box for box in panels if box is not None])
     box = legend.get_window_extent(renderer)
     width, height = fig.bbox.size

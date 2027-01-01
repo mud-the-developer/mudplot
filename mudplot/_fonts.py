@@ -105,11 +105,10 @@ def embed_rc(fig) -> dict:
 
     Publishers reject Type 3 fonts, but Matplotlib writes a broken file when a
     face with PostScript outlines is embedded as Type 42, and the type is set
-    per file. One such face therefore keeps Matplotlib's default for all.
+    per file. One such face therefore decides for all, also against the caller's rc.
     """
-    if type3_faces(fig):
-        return {}
-    return {"pdf.fonttype": 42, "ps.fonttype": 42}
+    kind = 3 if type3_faces(fig) else 42
+    return {"pdf.fonttype": kind, "ps.fonttype": kind}
 
 
 def type3_faces(fig) -> list[str]:

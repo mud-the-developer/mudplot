@@ -107,13 +107,6 @@ def test_bad_looks_are_reported_before_rendering(styles, message):
     assert any(message in issue for issue in mp.validate(plot.spec))
 
 
-def test_a_name_that_fits_a_number_and_a_text_group_is_ambiguous():
-    data = {"x": [1, 2], "y": [1, 2], "g": [1, "1"]}
-    plot = mp.plot(data).line("x", "y", group="g")
-    plot.series_styles({"1": {"color": "red"}})
-    assert any("number and a text group" in issue for issue in mp.validate(plot.spec))
-
-
 def test_highlight_leaves_one_series_in_colour():
     plot = mp.plot(_data()).line("snr", "gain", group="method", color="#00aa00")
     before = plot.to_json()
@@ -196,3 +189,80 @@ def test_reference_lines_and_remarks_take_no_series_colour():
     assert inks == _line_colors(plain.axes[0])
     assert max(to_rgb(target)) - min(to_rgb(target)) < 0.15
     assert target not in inks.values()
+
+
+@pytest.mark.parametrize("range_first", [True, False])
+@pytest.mark.parametrize("grouped", [True, False])
+def test_a_named_curve_and_its_range_share_one_colour(grouped, range_first):
+    data = _data(["Ours"])
+    who = {"group": "method"} if grouped else {"label": "Ours"}
+    plot = mp.plot(data)
+    steps = [
+        lambda: plot.band("snr", "low", "high", group=who.get("group")),
+        lambda: plot.line("snr", "gain", **who),
+    ]
+    for step in steps if range_first else reversed(steps):
+        step()
+    ax = plot.highlight("Ours", color=ACCENT).render().axes[0]
+    (band,), (line,) = ax.collections, ax.lines
+    assert to_hex(line.get_color()) == to_hex(band.get_facecolor()[0]) == ACCENT
+
+
+def test_a_range_with_its_own_source_or_colour_keeps_its_entry(tmp_path):
+    data = _data(["Ours", "CNN"])
+    plot = mp.plot(data).line("snr", "gain", group="method", color="#0000ff")
+    plot.band("snr", "low", "high", group="method", color="#ff0000")
+    texts = plot.render().axes[0].get_legend().get_texts()
+    assert sorted(t.get_text() for t in texts) == ["CNN", "CNN", "Ours", "Ours"]
+    links = ["https://a.example/one", "https://b.example/two"]
+    plot = mp.plot(_data(["Ours"])).line("snr", "gain", label="Ours", href=links[0])
+    plot.errorbar(
+        "snr", "gain", y_lower="low", y_upper="high", label="Ours", href=links[1]
+    )
+    plot.save(tmp_path / "links.svg")
+    text = (tmp_path / "links.svg").read_text()
+    assert all(link in text for link in links)
+
+
+def test_a_range_without_a_curve_keeps_its_own_colour():
+    data = _data(["Ours", "CNN"])
+    plot = mp.plot(data).band("snr", "low", "high", group="method")
+    plot.line("snr", "gain", group="method", hue_order=["Ours"], color="#ff0000")
+    ours, cnn = plot.render().axes[0].collections
+    assert to_hex(ours.get_facecolor()[0]) == "#ff0000"
+    assert to_hex(cnn.get_facecolor()[0]) != "#ff0000"
+
+
+def test_a_name_that_two_groups_share_is_refused():
+    for groups in ([True, "True"], [1, "1"]):
+        plot = mp.plot({"x": [1, 2], "y": [1, 2], "g": groups})
+        plot.line("x", "y", group="g").series_styles({str(groups[0]): {"color": "red"}})
+        (issue,) = mp.validate(plot.spec)
+        assert "rename" in issue
+
+
+def test_groups_without_a_name_still_pair():
+    data = {"x": [0, 1] * 2, "y": [1, 2, 3, 4], "g": ["", "", "B", "B"]}
+    plot = mp.plot({**data, "hi": [2, 3, 4, 5]}).line("x", "y", group="g")
+    ax = plot.band("x", "y", "hi", group="g").render().axes[0]
+    for line, band in zip(ax.lines, ax.collections, strict=True):
+        assert to_hex(line.get_color()) == to_hex(band.get_facecolor()[0])
+
+
+@pytest.mark.parametrize(
+    "ids, listed", [(["01", "03"], True), (["A", "B"], False), ([True, False], True)]
+)
+def test_only_an_axis_that_shows_the_names_replaces_the_legend(ids, listed):
+    plot = mp.plot({"id": ids, "v": [2, 5]}).bar("id", "v", group="id")
+    assert (plot.render().axes[0].get_legend() is not None) is listed
+
+
+def test_highlight_shows_through_native_marker_fills():
+    style = mp.ComponentStyleSpec(face_color="blue", marker_size=9)
+    plot = mp.plot({"x": [0, 1], "y": [0, 1]})
+    plot.scatter("x", "y", label="A", native_style=style).highlight("A", color=ACCENT)
+    (points,) = plot.render().axes[0].collections
+    assert to_hex(points.get_facecolor()[0]) == ACCENT
+    assert points.get_sizes()[0] == 81
+    plot.store.undo()
+    assert plot.spec.panels[0].layers[0].native_style == style

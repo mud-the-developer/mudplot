@@ -153,3 +153,11 @@ def test_math_choice_ignores_missing_fonts_without_a_warning(caplog):
     with plt.rc_context({"font.family": ["STIXGeneral"], "text.usetex": True}):
         assert _fonts.math_rc() == {}
     assert not caplog.records
+
+
+def test_postscript_outlines_are_never_embedded_as_type_42(monkeypatch):
+    from mudplot import _fonts
+
+    monkeypatch.setattr(_fonts, "type3_faces", lambda figure: ["Some CFF Face"])
+    with plt.rc_context({"pdf.fonttype": 42, "ps.fonttype": 42}):
+        assert _fonts.embed_rc(plt.figure()) == {"pdf.fonttype": 3, "ps.fonttype": 3}

@@ -271,7 +271,8 @@ def _fit_ticks(fig, axes, renderer):
     # Linked axes share one ticker, so their labels are decided together.
     shared = {}
     for ax in axes:
-        if ax.name == "polar":
+        # The labels of a colour bar are values, or texts the author listed.
+        if ax.name == "polar" or hasattr(ax, "_colorbar"):
             continue
         for axis in (ax.xaxis, ax.yaxis):
             if axis.get_visible() and axis.get_major_ticks(1)[0].label1.get_visible():
@@ -386,6 +387,7 @@ def _install(members, formatter):
     outer = members[0].get_major_formatter()
     if isinstance(outer, _BoundedFormatter):
         outer.inner = fitted
+        fitted.set_axis(outer.axis)
     else:
         members[0].set_major_formatter(fitted)
     return fitted

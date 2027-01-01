@@ -434,10 +434,11 @@ def _check_cells(columns, kind, roles, place, value, dated) -> None:
         _check_scatter_x(columns[x], x)
 
 
-def _add_marks(chart, columns, kind, roles, place, value, dated, labels) -> None:
+def _add_marks(chart, columns, kind, roles, horizontal, dated, labels) -> None:
+    place, value = (roles[role] for role in ("yx" if horizontal else "xy"))
+    value = value or place
     group, lower, upper = (roles[role] for role in ("group", "lower", "upper"))
     marks: dict[str, Any] = {} if labels is None else {"value_labels": labels}
-    orient = "h" if value == roles["x"] and roles["y"] is not None else "v"
     if kind in ("bar", "barh"):
         draw = chart.barh if kind == "barh" else chart.bar
         draw(place, value, group=group, geometry={}, **marks)
@@ -448,22 +449,35 @@ def _add_marks(chart, columns, kind, roles, place, value, dated, labels) -> None
     elif kind == "line":
         # ISO dates stay plain text, so that a date axis can still be declared.
         named = _names_categories(columns[place]) and not date_like(columns[place])
+        named = named and not dated
+        if named and lower is not None:
+            # Between names a band would state values that do not exist.
+            bounds = {"lower": lower, "upper": upper, "connect": True}
+            chart.interval(place, value, group=group, **bounds, **marks)
+            return
         if lower is not None:
             chart.band(place, lower, upper, group=group)
-        config = {"predictor": "categorical"} if named and not dated else None
+        config = {"predictor": "categorical"} if named else None
         chart.line(place, value, group=group, line=config, **marks)
     elif kind == "scatter":
         chart.scatter(place, value, group=group, **marks)
     elif kind == "hist":
         # Outlines over common bins: heights compare and no group hides another.
-        chart.hist(value, group=group, element=None if group is None else "step")
+        one = None if roles["facet"] is None else "bars"  # facets share their bins
+        chart.hist(value, group=group, element=one if group is None else "step")
     elif kind == "box":
         chart.box(roles["x"], roles["y"], group=group)
     if kind == "interval" or (lower is not None and kind in ("bar", "barh")):
         if kind != "interval":
             marks = {}  # on the bars, beyond their intervals
         chart.interval(
-            place, value, lower=lower, upper=upper, group=group, orient=orient, **marks
+            place,
+            value,
+            lower=lower,
+            upper=upper,
+            group=group,
+            orient="h" if horizontal else "v",
+            **marks,
         )
 
 
@@ -533,8 +547,9 @@ def create_spec(
 
     names = {name for name in roles.values() if name is not None}
     chart = plot({name: columns[name] for name in columns if name in names})
+    unknown = None
     try:
-        _add_marks(chart, columns, kind, roles, place, value, dated, value_labels)
+        _add_marks(chart, columns, kind, roles, horizontal, dated, value_labels)
         if dated:
             chart.date_axis("y" if horizontal else "x", timezone=date)
         if style is not None:
@@ -561,6 +576,14 @@ def create_spec(
             for panel in range(len(chart.spec.panels)):
                 chart.legend(legend != "none", location=location, panel=panel)
         issues = validate(chart.spec)
+        if highlight and not issues:
+            try:
+                chart.highlight(*highlight)
+            except ValueError:
+                unknown = "must name a series of this chart"
+            else:
+                if validate(chart.spec):
+                    unknown = "names both a number or boolean and a text group"
     except (ValueError, TypeError, OverflowError) as error:
         issues = [str(error)]
     if issues:
@@ -570,13 +593,10 @@ def create_spec(
         if reasons:
             message = f"{message} {reasons[0].rstrip('.')}."
         raise TableError("invalid_chart", message, kind=kind)
-    if highlight:
-        try:
-            chart.highlight(*highlight)
-        except ValueError:
-            raise TableError(
-                "unknown_series",
-                "--highlight must name a series of this chart.",
-                option="highlight",
-            ) from None
+    if unknown:
+        raise TableError(
+            "unknown_series",
+            f"--highlight {unknown}.",
+            option="highlight",
+        )
     return chart.spec

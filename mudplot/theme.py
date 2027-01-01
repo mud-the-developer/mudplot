@@ -160,6 +160,13 @@ def _error_strokes(layer: LayerSpec, theme: ThemeSpec, default: float | None = N
     )
 
 
+def _error_points(marker: str | None, line_style: str | None) -> dict:
+    """How ``errorbar`` draws its points; ``fmt`` cannot hold a name like ``$M$``."""
+    if line_style is None and not (marker or "").startswith("$"):
+        return {"fmt": marker}
+    return {"fmt": "", "marker": marker, "linestyle": line_style or "none"}
+
+
 def _bar_line_width(theme: ThemeSpec) -> float:
     return STROKE_PROFILES[theme.stroke].bar if theme.stroke else 0.8
 

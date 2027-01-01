@@ -10,7 +10,7 @@ import itertools
 from dataclasses import replace
 
 from ._ink import ERROR_INK
-from ._semantics import category_key
+from ._semantics import raw_key
 from ._style_names import is_color, is_hatch, is_line_style, is_marker
 from .spec import (
     FigureSpec,
@@ -26,6 +26,8 @@ CUES = {"markers": "marker", "line_styles": "line_style", "hatches": "hatch"}
 # Distinct enough from white for a 3:1 line; markers and dashes separate them.
 GREYS = ("#6B7280", "#8A9099", "#4B5563", "#7C838D", "#5B6470")
 
+# Fills that leave the colour of a marker to its outline.
+_HOLLOW = {"none", "white", "w", "#fff", "#ffffff"}
 _CENTRES = {"line", "scatter"}
 _BARS = {"bar", "barh"}
 _RANGES = {"band", "errorbar"}
@@ -78,15 +80,13 @@ def style_issues(spec) -> list[str]:
                 continue
             kinds: dict[str, set] = {}
             for value in spec.data.columns.get(layer.group, ()):
-                if str(value) in styles and value is not None:
-                    kinds.setdefault(str(value), set()).add(
-                        isinstance(value, str) or type(value) is bool
-                    )
+                if value is not None and str(value) in styles:
+                    kinds.setdefault(str(value), set()).add(raw_key(value)[0])
             for name, found in kinds.items():
                 if len(found) > 1:
                     issues.append(
-                        f"panel {pi} layer {li}: {where}[{name!r}] matches a number "
-                        "and a text group; rename one of them"
+                        f"panel {pi} layer {li}: {where}[{name!r}] matches a text "
+                        "group and another one that is no text; rename one of them"
                     )
     return issues
 
@@ -145,9 +145,9 @@ def companions(panel: PanelSpec, columns) -> dict[int, int]:
     """Supplied ranges that describe exactly one supplied mark layer of the panel.
 
     The pair shares a colour per group and one legend entry. Anything that maps
-    colour or position on its own, or could belong to two curves, stays apart.
-    ``columns`` tells whether grouped intervals leave their curve: they sit beside
-    each other on categories but not on numbers.
+    colour or position on its own, has a source or a band colour of its own, or could
+    belong to two curves, stays apart. ``columns`` tells whether grouped intervals
+    leave their curve: they sit beside each other on categories but not on numbers.
     """
 
     def free(layer):
@@ -162,6 +162,18 @@ def companions(panel: PanelSpec, columns) -> dict[int, int]:
         if layer.type in _BARS:
             return "h" if layer.type == "barh" else "v"
         return layer.orient if layer.interval is None else layer.interval.orient
+
+    def source(layer):
+        return layer.citation or None, layer.href or None, layer.references or None
+
+    def ends_at_value(bar):
+        """Whether the free end of each bar is its own value."""
+        cfg = bar.bar_geometry
+        return cfg is None or (cfg.multiple, cfg.align, cfg.bottom) == (
+            "dodge",
+            "center",
+            0,
+        )
 
     def beside(layer):
         """Whether the groups of an interval move away from a curve."""
@@ -186,11 +198,19 @@ def companions(panel: PanelSpec, columns) -> dict[int, int]:
             and (mark.group, mark.x, mark.axis) == (layer.group, layer.x, layer.axis)
             and orient(mark) == orient(layer)
             and (layer.type == "band" or mark.y == layer.y)
-            and (not layer.references or layer.references == mark.references)
+            and (mark.type not in _BARS or ends_at_value(mark))
+            and source(layer) in ((None, None, None), source(mark))
+            and (layer.type != "band" or _ink(layer) in (None, _ink(mark)))
         ]
         if len(owners) == 1:
             pairs[index] = owners[0]
     return pairs
+
+
+def _ink(layer: LayerSpec) -> str | None:
+    """The colour a layer sets itself."""
+    style = layer.native_style
+    return layer.color or (None if style is None else style.color) or None
 
 
 # Marks that stand on the names of their category axis.
@@ -207,6 +227,25 @@ _ON_NAMES = {
     "swarmplot",
     "errorbar",
 }
+# Of these, raw layers read text such as "02" as the number 2.
+_READS_NUMBERS = {"bar", "errorbar", "stripplot", "swarmplot"}
+
+
+def _names_category(layer: LayerSpec, values) -> bool:
+    """Whether the axis names these values instead of counting with them."""
+    if (
+        layer.type not in _READS_NUMBERS
+        or layer.bar_geometry is not None
+        or layer.interval is not None
+    ):
+        return any(isinstance(value, (str, bool)) for value in values)
+    for value in values:
+        if isinstance(value, str):
+            try:
+                float(value)
+            except ValueError:
+                return True
+    return False
 
 
 def names_on_axis(panel: PanelSpec, layer: LayerSpec, columns) -> bool:
@@ -240,7 +279,7 @@ def names_on_axis(panel: PanelSpec, layer: LayerSpec, columns) -> bool:
     ticks = None if axis is None else axis.major_ticks
     if ticks is not None and (ticks.locator or ticks.formatter):
         return False
-    return any(isinstance(value, (str, bool)) for value in columns.get(group, ()))
+    return _names_category(layer, columns.get(group, ()))
 
 
 def unlisted_layers(spec: FigureSpec, panel: PanelSpec) -> set[int]:
@@ -289,35 +328,45 @@ class SeriesColors:
             return "centre", self._layer
         return None
 
-    @property
-    def on_bars(self) -> bool:
-        """Whether the current layer adds ranges to the bars of another one."""
+    def _owner(self, key) -> LayerSpec | None:
+        """The mark that the current range of one group describes."""
         pair = self.pair()
-        return (
-            pair is not None
-            and pair[0] == "range"
-            and self._layers[pair[1]].type in _BARS
-        )
+        if pair is None or pair[0] != "range":
+            return None
+        owner = self._layers[pair[1]]
+        order = owner.hue_order
+        listed = key is None or order is None or raw_key(key) in map(raw_key, order)
+        return owner if listed else None
+
+    def on_bar(self, key=None) -> bool:
+        """Whether the current layer adds a range to the bar of this group."""
+        owner = self._owner(key)
+        return owner is not None and owner.type in _BARS
+
+    def _named(self, layer: LayerSpec, key) -> str | None:
+        style = style_of(self._theme, layer.label if layer.group is None else key)
+        return None if style is None else style.color
 
     def take(self, layer: LayerSpec, key=None) -> str:
-        pair = self.pair()
-        own = layer.color
-        if not own and self.on_bars:
+        if layer.color:
+            return layer.color
+        if self.on_bar(key):
             return ERROR_INK  # the fill itself would hide it
-        if not own and pair is not None and pair[0] == "range":
-            owner = self._layers[pair[1]]
-            style = owner.native_style
-            own = owner.color or (None if style is None else style.color)
-        if own:
-            return own
-        shared = pair and (pair[1], None if key is None else category_key(key))
-        if shared in self._shared:
-            return self._shared[shared]
-        named = style_of(self._theme, layer.label if layer.group is None else key)
-        color = (named.color if named is not None else None) or next(self._cycle)
-        if shared:
-            self._shared[shared] = color
-        return color
+        # A name of its own wins over the curve; the two may be drawn in any order.
+        color = self._named(layer, key)
+        if color:
+            return color
+        pair, owner = self.pair(), self._owner(key)
+        if pair is None or (pair[0] == "range" and owner is None):
+            return next(self._cycle)
+        if owner is not None:
+            color = _ink(owner) or self._named(owner, key)
+            if color:
+                return color
+        shared = pair[1], None if key is None else raw_key(key)
+        if shared not in self._shared:
+            self._shared[shared] = next(self._cycle)
+        return self._shared[shared]
 
 
 def take_color(colors, layer: LayerSpec, key=None) -> str:
@@ -385,8 +434,14 @@ def highlight(spec, chosen, color: str | None = None):
             fields = {}
             if layer.color:
                 fields["color"] = None
-            if layer.native_style is not None and layer.native_style.color is not None:
-                fields["native_style"] = replace(layer.native_style, color=None)
+            style = layer.native_style
+            if style is not None:
+                hiding = ["color"]
+                if layer.type == "scatter":
+                    hollow = str(style.face_color).lower() in _HOLLOW
+                    hiding.append("edge_color" if hollow else "face_color")
+                if any(getattr(style, name) for name in hiding):
+                    fields["native_style"] = replace(style, **dict.fromkeys(hiding))
             if fields:
                 changes[pi, li] = fields
     return styles, changes, mapped
