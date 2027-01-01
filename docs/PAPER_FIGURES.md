@@ -86,7 +86,7 @@ plot.shared_legend("outside top").panel_tags("(a)", position="below")
 ```
 
 - `shared_legend` draws one legend at the top, the bottom or the right of the
-  figure. Each name appears once.
+  figure. A name that looks the same everywhere appears once.
 - `panel_tags` writes `a)`, `(a)`, `a`, `(A)` or `A`. `position="below"` puts tag
   and panel title under the axis name like a subcaption, `"xlabel"` puts the tag
   in front of the axis name and `"above"` over the upper left corner.

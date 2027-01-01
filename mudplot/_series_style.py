@@ -363,7 +363,8 @@ def highlight(spec, chosen, color: str | None = None):
     names = series_names(spec)
     unknown = [name for name in chosen if name not in names]
     if unknown:
-        raise ValueError(f"no series named {unknown[0]!r}; this figure has {names}")
+        known = f"this figure has {names}" if names else "give a layer a group or label"
+        raise ValueError(f"no series named {unknown[0]!r}; {known}")
     palette = spec.theme.palette.colors or ["#1975FB"]
     accents = itertools.cycle([color] if color else palette)
     greys = itertools.cycle(GREYS)

@@ -130,6 +130,8 @@ def test_highlight_leaves_one_series_in_colour():
 
 def test_highlight_refuses_an_unknown_name():
     plot = mp.plot(_data()).line("snr", "gain", group="method")
+    with pytest.raises(ValueError, match="give a layer a group or label"):
+        mp.plot({"x": [1], "y": [2]}).line("x", "y").highlight("Mine")
     with pytest.raises(ValueError, match="no series named 'Mine'"):
         plot.highlight("Mine")
 

@@ -84,8 +84,8 @@ plot.line("snr", "bler", group="method").facet(col="channel")
 plot.shared_legend("outside top").panel_tags("(a)", position="below")
 ```
 
-- `shared_legend`는 그림의 위나 아래, 오른쪽에 범례 하나를 그립니다. 같은
-  이름은 한 번만 나옵니다.
+- `shared_legend`는 그림의 위나 아래, 오른쪽에 범례 하나를 그립니다.
+  어디서나 모양이 같은 이름은 한 번만 나옵니다.
 - `panel_tags`는 `a)`, `(a)`, `a`, `(A)`, `A` 가운데 하나로 패널 기호를 적습니다.
   `position="below"`는 기호와 패널 제목을 축 이름 아래에 소제목처럼 놓고,
   `"xlabel"`은 축 이름 앞에, `"above"`는 왼쪽 위에 놓습니다.
