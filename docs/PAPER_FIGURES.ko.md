@@ -25,7 +25,7 @@ plot = mp.plot(data).bar(
 `errorbar`, `interval`, `line`, `scatter`에서 작동합니다.
 
 - 숫자는 막대와 오차 막대 바깥에 놓입니다. 누적 막대에서는 각 조각의 가운데에
-  놓입니다.
+  놓이며, `geometry={"bottom": ...}`으로 직접 쌓은 막대도 같습니다.
 - 축은 숫자가 들어갈 만큼만 늘어납니다. 축 범위를 직접 정했으면 숫자가 막대
   안으로 들어갑니다.
 - 숫자끼리 부딪히면 세로로 세웁니다. 자리가 없는 숫자는 빼고 몇 개인지
@@ -64,8 +64,10 @@ plot.hline(0.1, label="10% target", label_at="left")
 
 `location="direct"`를 쓰면 이름이 범례 대신 자기 곡선 옆 빈자리에 놓입니다.
 그림 안에 자리가 없으면 테두리 오른쪽에 곡선 끝과 같은 높이로 적습니다.
-곡선들이 한곳에서 끝나면 일반 범례를 그리고 경고합니다. 이름에 붙은 PGF 인용과
-SVG 링크는 그대로 남습니다.
+곡선들이 한곳에서 끝나면 데이터를 가리지 않는 자리에 일반 범례를 그리고
+경고합니다. `line`, `lineplot`과 점을 이은 `errorbar`(`line_style="-"`),
+`interval`(`connect=True`)에서 작동합니다. 이름에 붙은 PGF 인용과 SVG 링크는
+그대로 남습니다.
 
 `label_at`은 기준선의 이름을 선 위에 적습니다. `hline`에는 `"left"`, `"center"`,
 `"right"`를, `vline`에는 `"bottom"`, `"center"`, `"top"`을 쓰세요. 지정하지

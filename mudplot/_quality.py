@@ -1139,6 +1139,14 @@ def _shows_ticks(axis):
 def name_axes(figure, spec, axes):
     """Readable axis names and plain number ticks, before anything is measured."""
     repairs = []
+    # An author who names a quantity in one panel left it out of the others.
+    named = {
+        (name, column)
+        for panel in spec.panels
+        for axis, name in ((panel.x, "x"), (panel.y, "y"))
+        if axis.label
+        for column in _axis_columns(panel, name)
+    }
     for ax, panel in zip(axes, spec.panels, strict=True):
         for axis, name, drawn in ((panel.x, "x", ax.xaxis), (panel.y, "y", ax.yaxis)):
             names = _axis_columns(panel, name)
@@ -1146,6 +1154,7 @@ def name_axes(figure, spec, axes):
                 not axis.label
                 and not drawn.label.get_text()
                 and len(names) == 1
+                and not named & {(name, column) for column in names}
                 and _shows_ticks(drawn)
             ):
                 label = re.sub(r"[_-]+", " ", names.pop())

@@ -293,6 +293,25 @@ def test_shared_legend_sees_one_name_in_a_repeated_latex_citation():
         plt.close(figure)
 
 
+def test_best_place_avoids_the_curves_of_both_y_axes(render):
+    data = {
+        "x": list(range(6)),
+        "a": [1, 2, 3, 5, 8, 12],
+        "b": [90, 80, 72, 65, 60, 57],
+    }
+    plot = mp.plot(data).size(3.5, 2.5).line("x", "a", label="Delay")
+    plot.line("x", "b", label="Load", axis="y2").secondary_yaxis("Load (%)")
+    figure = render(plot)
+    (ax,) = panel_axes(figure)
+    figure.canvas.draw()
+    box = panel_legend(ax).get_window_extent()
+    lines = [line for axes in figure.axes for line in axes.lines]
+    assert len(lines) == 2
+    for line in lines:
+        path = line.get_transform().transform_path(line.get_path())
+        assert not path.intersects_bbox(box, filled=False)
+
+
 def test_inside_and_dragged_legends_do_not_move(render):
     """The reference is Matplotlib itself, so no default of ours can slip in."""
     plot = _plot(2, 1, 1, 3.5)

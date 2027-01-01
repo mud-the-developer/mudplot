@@ -11,7 +11,7 @@ the end of its curve. Otherwise the panel gets an ordinary legend.
 from __future__ import annotations
 
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -23,7 +23,8 @@ from ._legend_place import draw_ordinary, wants_direct
 _GAP_PT = 1.5  # between a label and its own line
 _INSET_PT = 3.0  # between a label and the frame
 _CONTRAST = 4.5
-_CURVES = {"line", "lineplot"}
+_CURVES = {"line", "lineplot", "errorbar", "interval"}
+_UNJOINED = ("None", "none", "", " ")
 _PER_CURVE = 24  # candidates kept for one curve and one side
 _TRIES = 4000
 _MARGIN_PT = 4.0  # between the frame and the names right of it
@@ -40,6 +41,7 @@ class _Label:
     text: str
     line: Any
     size: tuple[float, float]
+    handle: Any = None  # the legend entry that the name replaces
     at: tuple[float, float] = (0.0, 0.0)
 
 
@@ -53,7 +55,7 @@ def decide(fig, spec, axes) -> bool:
     for index, ax in enumerate(axes):
         if _is_direct(ax, spec, spec.panels[index]) and _solve(fig, ax)[1] is None:
             if not _open_margin(fig, ax):
-                _fall_back(ax, spec.panels[index], index)
+                _fall_back(fig, ax, spec.panels[index], index)
             changed = True
     return changed
 
@@ -70,11 +72,11 @@ def place(fig, spec, axes) -> bool:
         references, names = _solve(fig, ax, curves=direct and beside is None)
         if beside is not None:
             fits = _align_margin(fig, ax, beside)
-            for text, line in beside:
-                _register(text, line) if fits else text.remove()
+            for text, _, handle in beside:
+                _register(text, handle) if fits else text.remove()
         if direct and not (names if beside is None else fits):
-            _fall_back(ax, panel, index)
-            fig.canvas.draw()  # "best" finds its place while drawing.
+            _fall_back(fig, ax, panel, index)
+            fig.canvas.draw()
             references, _ = _solve(fig, ax, curves=False)
         for label in names or ():
             _write(ax, label, "direct-label")
@@ -101,9 +103,20 @@ def _is_direct(ax, spec, panel) -> bool:
     )
 
 
-def _fall_back(ax, panel, index: int) -> None:
+def _fall_back(fig, ax, panel, index: int) -> None:
+    """An ordinary legend, above the axes if it would cover data inside them."""
+    from ._render import _LINT_TRACE
+
     ax._mudplot_direct_refused = True
-    draw_ordinary(ax, _twin(ax), ax._mudplot_legend_entries, panel.legend)
+    picture, entries = _Picture(fig, ax), ax._mudplot_legend_entries
+    legend = draw_ordinary(ax, _twin(ax), entries, panel.legend)
+    box = legend.get_window_extent(picture.renderer)
+    if picture.covers(box):
+        legend.remove()
+        if (trace := _LINT_TRACE.get()) is not None:
+            trace.legends.pop()
+        above = replace(panel.legend, location="outside top")
+        draw_ordinary(ax, _twin(ax), entries, above)
     warnings.warn(
         f"panel {index}: the names do not fit beside their curves, so an "
         'ordinary legend is drawn instead of location="direct".',
@@ -141,23 +154,24 @@ def _open_margin(fig, ax) -> bool:
     if box.x1 - ax.bbox.x1 > _MARGIN_PT * fig.dpi / 72:  # Something stands there.
         return False
     names = []
-    for handle, name in zip(handles, ax._mudplot_legend_entries.labels, strict=True):
+    labels = ax._mudplot_legend_entries.labels
+    for (handle, line), name in zip(handles, labels, strict=True):
         text = ax.text(
             1,
             0,
             name,
             fontsize=_font_size(),
-            color=readable(handle.get_color(), paper(fig)),
+            color=readable(line.get_color(), paper(fig)),
             ha="left",
             va="center",
         )
         text._mudplot_generated = "direct-label"
-        names.append((text, handle))
-    widest = max(text.get_window_extent().width for text, _ in names)
+        names.append((text, line, handle))
+    widest = max(text.get_window_extent().width for text, *_ in names)
     if widest <= _MARGIN_SHARE * ax.bbox.width and _align_margin(fig, ax, names):
         ax._mudplot_margin_names = names
         return True
-    for text, _ in names:
+    for text, *_ in names:
         text.remove()
     return False
 
@@ -168,7 +182,7 @@ def _align_margin(fig, ax, names) -> bool:
 
     picture, frame = _Picture(fig, ax), ax.bbox
     levels = []
-    for _, line in names:
+    for _, line, _ in names:
         end = picture.trace(line)
         if not len(end.columns):
             return False
@@ -176,11 +190,11 @@ def _align_margin(fig, ax, names) -> bool:
         if frame.x1 - (end.x0 + column) > _END_SHARE * frame.width:
             return False
         levels.append((end.low[column] + end.high[column]) / 2)
-    height = max(text.get_window_extent().height for text, _ in names)
+    height = max(text.get_window_extent().height for text, *_ in names)
     places = _spread(levels, 1.1 * height, frame.y0 + height / 2, frame.y1 - height / 2)
     if places is None or np.abs(places - levels).max() > height:
         return False
-    for (text, _), y in zip(names, places, strict=True):
+    for (text, *_), y in zip(names, places, strict=True):
         set_offset(
             text, ax, _MARGIN_PT * picture.scale, y - frame.y0, text.set_transform
         )
@@ -221,16 +235,16 @@ def _write(ax, label: _Label, kind: str) -> None:
     )
     text.set_in_layout(False)
     text._mudplot_generated = kind
-    _register(text, label.line)
+    _register(text, label.line if label.handle is None else label.handle)
 
 
-def _register(text, line) -> None:
+def _register(text, handle) -> None:
     """Link a written name like a legend entry, and tell the checks about it."""
     from ._render import _LINT_TRACE, _set_url
 
-    _set_url(text, getattr(line, "_mudplot_legend_href", None))
+    _set_url(text, getattr(handle, "_mudplot_legend_href", None))
     if (trace := _LINT_TRACE.get()) is not None:
-        trace.direct.append((text, line))
+        trace.direct.append((text, handle))
 
 
 def _font_size():
@@ -285,6 +299,7 @@ class _Picture:
         from matplotlib.axis import Axis
         from matplotlib.legend import Legend
         from matplotlib.text import Text
+        from matplotlib.transforms import Bbox
 
         texts, boxes = [], []
         for axes in self.axes:
@@ -318,12 +333,15 @@ class _Picture:
             boxes = [
                 box for box in boxes if box is not None and not _holds(box, self.ax)
             ]
-        # The box of a text, not its glyphs: a name between two words reads as one.
-        boxes += [
-            Text.get_window_extent(text, self.renderer)
-            for text in (*texts, *self.fig.texts)
-            if text.get_visible() and text.get_text()
-        ]
+        # The box of a text, not its glyphs, and a space on either side: a name next
+        # to a number or between two words would read as one with them.
+        for text in (*texts, *self.fig.texts):
+            if text.get_visible() and text.get_text():
+                box = Text.get_window_extent(text, self.renderer)
+                space = text.get_fontsize() / 2 * self.scale
+                boxes.append(
+                    Bbox.from_extents(box.x0 - space, box.y0, box.x1 + space, box.y1)
+                )
         ink = self._pixels()
         for box in boxes:
             if box is not None and np.isfinite(box.extents).all():
@@ -376,6 +394,11 @@ class _Picture:
         t = self.total
         covered = t[high, right] - t[low, right] - t[high, left] + t[low, left]
         return good & (covered == 0)
+
+    def covers(self, box) -> bool:
+        x0, y0, x1, y1 = np.clip(box.extents, 0, None)
+        ink = self.ink[int(y0) : int(np.ceil(y1)), int(x0) : int(np.ceil(x1))]
+        return bool(ink.any())
 
     def trace(self, *lines) -> _Trace:
         """The pixels of ``lines`` alone."""
@@ -447,26 +470,35 @@ def _solve(fig, ax, *, curves: bool = True):
             references.append(label)
     if not curves or handles is None:
         return references, None
+    labels = ax._mudplot_legend_entries.labels
     names = [
-        _Label(text, handle, _measure(picture, text))
-        for handle, text in zip(handles, ax._mudplot_legend_entries.labels, strict=True)
+        _Label(text, line, _measure(picture, text), handle)
+        for (handle, line), text in zip(handles, labels, strict=True)
     ]
     return references, names if _beside_curves(picture, names) else None
 
 
 def _curve_handles(ax):
-    """The entries of the panel if every one is a drawn curve, else ``None``."""
+    """Each entry with its curve, or ``None`` if an entry has no joined line."""
+    from matplotlib.container import ErrorbarContainer
     from matplotlib.lines import Line2D
 
-    handles = ax._mudplot_legend_entries.handles
     drawn = {*ax.lines, *(() if _twin(ax) is None else _twin(ax).lines)}
-    supported = all(
-        isinstance(handle, Line2D)
-        and handle in drawn
-        and getattr(handle, "_mudplot_layer_type", None) in _CURVES
-        for handle in handles
-    )
-    return handles if supported else None
+    found = []
+    for handle in ax._mudplot_legend_entries.handles:
+        line, joined = handle, True
+        if isinstance(handle, ErrorbarContainer):
+            line = handle.lines[0]
+            joined = line is not None and line.get_linestyle() not in _UNJOINED
+        if (
+            not joined
+            or not isinstance(line, Line2D)
+            or line not in drawn
+            or getattr(handle, "_mudplot_layer_type", None) not in _CURVES
+        ):
+            return None
+        found.append((handle, line))
+    return found
 
 
 def _measure(picture: _Picture, text: str) -> tuple[float, float]:
@@ -546,7 +578,7 @@ def _unnamed(picture: _Picture, names):
         for axes in picture.axes
         for line in axes.lines
         if line not in named
-        and line.get_linestyle() not in ("None", "none", "", " ")
+        and line.get_linestyle() not in _UNJOINED
         and to_hex(line.get_color()) not in colors
     ]
     return picture.trace(*lines) if lines else None

@@ -24,8 +24,9 @@ plot = mp.plot(data).bar(
 `".1%"` or a number with a short unit such as `".1f%"` and `".0f ms"`. It works
 on `bar`, `barh`, `errorbar`, `interval`, `line` and `scatter`.
 
-- A number stands beyond its bar and beyond the error bar. In a stack it stands
-  in the middle of its segment.
+- A number stands beyond its bar and beyond the error bar. In a stack, also one
+  that you pile up with `geometry={"bottom": ...}`, it stands in the middle of
+  its segment.
 - The axis grows just enough, unless you set its limits. Then the number moves
   into the bar.
 - Numbers that would collide are turned upright. A number without room is left
@@ -64,8 +65,10 @@ plot.hline(0.1, label="10% target", label_at="left")
 
 With `location="direct"` each name stands in free space beside its curve. Where
 the curves leave no room, the names stand right of the frame, level with the
-curve ends. If the curves end together, the panel gets an ordinary legend and a
-warning says so. The names keep citations in PGF and links in SVG.
+curve ends. If the curves end together, the panel gets an ordinary legend off the
+data, and a warning says so. This works for `line` and `lineplot`, and for
+`errorbar` and `interval` with joined points (`line_style="-"`, `connect=True`).
+The names keep citations in PGF and links in SVG.
 
 `label_at` writes the name of a reference line on the line: `"left"`,
 `"center"` or `"right"` for `hline`, `"bottom"`, `"center"` or `"top"` for

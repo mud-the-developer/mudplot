@@ -72,6 +72,16 @@ def test_smart_does_not_name_an_axis_by_the_wrong_quantity():
     assert hidden.render(layout_policy="smart").axes[0].get_ylabel() == ""
 
 
+def test_smart_does_not_rename_a_quantity_that_the_author_named_once():
+    data = {"snr": [0, 5, 10], "ber": [0.1, 0.02, 0.001], "block_rate": [3, 2, 1]}
+    plot = mp.plot(data).layout(1, 3).size(9, 2.6)
+    for panel, column in enumerate(("ber", "ber", "block_rate")):
+        plot.line("snr", column, panel=panel)
+    plot.labels(x="SNR (dB)", y="Bit error rate")
+    axes = plot.render(layout_policy="smart").axes
+    assert [ax.get_ylabel() for ax in axes] == ["Bit error rate", "", "Block rate"]
+
+
 def _two_panels(second, **columns):
     plot = mp.plot({**grouped(2), **columns}).layout(1, 2).size(7.16, 2.6)
     plot.line("x", "y", group="g").labels(**AXES)

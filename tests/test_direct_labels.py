@@ -288,6 +288,58 @@ def test_crowded_panel_falls_back_alone_and_says_which(render):
     assert texts == list(crowd)
 
 
+def test_the_legend_that_replaces_the_names_keeps_off_the_curves(render):
+    noise = np.random.default_rng(1).uniform(0, 10, (5, len(X)))
+    noise[:, -1] = 5  # so the names have no order right of the frame either
+    curves = {f"Method {i}": row.tolist() for i, row in enumerate(noise)}
+    with pytest.warns(UserWarning, match="panel 0: the names do not fit"):
+        figure = render(_plot(curves), quiet=False)
+    ax = figure.axes[0]
+    assert panel_legend(ax).get_window_extent().y0 >= ax.get_window_extent().y1
+
+
+@pytest.mark.parametrize("kind", ["errorbar", "interval"])
+def test_joined_error_bars_are_named_like_curves(render, kind):
+    data = {"x": [1, 2, 3, 4], "p": [1, 3, 5, 8], "q": [8, 6, 5.5, 5], "e": [0.5] * 4}
+    plot = mp.plot(data)
+    for name in "pq":
+        joined = {"line_style": "-"} if kind == "errorbar" else {"connect": True}
+        getattr(plot, kind)("x", name, yerr="e", label=f"Case {name}", **joined)
+    ax = render(plot.legend(location="direct")).axes[0]
+    labels = _labels(ax)
+    assert set(labels) == {"Case p", "Case q"} and panel_legend(ax) is None
+    lines = [container.lines[0] for container in ax.containers]
+    for (name, text), line in zip(labels.items(), lines, strict=True):
+        other = next(item for item in lines if item is not line)
+        assert _distance(text, line) < _distance(text, other), name
+    assert not any(_ink_under(ax.figure, list(labels.values())).values())
+
+
+def test_separate_points_with_error_bars_keep_their_legend(render):
+    data = {"x": [1, 2, 3], "y": [1, 3, 5], "e": [0.5] * 3}
+    plot = mp.plot(data).errorbar("x", "y", yerr="e", label="Case")
+    with pytest.warns(UserWarning, match="panel 0"):
+        ax = render(plot.legend(location="direct"), quiet=False).axes[0]
+    assert panel_legend(ax) is not None and not _labels(ax)
+
+
+def test_names_do_not_run_into_numbers(render):
+    data = {"x": [0, 1, 2, 3, 4, 5], "a": [1, 2, 3, 5, 8, 12], "b": [9, 8, 7, 7, 6, 6]}
+    plot = mp.plot(data).size(3.5, 2.5).legend(location="direct")
+    for name in "ab":
+        plot.line("x", name, label=f"Case {name}", marker="o", value_labels=".0f")
+    ax = render(plot).axes[0]
+    names = _labels(ax)
+    numbers = [text for text in ax.texts if text.get_text() not in names]
+    for name in names.values():
+        box = name.get_window_extent()
+        for number in numbers:
+            other = number.get_window_extent()
+            level = min(box.y1, other.y1) > max(box.y0, other.y0)
+            gap = max(other.x0 - box.x1, box.x0 - other.x1)
+            assert not level or gap > 0.3 * box.height
+
+
 def test_other_marks_in_the_legend_bring_back_the_whole_legend(render):
     plot = mp.plot({"x": X, "a": X, "b": X[::-1]}).line("x", "a", label="Curve")
     plot.scatter("x", "b", label="Points").legend(location="direct")

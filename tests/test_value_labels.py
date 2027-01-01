@@ -118,7 +118,7 @@ def test_stacked_numbers_stay_in_their_own_segment():
     plot = mp.plot(data).bar(
         "c", "v", group="g", geometry={"multiple": "stack"}, value_labels=".2f"
     )
-    with pytest.warns(UserWarning, match="1 value labels do not fit"):
+    with pytest.warns(UserWarning, match=r"1 value label\(s\) do not fit"):
         figure, ax = _render(plot)
     texts = _labels(ax)
     assert [t.get_text() for t in texts] == ["2.00", "3.00", "4.00"]
@@ -126,6 +126,47 @@ def test_stacked_numbers_stay_in_their_own_segment():
         _boxes(figure, texts), _boxes(figure, ax.patches), strict=False
     ):
         assert bar.y0 < box.y0 and box.y1 < bar.y1
+
+
+@pytest.mark.parametrize("kind", ["bar", "barh"])
+def test_numbers_of_bars_piled_up_by_hand_stay_in_their_own_segment(kind):
+    data = {"c": ["a", "b"], "p": [2.1, 3], "q": [4, 2.2], "sum": [6.1, 5.2]}
+    plot = mp.plot({**data, "r": [3, 3]}).size(4, 4)
+    draw = getattr(plot, kind)
+    draw("c", "p", label="P", value_labels=".1f")
+    draw("c", "q", label="Q", geometry={"bottom": "p"}, value_labels=".1f")
+    draw("c", "r", label="R", geometry={"bottom": "sum"}, value_labels=".1f")
+    figure, ax = _render(plot)
+    texts = _labels(ax)
+    assert [t.get_text() for t in texts] == ["2.1", "3.0", "4.0", "2.2", "3.0", "3.0"]
+    for box, bar in zip(_boxes(figure, texts), _boxes(figure, ax.patches), strict=True):
+        assert bar.x0 < box.x0 and box.x1 < bar.x1
+        assert bar.y0 < box.y0 and box.y1 < bar.y1
+    assert not any(text.get_rotation() for text in texts)
+
+
+def test_bars_side_by_side_or_from_one_zero_are_no_stack():
+    data = {"c": ["a", "b"], "up": [2, 3], "down": [-1, -2], "from": [3, 4]}
+    plot = mp.plot({**data, "more": [1, 1]}).bar("c", "up", value_labels=".0f")
+    plot.bar("c", "down", value_labels=".0f")
+    figure, ax = _render(plot)
+    for box, bar in zip(
+        _boxes(figure, _labels(ax)), _boxes(figure, ax.patches), strict=True
+    ):
+        assert box.y0 > bar.y1 or box.y1 < bar.y0
+
+
+@pytest.mark.parametrize("kind", ["bar", "barh"])
+def test_numbers_keep_off_the_ticks_of_a_frame(kind):
+    plot = mp.plot({"c": ["a", "b"], "v": [30, 90]}).style("technical")
+    getattr(plot, kind)("c", "v", value_labels=".0f")
+    figure, ax = _render(plot)
+    frame, pixel = ax.get_window_extent(), figure.dpi / 72
+    ticks = (ax.xaxis if kind == "bar" else ax.yaxis).get_major_ticks()
+    size = ticks[0].tick2line.get_markersize()
+    for box in _boxes(figure, _labels(ax)):
+        room = frame.y1 - box.y1 if kind == "bar" else frame.x1 - box.x1
+        assert room >= size * pixel
 
 
 def test_author_text_on_the_last_segment_names_the_whole_stack():

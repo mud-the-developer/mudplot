@@ -40,6 +40,7 @@ class _Labels:
     place: str
     horizontal: bool
     gap: float
+    piled: bool = False  # other layers may continue these bars
     marks: list[_Mark] = field(default_factory=list)
 
 
@@ -102,17 +103,18 @@ def label_bars(
     highs=None,
     horizontal=False,
     stacked=False,
+    piled=False,
     gap=GAP,
     size=None,
 ) -> None:
     """Write one text per bar; ``None`` leaves a bar without one.
 
     ``lows``/``highs`` are the ends of its error bar. ``stacked`` centres the text
-    in the segment.
+    in the segment, ``piled`` does so if another layer's bar goes on from this one.
     """
     lows = values if lows is None else lows
     highs = values if highs is None else highs
-    labels = _Labels("centre" if stacked else "end", horizontal, gap)
+    labels = _Labels("centre" if stacked else "end", horizontal, gap, piled)
     _add(
         ax,
         labels,
@@ -221,8 +223,72 @@ def _clear_ranges(ax, groups) -> None:
                     mark.high = max(mark.high, *ends)
 
 
+def _stacked(ax, labels: _Labels) -> bool:
+    """Whether another bar goes on where one of these bars starts or ends."""
+    import numpy as np
+    from matplotlib.container import BarContainer
+
+    def spans(bars):
+        rows = [(b.get_x(), b.get_width(), b.get_y(), b.get_height()) for b in bars]
+        x, width, y, height = np.array(rows).T
+        across, along = (x, x + width), (y, y + height)
+        return (*along, *across) if labels.horizontal else (*across, *along)
+
+    bars = [
+        bar
+        for container in ax.containers
+        if isinstance(container, BarContainer)
+        and (container.orientation == "horizontal") is labels.horizontal
+        for bar in container.patches
+    ]
+    left, right, base, end = spans([mark.bar for mark in labels.marks])
+    lefts, rights, bases, ends = spans(bars)
+    shared = np.minimum.outer(right, rights) - np.maximum.outer(left, lefts)
+    way = np.sign(end - base)
+
+    def meet(a, b):
+        gap = np.abs(np.subtract.outer(a, b))
+        return gap <= 1e-9 * np.maximum.outer(np.abs(a), np.abs(b))
+
+    return bool(
+        (
+            (2 * shared > np.minimum.outer(right - left, rights - lefts))
+            & (np.multiply.outer(way, np.sign(ends - bases)) > 0)
+            & (meet(end, bases) | meet(base, ends))
+        ).any()
+    )
+
+
+def _join_stacks(ax, groups) -> None:
+    """Numbers of bars that layers pile up go inside, as in a stack of groups."""
+    if ax.__dict__.setdefault("_mudplot_stacks_joined", False):
+        return
+    ax._mudplot_stacks_joined = True
+    for labels in groups:
+        if labels.piled and _stacked(ax, labels):
+            labels.place = "centre"
+            for mark in labels.marks:
+                mark.text.set(anncoords="data", ha="center", va="center")
+
+
+def _frame_room(ax, name: str, high: bool) -> float:
+    """Points between a number and the edge, more where a frame has inward ticks."""
+    import matplotlib.pyplot as plt
+
+    side = (("left", "right") if name == "x" else ("bottom", "top"))[high]
+    spine = ax.spines.get(side)
+    if spine is None or not spine.get_visible():
+        return 1.0
+    rc: Any = plt.rcParams
+    ticks = "ytick" if name == "x" else "xtick"
+    inward = rc[f"{ticks}.{side}"] and rc[f"{ticks}.direction"] != "out"
+    size = rc[f"{ticks}.major.size"] if inward else 0
+    return 2.0 + spine.get_linewidth() / 2 + size
+
+
 def _fit_axes(ax, groups, renderer) -> bool:
     changed = False
+    _join_stacks(ax, groups)
     _clear_ranges(ax, groups)
     pixel = ax.figure.dpi / 72
     upright = [
@@ -249,11 +315,13 @@ def _fit_axes(ax, groups, renderer) -> bool:
         if not ends:
             continue
         flip = -1 if getattr(ax, name + "axis").get_inverted() else 1
+        room = [_frame_room(ax, name, high) for high in (False, True)]
         needs = [
             (
                 mark.end,
-                flip if mark.up else -flip,
-                _extent(mark, renderer, name == "x") + (labels.gap + 1) * pixel,
+                side := flip if mark.up else -flip,
+                _extent(mark, renderer, name == "x")
+                + (labels.gap + room[side > 0]) * pixel,
             )
             for labels, mark in ends
         ]
@@ -506,8 +574,9 @@ def place(fig) -> bool:
             placed = True
     if dropped:
         warnings.warn(
-            f"{dropped} value labels do not fit inside their stacked segments and are "
-            "left out; enlarge the figure, shorten label_format or label fewer series",
+            f"{dropped} value label(s) do not fit inside their stacked segments and "
+            "are left out; enlarge the figure, shorten label_format or label fewer "
+            "series",
             UserWarning,
             stacklevel=4,
         )

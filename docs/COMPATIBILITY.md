@@ -31,7 +31,8 @@ figures too. Keep an export if you need the earlier picture.
 - Axis names, category names and dates wrap, turn or thin out instead of leaving
   the figure or running into each other.
 - `"outside ..."` legends stand a few points from the axis names, in as many
-  columns as fit.
+  columns as fit. With two y axes, `"best"` looks for a place off the curves of
+  both.
 - Reference lines and remarks without a colour are dark grey and no longer use up
   the colour of the next series.
 - Error bars and bands without a colour take the colour of the curve they belong

@@ -1103,6 +1103,7 @@ def _draw_series_layer(
                     y >= 0,
                     lows=lows,
                     highs=highs,
+                    piled=True,
                     size=label_size(),
                 )
         elif layer.type == "errorbar":

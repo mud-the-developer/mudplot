@@ -203,8 +203,30 @@ def draw_ordinary(ax, ax2, entries: LegendEntries, config):
     legend._mudplot_auto_margin = auto_margin
     if auto_margin:
         _prepare_outside(legend, config.location, repack=config.ncols is None)
+    elif entries.owner is not ax:
+        _avoid_data_of(legend, [ax, ax2])
     link_texts(legend, entries.handles)
     return legend
+
+
+def _avoid_data_of(legend, axes) -> None:
+    """Let "best" look at the marks of both y axes, not only of the legend's own."""
+    own = getattr(legend, "_auto_legend_data", None)
+    if own is None:
+        return
+
+    def data(*renderer):
+        parent, found = legend.parent, ([], [], [])
+        try:
+            for ax in axes:
+                legend.parent = ax
+                for known, more in zip(found, own(*renderer), strict=True):
+                    known.extend(more)
+        finally:
+            legend.parent = parent
+        return found
+
+    legend._auto_legend_data = data
 
 
 def _prepare_outside(legend, side: str, *, repack: bool) -> None:

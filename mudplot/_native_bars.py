@@ -611,6 +611,7 @@ def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
                 [v >= 0 for v in value],
                 horizontal=rows.horizontal,
                 stacked=stacked,
+                piled=layer.value_labels and cfg.multiple != "stack",
                 gap=cfg.label_padding,
                 size=label_size() if layer.value_labels else None,
             )
