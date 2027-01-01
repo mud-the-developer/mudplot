@@ -203,6 +203,15 @@ def _points(artist):
     return color, ("glyph", (_path_key(path), hollow), None)
 
 
+def _outline(container, bg):
+    """The frame that all bars of a series share, as drawn on the panel."""
+    frames = {
+        tuple(bar.get_edgecolor()) if bar.get_linewidth() >= 0.5 else None
+        for bar in container.patches
+    }
+    return composite(frames.pop(), bg) if len(frames) == 1 else None
+
+
 def _bars(container, bg, theme):
     fills, patterns = set(), set()
     for rect in container.patches:
@@ -448,7 +457,7 @@ def rendered_marks(spec, figure, trace, slots):
         complex_background = bool(ax.images) or any(
             l.type not in _THIN for l in panel.layers
         )
-        pairs = companions(panel)
+        pairs = companions(panel, spec.data.columns)
         direct = {handle for _, handle in trace.direct}
         for li, layer in enumerate(panel.layers):
             # A range shares the look of its curve, so it is not a second series.
@@ -491,6 +500,7 @@ def rendered_marks(spec, figure, trace, slots):
                     rgba, cue = _line(line)
                 elif isinstance(artist, BarContainer):
                     rgba, cue = _bars(artist, mark.background, spec.theme)
+                    mark.outline = _outline(artist, mark.background)
                 elif (
                     not artist.get_visible()
                     or not artist.axes.get_visible()

@@ -141,7 +141,7 @@ def free_colors(theme: ThemeSpec, palette) -> list[str]:
     return [c for c in colors if str(c).lower() not in taken] or colors
 
 
-def companions(panel: PanelSpec, columns=None) -> dict[int, int]:
+def companions(panel: PanelSpec, columns) -> dict[int, int]:
     """Supplied ranges that describe exactly one supplied mark layer of the panel.
 
     The pair shares a colour per group and one legend entry. Anything that maps
@@ -168,7 +168,7 @@ def companions(panel: PanelSpec, columns=None) -> dict[int, int]:
         if layer.interval is None or layer.group is None or layer.interval.dodge == 0:
             return False
         return layer.interval.dodge is not None or any(
-            isinstance(value, (str, bool)) for value in (columns or {}).get(layer.x, ())
+            isinstance(value, (str, bool)) for value in columns.get(layer.x, ())
         )
 
     pairs = {}

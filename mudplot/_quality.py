@@ -600,7 +600,8 @@ def _unreadable_series(panel, columns, axes):
         for group in dict.fromkeys(groups):
             mine = values[[g == group for g in groups]]
             mine = mine[np.isfinite(mine)]
-            if len(mine):
+            # A lone marker is a remark rather than a series.
+            if len(mine) > (layer.type in ("line", "scatter")):
                 top = float(mine.max())
                 tops[axis].append(
                     (li, name if group is None else group, top, top * unit)
@@ -665,7 +666,7 @@ def _hatch_problem(patch, horizontal):
     if horizontal is not None:
         box = patch.get_window_extent()
         width = (box.height if horizontal else box.width) * 72 / patch.figure.dpi
-        if 0 < width < 3:
+        if 1 <= width < 3:  # Below that, no stroke of a hatch shows at all.
             return f"hatched bars are {width:.1f} pt wide"
     return ""
 
@@ -1008,9 +1009,9 @@ def _value_findings(panel, columns, index, data_axes):
             "log-loss",
             f"{lost} of {total} values in {name!r} are zero or negative and vanish on "
             "the log axis.",
-            'Use a linear axis, or scale="symlog" to show zero and negative values.',
+            'Use a linear axis or scale="symlog" to show them, or say in the caption '
+            "that they are left out.",
             li,
-            "error",
         )
     small = list(_unreadable_series(panel, columns, data_axes))
     if small and not any(

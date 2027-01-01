@@ -160,7 +160,7 @@ def test_values_a_log_axis_cannot_show_are_counted():
     plot = mp.plot(data).line("x", "y", marker="o")
     assert not found(plot, "log-loss")
     (issue,) = found(plot.yscale("log"), "log-loss")
-    assert issue.level == "error" and issue.layer == 0
+    assert issue.level == "warning" and issue.layer == 0
     assert "2 of 5" in issue.message
     lost = mp.plot(data).line("x", "y", orient="h").xscale("log")
     assert "2 of 5" in found(lost, "log-loss")[0].message
@@ -399,3 +399,37 @@ def test_recommended_settings_exist_and_fit_the_data():
     assert "value_labels" in calls({"t": ["A", "B"], "v": [3, 9]}, x="t", y="v")
     close = calls({"t": ["A", "B"], "v": [95.1, 96.0]}, x="t", y="v")
     assert ".interval(" in close and "value_labels" not in close
+
+
+@pytest.mark.parametrize("visual", [False, True])
+def test_a_dark_frame_makes_a_pale_bar_visible(visual):
+    def pale(**style):
+        plot = mp.plot({"t": ["A", "B"], "v": [1, 2]})
+        plot.bar("t", "v", label="Ours", color="#CBD5E1", **style)
+        return [
+            issue
+            for issue in plot.lint(visual=visual)
+            if issue.code == "background-contrast" and issue.level != "ok"
+        ]
+
+    assert pale() == []  # bars have a black frame unless it is removed
+    (issue,) = pale(line_width=0)
+    assert "#CBD5E1 on #FFFFFF" in issue.message
+
+
+def test_error_bars_on_bars_are_no_second_series():
+    data = {"t": ["A", "B"] * 2, "v": [3, 4, 2, 3], "e": [0.2] * 4, "m": list("PPQQ")}
+    plot = mp.plot(data).bar("t", "v", group="m")
+    plot.interval("t", "v", yerr="e", group="m")
+    report = plot.lint(visual=True)
+    assert not [i for i in report if i.code == "noncolor-cues" and i.level != "ok"]
+
+
+@pytest.mark.parametrize("visual", [False, True])
+def test_a_figure_that_cannot_be_drawn_fails_the_check(visual):
+    plot = mp.plot({"x": [1, 2], "y": [3, 4]}).line("x", "y")
+    spec = plot.spec
+    spec.panels[0].layers[0].y = "speed"
+    report = mp.lint_figure(spec, visual=visual)
+    assert not report.ok and [issue.code for issue in report] == ["invalid-spec"]
+    assert "speed" in report.issues[0].message

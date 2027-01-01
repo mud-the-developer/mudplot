@@ -744,8 +744,9 @@ def test_interval_marker_checks_actual_caps_and_missing_values(
     )
     if error is None:
         # A missing magnitude is invalid, never a zero or an occluded tip.
-        with pytest.raises(ValueError, match=direction + "err values must be finite"):
-            p.lint(visual=True)
+        (issue,) = p.lint(visual=True)
+        assert issue.code == "invalid-spec"
+        assert direction + "err values must be finite" in issue.message
         return
     tips = check(p.lint(visual=True), "interval-marker")
     assert bool(tips) is warn

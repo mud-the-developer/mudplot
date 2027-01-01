@@ -11,6 +11,7 @@ import numpy as np
 
 from . import _series_style
 from ._facet import panel_columns
+from ._ink import contrast
 from ._lint import LintIssue
 from ._native_geometry import extended_geometry
 from .color import convert as cv
@@ -82,6 +83,7 @@ class Mark:
     slot: int | None = None
     rgb: tuple | None = None
     background: tuple | None = None
+    outline: tuple | None = None  # the frame of a bar
     cue: tuple | None = None
     reason: str = "no single visible data-mark style could be resolved"
     group_repr: str | None = None  # typed source key; references use string keys
@@ -241,6 +243,8 @@ def _configured(
             return
         if not area or layer.bar_width == 0:
             return
+        if width >= 0.5:
+            mark.outline = composite(_literal(edge, alpha, cycle), mark.background)
         if count == 1 and layer_slot is None:  # A lone series stays plain.
             hatch = None if look is None else look.hatch
         else:
@@ -552,17 +556,17 @@ def assess_marks(panels, issues, mode):
                     False,
                 )
             if mark.rgb is not None and mark.background is not None:
-                lum = cv.srgb_to_linear([mark.rgb, mark.background]) @ [
-                    0.2126,
-                    0.7152,
-                    0.0722,
-                ]
-                ratio = (max(lum) + 0.05) / (min(lum) + 0.05)
+                ink, ratio = mark.rgb, contrast(mark.rgb, mark.background)
+                if ratio < 3 and mark.outline is not None:
+                    # A dark frame shows where a pale bar ends.
+                    framed = contrast(mark.outline, mark.background)
+                    if framed > ratio:
+                        ink, ratio = mark.outline, framed
                 emit(
                     mark,
                     "background-contrast",
                     "ok" if ratio >= 3 else "warning",
-                    f"{cv.srgb_to_hex(mark.rgb)} on {cv.srgb_to_hex(mark.background)}: "
+                    f"{cv.srgb_to_hex(ink)} on {cv.srgb_to_hex(mark.background)}: "
                     f"{ratio:.2f}:1 (3:1 heuristic, not WCAG certification).",
                 )
         # Only names can be mixed up; unnamed marks are context or rows of an axis.

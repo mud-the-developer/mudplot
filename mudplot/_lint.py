@@ -275,15 +275,14 @@ def _check_layers(spec: FigureSpec, issues: list) -> None:
                 )
 
 
-def _check_references(spec: FigureSpec, issues: list) -> None:
-    from .validate import validate
+def _about_references(problem: str) -> bool:
+    return any(word in problem for word in ("citation", "href", "reference"))
 
-    ref_problems = [
-        p for p in validate(spec) if "citation" in p or "href" in p or "reference" in p
-    ]
-    if ref_problems:
-        for p in ref_problems:
-            issues.append(LintIssue("error", p))
+
+def _check_references(problems: list[str], issues: list) -> None:
+    """``problems`` are what structural validation says about the references."""
+    if problems:
+        issues.extend(LintIssue("error", problem) for problem in problems)
     else:
         issues.append(LintIssue("ok", "citation/href metadata is well-formed"))
 
@@ -375,8 +374,24 @@ def lint_figure(
     ``visual=True`` measures the drawn figure with its stored layout policy;
     ``layout_policy`` picks another one or ``"off"``.
     """
+    from .validate import validate
+
     if layout_policy is not None and not visual:
         raise ValueError("layout_policy requires visual=True")
+    problems = validate(spec)
+    if not all(map(_about_references, problems)):
+        # Nothing else about a figure that cannot be drawn is worth a check.
+        return LintReport(
+            tuple(
+                LintIssue(
+                    "error",
+                    problem,
+                    "invalid-spec",
+                    "Correct it first; the figure cannot be drawn.",
+                )
+                for problem in problems
+            )
+        )
     # A stored policy changes the drawing only, so static checks ignore it.
     policy = resolve_policy(spec, layout_policy) if visual else None
     if policy is not None:
@@ -411,7 +426,7 @@ def lint_figure(
     _check_font_sizes(spec, effective_min_font, issues)
     _check_legend_size(spec, effective_max_legend, issues)
     _check_layers(spec, issues)
-    _check_references(spec, issues)
+    _check_references(problems, issues)
     measurements = {}
     slots = {}
     try:
