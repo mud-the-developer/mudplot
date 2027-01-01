@@ -9,6 +9,7 @@ from __future__ import annotations
 import itertools
 from dataclasses import replace
 
+from ._ink import ERROR_INK
 from ._semantics import category_key
 from ._style_names import is_color, is_hatch, is_line_style, is_marker
 from .spec import LayerSpec, PanelSpec, SeriesStyleSpec, ThemeSpec
@@ -19,6 +20,7 @@ CUES = {"markers": "marker", "line_styles": "line_style", "hatches": "hatch"}
 GREYS = ("#6B7280", "#8A9099", "#4B5563", "#7C838D", "#5B6470")
 
 _CENTRES = {"line", "scatter"}
+_BARS = {"bar", "barh"}
 _RANGES = {"band", "errorbar"}
 # Layers that name a guide or a remark, not a compared series.
 _UNNAMED = {
@@ -87,23 +89,40 @@ def style_of(theme: ThemeSpec, name) -> SeriesStyleSpec | None:
     return None if not styles or name is None else styles.get(str(name))
 
 
+def own_cue(theme: ThemeSpec, kind: str, name) -> str | None:
+    """The marker, dash or hatch that ``series_styles`` gives one series."""
+    style = style_of(theme, name)
+    return None if style is None else getattr(style, CUES[kind])
+
+
 def series_cue(theme: ThemeSpec, kind: str, name, slot: int) -> str:
     """Marker, dash or hatch of one series; ``kind`` names the theme cycle.
 
     Unlisted series skip the values that listed series own, so a method without
     a style never passes for one that has it.
     """
+    own = own_cue(theme, kind, name)
+    if own is not None:
+        return own
     cycle = getattr(theme, kind)
-    styles = theme.series_styles
-    if styles:
+    if theme.series_styles:
         field = CUES[kind]
-        own = None if name is None else styles.get(str(name))
-        value = None if own is None else getattr(own, field)
-        if value is not None:
-            return value
-        taken = {getattr(style, field) for style in styles.values()}
+        taken = {getattr(style, field) for style in theme.series_styles.values()}
         cycle = [item for item in cycle if item not in taken] or cycle
     return cycle[slot % len(cycle)]
+
+
+def layer_cue(
+    theme: ThemeSpec, kind: str, layer: LayerSpec, key, slot: int, cycle: bool
+) -> str | None:
+    """Cue of one series of ``layer``: by its name, else from the theme cycle.
+
+    ``key`` is the group level; ``cycle=False`` keeps undeclared series plain.
+    """
+    name = layer.label if layer.group is None else key
+    if cycle:
+        return series_cue(theme, kind, name, slot)
+    return own_cue(theme, kind, name)
 
 
 def free_colors(theme: ThemeSpec, palette) -> list[str]:
@@ -115,44 +134,52 @@ def free_colors(theme: ThemeSpec, palette) -> list[str]:
     return [c for c in colors if str(c).lower() not in taken] or colors
 
 
-def companions(panel: PanelSpec) -> dict[int, int]:
-    """Supplied ranges that describe exactly one supplied curve of the panel.
+def companions(panel: PanelSpec, columns=None) -> dict[int, int]:
+    """Supplied ranges that describe exactly one supplied mark layer of the panel.
 
-    The pair shares colours per group and one legend entry. Anything that maps
+    The pair shares a colour per group and one legend entry. Anything that maps
     colour or position on its own, or could belong to two curves, stays apart.
+    ``columns`` tells whether grouped intervals leave their curve: they sit beside
+    each other on categories but not on numbers.
     """
 
-    def plain(layer):
-        style = layer.native_style
+    def free(layer):
         return (
-            layer.group is not None
-            and not layer.color
-            and (style is None or style.color is None)
-            and layer.semantics is None
+            layer.semantics is None
             and layer.c is None
             and layer.raw_guide_id is None
             and layer.transforms is None
         )
 
     def orient(layer):
+        if layer.type in _BARS:
+            return "h" if layer.type == "barh" else "v"
         return layer.orient if layer.interval is None else layer.interval.orient
+
+    def beside(layer):
+        """Whether the groups of an interval move away from a curve."""
+        if layer.interval is None or layer.group is None or layer.interval.dodge == 0:
+            return False
+        return layer.interval.dodge is not None or any(
+            isinstance(value, (str, bool)) for value in (columns or {}).get(layer.x, ())
+        )
 
     pairs = {}
     for index, layer in enumerate(panel.layers):
-        if layer.type not in _RANGES or not plain(layer):
+        if layer.type not in _RANGES or not free(layer):
             continue
-        # Groups beside each other do not sit on the curve.
-        if layer.interval is not None and layer.interval.dodge != 0:
-            continue
+        centres = set() if beside(layer) else set(_CENTRES)
+        if layer.interval is not None and layer.interval.dodge is None:
+            centres |= _BARS  # their groups sit on the same centres
         owners = [
             i
-            for i, curve in enumerate(panel.layers)
-            if curve.type in _CENTRES
-            and plain(curve)
-            and (curve.group, curve.x, curve.axis) == (layer.group, layer.x, layer.axis)
-            and orient(curve) == orient(layer)
-            and (layer.type == "band" or curve.y == layer.y)
-            and (not layer.references or layer.references == curve.references)
+            for i, mark in enumerate(panel.layers)
+            if mark.type in centres
+            and free(mark)
+            and (mark.group, mark.x, mark.axis) == (layer.group, layer.x, layer.axis)
+            and orient(mark) == orient(layer)
+            and (layer.type == "band" or mark.y == layer.y)
+            and (not layer.references or layer.references == mark.references)
         ]
         if len(owners) == 1:
             pairs[index] = owners[0]
@@ -162,15 +189,15 @@ def companions(panel: PanelSpec) -> dict[int, int]:
 class SeriesColors:
     """Colour cycle of one panel; named and paired series do not advance it."""
 
-    def __init__(self, theme: ThemeSpec, palette, pairs: dict[int, int] | None = None):
+    def __init__(
+        self, theme: ThemeSpec, palette, panel: PanelSpec | None = None, columns=None
+    ):
         self._theme = theme
         self._cycle = itertools.cycle(free_colors(theme, palette))
-        self._pairs = pairs or {}
-        self._owners = set(self._pairs.values())
+        self._layers = [] if panel is None else panel.layers
+        self._pairs = {} if panel is None else companions(panel, columns)
         self._shared: dict[tuple, str] = {}
-        self.layer = -1
-        # Pair identity of each series the current layer drew, in draw order.
-        self.drawn: list[tuple | None] = []
+        self._layer = -1
 
     def __iter__(self):
         return self
@@ -179,39 +206,57 @@ class SeriesColors:
         return next(self._cycle)
 
     def enter(self, layer_index: int) -> None:
-        self.layer = layer_index
-        self.drawn = []
+        self._layer = layer_index
 
-    def role(self) -> str | None:
-        """Whether the current layer owns the shared legend entry or follows it."""
-        if self.layer in self._pairs:
-            return "range"
-        return "centre" if self.layer in self._owners else None
+    def pair(self) -> tuple[str, int] | None:
+        """``("range" or "centre", index of the centre layer)`` of a paired layer."""
+        if self._layer in self._pairs:
+            return "range", self._pairs[self._layer]
+        if self._layer in self._pairs.values():
+            return "centre", self._layer
+        return None
 
-    def take(self, name, key=None) -> str:
-        pair = None
-        if key is not None and self.role() is not None:
-            pair = (self._pairs.get(self.layer, self.layer), category_key(key))
-        self.drawn.append(pair)
-        style = style_of(self._theme, name)
-        if style is not None and style.color is not None:
-            return style.color
-        if pair is None:
-            return next(self._cycle)
-        if pair not in self._shared:
-            self._shared[pair] = next(self._cycle)
-        return self._shared[pair]
+    @property
+    def on_bars(self) -> bool:
+        """Whether the current layer adds ranges to the bars of another one."""
+        pair = self.pair()
+        return (
+            pair is not None
+            and pair[0] == "range"
+            and self._layers[pair[1]].type in _BARS
+        )
+
+    def take(self, layer: LayerSpec, key=None) -> str:
+        pair = self.pair()
+        own = layer.color
+        if not own and self.on_bars:
+            return ERROR_INK  # the fill itself would hide it
+        if not own and pair is not None and pair[0] == "range":
+            owner = self._layers[pair[1]]
+            style = owner.native_style
+            own = owner.color or (None if style is None else style.color)
+        if own:
+            return own
+        shared = pair and (pair[1], None if key is None else category_key(key))
+        if shared in self._shared:
+            return self._shared[shared]
+        named = style_of(self._theme, layer.label if layer.group is None else key)
+        color = (named.color if named is not None else None) or next(self._cycle)
+        if shared:
+            self._shared[shared] = color
+        return color
 
 
-def take_color(colors, layer: LayerSpec, name, key=None) -> str:
+def take_color(colors, layer: LayerSpec, key=None) -> str:
     """The layer's own colour, then the named look, then the panel's cycle.
 
-    ``colors`` is usually a ``SeriesColors``; a plain iterator keeps its order.
+    ``key`` is the group level; the label names an ungrouped layer. ``colors`` is
+    usually a ``SeriesColors``; a plain iterator keeps its order.
     """
-    if layer.color:
-        return layer.color
     take = getattr(colors, "take", None)
-    return next(colors) if take is None else take(name, key)
+    if take is not None:
+        return take(layer, key)
+    return layer.color or next(colors)
 
 
 def _levels(columns, layer: LayerSpec) -> list[str]:

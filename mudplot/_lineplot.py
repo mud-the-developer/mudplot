@@ -13,6 +13,7 @@ from ._ecdf import finite_number
 from ._estimate import summarize
 from ._line import categorical_predictor, line_rows
 from ._semantics import category_key, levels
+from ._series_style import layer_cue, take_color
 from ._stat import explicit_line_inference, stat_config, stat_key
 from .theme import _curve_width, _lightstep_cues
 
@@ -20,7 +21,12 @@ from .theme import _curve_width, _lightstep_cues
 def draw_lineplot(
     ax, columns, layer, color_iter, theme, *, curve_styles=None, prepared=None
 ):
-    from ._render import _category_geometry, _decorate, _draw_stat_ranges
+    from ._render import (
+        _category_geometry,
+        _decorate,
+        _draw_stat_ranges,
+        dot_isolated,
+    )
 
     horizontal = layer.orient == "h"
     scale = ax.get_xscale() if horizontal else ax.get_yscale()
@@ -62,11 +68,12 @@ def draw_lineplot(
     for index, group in enumerate(summary.groups):
         points = [p for p in summary.estimates if identity(p.group) == identity(group)]
         if not points:
-            if curve_styles is None and layer.color is None:
-                next(color_iter)  # Reserved slot, not a fictional curve/guide.
+            if curve_styles is None:
+                # Reserved slot, not a fictional curve/guide.
+                take_color(color_iter, layer, group)
             continue
         color = (
-            layer.color or next(color_iter)
+            take_color(color_iter, layer, group)
             if curve_styles is None
             else curve_styles[group]["color"]
         )
@@ -127,11 +134,7 @@ def draw_lineplot(
             )
         contexts.append((index, group, grid, x, y, valid, lower, upper, color, style))
     lightstep_markers = (
-        theme.markers
-        if layer.group is not None
-        and len(summary.groups) > 1
-        and _lightstep_cues(theme)
-        else ()
+        layer.group is not None and len(summary.groups) > 1 and _lightstep_cues(theme)
     )
     for index, group, grid, x, y, valid, lower, upper, color, style in contexts:
         reference = (layer.references or {}).get(str(group))
@@ -145,16 +148,17 @@ def draw_lineplot(
             )
         )
         redundant = theme.redundant_encoding and layer.group is not None
-        dash = layer.line_style or (
-            theme.line_styles[index % len(theme.line_styles)] if redundant else "-"
+        dash = (
+            layer.line_style
+            or layer_cue(theme, "line_styles", layer, group, index, redundant)
+            or "-"
         )
         width = _curve_width(layer, theme)
         marker = layer.marker
         if marker is None:
             marker = (
-                lightstep_markers[index % len(lightstep_markers)]
-                if lightstep_markers
-                else "None"
+                layer_cue(theme, "markers", layer, group, index, lightstep_markers)
+                or "None"
             )
         marker_size = 5 if layer.marker_size is None else layer.marker_size
         mapped = None if curve_styles is None else curve_styles[group]
@@ -173,6 +177,7 @@ def draw_lineplot(
             linestyle="None" if width == 0 else dash,
             alpha=layer.alpha,
         )[0]
+        dot_isolated(ax, artist)
         if mapped is not None:
             mapped["artist"] = artist
         if prepared is not None:
@@ -225,7 +230,7 @@ def draw_raw_lines(
     layer_slot=None,
 ):
     """Map supplied rows, with no estimator, sorting or duplicate removal."""
-    from ._render import _col, _series_masks, _x_values
+    from ._render import _col, _series_masks, _x_values, dot_isolated
 
     horizontal = layer.orient == "h"
     selected = line_rows(columns, layer, topology=True, barriers=True)
@@ -265,27 +270,24 @@ def draw_raw_lines(
         masks = list(_series_masks(data, layer))
         if layer.hue_order is None:
             masks = [
-                (label, mask)
-                for label, mask in masks
-                if np.any(np.isfinite(x[mask]) & np.isfinite(y[mask]))
+                series
+                for series in masks
+                if np.any(np.isfinite(x[series[2]]) & np.isfinite(y[series[2]]))
             ]
         redundant = theme.redundant_encoding and (
             layer.group is not None or layer_slot is not None
         )
         contexts = []
-        for index, (label, mask) in enumerate(masks):
+        for index, (key, label, mask) in enumerate(masks):
             slot = index if layer_slot is None else layer_slot
             marker = layer.marker
-            if marker is None and redundant:
-                marker = theme.markers[slot % len(theme.markers)]
+            if marker is None:
+                marker = layer_cue(theme, "markers", layer, key, slot, redundant)
             dash = layer.line_style
             if dash is None:
-                dash = (
-                    theme.line_styles[slot % len(theme.line_styles)]
-                    if redundant
-                    else "-"
-                )
-            color = layer.color or next(color_iter)
+                dash = layer_cue(theme, "line_styles", layer, key, slot, redundant)
+                dash = "-" if dash is None else dash
+            color = take_color(color_iter, layer, key)
             if not np.any(np.isfinite(x[mask]) & np.isfinite(y[mask])):
                 continue
             contexts.append(
@@ -339,5 +341,6 @@ def draw_raw_lines(
         artist._mudplot_source_rows = tuple(
             source_ids[index] for index in np.flatnonzero(mask)
         )
+        dot_isolated(ax, artist)
         if mapped is not None:
             mapped["artist"] = artist

@@ -1,0 +1,336 @@
+"""Supplied estimates with their bounds beside categories or positions.
+
+One prepared result serves validation, the category axis and the drawing. Nothing is
+estimated here: bounds are absolute columns, a symmetric error, or absent.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from itertools import pairwise
+
+from ._ecdf import finite_number
+from ._native_bars import BarRows, default_width, position_bars
+from ._semantics import category_key
+from ._stat import is_missing
+from .spec import AxisSpec, IntervalSpec
+
+_SPAN = 0.5  # of a category slot, so that the groups of one category read together
+
+
+@dataclass
+class Point:
+    at: float
+    value: float | None  # None breaks a connecting line
+    low: float | None = None
+    high: float | None = None
+    raw: float | None = None  # as supplied, so integers keep every digit
+
+
+@dataclass
+class IntervalRows:
+    cfg: IntervalSpec
+    pos_axis: AxisSpec
+    val_axis: AxisSpec
+    horizontal: bool
+    categories: list
+    positions: dict
+    points: dict
+    groups: list
+    spacing: float
+    apart: bool
+    # Distance between the grouped bars these intervals sit on, if there are any.
+    pitch: float | None
+    # A list down the page starts at the top; bars on the same axis overrule it.
+    top_down: bool
+    shift = 0.0
+
+
+def _numbers(columns, name, axis):
+    from ._native_geometry import _defined_column, coordinates
+
+    column = _defined_column(columns, name)
+    missing = [is_missing(value) for value in column]
+    if any(
+        not gone and not finite_number(value)
+        for value, gone in zip(column, missing, strict=True)
+    ):
+        raise ValueError(
+            f"interval column {name!r} needs finite numbers or missing cells"
+        )
+    return coordinates(
+        [None if gone else value for value, gone in zip(column, missing, strict=True)],
+        axis,
+    )
+
+
+def intervals(columns, layer, panel, ids) -> IntervalRows:
+    from ._native_geometry import (
+        _defined_column,
+        _value_axes,
+        check_coordinate,
+        cohorts,
+    )
+
+    cfg = layer.interval
+    if not isinstance(cfg, IntervalSpec) or cfg.orient not in ("v", "h"):
+        raise ValueError("interval needs an IntervalSpec with orient v or h")
+    if type(cfg.connect) is not bool:
+        raise ValueError("interval connect must be true or false")
+    if cfg.dodge is not None and (
+        not finite_number(cfg.dodge) or not 0 <= cfg.dodge < 1
+    ):
+        raise ValueError("interval dodge must be a fraction in [0, 1)")
+    if layer.xerr is not None or layer.error_magnitudes is not None:
+        raise ValueError("interval takes y_lower/y_upper or yerr, not other errors")
+    if (layer.y_lower is None) != (layer.y_upper is None):
+        raise ValueError("interval needs both y_lower and y_upper")
+    if layer.y_lower is not None and layer.yerr is not None:
+        raise ValueError("interval takes either y_lower/y_upper or yerr")
+    horizontal = cfg.orient == "h"
+    axes = _value_axes(layer, panel)
+    pos_axis, val_axis = axes[::-1] if horizontal else axes
+    if val_axis.temporal is not None:
+        raise ValueError("interval values need a number axis, not dates")
+    category = _defined_column(columns, layer.x)
+    values = _numbers(columns, layer.y, val_axis)
+    if layer.yerr is not None:
+        errors = _numbers(columns, layer.yerr, AxisSpec())
+        if any(error is not None and error < 0 for error in errors):
+            raise ValueError("interval yerr must not be negative")
+        lows, highs = (
+            [
+                None if v is None or e is None else v + sign * e
+                for v, e in zip(values, errors, strict=True)
+            ]
+            for sign in (-1, 1)
+        )
+    elif layer.y_lower is not None:
+        lows = _numbers(columns, layer.y_lower, val_axis)
+        highs = _numbers(columns, layer.y_upper, val_axis)
+    else:
+        lows = highs = [None] * len(values)
+    groups = cohorts(columns, layer, ids)
+    if len(groups) > 64:
+        raise ValueError("intervals support at most 64 groups")
+    named = {i for _, rows in groups for i in rows if not is_missing(category[i])}
+    shown = [category[i] for i in ids if i in named]
+    if cfg.order is not None:
+        keys = [category_key(value) for value in cfg.order]
+        listed = set(keys)
+        present = {category_key(value) for value in category if not is_missing(value)}
+        if not keys or len(listed) != len(keys):
+            raise ValueError("interval order must list each category once")
+        if all(finite_number(value) for value in category if not is_missing(value)):
+            raise ValueError("interval order needs text categories; numbers keep place")
+        if not listed & present:
+            raise ValueError("interval order matches no category of the data")
+        named = {i for i in named if category_key(category[i]) in listed}
+        shown = list(cfg.order)
+    written = columns[layer.y]
+    points = {}
+    for i in named:
+        value, low, high = values[i], lows[i], highs[i]
+        if value is not None:
+            if (low is None) != (high is None):
+                raise ValueError(f"interval row {i} has only one bound")
+            if low is not None and not low <= value <= high:
+                raise ValueError(f"interval row {i} has its value outside the bounds")
+            for bound in (low, high):
+                if bound is not None:
+                    check_coordinate(bound, val_axis.scale)
+        points[i] = (value, low, high, written[i])
+    found = sorted({float(v) for v in category if finite_number(v)})
+    spacing = min((b - a for a, b in pairwise(found)), default=1.0)
+    return IntervalRows(
+        cfg,
+        pos_axis,
+        val_axis,
+        horizontal,
+        shown,
+        {i: category[i] for i in ids if i in named},
+        points,
+        groups,
+        spacing,
+        # Groups that are the categories themselves have nothing beside them.
+        len(groups) > 1 and layer.group != layer.x,
+        _bar_pitch(columns, layer, panel, pos_axis, len(groups)),
+        horizontal,
+    )
+
+
+def _bar_pitch(columns, layer, panel, pos_axis, count: int) -> float | None:
+    kind = "barh" if layer.interval.orient == "h" else "bar"
+    for bar in panel.layers:
+        cfg = bar.bar_geometry
+        if (
+            bar.type == kind
+            and bar.group is not None
+            and (bar.group, bar.axis, bar.hue_order)
+            == (layer.group, layer.axis, layer.hue_order)
+            and (cfg is None or (cfg.multiple, cfg.align) == ("dodge", "center"))
+        ):
+            width = bar.bar_width
+            if width is None:
+                width = default_width(columns.get(bar.x, ()), pos_axis)
+            return width / count
+    return None
+
+
+# Supplied marks that share the category slots of their axis.
+PLACED = (BarRows, IntervalRows)
+
+
+def position(rows, domain):
+    """Final coordinates of supplied bars or intervals on their shared axis."""
+    if isinstance(rows, BarRows):
+        return position_bars(rows, domain)
+    return position_intervals(rows, domain)
+
+
+def position_intervals(rows: IntervalRows, domain):
+    """Place every point; return ``(rows, [(level, points), ...])`` for drawing."""
+    from ._native_geometry import check_coordinate, coordinates
+
+    cfg, groups = rows.cfg, rows.groups
+    spacing = 1.0 if domain is not None else rows.spacing
+    if domain is not None:
+        if rows.pos_axis.scale != "linear":
+            raise ValueError("interval categories need a linear position axis")
+        at = {
+            i: domain.place(domain.slot(category_key(raw))) + domain.tick_offset
+            for i, raw in rows.positions.items()
+        }
+        domain.filled |= {
+            domain.slot(category_key(raw))
+            for i, raw in rows.positions.items()
+            if rows.points[i][0] is not None
+        }
+    else:
+        placed = coordinates(rows.positions.values(), rows.pos_axis)
+        at = dict(zip(rows.positions, placed, strict=True))
+    step = 0.0
+    if rows.apart:
+        if cfg.dodge is not None:
+            if rows.pos_axis.scale != "linear" and cfg.dodge:
+                raise ValueError("interval dodge needs a linear position axis")
+            step = cfg.dodge * spacing / (len(groups) - 1)
+        elif rows.pitch is not None:
+            step = rows.pitch
+        elif domain is not None:
+            step = _SPAN / len(groups)
+    # The first group leads in reading order: left, or on top of a list. Bars keep
+    # their own order.
+    if rows.horizontal and rows.pitch is None and (domain is None or domain.top_down):
+        step = -step
+    result = []
+    for index, (key, members) in enumerate(groups):
+        offset = (index - (len(groups) - 1) / 2) * step
+        points = []
+        for i in members:
+            if i not in at:
+                continue
+            value = rows.points[i][0]
+            base = at[i]
+            if base is None or (value is None and not cfg.connect):
+                continue
+            place = check_coordinate(base + offset, rows.pos_axis.scale)
+            points.append(Point(place, *rows.points[i]))
+        if cfg.connect:
+            points = _joined(points, domain)
+        result.append((key, points))
+    return rows, result
+
+
+def _joined(points, domain):
+    """In axis order, with a break where a category between two points is absent."""
+    points = sorted(points, key=lambda point: point.at)
+    if domain is None:
+        return points
+    joined = points[:1]
+    for before, point in pairwise(points):
+        if point.at - before.at > 1.5:
+            joined.append(Point((before.at + point.at) / 2, None))
+        joined.append(point)
+    return joined
+
+
+def draw_intervals(ax, layer, prepared, colors, theme, layer_slot) -> None:
+    import numpy as np
+
+    from ._render import _LINT_TRACE, _decorate_series_label
+    from ._series_style import layer_cue, take_color
+    from ._value_labels import label_points, label_size, texts
+    from .theme import _error_strokes
+
+    rows, groups = prepared
+    trace = _LINT_TRACE.get()
+    cycle = theme.redundant_encoding and (len(groups) > 1 or layer_slot is not None)
+    width, cap_width = _error_strokes(layer, theme)
+    on_bars = getattr(colors, "on_bars", False)
+    size = 5 if layer.marker_size is None else layer.marker_size
+    for index, (key, points) in enumerate(groups):
+        ink = take_color(colors, layer, key)
+        if all(point.value is None for point in points):
+            continue
+        slot = index if layer_slot is None else layer_slot
+        marker = layer.marker
+        if marker is None:
+            # A bar already shows the estimate with its end.
+            marker = layer_cue(theme, "markers", layer, key, slot, cycle) or "o"
+            marker = "none" if on_bars else marker
+        dash = "none"
+        if rows.cfg.connect:
+            dash = layer.line_style
+            if dash is None:
+                dash = layer_cue(theme, "line_styles", layer, key, slot, cycle) or "-"
+        at = np.array([point.at for point in points])
+        values = np.array(
+            [np.nan if point.value is None else point.value for point in points]
+        )
+        lows, highs = (
+            np.array(
+                [
+                    value if (bound := getattr(point, side)) is None else bound
+                    for point, value in zip(points, values, strict=True)
+                ]
+            )
+            for side in ("low", "high")
+        )
+        bounded = any(point.low is not None for point in points)
+        errors = np.array([values - lows, highs - values]) if bounded else None
+        container = ax.errorbar(
+            *((values, at) if rows.horizontal else (at, values)),
+            xerr=errors if rows.horizontal else None,
+            yerr=None if rows.horizontal else errors,
+            fmt="",
+            marker=marker,
+            linestyle=dash,
+            label=_decorate_series_label(layer, key),
+            color=ink,
+            ecolor=layer.error_color,
+            markersize=size,
+            linewidth=layer.line_width,
+            elinewidth=width,
+            capsize=2.0 if layer.capsize is None else layer.capsize,
+            capthick=cap_width,
+            alpha=layer.alpha,
+        )
+        if trace is not None:
+            trace.mark(key, container, layer.group is not None)
+        if layer.native_style is not None:
+            from ._components import apply_component_style
+
+            apply_component_style(container.lines[0], layer.native_style)
+        if layer.value_labels:
+            label_points(
+                ax,
+                texts(layer, [None if p.value is None else p.raw for p in points]),
+                at,
+                values,
+                lows,
+                highs,
+                radius=size / 2,
+                horizontal=rows.horizontal,
+                size=label_size(),
+            )

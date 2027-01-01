@@ -216,7 +216,8 @@ def _layer_admission(plan, panel, layer, matrix):
 def matrix_admission(spec):
     """Prospective aggregate admission from borrowed, already validated inputs."""
     plan = MatrixAdmission()
-    from ._native_bars import BarRows, bar_domains, position_bars
+    from ._interval import PLACED, position
+    from ._native_bars import bar_domains
     from ._native_geometry import extended_geometry, prepare, reserve
     from ._scalar_display import scalar_plans
 
@@ -236,7 +237,7 @@ def matrix_admission(spec):
                     else None
                 )
                 prepared = prepare(columns, layer, panel, selected)
-                if isinstance(prepared, BarRows):
+                if isinstance(prepared, PLACED):
                     pending_bars[pi, li] = prepared
                 else:
                     plan.native_geometry[id(layer)] = prepared
@@ -271,7 +272,7 @@ def matrix_admission(spec):
                 _layer_admission(plan, panel, layer, spec.data.matrices[layer.matrix])
     for (pi, li), rows, domain in bar_domains(spec, pending_bars):
         layer = spec.panels[pi].layers[li]
-        plan.native_geometry[id(layer)] = position_bars(rows, domain)
+        plan.native_geometry[id(layer)] = position(rows, domain)
         if domain is not None and domain.owner not in plan.bar_axes:
             for member in domain.members:
                 plan.bar_axes[member] = domain

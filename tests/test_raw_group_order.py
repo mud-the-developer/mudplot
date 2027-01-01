@@ -147,12 +147,17 @@ def test_raw_group_bool_and_numeric_identity_is_typed_when_ordered():
     assert [np.asarray(c.get_offsets()).shape[0] for c in ax.collections] == [1, 1]
 
 
-def test_empty_ordered_raw_groups_do_not_make_regression_fits_or_rug_collections():
-    for kind in ("regplot", "rug", "scatter"):
-        p = build(kind, hue_order=["missing"])
-        assert mp.validate(p.spec) == []
-        ax = p.render().axes[0]
-        assert not ax.lines and not ax.collections and not ax.patches
+@pytest.mark.parametrize("kind", ["regplot", "rug", "scatter", "line", "bar"])
+def test_an_order_without_any_existing_group_is_an_error_not_a_blank_figure(kind):
+    issues = mp.validate(build(kind, hue_order=["missing"]).spec)
+    assert any("hue_order matches no value of 'h'" in issue for issue in issues)
+    assert mp.validate(build(kind, hue_order=["missing", "A"]).spec) == []
+
+
+def test_numbers_and_text_are_different_groups_in_an_order():
+    raw = {"x": [1, 2, 3], "y": [1, 3, 4], "g": [2023, 2024, 2024]}
+    p = mp.plot(raw).bar("x", "y", group="g", hue_order=["2023", "2024"])
+    assert any("numbers and text" in issue for issue in mp.validate(p.spec))
 
 
 def test_ordered_regression_validates_bool_and_numeric_groups_separately():

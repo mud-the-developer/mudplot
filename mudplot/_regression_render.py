@@ -6,6 +6,7 @@ import warnings
 
 import numpy as np
 
+from ._series_style import layer_cue, take_color
 from .theme import _curve_width
 
 
@@ -213,17 +214,15 @@ def draw_prepared_regression(
         )._mudplot_regression_role = "zero_reference"
     for index, curve in enumerate(prepared.curves):
         color = layer.color or (
-            next(color_iter) if fit_colors is None else fit_colors[index]
+            take_color(color_iter, layer, curve.group)
+            if fit_colors is None
+            else fit_colors[index]
         )
-        marker = (
-            layer.marker
-            if layer.marker is not None
-            else (
-                theme.markers[index % len(theme.markers)]
-                if theme.redundant_encoding and layer.group is not None
-                else "o"
-            )
-        )
+        marker = layer.marker
+        if marker is None:
+            redundant = theme.redundant_encoding and layer.group is not None
+            cue = layer_cue(theme, "markers", layer, curve.group, index, redundant)
+            marker = "o" if cue is None else cue
         label = str(curve.group) if layer.group is not None else layer.label
         if layer.label is not None and layer.group is not None:
             label = f"{layer.label}: {curve.group}"

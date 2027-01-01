@@ -62,27 +62,24 @@ def mark_source(layer, handles, previous, colors=None) -> None:
     if key is not None:
         for handle in drawn:
             handle._mudplot_legend_source = key
-    if (
-        colors is not None
-        and (role := colors.role()) is not None
-        and len(colors.drawn) == len(drawn)
-    ):
-        for handle, pair in zip(drawn, colors.drawn, strict=True):
-            handle._mudplot_pair = role, pair
+    pair = None if colors is None else colors.pair()
+    if pair is not None:
+        for handle in drawn:
+            handle._mudplot_pair = pair
 
 
 def unique_handles(handles, labels):
-    """Drop repeats of one raw series and ranges whose curve is listed."""
-    owned = {
-        pair
-        for role, pair in (getattr(h, "_mudplot_pair", (None, None)) for h in handles)
+    """Drop repeats of one raw series and ranges whose curve has the same name."""
+    pairs = [getattr(handle, "_mudplot_pair", (None, None)) for handle in handles]
+    named = {
+        (owner, label)
+        for (role, owner), label in zip(pairs, labels, strict=True)
         if role == "centre"
     }
     seen = set()
     result_handles, result_labels = [], []
-    for handle, label in zip(handles, labels, strict=True):
-        role, pair = getattr(handle, "_mudplot_pair", (None, None))
-        if role == "range" and pair in owned:
+    for handle, label, (role, owner) in zip(handles, labels, pairs, strict=True):
+        if role == "range" and (owner, label) in named:
             continue
         key = getattr(handle, "_mudplot_legend_source", None)
         if key is None or key not in seen:

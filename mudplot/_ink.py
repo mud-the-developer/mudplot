@@ -1,0 +1,35 @@
+"""Contrast between inks as they are drawn (WCAG ratio in linear sRGB)."""
+
+from __future__ import annotations
+
+REFERENCE_INK = "#4b5563"  # lines and remarks that belong to no series
+ERROR_INK = "#30343b"  # error bars drawn on bars
+
+
+def _rgb(color, background=(1.0, 1.0, 1.0)):
+    """Opaque RGB of a colour; translucent ink is laid over ``background``."""
+    from matplotlib.colors import to_rgba
+
+    *rgb, alpha = to_rgba(color)
+    return tuple(
+        alpha * c + (1 - alpha) * b for c, b in zip(rgb, background, strict=True)
+    )
+
+
+def _luminance(rgb) -> float:
+    linear = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb)
+    return sum(w * c for w, c in zip((0.2126, 0.7152, 0.0722), linear, strict=True))
+
+
+def contrast(ink, surface, background="white") -> float:
+    """Ratio from 1 (invisible) to 21 (black on white)."""
+    base = _rgb(background)
+    below = _rgb(surface, base)
+    a, b = sorted((_luminance(_rgb(ink, below)), _luminance(below)))
+    return (b + 0.05) / (a + 0.05)
+
+
+def text_on(surface, background="white") -> str:
+    """Black or white, whichever reads better on ``surface``."""
+    dark = contrast("black", surface, background)
+    return "black" if dark >= contrast("white", surface, background) else "white"

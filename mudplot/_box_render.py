@@ -19,7 +19,7 @@ from ._box import (
     box_rows,
     merged_components,
 )
-from ._categorical import distribution_channels, distribution_plan
+from ._categorical import distribution_channels, distribution_plan, group_span
 from ._components import apply_component_style, finalize_component_stroke
 from ._estimate import _aggregate, _bootstrap_estimates, _linear_quantiles
 from ._scatter_semantics import draw_semantic_colourbar
@@ -30,6 +30,7 @@ from ._semantics import (
     numeric_mapping,
     semantic_levels,
 )
+from ._series_style import layer_cue, take_color
 from .spec import SemanticSpec, StatSpec
 
 
@@ -541,7 +542,7 @@ def draw_boxes(ax, columns, layer, color_iter, theme, *, domain=None, guides=Tru
         width *= spacing
     gap = 0 if layer.gap is None else layer.gap
     span = (
-        (width if layer.dodge is None else layer.dodge * spacing)
+        group_span(layer, width, spacing)
         if (not one_column or layer.semantics is not None)
         else 0
     )
@@ -558,11 +559,9 @@ def draw_boxes(ax, columns, layer, color_iter, theme, *, domain=None, guides=Tru
         if isinstance(config, SemanticSpec)
         else None
     )
+    levels = categories if one_column else [group["hue"] for group in groups]
     colors = (
-        [
-            layer.color or next(color_iter)
-            for _ in (categories if one_column else groups)
-        ]
+        [take_color(color_iter, layer, level) for level in levels]
         if mapping is None
         else None
     )
@@ -601,11 +600,13 @@ def draw_boxes(ax, columns, layer, color_iter, theme, *, domain=None, guides=Tru
                 cell["roles"], config, mapping
             )
         style_index = ci if one_column else gi
-        hatch = (
-            theme.hatches[style_index % len(theme.hatches)]
-            if theme.redundant_encoding
-            and len(categories if one_column else groups) > 1
-            else None
+        hatch = layer_cue(
+            theme,
+            "hatches",
+            layer,
+            levels[style_index],
+            style_index,
+            theme.redundant_encoding and len(levels) > 1,
         )
         contexts.append(
             {

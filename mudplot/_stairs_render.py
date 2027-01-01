@@ -5,6 +5,7 @@ from typing import Protocol, cast
 
 from matplotlib.patches import StepPatch
 
+from ._series_style import take_color
 from ._stairs import plan_stairs
 
 
@@ -30,7 +31,7 @@ def draw_stairs(ax, columns, layer, panel, row_ids, color_iter):
         style = "-"
     needs_autoscale = False
     for group, windows in groups:
-        color = layer.color or next(color_iter)
+        color = take_color(color_iter, layer, group)
         label = _decorate(layer.label, layer.citation, layer.href)
         if group is not None:
             label = _decorate(str(group), layer.citation, layer.href)

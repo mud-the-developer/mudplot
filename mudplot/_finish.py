@@ -48,6 +48,7 @@ def finish(fig, spec, axes, policy: str | None, *, flat: bool = True) -> list[st
         _settle(fig)
     else:
         fig.tight_layout()
+        _value_labels.fit(fig)  # of the 2-D panels beside them
     if _direct_labels.decide(fig, spec, axes):
         fig.canvas.draw()
     if policy is not None:

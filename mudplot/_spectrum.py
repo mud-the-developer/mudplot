@@ -6,6 +6,7 @@ import math
 from dataclasses import fields
 from typing import Any, NamedTuple
 
+from ._series_style import take_color
 from .spec import LayerSpec, SpectrumSpec
 
 MAX_SPECTRAL_SAMPLES = 1_000_000
@@ -432,7 +433,7 @@ def draw_spectrum(ax, columns, layer, color_iter, cmap):
         (artist,) = ax.plot(
             result.frequencies,
             result.values,
-            color=layer.color or next(color_iter),
+            color=take_color(color_iter, layer),
             linewidth=layer.line_width,
             linestyle="none" if layer.line_width == 0 else layer.line_style or "-",
             alpha=layer.alpha,

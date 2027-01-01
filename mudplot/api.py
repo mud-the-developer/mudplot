@@ -423,6 +423,7 @@ class Plot:
         Advanced kinds/orders/linear bounds/diameters/markers use SemanticSpec
         or its strict dict. Numeric guides are mappings, not invented samples.
         Do not combine legacy group/c or scalar overrides with mapped roles.
+        ``value_labels=".1f"`` writes each y value beside its point.
         """
         mapped = any(value is not None for value in (hue, size, style))
         if semantics is not None and mapped:
@@ -452,7 +453,7 @@ class Plot:
                     clabel=clabel,
                     semantics=config,
                     scalar_display=self._scalar_display(scalar_display),
-                    **appearance,
+                    **_value_labels(appearance),
                 ),
                 panel=panel,
             )
@@ -1572,9 +1573,10 @@ class Plot:
         ``x`` names the categories or positions and ``y`` the estimates, also
         for ``orient="h"``, which lists the categories down the page with the
         first on top. Give absolute ``lower``/``upper`` columns or symmetric
-        ``yerr``; nothing is estimated here. Groups sit side by side on
-        categories; numeric positions move only when ``dodge`` is set.
-        ``connect=True`` joins the estimates of each group.
+        ``yerr``; nothing is estimated here. Over :meth:`bar` with the same
+        ``group`` each interval stands on its bar. Otherwise groups sit close
+        together in their category, and numeric positions move only when ``dodge``
+        is set. ``connect=True`` joins the estimates of each group.
         """
         config = IntervalSpec(
             orient=cast(Any, orient), dodge=dodge, order=order, connect=connect

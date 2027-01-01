@@ -12,7 +12,8 @@
       "bar",
       "barh",
       "hist",
-      "box"
+      "box",
+      "interval"
     ],
     "create_roles": {
       "line": "x: predictor, y: response",
@@ -20,7 +21,8 @@
       "bar": "x: category, y: supplied height",
       "barh": "x: supplied width, y: category",
       "hist": "x: observations; omit y",
-      "box": "x: observations; or x: category, y: observations"
+      "box": "x: observations; or x: category, y: observations",
+      "interval": "x: category or position, y: estimate; or x: estimate, y: category; lower/upper: bounds"
     },
     "create_styles": [
       "classic",
@@ -7010,6 +7012,4693 @@
         "type": "int",
         "required": false,
         "default": 0
+      }
+    ]
+  },
+  "models": {
+    "FigureSpec": [
+      {
+        "name": "version",
+        "type": "str",
+        "required": false,
+        "default": "0.1"
+      },
+      {
+        "name": "size",
+        "type": "list[float]",
+        "required": false,
+        "default": [
+          3.5,
+          2.625
+        ]
+      },
+      {
+        "name": "dpi",
+        "type": "int",
+        "required": false,
+        "default": 300
+      },
+      {
+        "name": "theme",
+        "type": "ThemeSpec",
+        "required": false
+      },
+      {
+        "name": "data",
+        "type": "DataSpec",
+        "required": false
+      },
+      {
+        "name": "suptitle",
+        "type": "str",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "auto_label_panels",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "width_ratios",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "height_ratios",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "panels",
+        "type": "list[PanelSpec]",
+        "required": false
+      },
+      {
+        "name": "layout",
+        "type": "list[int] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "share_x",
+        "type": "str",
+        "required": false,
+        "default": "none",
+        "choices": [
+          "none",
+          "all",
+          "row",
+          "col"
+        ]
+      },
+      {
+        "name": "share_y",
+        "type": "str",
+        "required": false,
+        "default": "none",
+        "choices": [
+          "none",
+          "all",
+          "row",
+          "col"
+        ]
+      },
+      {
+        "name": "journal",
+        "type": "str or None",
+        "required": false,
+        "default": null,
+        "choices": [
+          "nature",
+          "ieee",
+          "acm",
+          "revtex"
+        ]
+      },
+      {
+        "name": "reference_measure_text",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "facet_template",
+        "type": "FacetTemplateSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "panel_layout",
+        "type": "PanelLayoutSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "shared_guides",
+        "type": "list[SharedGuideSpec] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "layout_policy",
+        "type": "Literal['smart', 'smart-print', 'balanced'] or None",
+        "required": false,
+        "default": null,
+        "choices": [
+          "smart",
+          "smart-print",
+          "balanced"
+        ]
+      },
+      {
+        "name": "panel_tags",
+        "type": "PanelTagSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "shared_legend",
+        "type": "LegendSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "ThemeSpec": [
+      {
+        "name": "name",
+        "type": "str",
+        "required": false,
+        "default": "paper",
+        "choices": [
+          "paper",
+          "paper-grid",
+          "minimal",
+          "boxed",
+          "publication"
+        ]
+      },
+      {
+        "name": "font",
+        "type": "FontSpec",
+        "required": false
+      },
+      {
+        "name": "axes",
+        "type": "AxesSpec",
+        "required": false
+      },
+      {
+        "name": "grid",
+        "type": "GridSpec",
+        "required": false
+      },
+      {
+        "name": "ticks",
+        "type": "TicksSpec",
+        "required": false
+      },
+      {
+        "name": "palette",
+        "type": "PaletteSpec",
+        "required": false
+      },
+      {
+        "name": "redundant_encoding",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "markers",
+        "type": "list[str]",
+        "required": false,
+        "default": [
+          "o",
+          "s",
+          "^",
+          "D",
+          "v",
+          "P",
+          "X",
+          "*"
+        ]
+      },
+      {
+        "name": "line_styles",
+        "type": "list[str]",
+        "required": false,
+        "default": [
+          "-",
+          "--",
+          "-.",
+          ":"
+        ]
+      },
+      {
+        "name": "hatches",
+        "type": "list[str]",
+        "required": false,
+        "default": [
+          "",
+          "//",
+          "xx",
+          "..",
+          "\\\\",
+          "oo"
+        ]
+      },
+      {
+        "name": "context",
+        "type": "Literal['paper', 'notebook', 'talk', 'poster'] or None",
+        "required": false,
+        "default": null,
+        "choices": [
+          "paper",
+          "notebook",
+          "talk",
+          "poster"
+        ]
+      },
+      {
+        "name": "stroke",
+        "type": "Literal['fine', 'regular', 'bold'] or None",
+        "required": false,
+        "default": null,
+        "choices": [
+          "fine",
+          "regular",
+          "bold"
+        ]
+      },
+      {
+        "name": "series_styles",
+        "type": "dict[str, SeriesStyleSpec] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "FontSpec": [
+      {
+        "name": "family",
+        "type": "str",
+        "required": false,
+        "default": "sans-serif"
+      },
+      {
+        "name": "size",
+        "type": "float",
+        "required": false,
+        "default": 10.0
+      },
+      {
+        "name": "title_size",
+        "type": "float",
+        "required": false,
+        "default": 11.0
+      },
+      {
+        "name": "label_size",
+        "type": "float",
+        "required": false,
+        "default": 10.0
+      },
+      {
+        "name": "tick_size",
+        "type": "float",
+        "required": false,
+        "default": 8.5
+      },
+      {
+        "name": "use_tex",
+        "type": "bool",
+        "required": false,
+        "default": false
+      }
+    ],
+    "AxesSpec": [
+      {
+        "name": "line_width",
+        "type": "float",
+        "required": false,
+        "default": 0.8
+      },
+      {
+        "name": "spines",
+        "type": "str",
+        "required": false,
+        "default": "LB"
+      },
+      {
+        "name": "spine_offset",
+        "type": "float",
+        "required": false,
+        "default": 0.0
+      }
+    ],
+    "GridSpec": [
+      {
+        "name": "show",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "axis",
+        "type": "str",
+        "required": false,
+        "default": "both",
+        "choices": [
+          "both",
+          "x",
+          "y"
+        ]
+      },
+      {
+        "name": "line_width",
+        "type": "float",
+        "required": false,
+        "default": 0.5
+      },
+      {
+        "name": "alpha",
+        "type": "float",
+        "required": false,
+        "default": 0.5
+      }
+    ],
+    "TicksSpec": [
+      {
+        "name": "direction",
+        "type": "str",
+        "required": false,
+        "default": "out",
+        "choices": [
+          "in",
+          "out",
+          "inout"
+        ]
+      },
+      {
+        "name": "major_size",
+        "type": "float",
+        "required": false,
+        "default": 3.0
+      },
+      {
+        "name": "minor_size",
+        "type": "float",
+        "required": false,
+        "default": 1.5
+      },
+      {
+        "name": "width",
+        "type": "float",
+        "required": false,
+        "default": 0.8
+      },
+      {
+        "name": "minor_visible",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "top",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "right",
+        "type": "bool",
+        "required": false,
+        "default": false
+      }
+    ],
+    "PaletteSpec": [
+      {
+        "name": "kind",
+        "type": "str",
+        "required": false,
+        "default": "qualitative",
+        "choices": [
+          "qualitative",
+          "sequential",
+          "diverging"
+        ]
+      },
+      {
+        "name": "preset",
+        "type": "str or None",
+        "required": false,
+        "default": null,
+        "choices": [
+          "paper",
+          "vivid",
+          "soft"
+        ]
+      },
+      {
+        "name": "lightness",
+        "type": "float",
+        "required": false,
+        "default": 65.0
+      },
+      {
+        "name": "chroma",
+        "type": "float",
+        "required": false,
+        "default": 55.0
+      },
+      {
+        "name": "hue_start",
+        "type": "float",
+        "required": false,
+        "default": 20.0
+      },
+      {
+        "name": "cvd_safe",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "colors",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "SeriesStyleSpec": [
+      {
+        "name": "color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "marker",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "line_style",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "hatch",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "DataSpec": [
+      {
+        "name": "columns",
+        "type": "dict[str, list[Any]]",
+        "required": false,
+        "default": {}
+      },
+      {
+        "name": "matrices",
+        "type": "dict[str, list[list[float or None]]]",
+        "required": false,
+        "default": {}
+      }
+    ],
+    "PanelSpec": [
+      {
+        "name": "layers",
+        "type": "list[LayerSpec]",
+        "required": false,
+        "default": []
+      },
+      {
+        "name": "x",
+        "type": "AxisSpec",
+        "required": false
+      },
+      {
+        "name": "y",
+        "type": "AxisSpec",
+        "required": false
+      },
+      {
+        "name": "y2",
+        "type": "AxisSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "z",
+        "type": "AxisSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "projection",
+        "type": "str",
+        "required": false,
+        "default": "2d",
+        "choices": [
+          "2d",
+          "polar",
+          "3d"
+        ]
+      },
+      {
+        "name": "title",
+        "type": "str",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "title_position",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "title_citation",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "title_href",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "label",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "legend",
+        "type": "LegendSpec",
+        "required": false
+      },
+      {
+        "name": "filters",
+        "type": "dict[str, Any]",
+        "required": false,
+        "default": {}
+      },
+      {
+        "name": "dropna",
+        "type": "list[str]",
+        "required": false,
+        "default": []
+      },
+      {
+        "name": "secondary_x",
+        "type": "SecondaryAxisSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "secondary_y",
+        "type": "SecondaryAxisSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "panel_id",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "placement",
+        "type": "PanelPlacementSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "camera3d",
+        "type": "Camera3DSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "grid_cohort",
+        "type": "Literal[True] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "LayerSpec": [
+      {
+        "name": "type",
+        "type": "str",
+        "required": false,
+        "default": "line",
+        "choices": [
+          "spectrum",
+          "line",
+          "stem",
+          "stairs",
+          "eventplot",
+          "broken_barh",
+          "regplot",
+          "scatter",
+          "stripplot",
+          "swarmplot",
+          "stackplot",
+          "quiver",
+          "barbs",
+          "streamplot",
+          "quiver3d",
+          "bar",
+          "barh",
+          "barplot",
+          "pointplot",
+          "lineplot",
+          "countplot",
+          "errorbar",
+          "band",
+          "hlines",
+          "vlines",
+          "hspan",
+          "vspan",
+          "hline",
+          "vline",
+          "text",
+          "annotate",
+          "patch",
+          "table",
+          "hist",
+          "boxenplot",
+          "box",
+          "hist2d",
+          "hexbin",
+          "heatmap",
+          "clustermap",
+          "contour",
+          "contourf",
+          "imshow",
+          "pcolor",
+          "pcolormesh",
+          "spy",
+          "triplot",
+          "tripcolor",
+          "tricontour",
+          "tricontourf",
+          "trisurf",
+          "violin",
+          "ecdf",
+          "ecdf2d",
+          "kde",
+          "kde2d",
+          "rug",
+          "pie",
+          "scatter3d",
+          "line3d",
+          "surface",
+          "wireframe",
+          "bar3d",
+          "contour3d",
+          "contourf3d",
+          "voxels"
+        ]
+      },
+      {
+        "name": "x",
+        "type": "str",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "y",
+        "type": "str",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "group",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "semantics",
+        "type": "SemanticSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "label",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "citation",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "href",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "references",
+        "type": "dict[str, ReferenceSpec] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "line_width",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "line_style",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "drawstyle",
+        "type": "str",
+        "required": false,
+        "default": "default"
+      },
+      {
+        "name": "marker",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "marker_size",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "jitter",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "alpha",
+        "type": "float",
+        "required": false,
+        "default": 1.0
+      },
+      {
+        "name": "bar_width",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "baseline",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "edge_color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "stat",
+        "type": "StatSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "sort",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "error_style",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "error_alpha",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "ecdf",
+        "type": "ECDFSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "dodge",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "orient",
+        "type": "str",
+        "required": false,
+        "default": "v",
+        "choices": [
+          "v",
+          "h"
+        ]
+      },
+      {
+        "name": "native_scale",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "stat_scale",
+        "type": "str",
+        "required": false,
+        "default": "data"
+      },
+      {
+        "name": "order",
+        "type": "list[Any] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "hue_order",
+        "type": "list[Any] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "gap",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "stack",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "value_labels",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "label_format",
+        "type": "str",
+        "required": false,
+        "default": "g"
+      },
+      {
+        "name": "yerr",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "xerr",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "y_lower",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "y_upper",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "error_color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "error_line_width",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "capsize",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "capthick",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "y2",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "value",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "text",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "at",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "to",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "bins",
+        "type": "int or str or list[float] or list[int] or list[str] or list[float or str] or BivariateBinsSpec",
+        "required": false,
+        "default": 20
+      },
+      {
+        "name": "density",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "histogram",
+        "type": "HistogramSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "kde",
+        "type": "KDESpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "kde2d",
+        "type": "KDE2DSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "gridsize",
+        "type": "int",
+        "required": false,
+        "default": 30
+      },
+      {
+        "name": "mincnt",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "degree",
+        "type": "int",
+        "required": false,
+        "default": 1
+      },
+      {
+        "name": "confidence",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "regression",
+        "type": "RegressionSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "width",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "whis",
+        "type": "float or list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "components",
+        "type": "DistributionComponentsSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "notch",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "showmeans",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "showfliers",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "showmedians",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "showextrema",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "bw_method",
+        "type": "str or float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "points",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "inner",
+        "type": "str or None",
+        "required": false,
+        "default": "legacy"
+      },
+      {
+        "name": "split",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "density_norm",
+        "type": "str",
+        "required": false,
+        "default": "width"
+      },
+      {
+        "name": "common_norm",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "bw_adjust",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "cut",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "clip",
+        "type": "list[float or str or None] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "weights",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "warn_thresh",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "k_depth",
+        "type": "str or int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "width_method",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "outlier_prop",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "trust_alpha",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "c",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "cmap_kind",
+        "type": "str",
+        "required": false,
+        "default": "sequential"
+      },
+      {
+        "name": "colorbar",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "clabel",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "matrix",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "heatmap",
+        "type": "HeatmapSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "cluster",
+        "type": "ClusterSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "levels",
+        "type": "int or list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "axis",
+        "type": "str",
+        "required": false,
+        "default": "y",
+        "choices": [
+          "y",
+          "y2"
+        ]
+      },
+      {
+        "name": "u",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "v",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "quiver_scale",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "quiver_width",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "z",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "strip",
+        "type": "StripSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "pack_scope",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "spectrum",
+        "type": "SpectrumSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "box",
+        "type": "BoxSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "violin",
+        "type": "ViolinSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "boxen",
+        "type": "BoxenSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "histogram2d",
+        "type": "Histogram2DSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "ecdf2d",
+        "type": "ECDF2DSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "line",
+        "type": "LineSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "transforms",
+        "type": "list[TransformSpec] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "stairs",
+        "type": "StairsSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "lane_step",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "grid",
+        "type": "GridFieldSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "triangulation",
+        "type": "TriangulationSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "vector",
+        "type": "VectorSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "w",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "spatial",
+        "type": "SpatialSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "scalar_display",
+        "type": "ScalarDisplaySpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "raw_guide_id",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "native_style",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "segments",
+        "type": "SegmentSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "error_magnitudes",
+        "type": "ErrorMagnitudesSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "fill",
+        "type": "FillSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "span",
+        "type": "SpanSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "bar_geometry",
+        "type": "BarGeometrySpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "pie_geometry",
+        "type": "PieGeometrySpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "patch",
+        "type": "PatchSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "table",
+        "type": "LiteralTableSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "annotation",
+        "type": "AnnotationSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "path_effects",
+        "type": "list[PathEffectSpec] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "interval",
+        "type": "IntervalSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "label_at",
+        "type": "Literal['left', 'center', 'right', 'bottom', 'top'] or None",
+        "required": false,
+        "default": null,
+        "choices": [
+          "left",
+          "center",
+          "right",
+          "bottom",
+          "center",
+          "top"
+        ]
+      }
+    ],
+    "SemanticSpec": [
+      {
+        "name": "scale_id",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "hue",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "hue_kind",
+        "type": "str",
+        "required": false,
+        "default": "categorical"
+      },
+      {
+        "name": "hue_order",
+        "type": "list[Any] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "hue_norm",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "size",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "size_kind",
+        "type": "str",
+        "required": false,
+        "default": "numeric"
+      },
+      {
+        "name": "size_order",
+        "type": "list[Any] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "size_norm",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "sizes",
+        "type": "list[float]",
+        "required": false,
+        "default": [
+          3.0,
+          9.0
+        ]
+      },
+      {
+        "name": "style",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "style_order",
+        "type": "list[Any] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "markers",
+        "type": "list[str]",
+        "required": false,
+        "default": [
+          "o",
+          "s",
+          "D",
+          "^",
+          "v",
+          "P",
+          "X"
+        ]
+      },
+      {
+        "name": "dashes",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "legend",
+        "type": "bool",
+        "required": false,
+        "default": true
+      }
+    ],
+    "ReferenceSpec": [
+      {
+        "name": "citation",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "href",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "StatSpec": [
+      {
+        "name": "estimator",
+        "type": "str",
+        "required": false,
+        "default": "mean"
+      },
+      {
+        "name": "errorbar",
+        "type": "str or None",
+        "required": false,
+        "default": "ci"
+      },
+      {
+        "name": "level",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "n_boot",
+        "type": "int",
+        "required": false,
+        "default": 1000
+      },
+      {
+        "name": "seed",
+        "type": "int",
+        "required": false,
+        "default": 0
+      },
+      {
+        "name": "weights",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "units",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "normalize",
+        "type": "str",
+        "required": false,
+        "default": "count"
+      },
+      {
+        "name": "normalize_scope",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "ECDFSpec": [
+      {
+        "name": "stat",
+        "type": "str",
+        "required": false,
+        "default": "proportion"
+      },
+      {
+        "name": "complementary",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "weights",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "BivariateBinsSpec": [
+      {
+        "name": "x",
+        "type": "int or str or list[float or str]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "y",
+        "type": "int or str or list[float or str]",
+        "required": true,
+        "default": null
+      }
+    ],
+    "HistogramSpec": [
+      {
+        "name": "stat",
+        "type": "str",
+        "required": false,
+        "default": "count",
+        "choices": [
+          "count",
+          "frequency",
+          "probability",
+          "proportion",
+          "percent",
+          "density"
+        ]
+      },
+      {
+        "name": "weights",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "common_norm",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "cumulative",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "multiple",
+        "type": "str",
+        "required": false,
+        "default": "layer",
+        "choices": [
+          "layer",
+          "stack",
+          "dodge",
+          "fill"
+        ]
+      },
+      {
+        "name": "element",
+        "type": "str",
+        "required": false,
+        "default": "bars",
+        "choices": [
+          "bars",
+          "step",
+          "poly"
+        ]
+      },
+      {
+        "name": "fill",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "KDESpec": [
+      {
+        "name": "weights",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "bw_method",
+        "type": "str or float",
+        "required": false,
+        "default": "scott"
+      },
+      {
+        "name": "bw_adjust",
+        "type": "float",
+        "required": false,
+        "default": 1.0
+      },
+      {
+        "name": "gridsize",
+        "type": "int",
+        "required": false,
+        "default": 200
+      },
+      {
+        "name": "cut",
+        "type": "float",
+        "required": false,
+        "default": 3.0
+      },
+      {
+        "name": "clip",
+        "type": "list[float or str or None] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "common_norm",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "common_grid",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "cumulative",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "fill",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "warn_singular",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "kernel",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "multiple",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "density_space",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "KDE2DSpec": [
+      {
+        "name": "weights",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "bw_method",
+        "type": "str or float",
+        "required": false,
+        "default": "scott"
+      },
+      {
+        "name": "bw_adjust",
+        "type": "float",
+        "required": false,
+        "default": 1.0
+      },
+      {
+        "name": "gridsize",
+        "type": "int",
+        "required": false,
+        "default": 80
+      },
+      {
+        "name": "cut",
+        "type": "float",
+        "required": false,
+        "default": 3.0
+      },
+      {
+        "name": "clip",
+        "type": "list[list[float or str or None]] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "common_norm",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "common_grid",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "levels",
+        "type": "list[float]",
+        "required": false,
+        "default": [
+          0.5,
+          0.8,
+          0.95
+        ]
+      },
+      {
+        "name": "fill",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "warn_singular",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "kernel",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "cumulative",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "level_kind",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "fit_scales",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "density_space",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "hdr",
+        "type": "HDRSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "HDRSpec": [
+      {
+        "name": "scope",
+        "type": "str",
+        "required": false,
+        "default": "full"
+      },
+      {
+        "name": "tolerance",
+        "type": "float",
+        "required": false,
+        "default": 0.01
+      }
+    ],
+    "RegressionSpec": [
+      {
+        "name": "model",
+        "type": "str",
+        "required": false,
+        "default": "poly"
+      },
+      {
+        "name": "residual",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "frac",
+        "type": "float",
+        "required": false,
+        "default": 0.6666666666666666
+      },
+      {
+        "name": "iterations",
+        "type": "int",
+        "required": false,
+        "default": 3
+      },
+      {
+        "name": "bootstrap",
+        "type": "RegressionBootstrapSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "partial",
+        "type": "RegressionPartialSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "sampling",
+        "type": "RegressionSamplingSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "diagnostics",
+        "type": "RegressionDiagnosticsSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "components",
+        "type": "RegressionComponentsSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "RegressionBootstrapSpec": [
+      {
+        "name": "n_boot",
+        "type": "int",
+        "required": false,
+        "default": 1000
+      },
+      {
+        "name": "seed",
+        "type": "int",
+        "required": false,
+        "default": 0
+      }
+    ],
+    "RegressionPartialSpec": [
+      {
+        "name": "columns",
+        "type": "list[str]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "reference",
+        "type": "dict[str, float]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "method",
+        "type": "str",
+        "required": false,
+        "default": "joint"
+      }
+    ],
+    "RegressionSamplingSpec": [
+      {
+        "name": "train",
+        "type": "dict[str, Any]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "query",
+        "type": "dict[str, Any]",
+        "required": true,
+        "default": null
+      }
+    ],
+    "RegressionDiagnosticsSpec": [
+      {
+        "name": "kind",
+        "type": "str",
+        "required": false,
+        "default": "raw"
+      },
+      {
+        "name": "trend",
+        "type": "RegressionTrendSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "RegressionTrendSpec": [
+      {
+        "name": "model",
+        "type": "str",
+        "required": false,
+        "default": "lowess"
+      },
+      {
+        "name": "degree",
+        "type": "int",
+        "required": false,
+        "default": 1
+      },
+      {
+        "name": "frac",
+        "type": "float",
+        "required": false,
+        "default": 0.6666666666666666
+      },
+      {
+        "name": "iterations",
+        "type": "int",
+        "required": false,
+        "default": 3
+      },
+      {
+        "name": "style",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "ComponentStyleSpec": [
+      {
+        "name": "color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "edge_color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "face_color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "line_width",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "line_style",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "marker",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "marker_size",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "marker_edge_width",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "alpha",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "hatch",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "RegressionComponentsSpec": [
+      {
+        "name": "fit",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "scatter",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "show_fit",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "show_scatter",
+        "type": "bool",
+        "required": false,
+        "default": true
+      }
+    ],
+    "DistributionComponentsSpec": [
+      {
+        "name": "body",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "whisker",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "cap",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "median",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "mean",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "flier",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "box",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "quartile",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "point",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "stick",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "extrema",
+        "type": "ComponentStyleSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "HeatmapSpec": [
+      {
+        "name": "norm",
+        "type": "str",
+        "required": false,
+        "default": "linear"
+      },
+      {
+        "name": "vmin",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "vmax",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "center",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "robust",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "annot",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "fmt",
+        "type": "str",
+        "required": false,
+        "default": "g"
+      },
+      {
+        "name": "mask",
+        "type": "list[list[bool]] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "xlabels",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "ylabels",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "square",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "annot_data",
+        "type": "list[list[str]] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "xrotation",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "yrotation",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "linthresh",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "gamma",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "boundaries",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "colorbar_options",
+        "type": "ColorbarOptionsSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "ColorbarOptionsSpec": [
+      {
+        "name": "location",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "ticks",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "tick_format",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "fraction",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "pad",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "extend",
+        "type": "Literal['neither', 'min', 'max', 'both'] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "ClusterSpec": [
+      {
+        "name": "method",
+        "type": "str",
+        "required": false,
+        "default": "average"
+      },
+      {
+        "name": "metric",
+        "type": "str",
+        "required": false,
+        "default": "euclidean"
+      },
+      {
+        "name": "row_cluster",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "col_cluster",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "z_score",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "standard_scale",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "optimal_ordering",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "row_linkage",
+        "type": "list[list[float]] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "col_linkage",
+        "type": "list[list[float]] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "row_colors",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "col_colors",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "dendrogram_ratio",
+        "type": "float",
+        "required": false,
+        "default": 0.2
+      },
+      {
+        "name": "tree_width",
+        "type": "float",
+        "required": false,
+        "default": 0.8
+      },
+      {
+        "name": "tree_color",
+        "type": "str",
+        "required": false,
+        "default": "#475569"
+      },
+      {
+        "name": "missing",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "row_distances",
+        "type": "CondensedDistanceSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "col_distances",
+        "type": "CondensedDistanceSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "row_cut",
+        "type": "ClusterCutSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "col_cut",
+        "type": "ClusterCutSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "row_tracks",
+        "type": "list[ClusterTrackSpec] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "col_tracks",
+        "type": "list[ClusterTrackSpec] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "row_dendrogram_ratio",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "col_dendrogram_ratio",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "track_legend_side",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "CondensedDistanceSpec": [
+      {
+        "name": "label",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "values",
+        "type": "list[float]",
+        "required": true,
+        "default": null
+      }
+    ],
+    "ClusterCutSpec": [
+      {
+        "name": "height",
+        "type": "float",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "anchor",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "ClusterTrackSpec": [
+      {
+        "name": "id",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "title",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "values",
+        "type": "list[str]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "levels",
+        "type": "list[ClusterTrackLevelSpec]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "ratio",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "legend",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "ClusterTrackLevelSpec": [
+      {
+        "name": "key",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "label",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "color",
+        "type": "str",
+        "required": true,
+        "default": null
+      }
+    ],
+    "StripSpec": [
+      {
+        "name": "jitter_policy",
+        "type": "str",
+        "required": false,
+        "default": "uniform"
+      },
+      {
+        "name": "seed",
+        "type": "int",
+        "required": false,
+        "default": 0
+      }
+    ],
+    "SpectrumSpec": [
+      {
+        "name": "fs",
+        "type": "float",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "kind",
+        "type": "str",
+        "required": false,
+        "default": "psd"
+      },
+      {
+        "name": "nfft",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "pad_to",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "overlap",
+        "type": "int",
+        "required": false,
+        "default": 0
+      },
+      {
+        "name": "window",
+        "type": "str",
+        "required": false,
+        "default": "hann"
+      },
+      {
+        "name": "detrend",
+        "type": "str",
+        "required": false,
+        "default": "none"
+      },
+      {
+        "name": "sides",
+        "type": "str",
+        "required": false,
+        "default": "onesided"
+      },
+      {
+        "name": "scaling",
+        "type": "str",
+        "required": false,
+        "default": "density"
+      },
+      {
+        "name": "scale",
+        "type": "str",
+        "required": false,
+        "default": "linear"
+      }
+    ],
+    "BoxSpec": [
+      {
+        "name": "summary",
+        "type": "BoxSummarySpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "median_ci",
+        "type": "BoxMedianCISpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "cap_fraction",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "hue_components",
+        "type": "list[BoxHueComponentsSpec] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "BoxSummarySpec": [
+      {
+        "name": "q1",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "q3",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "whislo",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "whishi",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "mean",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "cilo",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "cihi",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "fliers",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "BoxMedianCISpec": [
+      {
+        "name": "level",
+        "type": "float",
+        "required": false,
+        "default": 95.0
+      },
+      {
+        "name": "n_boot",
+        "type": "int",
+        "required": false,
+        "default": 1000
+      },
+      {
+        "name": "seed",
+        "type": "int",
+        "required": false,
+        "default": 0
+      }
+    ],
+    "BoxHueComponentsSpec": [
+      {
+        "name": "level",
+        "type": "Any",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "components",
+        "type": "DistributionComponentsSpec",
+        "required": true,
+        "default": null
+      }
+    ],
+    "ViolinSpec": [
+      {
+        "name": "split_policy",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "hue_components",
+        "type": "list[ViolinHueComponentsSpec] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "ViolinHueComponentsSpec": [
+      {
+        "name": "level",
+        "type": "Any",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "components",
+        "type": "DistributionComponentsSpec",
+        "required": true,
+        "default": null
+      }
+    ],
+    "BoxenSpec": [
+      {
+        "name": "band_components",
+        "type": "list[BoxenBandComponentsSpec] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "hue_components",
+        "type": "list[BoxenHueComponentsSpec] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "BoxenBandComponentsSpec": [
+      {
+        "name": "rank",
+        "type": "int",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "side",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "body",
+        "type": "ComponentStyleSpec",
+        "required": true,
+        "default": null
+      }
+    ],
+    "BoxenHueComponentsSpec": [
+      {
+        "name": "level",
+        "type": "Any",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "components",
+        "type": "DistributionComponentsSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "band_components",
+        "type": "list[BoxenBandComponentsSpec] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "Histogram2DSpec": [
+      {
+        "name": "stat",
+        "type": "str",
+        "required": false,
+        "default": "count"
+      },
+      {
+        "name": "weights",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "common_norm",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "kde",
+        "type": "KDE2DSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "ECDF2DSpec": [
+      {
+        "name": "bounds",
+        "type": "list[list[float or str]]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "stat",
+        "type": "str",
+        "required": false,
+        "default": "proportion"
+      },
+      {
+        "name": "complementary",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "weights",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "query_x",
+        "type": "list[float or str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "query_y",
+        "type": "list[float or str] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "LineSpec": [
+      {
+        "name": "predictor",
+        "type": "str",
+        "required": false,
+        "default": "native"
+      },
+      {
+        "name": "resampling",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "calibration",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "family",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "TransformSpec": [
+      {
+        "name": "role",
+        "type": "Literal['x', 'y']",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "Literal['identity', 'log', 'standardize']",
+        "required": true,
+        "default": null
+      }
+    ],
+    "StairsSpec": [
+      {
+        "name": "fill",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "open",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "bin_index",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "rebin",
+        "type": "StairsRebinSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "StairsRebinSpec": [
+      {
+        "name": "edges",
+        "type": "list[float or str]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "measure",
+        "type": "Literal['mass', 'density']",
+        "required": false,
+        "default": "mass"
+      }
+    ],
+    "GridFieldSpec": [
+      {
+        "name": "x",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "y",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "position",
+        "type": "Literal['centers', 'edges'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "shading",
+        "type": "Literal['flat', 'nearest'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "extent",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "origin",
+        "type": "Literal['upper', 'lower'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "pixels",
+        "type": "list[list[list[float]]] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "mask",
+        "type": "list[list[bool]] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "threshold",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "corner_mask",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "extend",
+        "type": "Literal['neither', 'min', 'max', 'both'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "label_levels",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "label_format",
+        "type": "Literal['g', '.1f', '.2f', '.3f'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "label_inline",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "TriangulationSpec": [
+      {
+        "name": "triangles",
+        "type": "list[list[int]]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "mask",
+        "type": "list[bool] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "scalar_role",
+        "type": "Literal['vertex', 'face'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "face_values",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "extend",
+        "type": "Literal['neither', 'min', 'max', 'both'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "label_levels",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "label_format",
+        "type": "Literal['g', '.1f', '.2f', '.3f'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "label_inline",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "VectorSpec": [
+      {
+        "name": "mask_column",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "mode",
+        "type": "Literal['data', 'display'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "pivot",
+        "type": "Literal['tail', 'middle', 'tip'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "scale_units",
+        "type": "Literal['xy', 'inches', 'width', 'dots'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "width_units",
+        "type": "Literal['inches', 'width', 'dots'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "headwidth",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "headlength",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "headaxislength",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "length",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "half",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "full",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "flag",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "rounding",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "flip_barb",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "normalize",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "arrow_length_ratio",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "x_coords",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "y_coords",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "u_matrix",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "v_matrix",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "mask",
+        "type": "list[list[bool]] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "start_points",
+        "type": "list[list[float]] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "density",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "minlength",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "maxlength",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "integration_direction",
+        "type": "Literal['both', 'forward', 'backward'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "arrowsize",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "SpatialSpec": [
+      {
+        "name": "x_coords",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "y_coords",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "z_coords",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "dx",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "dy",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "dz",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "occupancy",
+        "type": "list[list[list[bool]]] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "direction",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "offset",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "ScalarDisplaySpec": [
+      {
+        "name": "cmap",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "colors",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "under",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "over",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "bad",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "norm",
+        "type": "Literal['linear', 'log', 'centered', 'two_slope', 'boundary']",
+        "required": false,
+        "default": "linear"
+      },
+      {
+        "name": "vmin",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "vmax",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "center",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "boundaries",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "scale_id",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "colorbar_options",
+        "type": "ColorbarOptionsSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "SegmentSpec": [
+      {
+        "name": "at",
+        "type": "list[float or str]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "start",
+        "type": "list[float or str]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "end",
+        "type": "list[float or str]",
+        "required": true,
+        "default": null
+      }
+    ],
+    "ErrorMagnitudesSpec": [
+      {
+        "name": "x",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "y",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "FillSpec": [
+      {
+        "name": "where",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "step",
+        "type": "Literal['pre', 'post', 'mid'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "interpolate",
+        "type": "bool",
+        "required": false,
+        "default": false
+      }
+    ],
+    "SpanSpec": [
+      {
+        "name": "start",
+        "type": "float or str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "end",
+        "type": "float or str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "fractions",
+        "type": "list[float]",
+        "required": false,
+        "default": [
+          0.0,
+          1.0
+        ]
+      }
+    ],
+    "BarGeometrySpec": [
+      {
+        "name": "bottom",
+        "type": "float or str",
+        "required": false,
+        "default": 0.0
+      },
+      {
+        "name": "align",
+        "type": "Literal['center', 'edge']",
+        "required": false,
+        "default": "center",
+        "choices": [
+          "center",
+          "edge"
+        ]
+      },
+      {
+        "name": "multiple",
+        "type": "Literal['dodge', 'stack', 'layer']",
+        "required": false,
+        "default": "dodge",
+        "choices": [
+          "dodge",
+          "stack",
+          "layer"
+        ]
+      },
+      {
+        "name": "styles",
+        "type": "list[ComponentStyleSpec or None] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "labels",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "value_format",
+        "type": "Literal['g', '.0f', '.1f', '.2f'] or None",
+        "required": false,
+        "default": null,
+        "choices": [
+          ".0f",
+          ".1f",
+          ".2f",
+          "g"
+        ]
+      },
+      {
+        "name": "label_padding",
+        "type": "float",
+        "required": false,
+        "default": 3.0
+      }
+    ],
+    "PieGeometrySpec": [
+      {
+        "name": "start_angle",
+        "type": "float",
+        "required": false,
+        "default": 0.0
+      },
+      {
+        "name": "counterclock",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "normalize",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "required": false,
+        "default": 1.0
+      },
+      {
+        "name": "center",
+        "type": "list[float]",
+        "required": false,
+        "default": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "width",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "explode",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "styles",
+        "type": "list[ComponentStyleSpec or None] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "labels",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "label_distance",
+        "type": "float",
+        "required": false,
+        "default": 1.1
+      },
+      {
+        "name": "rotate_labels",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "text_color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "text_size",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "value",
+        "type": "Literal['raw', 'percent'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "value_format",
+        "type": "Literal['g', '.0f', '.1f', '.2f']",
+        "required": false,
+        "default": ".1f"
+      },
+      {
+        "name": "value_distance",
+        "type": "float",
+        "required": false,
+        "default": 0.6
+      },
+      {
+        "name": "annotations",
+        "type": "list[str or None] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "PatchSpec": [
+      {
+        "name": "kind",
+        "type": "Literal['rectangle', 'ellipse', 'polygon', 'path']",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "vertices",
+        "type": "list[list[float or str]]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "codes",
+        "type": "list[Literal['MOVETO', 'LINETO', 'CURVE3', 'CURVE4', 'CLOSEPOLY']] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "coordinates",
+        "type": "CoordinateFrame",
+        "required": false,
+        "default": "data"
+      },
+      {
+        "name": "fill",
+        "type": "bool",
+        "required": false,
+        "default": true
+      }
+    ],
+    "LiteralTableSpec": [
+      {
+        "name": "cells",
+        "type": "list[list[str]]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "bbox",
+        "type": "list[float]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "row_labels",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "column_labels",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "alignment",
+        "type": "Literal['left', 'center', 'right']",
+        "required": false,
+        "default": "center"
+      },
+      {
+        "name": "edges",
+        "type": "Literal['closed', 'open', 'horizontal', 'vertical']",
+        "required": false,
+        "default": "closed"
+      },
+      {
+        "name": "font_size",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "cell_color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "header_color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "text_color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "AnnotationSpec": [
+      {
+        "name": "at_coordinates",
+        "type": "CoordinateFrame",
+        "required": false,
+        "default": "data"
+      },
+      {
+        "name": "to_coordinates",
+        "type": "CoordinateFrame or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "arrow",
+        "type": "Literal['none', 'line', 'open', 'filled'] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "align",
+        "type": "Literal['left', 'center', 'right']",
+        "required": false,
+        "default": "left"
+      },
+      {
+        "name": "vertical_align",
+        "type": "Literal['baseline', 'bottom', 'center', 'top']",
+        "required": false,
+        "default": "baseline"
+      },
+      {
+        "name": "font_size",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "rotation",
+        "type": "float",
+        "required": false,
+        "default": 0.0
+      }
+    ],
+    "PathEffectSpec": [
+      {
+        "name": "kind",
+        "type": "Literal['stroke', 'shadow']",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "color",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "width",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "offset",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "alpha",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "IntervalSpec": [
+      {
+        "name": "orient",
+        "type": "Literal['v', 'h']",
+        "required": false,
+        "default": "v",
+        "choices": [
+          "v",
+          "h"
+        ]
+      },
+      {
+        "name": "dodge",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "order",
+        "type": "list[str or bool or int or float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "connect",
+        "type": "bool",
+        "required": false,
+        "default": false
+      }
+    ],
+    "AxisSpec": [
+      {
+        "name": "label",
+        "type": "str",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "scale",
+        "type": "str",
+        "required": false,
+        "default": "linear",
+        "choices": [
+          "linear",
+          "log",
+          "symlog",
+          "asinh",
+          "logit"
+        ]
+      },
+      {
+        "name": "limits",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "share_id",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "temporal",
+        "type": "TemporalSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "scale_options",
+        "type": "ScaleOptionsSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "major_ticks",
+        "type": "TickSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "minor_ticks",
+        "type": "TickSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "TemporalSpec": [
+      {
+        "name": "timezone",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "unit",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "origin",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "ScaleOptionsSpec": [
+      {
+        "name": "base",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "subs",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "linthresh",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "linscale",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "linear_width",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "TickSpec": [
+      {
+        "name": "locator",
+        "type": "LocatorSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "formatter",
+        "type": "FormatterSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "rotation",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "LocatorSpec": [
+      {
+        "name": "kind",
+        "type": "str",
+        "required": false,
+        "default": "auto",
+        "choices": [
+          "auto",
+          "none",
+          "fixed",
+          "multiple",
+          "max_n",
+          "linear",
+          "auto_minor",
+          "log",
+          "symlog",
+          "asinh",
+          "logit",
+          "calendar"
+        ]
+      },
+      {
+        "name": "values",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "step",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "offset",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "nbins",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "integer",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "prune",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "count",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "subdivisions",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "subs",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "unit",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "interval",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "weekday",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "FormatterSpec": [
+      {
+        "name": "kind",
+        "type": "str",
+        "required": false,
+        "default": "auto",
+        "choices": [
+          "auto",
+          "none",
+          "fixed",
+          "scalar",
+          "number",
+          "percent",
+          "engineering",
+          "log",
+          "logit",
+          "date",
+          "concise_date"
+        ]
+      },
+      {
+        "name": "labels",
+        "type": "list[str] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "scientific",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "use_offset",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "powerlimits",
+        "type": "list[int] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "mathtext",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "notation",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "precision",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "prefix",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "suffix",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "xmax",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "decimals",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "unit",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "separator",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "style",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "label_only_base",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "half",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "use_overline",
+        "type": "bool or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "pattern",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "LegendSpec": [
+      {
+        "name": "bbox_to_anchor",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "show",
+        "type": "bool",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "title",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "location",
+        "type": "str",
+        "required": false,
+        "default": "best",
+        "choices": [
+          "best",
+          "center",
+          "center left",
+          "center right",
+          "direct",
+          "lower center",
+          "lower left",
+          "lower right",
+          "outside bottom",
+          "outside right",
+          "outside top",
+          "right",
+          "upper center",
+          "upper left",
+          "upper right"
+        ]
+      },
+      {
+        "name": "frame",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "ncols",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "handler",
+        "type": "Literal['line-pair', 'scatter-pair'] or None",
+        "required": false,
+        "default": null,
+        "choices": [
+          "line-pair",
+          "scatter-pair"
+        ]
+      }
+    ],
+    "SecondaryAxisSpec": [
+      {
+        "name": "transform",
+        "type": "AxisTransformSpec",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "label",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "major_ticks",
+        "type": "TickSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "minor_ticks",
+        "type": "TickSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "AxisTransformSpec": [
+      {
+        "name": "kind",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "factor",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "offset",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "source_unit",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "target_unit",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "required": false,
+        "default": false
+      }
+    ],
+    "PanelPlacementSpec": [
+      {
+        "name": "cell",
+        "type": "GridCellSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "inset",
+        "type": "InsetSpec or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "GridCellSpec": [
+      {
+        "name": "grid",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "row",
+        "type": "int",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "col",
+        "type": "int",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "row_span",
+        "type": "int",
+        "required": false,
+        "default": 1
+      },
+      {
+        "name": "col_span",
+        "type": "int",
+        "required": false,
+        "default": 1
+      }
+    ],
+    "InsetSpec": [
+      {
+        "name": "parent",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "bounds",
+        "type": "list[float]",
+        "required": true,
+        "default": null
+      }
+    ],
+    "Camera3DSpec": [
+      {
+        "name": "elevation",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "azimuth",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "roll",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "vertical_axis",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "projection",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "focal_length",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "box_aspect",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "zoom",
+        "type": "float or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "FacetTemplateSpec": [
+      {
+        "name": "template",
+        "type": "PanelSpec",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "selectors",
+        "type": "list[dict[str, Any]]",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "row",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "col",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "row_order",
+        "type": "list[Any]",
+        "required": false,
+        "default": []
+      },
+      {
+        "name": "col_order",
+        "type": "list[Any]",
+        "required": false,
+        "default": []
+      },
+      {
+        "name": "col_wrap",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "PanelLayoutSpec": [
+      {
+        "name": "grids",
+        "type": "list[LayoutGridSpec]",
+        "required": true,
+        "default": null
+      }
+    ],
+    "LayoutGridSpec": [
+      {
+        "name": "grid_id",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "rows",
+        "type": "int",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "cols",
+        "type": "int",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "cell",
+        "type": "GridCellSpec or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "width_ratios",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "height_ratios",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "SharedGuideSpec": [
+      {
+        "name": "scale_id",
+        "type": "str",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "location",
+        "type": "str",
+        "required": false,
+        "default": "outside right"
+      },
+      {
+        "name": "title",
+        "type": "str or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "frame",
+        "type": "bool",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "bbox_to_anchor",
+        "type": "list[float] or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "ncols",
+        "type": "int or None",
+        "required": false,
+        "default": null
+      },
+      {
+        "name": "handler",
+        "type": "Literal['line-pair', 'scatter-pair'] or None",
+        "required": false,
+        "default": null,
+        "choices": [
+          "line-pair",
+          "scatter-pair"
+        ]
+      },
+      {
+        "name": "kind",
+        "type": "Literal['raw', 'scalar'] or None",
+        "required": false,
+        "default": null
+      }
+    ],
+    "PanelTagSpec": [
+      {
+        "name": "style",
+        "type": "Literal['a)', '(a)', 'a', '(A)', 'A']",
+        "required": false,
+        "default": "(a)",
+        "choices": [
+          "a)",
+          "(a)",
+          "a",
+          "(A)",
+          "A"
+        ]
+      },
+      {
+        "name": "position",
+        "type": "Literal['above', 'below', 'xlabel']",
+        "required": false,
+        "default": "above",
+        "choices": [
+          "above",
+          "below",
+          "xlabel"
+        ]
+      },
+      {
+        "name": "bold",
+        "type": "bool",
+        "required": false,
+        "default": false
       }
     ]
   }

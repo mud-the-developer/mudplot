@@ -1,6 +1,6 @@
 """Pure explicit cross-layer swarm membership, slot and resource planning."""
 
-from ._categorical import distribution_rows, swarm_levels
+from ._categorical import distribution_rows, group_span, swarm_levels
 from ._semantics import category_key
 from .spec import SemanticSpec
 
@@ -59,7 +59,7 @@ def _geometry_signature(layer, panel):
         native,
         _order_signature(layer.order if resolved is None else resolved),
         width,
-        width if layer.dodge is None else layer.dodge,
+        group_span(layer, width, 1),
         0 if layer.gap is None else layer.gap,
     )
 

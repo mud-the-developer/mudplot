@@ -18,6 +18,7 @@ from ._semantics import (
     numeric_mapping,
     semantic_levels,
 )
+from ._series_style import take_color
 from ._stem import stem_group_levels, stem_rows
 
 if TYPE_CHECKING:
@@ -32,7 +33,7 @@ def draw_stems(ax, columns, layer, color_iter, *, domain=None):
     rows = stem_rows(columns, layer)
     groups = stem_group_levels(columns, layer, rows)
     group_colors = {
-        category_key(value): layer.color or next(color_iter) for value in groups
+        category_key(value): take_color(color_iter, layer, value) for value in groups
     }
     if not rows:
         return
@@ -49,7 +50,7 @@ def draw_stems(ax, columns, layer, color_iter, *, domain=None):
     config = layer.semantics
     label = _decorate(layer.label, layer.citation, layer.href)
     if config is None and not groups:
-        color = layer.color or next(color_iter)
+        color = take_color(color_iter, layer)
         container = ax.stem(
             x,
             y,

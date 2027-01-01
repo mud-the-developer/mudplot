@@ -32,7 +32,8 @@ def test_default_raw_group_identity_does_not_depend_on_array_string_inference(
     before = copy.deepcopy(columns)
     layer = LayerSpec(type="scatter", x="x", y="y", group="g")
     actual = [
-        np.flatnonzero(mask).tolist() for _label, mask in _series_masks(columns, layer)
+        np.flatnonzero(mask).tolist()
+        for _key, _label, mask in _series_masks(columns, layer)
     ]
     assert actual == expected
     assert columns == before

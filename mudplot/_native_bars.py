@@ -4,6 +4,7 @@ import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
+from itertools import pairwise
 from struct import pack, unpack
 
 from ._components import BODY_FIELDS, _color, apply_component_style, style_issues
@@ -51,18 +52,46 @@ def _texts(values, n, name):
     return values
 
 
+def default_width(column, axis: AxisSpec) -> float:
+    """0.8 of a category slot, or of the smallest spacing of a number column.
+
+    ``column`` is the whole source column, so every facet draws equal widths.
+    Nonlinear and date axes keep 0.8 units.
+    """
+    if axis.temporal is not None or axis.scale != "linear":
+        return 0.8
+    found = set()
+    for value in column:
+        if is_missing(value):
+            continue
+        if not finite_number(value):
+            return 0.8
+        found.add(float(value))
+    return 0.8 * min((b - a for a, b in pairwise(sorted(found))), default=1.0)
+
+
 @dataclass
 class BarRows:
     cfg: BarGeometrySpec
     width: float
     pos_axis: AxisSpec
     val_axis: AxisSpec
+    # Every named category in source order, also where the value is missing.
+    categories: list
     positions: dict
     values: list
     bottoms: list | None
     labels: list | tuple | None
     styles: list | tuple | None
     groups: list
+    dodged: bool
+    horizontal: bool
+    top_down = False
+
+    @property
+    def shift(self) -> float:
+        """From a slot's left edge to its tick, for edge-aligned bars."""
+        return self.width / 2 if self.cfg.align == "edge" else 0.0
 
 
 @dataclass
@@ -72,6 +101,11 @@ class _CategoryAxis:
     slots: dict = field(default_factory=dict)
     supplied_count: int = 0
     tick_offset: float = 0.0
+    has_bars: bool = False
+    # Slots that hold a mark of a supplied layer.
+    filled: set = field(default_factory=set)
+    # Lists without bars read from the top, so slot 0 is the highest.
+    top_down: bool = False
 
     @property
     def owner(self):
@@ -80,13 +114,16 @@ class _CategoryAxis:
     def slot(self, key):
         return self.slots.setdefault(key, len(self.slots))
 
+    def place(self, slot: int) -> int:
+        return self.supplied_count - 1 - slot if self.top_down else slot
+
     def raw_position(self, value):
         try:
             key = category_key(value)
         except ValueError:
             # Raw layers historically accept labels such as the empty string.
             key = ("str", str(value))
-        return self.slot(key) + self.tick_offset
+        return self.place(self.slot(key)) + self.tick_offset
 
     def claims(self, values):
         """Whether a raw column of another name holds one of these text categories.
@@ -109,7 +146,24 @@ class _CategoryAxis:
         if role == "y2":
             ax = ax._mudplot_secondary_axis
         axis = ax.xaxis if role == "x" else ax.yaxis
-        positions = [index + self.tick_offset for index in self.slots.values()]
+        positions = [self.place(i) + self.tick_offset for i in self.slots.values()]
+        # Points need half a slot beside them, and an empty first or last category
+        # still belongs to the automatic view.
+        half = 0.4 if self.has_bars else 0.5
+        empty = [
+            edge
+            for slot, position in zip(self.slots.values(), positions, strict=True)
+            if slot < self.supplied_count
+            and not (self.has_bars and slot in self.filled)
+            for edge in (position - half, position + half)
+        ]
+        if empty:
+            ax.update_datalim(
+                [(edge, edge) for edge in empty],
+                updatex=role == "x",
+                updatey=role != "x",
+            )
+            ax.autoscale_view(scalex=role == "x", scaley=role != "x")
         # Axis.set_ticks would expand explicitly configured view limits.
         axis.set_major_locator(FixedLocator(positions))
         axis.set_ticklabels([str(raw) for _, raw in self.slots])
@@ -134,7 +188,7 @@ def bar_domains(spec, pending):
     by_axis = defaultdict(list)
     for (pi, li), rows in pending.items():
         layer = spec.panels[pi].layers[li]
-        axis = (pi, layer.axis if layer.type == "barh" else "x")
+        axis = (pi, layer.axis if rows.horizontal else "x")
         linked = axes.get(axis)
         owner = linked[0] if linked is not None else axis
         by_axis[owner].append(((pi, li), layer.x, rows))
@@ -145,12 +199,28 @@ def bar_domains(spec, pending):
             column
             for _, column, rows in members
             if rows.pos_axis.temporal is None
-            and any(not finite_number(value) for value in rows.positions.values())
+            and any(not finite_number(value) for value in rows.categories)
         }
-        domain = _CategoryAxis(axes.get(owner, (owner,)), ordinal) if ordinal else None
-        for key, column, rows in members:
-            use_domain = column in ordinal and rows.pos_axis.temporal is None
-            yield key, rows, domain if use_domain else None
+        joined = [
+            (key, rows, column in ordinal and rows.pos_axis.temporal is None)
+            for key, column, rows in members
+        ]
+        domain = None
+        if ordinal:
+            # Claim every slot first: a top-down list counts from the last one.
+            domain = _CategoryAxis(axes.get(owner, (owner,)), ordinal)
+            domain.top_down = all(rows.top_down for _, rows, joins in joined if joins)
+            for _, rows, joins in joined:
+                if joins:
+                    domain.has_bars = domain.has_bars or isinstance(rows, BarRows)
+                    if rows.categories and not domain.slots:
+                        domain.tick_offset = rows.shift
+                    for raw in rows.categories:
+                        domain.slot(category_key(raw))
+            # Raw overlays may append ticks later, but cannot claim other columns.
+            domain.supplied_count = len(domain.slots)
+        for key, rows, joins in joined:
+            yield key, rows, domain if joins else None
 
 
 def bars(columns, layer, panel, ids):
@@ -195,12 +265,16 @@ def bars(columns, layer, panel, ids):
     category = _defined_column(columns, layer.x)
     values = _defined_column(columns, layer.y)
     n = len(category)
-    widths = 0.8 if layer.bar_width is None else layer.bar_width
-    if not finite_number(widths) or widths <= 0:
-        raise ValueError("native bar width must be finite and positive")
     axs = _value_axes(layer, panel)
     horizontal = layer.type == "barh"
     pos_axis, val_axis = axs[::-1] if horizontal else axs
+    widths = (
+        default_width(category, pos_axis)
+        if layer.bar_width is None
+        else layer.bar_width
+    )
+    if not finite_number(widths) or widths <= 0:
+        raise ValueError("native bar width must be finite and positive")
     if val_axis.temporal is not None:
         raise ValueError("typed bar heights require a numeric value axis")
     if pos_axis.temporal is not None and layer.bar_width is not None:
@@ -231,17 +305,22 @@ def bars(columns, layer, panel, ids):
         and not is_missing(values[i])
         and (bottoms is None or not is_missing(bottoms[i]))
     }
+    named = {i for _, rows in groups for i in rows if not is_missing(category[i])}
     return BarRows(
         cfg,
         widths,
         pos_axis,
         val_axis,
+        [category[i] for i in ids if i in named],
         {i: category[i] for i in ids if i in eligible},
         values,
         bottoms,
         labels,
         styles,
         groups,
+        # Groups that are the categories themselves have nothing beside them.
+        cfg.multiple == "dodge" and len(groups) > 1 and layer.group != layer.x,
+        horizontal,
     )
 
 
@@ -256,30 +335,28 @@ def position_bars(rows, domain):
             raise ValueError(
                 "literal native category bars require a linear position axis"
             )
-        shift = widths / 2 if cfg.align == "edge" else 0.0
-        if rows.positions and not domain.slots:
-            domain.tick_offset = shift
         local = set()
         for i, raw in rows.positions.items():
-            key = category_key(raw)
-            local.add(key)
+            slot = domain.slot(category_key(raw))
+            local.add(slot)
             if len(local) > 64:
                 raise ValueError("native bars support at most 64 raw categories")
-            coord[i] = domain.slot(key) + (domain.tick_offset - shift)
-        # Raw overlays may append ticks later, but cannot claim other columns.
-        domain.supplied_count = len(domain.slots)
+            coord[i] = domain.place(slot) + (domain.tick_offset - rows.shift)
+        domain.filled |= local
     else:
         values = coordinates(rows.positions.values(), pos_axis)
         coord = dict(zip(rows.positions, values, strict=True))
     values, bottoms = rows.values, rows.bottoms
     labels, styles = rows.labels, rows.styles
     stacked = cfg.multiple == "stack"
-    dodged = cfg.multiple == "dodge" and len(groups) > 1
+    dodged = rows.dodged
     pitch = widths / len(groups) if dodged else widths
     widths = _bar_width(pitch, dodged)
     result = []
     anchors = {}
     running = defaultdict(list)
+    # Row that ends each stack, per category and sign.
+    outermost = {}
     for group_no, (key, members) in enumerate(groups):
         seen = set()
         marks = []
@@ -324,6 +401,7 @@ def position_bars(rows, domain):
                     math.fsum((base, *running[side])), val_axis.scale
                 )
                 running[side].append(val)
+                outermost[side] = i
             limit = check_coordinate(base + val, val_axis.scale)
             if val and limit == base:
                 raise ValueError("native bar height collapses at endpoint precision")
@@ -338,7 +416,7 @@ def position_bars(rows, domain):
                 (i, position, base, val, text, None if styles is None else styles[i])
             )
         result.append((key, marks))
-    return cfg, widths, result
+    return rows, widths, result, outermost
 
 
 def pie(columns, layer, panel, ids):
@@ -462,21 +540,18 @@ def _visible_bar_key(sample, bars):
 
 def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
     from ._render import _LINT_TRACE, _decorate_series_label
+    from ._series_style import layer_cue, take_color
+    from ._value_labels import label_bars, label_size, texts
 
-    cfg, width, groups = prepared
-    horizontal = layer.type == "barh"
-    dodged = cfg.multiple == "dodge" and len(groups) > 1
+    rows, width, groups, outermost = prepared
+    cfg = rows.cfg
     trace = _LINT_TRACE.get()
-    hatches = (
-        theme.hatches
-        if theme.redundant_encoding and (len(groups) > 1 or layer_slot is not None)
-        else ()
-    )
+    cycle = theme.redundant_encoding and (len(groups) > 1 or layer_slot is not None)
     for index, (key, marks) in enumerate(groups):
-        ink = layer.color or next(colors)
+        ink = take_color(colors, layer, key)
         if not marks:
             continue
-        _, pos, base, value, text, styles = zip(*marks, strict=True)
+        ids, pos, base, value, text, styles = zip(*marks, strict=True)
         edge, stroke = _bar_outline(layer, ink, theme)
         options = {
             "align": cfg.align,
@@ -485,15 +560,15 @@ def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
             "alpha": layer.alpha,
             "edgecolor": edge,
             "linewidth": stroke,
-            "snap": False if dodged else None,
+            "snap": False if rows.dodged else None,
         }
         bars = (
             ax.barh(pos, value, height=width, left=base, **options)
-            if horizontal
+            if rows.horizontal
             else ax.bar(pos, value, width=width, bottom=base, **options)
         )
         slot = index if layer_slot is None else layer_slot
-        hatch = hatches[slot % len(hatches)] if hatches else None
+        hatch = layer_cue(theme, "hatches", layer, key, slot, cycle)
         for patch, style in zip(bars, styles, strict=True):
             apply_component_style(patch, style, body=True)
             if (
@@ -515,11 +590,29 @@ def draw_bars(ax, layer, prepared, colors, theme, layer_slot):
             handlers[bars] = HandlerPatch(update_func=_visible_bar_key)
         if trace is not None:
             trace.mark(key, bars, layer.group is not None)
-        if any(v is not None for v in text):
-            ax.bar_label(
+        if layer.value_labels:
+            text = texts(layer, [rows.values[i] for i in ids])
+        # A number in the next segment would read as that segment's. Author text on
+        # the last segment may name the whole stack and stays above it.
+        own = set(outermost.values()) if cfg.labels is not None else set()
+        inner = [cfg.multiple == "stack" and i not in own for i in ids]
+        shift = width / 2 if cfg.align == "edge" else 0.0
+        for stacked in (False, True):
+            words = [
+                word if inside is stacked else None
+                for word, inside in zip(text, inner, strict=True)
+            ]
+            label_bars(
+                ax,
                 bars,
-                labels=["" if v is None else v for v in text],
-                padding=cfg.label_padding,
+                words,
+                [p + shift for p in pos],
+                [b + v for b, v in zip(base, value, strict=True)],
+                [v >= 0 for v in value],
+                horizontal=rows.horizontal,
+                stacked=stacked,
+                gap=cfg.label_padding,
+                size=label_size() if layer.value_labels else None,
             )
 
 

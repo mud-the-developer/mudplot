@@ -84,11 +84,12 @@ def _cmd_docs(args: argparse.Namespace) -> int:
 
 
 def _cmd_table(args: argparse.Namespace) -> int:
-    from ._cli_table import create_spec, describe, read_table
+    from ._cli_table import create_spec, date_like, describe, read_styles, read_table
     from .io import save_spec
 
     if args.command == "create":
-        distinct_output(args.out, args.data)
+        styled = [] if args.series_styles is None else [args.series_styles]
+        distinct_output(args.out, args.data, *styled)
     columns = read_table(
         args.data, format=args.format, text=args.text, missing=args.missing
     )
@@ -98,7 +99,8 @@ def _cmd_table(args: argparse.Namespace) -> int:
             return json_result("inspect", "ok", table=summary)
         print(f"{summary['rows']} rows")
         for column in summary["columns"]:
-            print(f"{column['name']}: {column['type']}; missing={column['missing']}")
+            kind = column["type"] + (" (ISO dates)" if "iso_dates" in column else "")
+            print(f"{column['name']}: {kind}; missing={column['missing']}")
         return 0
     spec = create_spec(
         columns,
@@ -106,6 +108,18 @@ def _cmd_table(args: argparse.Namespace) -> int:
         x=args.x,
         y=args.y,
         group=args.group,
+        lower=args.lower,
+        upper=args.upper,
+        facet=args.facet,
+        date=args.date,
+        value_labels=args.value_labels,
+        size=args.size,
+        legend=args.legend,
+        highlight=args.highlight,
+        series_styles=(
+            None if args.series_styles is None else read_styles(args.series_styles)
+        ),
+        layout_policy=args.layout_policy,
         style=args.style,
         stroke=args.stroke,
         title=args.title,
@@ -113,6 +127,25 @@ def _cmd_table(args: argparse.Namespace) -> int:
         ylabel=args.ylabel,
     )
     save_spec(spec, args.out)
+    notices = []
+    if args.date is None and date_like(columns[args.x]):
+        notices.append(
+            {
+                "code": "iso-dates",
+                "message": "--x holds ISO dates, drawn as plain text in table order; "
+                "add --date for a time axis",
+                "location": {"column": args.x},
+            }
+        )
+    if args.json:
+        return json_result(
+            "create",
+            "ok",
+            outputs=[str(args.out)],
+            **({"notices": notices} if notices else {}),
+        )
+    for notice in notices:
+        print(f"note: {notice['message']}", file=sys.stderr)
     return _written(args, args.out)
 
 
@@ -300,6 +333,7 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
     from . import __version__
     from ._layout import LAYOUT_POLICIES
     from .theme import AVAILABLE_STROKES, AVAILABLE_STYLES
+    from .validate import LEGEND_LOCATIONS
 
     parser_type = _MachineParser if machine else argparse.ArgumentParser
     p = parser_type(prog="mudplot", description=__doc__)
@@ -377,6 +411,67 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
                 "--group",
                 metavar="COLUMN",
                 help="series identifier, not an aggregation",
+            )
+            sp.add_argument(
+                "--lower",
+                metavar="COLUMN",
+                help="lower bound of each value, on the value axis",
+            )
+            sp.add_argument(
+                "--upper",
+                metavar="COLUMN",
+                help="upper bound of each value, on the value axis",
+            )
+            sp.add_argument(
+                "--facet",
+                metavar="COLUMN",
+                help="one panel per value, with common axes",
+            )
+            sp.add_argument(
+                "--date",
+                nargs="?",
+                const="UTC",
+                metavar="ZONE",
+                help="read --x as ISO dates; dates without a zone use ZONE "
+                "(default UTC)",
+            )
+            sp.add_argument(
+                "--value-labels",
+                nargs="?",
+                const="g",
+                metavar="FORMAT",
+                help='write each value at its mark, such as ".1f%%" (default g)',
+            )
+            sp.add_argument(
+                "--size",
+                nargs=2,
+                type=float,
+                metavar=("WIDTH", "HEIGHT"),
+                help="size in inches",
+            )
+            sp.add_argument(
+                "--legend",
+                choices=(*sorted(LEGEND_LOCATIONS), "none"),
+                metavar="PLACE",
+                help='such as "upper left", "outside top", "direct" (names beside '
+                'the curves) or "none"',
+            )
+            sp.add_argument(
+                "--highlight",
+                action="append",
+                default=[],
+                metavar="NAME",
+                help="draw this series in the accent colour and the others in grey",
+            )
+            sp.add_argument(
+                "--series-styles",
+                metavar="FILE",
+                help="JSON object from series name to color, marker, line_style, hatch",
+            )
+            sp.add_argument(
+                "--layout-policy",
+                choices=LAYOUT_POLICIES,
+                help="sizing policy to store in the figure",
             )
             sp.add_argument("--title")
             sp.add_argument(
@@ -510,9 +605,10 @@ def main(argv: list[str] | None = None) -> int:
         if machine:
             from .io import _InvalidSpecError
             from .spec import _UnknownFieldError
+            from .validate import InvalidSpecError
 
             if not (
-                isinstance(e, (_InvalidSpecError, _UnknownFieldError))
+                isinstance(e, (_InvalidSpecError, _UnknownFieldError, InvalidSpecError))
                 or (isinstance(e, CliProblem) and e.invalid)
             ):
                 print(f"error: {e}", file=sys.stderr)

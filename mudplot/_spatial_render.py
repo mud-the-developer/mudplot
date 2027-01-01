@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from ._series_style import take_color
+
 
 def apply_camera(ax, camera):
     if any(
@@ -70,7 +72,7 @@ def draw_spatial(ax, spec, layer, color_iter):
 
     cfg, kind = layer.spatial, layer.type
     if kind == "bar3d":
-        return _bars(ax, spec.data.columns, layer, cfg, layer.color or next(color_iter))
+        return _bars(ax, spec.data.columns, layer, cfg, take_color(color_iter, layer))
     if kind == "voxels":
         filled = np.asarray(cfg.occupancy, dtype=bool).transpose(2, 1, 0)
         edges = ()
@@ -84,7 +86,7 @@ def draw_spatial(ax, spec, layer, color_iter):
         return ax.voxels(
             *edges,
             filled,
-            facecolors=layer.color or next(color_iter),
+            facecolors=take_color(color_iter, layer),
             edgecolors=layer.edge_color,
             alpha=layer.alpha,
             shade=True,
@@ -104,7 +106,7 @@ def draw_spatial(ax, spec, layer, color_iter):
             z,
             rstride=1,
             cstride=1,
-            color=layer.color or next(color_iter),
+            color=take_color(color_iter, layer),
             alpha=layer.alpha,
         )
     options = {"cmap": _continuous_cmap(layer.cmap_kind), "alpha": layer.alpha}

@@ -109,6 +109,7 @@ from ._stat import (
     usable_rows,
 )
 from ._strip import categorical_strip, strip_option_issues
+from ._style_names import is_color, is_hatch, is_line_style, is_marker
 from ._tri_field import TRI_TYPES, admit_triangles
 from ._value_format import GRAMMAR as VALUE_GRAMMAR
 from ._value_format import valid_value_format
@@ -133,7 +134,7 @@ from .spec import (
 __all__ = ["assert_valid", "validate"]
 
 _AXIS_SCALES = set(SCALES)
-_LEGEND_LOCS = {
+LEGEND_LOCATIONS = {
     "best",
     "upper right",
     "upper left",
@@ -150,11 +151,25 @@ _LEGEND_LOCS = {
     "outside bottom",
     "direct",
 }
-_LABEL_PLACES = {
+LABEL_PLACES = {
     "hline": ("left", "center", "right"),
     "vline": ("bottom", "center", "top"),
 }
 _VALUE_LABEL_TYPES = {"bar", "barh", "errorbar", "line", "scatter"}
+_PALETTE_KINDS = ("qualitative", "sequential", "diverging")
+_FORMAT_CHARACTERS = set(".,ov^<>12348sp*hH+xDd|_PX-:bgrcmykwC0123456789")
+# Columns that raw layers draw as plain numbers.
+_NUMBER_FIELDS = {
+    "line": ("y",),
+    "scatter": ("y",),
+    "bar": ("y",),
+    "errorbar": ("y",),
+    "band": ("y", "y2"),
+    "stripplot": ("y",),
+    "pie": ("y",),
+    "line3d": ("x", "y", "z"),
+    "scatter3d": ("x", "y", "z"),
+}
 _SHARE_MODES = {"none", "all", "row", "col"}
 _CMAP_KINDS = {"sequential", "diverging"}
 _LAYER_AXES = {"y", "y2"}
@@ -292,7 +307,114 @@ def _check_data_integrity(spec: FigureSpec, issues: list[str]) -> set[str]:
     return nullable
 
 
-def _check_value_labels(layer, where: str, issues: list[str]) -> None:
+def _check_figure_names(spec, issues: list[str]) -> None:
+    """Names the renderer would otherwise be the first to refuse."""
+    from .theme import JOURNAL_PROFILES
+
+    theme, palette = spec.theme, spec.theme.palette
+    if spec.journal is not None and (
+        not isinstance(spec.journal, str)
+        or spec.journal.lower() not in JOURNAL_PROFILES
+    ):
+        issues.append(
+            f"unknown journal {spec.journal!r}; choose from {sorted(JOURNAL_PROFILES)}"
+        )
+    if palette.kind not in _PALETTE_KINDS:
+        issues.append(f"palette kind must be one of {_PALETTE_KINDS}")
+    for name, values, valid in (
+        ("palette.colors", palette.colors, is_color),
+        ("markers", theme.markers, is_marker),
+        ("line_styles", theme.line_styles, is_line_style),
+        ("hatches", theme.hatches, is_hatch),
+    ):
+        if not isinstance(values, (list, tuple)):
+            continue
+        issues.extend(
+            f"theme.{name}: {value!r} is not a {name.rpartition('.')[2].rstrip('s')}"
+            for value in values
+            if not valid(value)
+        )
+
+
+def _check_style_names(layer, where: str, issues: list[str]) -> None:
+    for name in ("color", "edge_color", "error_color"):
+        value = getattr(layer, name)
+        if value and not is_color(value):
+            issues.append(f"{where}: {name} {value!r} is not a colour name or hex code")
+    if layer.marker is not None and not (
+        is_marker(layer.marker)
+        # Raw error bars read this field as a short format such as "o-".
+        or (
+            layer.type == "errorbar"
+            and isinstance(layer.marker, str)
+            and set(layer.marker) <= _FORMAT_CHARACTERS
+        )
+    ):
+        issues.append(f"{where}: marker {layer.marker!r} is not a marker")
+    if layer.line_style is not None and not is_line_style(layer.line_style):
+        issues.append(f"{where}: line_style {layer.line_style!r} is not a line style")
+
+
+def _check_numbers(cols, layer, panel, where: str, issues: list[str]) -> None:
+    """Text in a value column of a raw layer, unless its axis reads dates."""
+    axis = panel.y2 if layer.axis == "y2" else panel.y
+    if axis is not None and axis.temporal is not None:
+        return
+    for name in _NUMBER_FIELDS.get(layer.type, ()):
+        column = getattr(layer, name)
+        if isinstance(column, str) and not all(map(_numeric, cols.get(column, ()))):
+            issues.append(f"{where}: column {column!r} must hold numbers")
+
+
+def _numeric(value) -> bool:
+    if value is None or type(value) in (int, float, bool):
+        return True
+    try:
+        float(value)  # numeric-looking text is read as a number
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return True
+
+
+def _check_hue_order(columns, layer, where: str, issues: list[str]) -> None:
+    """An order that names no existing group would draw an empty panel.
+
+    Facet cells may lack every listed group, so this reads the whole column.
+    """
+    if not isinstance(layer.group, str) or not isinstance(
+        layer.hue_order, (list, tuple)
+    ):
+        return
+    try:
+        listed = {category_key(value) for value in layer.hue_order}
+        found = [v for v in columns.get(layer.group, ()) if not is_missing(v)]
+        if found and listed.isdisjoint(map(category_key, found)):
+            issues.append(
+                f"{where}: hue_order matches no value of {layer.group!r}; "
+                "numbers and text are different groups"
+            )
+    except (TypeError, ValueError):
+        return  # reported by the order's own checks
+
+
+def _check_levels(layer, where: str, issues: list[str]) -> None:
+    levels = layer.levels
+    if levels is None or (type(levels) is int and 0 <= levels <= 512):
+        return  # 0 is an older spelling of the default
+    smallest = 2 if layer.type == "contourf" else 1
+    if (
+        not isinstance(levels, (list, tuple))
+        or len(levels) < smallest
+        or not all(_finite(value) for value in levels)
+        or any(a >= b for a, b in pairwise(levels))
+    ):
+        issues.append(
+            f"{where}: levels must be a count from 1 to 512 or at least {smallest} "
+            "increasing numbers"
+        )
+
+
+def _check_value_labels(layer, panel, where: str, issues: list[str]) -> None:
     """Labels that write supplied numbers at their marks."""
     if type(layer.value_labels) is not bool:
         issues.append(f"{where}: value_labels must be boolean")
@@ -300,6 +422,8 @@ def _check_value_labels(layer, where: str, issues: list[str]) -> None:
         issues.append(f"{where}: label_format must be {VALUE_GRAMMAR}")
     if not layer.value_labels:
         return
+    if panel.projection != "2d":
+        issues.append(f"{where}: value_labels need a 2d panel")
     if layer.semantics is not None or layer.c is not None:
         issues.append(f"{where}: value_labels cannot join mapped colours or sizes")
     geometry = layer.bar_geometry
@@ -2273,7 +2397,8 @@ def validate(spec: FigureSpec) -> list[str]:
             f"invalid share_y {spec.share_y!r}; valid: {sorted(_SHARE_MODES)}"
         )
 
-    from ._native_bars import BarRows, bar_domains, position_bars
+    from ._interval import PLACED, position
+    from ._native_bars import bar_domains
     from ._native_geometry import extended_geometry
     from ._native_geometry import prepare as prepare_geometry
     from ._native_geometry import reserve as reserve_geometry
@@ -2283,6 +2408,7 @@ def validate(spec: FigureSpec) -> list[str]:
     pending_bars = {}
 
     _check_theme_styles(spec.theme, issues)
+    _check_figure_names(spec, issues)
     from ._layout import LAYOUT_POLICIES
     from ._legend_style import figure_issues
     from ._series_style import style_issues
@@ -2293,6 +2419,8 @@ def validate(spec: FigureSpec) -> list[str]:
         issues.append(f"layout_policy must be one of {LAYOUT_POLICIES} or null")
 
     nullable_matrices = _check_data_integrity(spec, issues)
+    if len({len(values) for values in cols.values()}) > 1:
+        return issues  # every later check reads rows across columns
     from ._scalar_display import palette_issues, scalar_plans
     from .theme import CONTEXT_SCALES, STROKE_PROFILES
 
@@ -2391,7 +2519,7 @@ def validate(spec: FigureSpec) -> list[str]:
                 )
         if panel.projection != "2d" and panel.y2 is not None:
             issues.append(f"{where_axis}: secondary y-axis requires projection='2d'")
-        if panel.legend.location not in _LEGEND_LOCS:
+        if panel.legend.location not in LEGEND_LOCATIONS:
             issues.append(
                 f"{where_axis}: unknown legend location {panel.legend.location!r}"
             )
@@ -2466,16 +2594,19 @@ def validate(spec: FigureSpec) -> list[str]:
             scoped_native = extended_geometry(layer)
             try:
                 native_columns, selected = cols, None
-                if scoped_native and layer.type in {"bar", "barh"}:
-                    # Styles and labels are indexed by original source rows;
-                    # use the same facet selection as render admission.
+                if scoped_native and (
+                    layer.type in {"bar", "barh"} or layer.interval is not None
+                ):
+                    # Styles and labels are indexed by original source rows and
+                    # spacing reads the whole column; use the same facet selection
+                    # as render admission.
                     native_columns = source_columns
                     if not filter_problems and (panel.filters or panel.dropna):
                         selected = panel_rows(source_columns, panel)
                 if scoped_native or layer.path_effects is not None:
                     reserve_geometry(geometry_budget, native_columns, layer)
                 prepared = prepare_geometry(native_columns, layer, panel, selected)
-                if isinstance(prepared, BarRows):
+                if isinstance(prepared, PLACED):
                     pending_bars[pi, li] = prepared
             except (ValueError, TypeError, KeyError, OverflowError) as error:
                 issues.append(f"{where}: {error}")
@@ -2726,10 +2857,15 @@ def validate(spec: FigureSpec) -> list[str]:
                 else:
                     _check_column(cols, val, where, issues)
 
+            _check_style_names(layer, where, issues)
+            _check_numbers(cols, layer, panel, where, issues)
+            _check_hue_order(source_columns, layer, where, issues)
+            if layer.type in {"contour", "contourf"} and not uses_grid(layer):
+                _check_levels(layer, where, issues)
             if layer.type in _VALUE_LABEL_TYPES:
-                _check_value_labels(layer, where, issues)
-            elif layer.label_at is not None and layer.type in _LABEL_PLACES:
-                places = _LABEL_PLACES[layer.type]
+                _check_value_labels(layer, panel, where, issues)
+            elif layer.label_at is not None and layer.type in LABEL_PLACES:
+                places = LABEL_PLACES[layer.type]
                 if layer.label_at not in places:
                     issues.append(f"{where}: label_at must be one of {places}")
                 if not layer.label:
@@ -3371,7 +3507,7 @@ def validate(spec: FigureSpec) -> list[str]:
 
     for (pi, li), bar_rows, domain in bar_domains(spec, pending_bars):
         try:
-            position_bars(bar_rows, domain)
+            position(bar_rows, domain)
         except (ValueError, TypeError, KeyError, OverflowError) as error:
             kind = spec.panels[pi].layers[li].type
             issues.append(f"panel {pi} layer {li} ({kind}): {error}")
@@ -3412,9 +3548,16 @@ def validate(spec: FigureSpec) -> list[str]:
     return issues
 
 
+class InvalidSpecError(ValueError):
+    """A figure that fails validation; ``issues`` holds each finding."""
+
+    def __init__(self, issues: list[str]):
+        self.issues = issues
+        super().__init__("invalid FigureSpec:\n  - " + "\n  - ".join(issues))
+
+
 def assert_valid(spec: FigureSpec) -> None:
-    """Raise ``ValueError`` with all issues joined, if any."""
+    """Raise ``InvalidSpecError`` (a ``ValueError``) with all issues, if any."""
     issues = validate(spec)
     if issues:
-        bullet = "\n  - ".join(issues)
-        raise ValueError(f"invalid FigureSpec:\n  - {bullet}")
+        raise InvalidSpecError(issues)

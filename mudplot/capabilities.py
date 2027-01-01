@@ -8,7 +8,7 @@ and dependency-free.
 
 from __future__ import annotations
 
-from dataclasses import MISSING, asdict, fields
+from dataclasses import MISSING, asdict, fields, is_dataclass
 
 from . import actions as _actions
 from ._box import MAX_BOX_CELLS, MAX_BOX_FLIERS, MAX_BOX_ROWS
@@ -1203,6 +1203,78 @@ def _action_fields(cls) -> list[dict]:
         }
         for f in fields(cls)
     ]
+
+
+def _choices() -> dict[tuple[str, str], tuple]:
+    """Accepted names of text fields that take one of a fixed list."""
+    from ._axis_options import FORMATTERS, LOCATORS, SCALES
+    from ._histogram import HISTOGRAM_ELEMENTS, HISTOGRAM_MULTIPLES, HISTOGRAM_STATS
+    from ._layout import LAYOUT_POLICIES
+    from ._legend_style import HANDLERS, TAG_POSITIONS, TAG_STYLES
+    from ._native_bars import VALUE_FORMATS
+    from .theme import (
+        AVAILABLE_JOURNALS,
+        AVAILABLE_STROKES,
+        AVAILABLE_THEMES,
+        CONTEXT_SCALES,
+    )
+    from .validate import LABEL_PLACES, LEGEND_LOCATIONS
+
+    shares = ("none", "all", "row", "col")
+    return {
+        ("FigureSpec", "share_x"): shares,
+        ("FigureSpec", "share_y"): shares,
+        ("FigureSpec", "journal"): AVAILABLE_JOURNALS,
+        ("FigureSpec", "layout_policy"): LAYOUT_POLICIES,
+        ("ThemeSpec", "name"): AVAILABLE_THEMES,
+        ("ThemeSpec", "context"): tuple(CONTEXT_SCALES),
+        ("ThemeSpec", "stroke"): AVAILABLE_STROKES,
+        ("GridSpec", "axis"): ("both", "x", "y"),
+        ("TicksSpec", "direction"): ("in", "out", "inout"),
+        ("PaletteSpec", "kind"): tuple(PALETTE_KINDS),
+        ("PaletteSpec", "preset"): tuple(PALETTE_PRESETS),
+        ("PanelSpec", "projection"): PROJECTIONS,
+        ("PanelTagSpec", "style"): TAG_STYLES,
+        ("PanelTagSpec", "position"): TAG_POSITIONS,
+        ("LayerSpec", "type"): tuple(LAYER_TYPES),
+        ("LayerSpec", "axis"): ("y", "y2"),
+        ("LayerSpec", "orient"): ("v", "h"),
+        ("LayerSpec", "label_at"): sum(LABEL_PLACES.values(), ()),
+        ("IntervalSpec", "orient"): ("v", "h"),
+        ("BarGeometrySpec", "align"): ("center", "edge"),
+        ("BarGeometrySpec", "multiple"): ("dodge", "stack", "layer"),
+        ("BarGeometrySpec", "value_format"): tuple(sorted(VALUE_FORMATS)),
+        ("HistogramSpec", "stat"): HISTOGRAM_STATS,
+        ("HistogramSpec", "multiple"): HISTOGRAM_MULTIPLES,
+        ("HistogramSpec", "element"): HISTOGRAM_ELEMENTS,
+        ("AxisSpec", "scale"): SCALES,
+        ("LocatorSpec", "kind"): LOCATORS,
+        ("FormatterSpec", "kind"): FORMATTERS,
+        ("LegendSpec", "location"): tuple(sorted(LEGEND_LOCATIONS)),
+        ("LegendSpec", "handler"): HANDLERS,
+        ("SharedGuideSpec", "handler"): HANDLERS,
+    }
+
+
+def _models() -> dict[str, list[dict]]:
+    """Fields of every model that a figure file can hold; types name the others."""
+    from . import spec
+    from .schema import json_schema
+
+    choices = _choices()
+    result = {}
+    for name in ("FigureSpec", *json_schema()["$defs"]):
+        entries = _action_fields(getattr(spec, name))
+        for entry in entries:
+            default = entry["default"]
+            first = default[0] if isinstance(default, list) and default else default
+            if is_dataclass(first):
+                del entry["default"]  # a new model of the named type
+            accepted = choices.get((name, entry["name"]))
+            if accepted is not None:
+                entry["choices"] = list(accepted)
+        result[name] = entries
+    return result
 
 
 def _type_name(tp) -> str:
@@ -2994,6 +3066,7 @@ def capabilities() -> dict:
         },
         "journal_profiles": _journal_profiles(),
         "actions": action_vocabulary(),
+        "models": _models(),
     }
 
 

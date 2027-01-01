@@ -14,7 +14,7 @@ import json
 import types
 import typing
 from collections.abc import Callable
-from dataclasses import dataclass, field, fields, is_dataclass
+from dataclasses import MISSING, dataclass, field, fields, is_dataclass
 from typing import Any, Literal, Union, get_args, get_origin
 
 _UNION_ORIGINS = (Union, types.UnionType)
@@ -238,6 +238,14 @@ def _from_dict(cls, data: Any, strict_fields: bool):
                 raise
             except (TypeError, ValueError) as error:
                 raise type(error)(f"{cls.__name__}.{f.name}: {error}") from error
+        for f in model_fields:
+            if (
+                f.name not in kwargs
+                and f.init
+                and f.default is MISSING
+                and f.default_factory is MISSING
+            ):
+                raise TypeError(f"{cls.__name__} needs the field {f.name!r}")
         return cls(**kwargs)
     if origin in (list, tuple):
         if not isinstance(data, (list, tuple)):
@@ -965,16 +973,17 @@ class ErrorMagnitudesSpec(SpecBase):
 class IntervalSpec(SpecBase):
     """Supplied estimates with bounds beside named categories or positions.
 
-    Categories share the slots of supplied bars on the same axis, and groups sit
-    on the centres of grouped bars. ``orient="h"`` puts the ``x`` column on the
-    vertical axis, first category on top.
+    Categories share the slots of supplied bars on the same axis. Groups stand side
+    by side: on the bars of the same groups where the panel has them, else close
+    together in their category. ``orient="h"`` puts the ``x`` column on the vertical
+    axis, first category on top unless bars are listed there.
     """
 
     _reject_unknown_fields = True
     orient: Literal["v", "h"] = "v"
-    # Total span between the outermost group centres, as a fraction of the
-    # smallest spacing. None uses grouped-bar centres for categories and never
-    # moves numeric or date positions.
+    # Distance between the outermost group centres, as a fraction of the smallest
+    # spacing. None leaves numeric and date positions in place unless grouped bars
+    # stand there.
     dodge: float | None = field(default=None, metadata={"omit_none": True})
     order: list[str | bool | int | float] | None = field(
         default=None, metadata={"omit_none": True}

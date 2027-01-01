@@ -23,6 +23,7 @@ SHAPE_FIELDS = {
     "segments": SEGMENTS,
     "span": SPANS,
     "error_magnitudes": {"errorbar"},
+    "interval": {"errorbar"},
     "fill": {"band"},
     "bar_geometry": {"bar", "barh"},
     "pie_geometry": {"pie"},
@@ -387,6 +388,10 @@ def prepare(columns, layer, panel, selected=None):
         from ._native_bars import bars, pie
 
         return (pie if kind == "pie" else bars)(columns, layer, panel, ids)
+    if layer.interval is not None:
+        from ._interval import intervals
+
+        return intervals(columns, layer, panel, ids)
     groups = cohorts(columns, layer, ids)
     if len(groups) > 64:
         raise ValueError("extended native geometry supports at most 64 raw groups")
