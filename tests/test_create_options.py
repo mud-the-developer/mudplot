@@ -1,8 +1,10 @@
 """One command from a table to a finished paper figure."""
 
 import json
+import os
 import subprocess
 import sys
+from pathlib import Path
 
 import mudplot as mp
 import pytest
@@ -36,6 +38,7 @@ def create(tmp_path):
                 "out.mplot.json",
             ],
             cwd=tmp_path,
+            env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
             capture_output=True,
             text=True,
         )
@@ -178,6 +181,7 @@ def test_the_output_may_not_replace_an_input(create):
             "--json",
         ],
         cwd=create.folder,
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
         capture_output=True,
         text=True,
     )

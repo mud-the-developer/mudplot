@@ -1,8 +1,10 @@
 """Whatever validates can be drawn, and failures name the field."""
 
 import json
+import os
 import subprocess
 import sys
+from pathlib import Path
 
 import matplotlib
 
@@ -98,6 +100,7 @@ def _cli(*args, cwd):
     return subprocess.run(
         [sys.executable, "-m", "mudplot", *args],
         cwd=cwd,
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
         capture_output=True,
         text=True,
     )
