@@ -132,6 +132,21 @@ class _UnknownFieldError(ValueError):
         return f"unknown field: {self.path}"
 
 
+def _decode_fields(cls, params: dict) -> dict[str, Any]:
+    """Decode only the given fields of a model, as strictly as a saved file."""
+    hints = typing.get_type_hints(cls)
+    decoded = {}
+    for name, value in params.items():
+        try:
+            decoded[name] = _from_dict(hints[name], _to_dict(value), True)
+        except _UnknownFieldError as error:
+            error.parts.append(f".{name}")
+            raise
+        except (TypeError, ValueError) as error:
+            raise type(error)(f"{cls.__name__}.{name}: {error}") from error
+    return decoded
+
+
 def _from_dict(cls, data: Any, strict_fields: bool):
     origin = get_origin(cls)
     if origin in _UNION_ORIGINS:
@@ -267,8 +282,8 @@ def _from_dict(cls, data: Any, strict_fields: bool):
     elif cls is float:
         if type(data) not in (int, float):
             raise TypeError(f"expected number, got {type(data).__name__}")
-    elif cls is str and not isinstance(data, str):
-        raise TypeError(f"expected str, got {type(data).__name__}")
+    elif cls in (str, dict) and not isinstance(data, cls):
+        raise TypeError(f"expected {cls.__name__}, got {type(data).__name__}")
     return data
 
 
@@ -328,6 +343,17 @@ class PaletteSpec(SpecBase):
 
 
 @dataclass
+class SeriesStyleSpec(SpecBase):
+    """How one named series looks wherever it appears in the figure."""
+
+    _reject_unknown_fields = True
+    color: str | None = field(default=None, metadata={"omit_none": True})
+    marker: str | None = field(default=None, metadata={"omit_none": True})
+    line_style: str | None = field(default=None, metadata={"omit_none": True})
+    hatch: str | None = field(default=None, metadata={"omit_none": True})
+
+
+@dataclass
 class ThemeSpec(SpecBase):
     name: str = "paper"
     font: FontSpec = field(default_factory=FontSpec)
@@ -353,6 +379,11 @@ class ThemeSpec(SpecBase):
         default=None, metadata={"omit_none": True}
     )
     stroke: Literal["fine", "regular", "bold"] | None = field(
+        default=None, metadata={"omit_none": True}
+    )
+    # Keyed by the displayed series name: a group value as text, or the label of
+    # an ungrouped layer. Explicit layer values still win.
+    series_styles: dict[str, SeriesStyleSpec] | None = field(
         default=None, metadata={"omit_none": True}
     )
 
@@ -931,6 +962,27 @@ class ErrorMagnitudesSpec(SpecBase):
 
 
 @dataclass
+class IntervalSpec(SpecBase):
+    """Supplied estimates with bounds beside named categories or positions.
+
+    Categories share the slots of supplied bars on the same axis, and groups sit
+    on the centres of grouped bars. ``orient="h"`` puts the ``x`` column on the
+    vertical axis, first category on top.
+    """
+
+    _reject_unknown_fields = True
+    orient: Literal["v", "h"] = "v"
+    # Total span between the outermost group centres, as a fraction of the
+    # smallest spacing. None uses grouped-bar centres for categories and never
+    # moves numeric or date positions.
+    dodge: float | None = field(default=None, metadata={"omit_none": True})
+    order: list[str | bool | int | float] | None = field(
+        default=None, metadata={"omit_none": True}
+    )
+    connect: bool = False
+
+
+@dataclass
 class FillSpec(SpecBase):
     """Native data bands with a strict Boolean mask and optional step topology."""
 
@@ -1440,6 +1492,12 @@ class LayerSpec(SpecBase):
     path_effects: list[PathEffectSpec] | None = field(
         default=None, metadata={"omit_none": True, "minItems": 1, "maxItems": 2}
     )
+    interval: IntervalSpec | None = field(default=None, metadata={"omit_none": True})
+    # hline: left/center/right; vline: bottom/center/top. Writes the label on the
+    # line instead of in the legend.
+    label_at: Literal["left", "center", "right", "bottom", "top"] | None = field(
+        default=None, metadata={"omit_none": True}
+    )
 
 
 @dataclass
@@ -1557,12 +1615,26 @@ class LegendSpec(SpecBase):
     bbox_to_anchor: list[float] | None = None
     show: bool = True
     title: str | None = None
+    # A Matplotlib location, "outside right/top/bottom", or "direct": names beside
+    # their curves, with an ordinary legend when no clean place exists.
     location: str = "best"
     frame: bool = False
     ncols: int | None = field(default=None, metadata={"omit_none": True})
     handler: Literal["line-pair", "scatter-pair"] | None = field(
         default=None, metadata={"omit_none": True}
     )
+
+
+@dataclass
+class PanelTagSpec(SpecBase):
+    """How panel tags read and where they sit; ``None`` keeps a bold ``a)``."""
+
+    _reject_unknown_fields = True
+    style: Literal["a)", "(a)", "a", "(A)", "A"] = "(a)"
+    # above: over the upper left corner; below: centred under the x label with
+    # the panel title; xlabel: in front of the x label.
+    position: Literal["above", "below", "xlabel"] = "above"
+    bold: bool = False
 
 
 @dataclass
@@ -1716,6 +1788,13 @@ class FigureSpec(SpecBase):
     shared_guides: list[SharedGuideSpec] | None = field(
         default=None, metadata={"omit_none": True}
     )
+    # Used when render, save, lint or an editor is not given another policy.
+    layout_policy: Literal["smart", "smart-print", "balanced"] | None = field(
+        default=None, metadata={"omit_none": True}
+    )
+    panel_tags: PanelTagSpec | None = field(default=None, metadata={"omit_none": True})
+    # One legend for all panels; the panels then draw none of their own.
+    shared_legend: LegendSpec | None = field(default=None, metadata={"omit_none": True})
 
     @classmethod
     def from_dict(cls, data: dict, *, strict_fields: bool = True) -> FigureSpec:

@@ -413,7 +413,11 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
         action="store_true",
         help="bound PNG output to 2000 pixels per axis",
     )
-    sp.add_argument("--layout-policy", choices=LAYOUT_POLICIES)
+    sp.add_argument(
+        "--layout-policy",
+        choices=(*LAYOUT_POLICIES, "off"),
+        help="sizing policy; the default is the one stored in the figure",
+    )
     sp.add_argument(
         "--editor-metadata",
         metavar="FILE",
@@ -433,7 +437,11 @@ def build_parser(*, machine: bool = False) -> argparse.ArgumentParser:
         "--bib", metavar="FILE", help="check citation keys against a .bib file"
     )
     sp.add_argument("--visual", action="store_true")
-    sp.add_argument("--layout-policy", choices=LAYOUT_POLICIES)
+    sp.add_argument(
+        "--layout-policy",
+        choices=(*LAYOUT_POLICIES, "off"),
+        help="sizing policy; the default is the one stored in the figure",
+    )
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_lint)
 

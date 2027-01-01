@@ -22,6 +22,7 @@ from __future__ import annotations
 import math
 import sys
 from collections.abc import Mapping
+from dataclasses import fields, is_dataclass, replace
 from datetime import date, time
 from inspect import getattr_static
 from typing import Any
@@ -122,6 +123,38 @@ def _to_list(v) -> list:
         except TypeError:
             out = [v]
     return [_plain_value(value) for value in out]
+
+
+def plain_arguments(value):
+    """Replace NumPy scalars and arrays in builder arguments by plain values.
+
+    Tables are normalised on ingestion. Limits, sizes, orders and the other
+    arguments are stored as given, so ``xlim(df.x.min(), df.x.max())`` needs the
+    same treatment before it can be saved. Unchanged values keep their identity.
+    """
+    if value is None or type(value) in (bool, int, float, str):
+        return value
+    if type(value).__module__.partition(".")[0] == "numpy":
+        if getattr(value, "ndim", 0) > 1:
+            return value.tolist()
+        return _to_list(value) if getattr(value, "ndim", 0) else _plain_value(value)
+    if is_dataclass(value) and not isinstance(value, type):
+        changes = {}
+        for item in fields(value):
+            old = getattr(value, item.name)
+            new = plain_arguments(old)
+            if new is not old:
+                changes[item.name] = new
+        return replace(value, **changes) if changes else value
+    if isinstance(value, (list, tuple)):
+        new = [plain_arguments(item) for item in value]
+        if all(a is b for a, b in zip(new, value, strict=True)):
+            return value
+        return tuple(new) if isinstance(value, tuple) else new
+    if isinstance(value, dict):
+        new = {key: plain_arguments(item) for key, item in value.items()}
+        return new if any(new[key] is not value[key] for key in value) else value
+    return value
 
 
 def _column_names(names, source: str) -> list[str]:

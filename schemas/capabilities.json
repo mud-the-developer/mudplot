@@ -673,6 +673,8 @@
         "drawstyle",
         "marker",
         "marker_size",
+        "value_labels",
+        "label_format",
         "alpha",
         "axis",
         "path_effects",
@@ -807,6 +809,8 @@
         "edge_color",
         "line_width",
         "marker_size",
+        "value_labels",
+        "label_format",
         "alpha",
         "c",
         "scalar_display",
@@ -983,6 +987,8 @@
         "error_line_width",
         "capsize",
         "capthick",
+        "value_labels",
+        "label_format",
         "alpha",
         "axis"
       ]
@@ -1001,6 +1007,8 @@
         "bar_geometry",
         "edge_color",
         "line_width",
+        "value_labels",
+        "label_format",
         "alpha",
         "axis"
       ]
@@ -1161,10 +1169,14 @@
         "marker",
         "marker_size",
         "line_width",
+        "line_style",
         "alpha",
         "axis",
         "error_magnitudes",
-        "native_style"
+        "native_style",
+        "interval",
+        "value_labels",
+        "label_format"
       ]
     },
     "band": {
@@ -1249,6 +1261,7 @@
       ],
       "optional": [
         "label",
+        "label_at",
         "color",
         "line_style",
         "line_width",
@@ -1262,6 +1275,7 @@
       ],
       "optional": [
         "label",
+        "label_at",
         "color",
         "line_style",
         "line_width",
@@ -6406,6 +6420,14 @@
         "default": null
       }
     ],
+    "SetLayoutPolicy": [
+      {
+        "name": "name",
+        "type": "str or None",
+        "required": true,
+        "default": null
+      }
+    ],
     "SetLegend": [
       {
         "name": "show",
@@ -6702,6 +6724,14 @@
         "default": null
       }
     ],
+    "SetPanelTags": [
+      {
+        "name": "tags",
+        "type": "PanelTagSpec or None",
+        "required": true,
+        "default": null
+      }
+    ],
     "SetProjection": [
       {
         "name": "projection",
@@ -6770,6 +6800,14 @@
         "default": 0
       }
     ],
+    "SetSeriesStyles": [
+      {
+        "name": "styles",
+        "type": "dict[str, SeriesStyleSpec] or None",
+        "required": true,
+        "default": null
+      }
+    ],
     "SetShare": [
       {
         "name": "x",
@@ -6788,6 +6826,14 @@
       {
         "name": "guides",
         "type": "list[SharedGuideSpec] or None",
+        "required": true,
+        "default": null
+      }
+    ],
+    "SetSharedLegend": [
+      {
+        "name": "legend",
+        "type": "LegendSpec or None",
         "required": true,
         "default": null
       }
@@ -6923,6 +6969,40 @@
         "name": "limits",
         "type": "list[float] or None",
         "required": false,
+        "default": null
+      },
+      {
+        "name": "panel",
+        "type": "int",
+        "required": false,
+        "default": 0
+      }
+    ],
+    "UpdateLayer": [
+      {
+        "name": "layer_index",
+        "type": "int",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "params",
+        "type": "dict",
+        "required": true,
+        "default": null
+      },
+      {
+        "name": "panel",
+        "type": "int",
+        "required": false,
+        "default": 0
+      }
+    ],
+    "UpdateLegend": [
+      {
+        "name": "params",
+        "type": "dict",
+        "required": true,
         "default": null
       },
       {

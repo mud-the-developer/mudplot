@@ -32,7 +32,7 @@ Grouped trajectories use colour, marker, and dash together.
 
 **Required / 필수:** `x`, `y`
 
-**Optional / 선택:** `group`, `semantics`, `line`, `native_style`, `orient`, `order`, `cmap_kind`, `colorbar`, `clabel`, `hue_order`, `label`, `color`, `line_width`, `line_style`, `drawstyle`, `marker`, `marker_size`, `alpha`, `axis`, `path_effects`, `transforms`
+**Optional / 선택:** `group`, `semantics`, `line`, `native_style`, `orient`, `order`, `cmap_kind`, `colorbar`, `clabel`, `hue_order`, `label`, `color`, `line_width`, `line_style`, `drawstyle`, `marker`, `marker_size`, `value_labels`, `label_format`, `alpha`, `axis`, `path_effects`, `transforms`
 
 <details><summary>Runnable code / 실행 코드</summary>
 
@@ -294,7 +294,7 @@ Point colour shares one continuous normalization and colorbar.
 
 **Required / 필수:** `x`, `y`
 
-**Optional / 선택:** `semantics`, `native_style`, `group`, `hue_order`, `label`, `color`, `marker`, `edge_color`, `line_width`, `marker_size`, `alpha`, `c`, `scalar_display`, `cmap_kind`, `colorbar`, `clabel`, `axis`, `path_effects`
+**Optional / 선택:** `semantics`, `native_style`, `group`, `hue_order`, `label`, `color`, `marker`, `edge_color`, `line_width`, `marker_size`, `value_labels`, `label_format`, `alpha`, `c`, `scalar_display`, `cmap_kind`, `colorbar`, `clabel`, `axis`, `path_effects`
 
 <details><summary>Runnable code / 실행 코드</summary>
 
@@ -518,7 +518,7 @@ Grouped means with supplied SD, light fills, and aligned capped errors; default 
 
 **Required / 필수:** `x`, `y`
 
-**Optional / 선택:** `group`, `hue_order`, `label`, `color`, `bar_width`, `bar_geometry`, `edge_color`, `line_width`, `yerr`, `y_lower`, `y_upper`, `error_color`, `error_line_width`, `capsize`, `capthick`, `alpha`, `axis`
+**Optional / 선택:** `group`, `hue_order`, `label`, `color`, `bar_width`, `bar_geometry`, `edge_color`, `line_width`, `yerr`, `y_lower`, `y_upper`, `error_color`, `error_line_width`, `capsize`, `capthick`, `value_labels`, `label_format`, `alpha`, `axis`
 
 <details><summary>Runnable code / 실행 코드</summary>
 
@@ -752,7 +752,7 @@ Caller-supplied x/y uncertainty is rendered without inference.
 
 **Required / 필수:** `x`, `y`
 
-**Optional / 선택:** `yerr`, `xerr`, `y_lower`, `y_upper`, `group`, `hue_order`, `label`, `color`, `error_color`, `error_line_width`, `capsize`, `capthick`, `marker`, `marker_size`, `line_width`, `alpha`, `axis`, `error_magnitudes`, `native_style`
+**Optional / 선택:** `yerr`, `xerr`, `y_lower`, `y_upper`, `group`, `hue_order`, `label`, `color`, `error_color`, `error_line_width`, `capsize`, `capthick`, `marker`, `marker_size`, `line_width`, `line_style`, `alpha`, `axis`, `error_magnitudes`, `native_style`, `interval`, `value_labels`, `label_format`
 
 <details><summary>Runnable code / 실행 코드</summary>
 
@@ -824,7 +824,7 @@ Signed changes extend left or right from zero.
 
 **Required / 필수:** `x`, `y`
 
-**Optional / 선택:** `group`, `hue_order`, `label`, `color`, `bar_width`, `bar_geometry`, `edge_color`, `line_width`, `alpha`, `axis`
+**Optional / 선택:** `group`, `hue_order`, `label`, `color`, `bar_width`, `bar_geometry`, `edge_color`, `line_width`, `value_labels`, `label_format`, `alpha`, `axis`
 
 <details><summary>Runnable code / 실행 코드</summary>
 
@@ -1853,7 +1853,7 @@ A labelled threshold is layered over the measured series.
 
 **Required / 필수:** `value`
 
-**Optional / 선택:** `label`, `color`, `line_style`, `line_width`, `alpha`, `axis`
+**Optional / 선택:** `label`, `label_at`, `color`, `line_style`, `line_width`, `alpha`, `axis`
 
 <details><summary>Runnable code / 실행 코드</summary>
 
@@ -1888,7 +1888,7 @@ A vertical event marker identifies a transition in time.
 
 **Required / 필수:** `value`
 
-**Optional / 선택:** `label`, `color`, `line_style`, `line_width`, `alpha`, `axis`
+**Optional / 선택:** `label`, `label_at`, `color`, `line_style`, `line_width`, `alpha`, `axis`
 
 <details><summary>Runnable code / 실행 코드</summary>
 

@@ -327,7 +327,8 @@ def render_balanced(spec, fmt):
         trace = RenderTrace()
         token = _LINT_TRACE.set(trace)
         try:
-            figure = render(source, fmt=fmt)
+            # Trials are plain: a stored policy would start this over.
+            figure = render(source, fmt=fmt, layout_policy="off")
             owned.append(figure)
             return figure, trace, assess(figure, source)
         finally:

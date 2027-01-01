@@ -454,7 +454,7 @@ def test_legacy_marker_group_continuous_color_and_old_json_unchanged():
 @pytest.mark.parametrize(
     "field,value",
     [
-        ("sizes", np.array([3, 9])),
+        ("sizes", np.array([[3, 9], [4, 8]])),
         ("markers", np.array(["o", "s"])),
         ("hue_kind", np.array(["numeric", "categorical"])),
     ],

@@ -17,7 +17,7 @@ _Auto-generated from `mudplot.capabilities()` / `mudplot.json_schema()` — spec
 ### `bar`
 
 - **required**: `x`, `y`
-- **optional**: `group`, `hue_order`, `label`, `color`, `bar_width`, `bar_geometry`, `edge_color`, `line_width`, `yerr`, `y_lower`, `y_upper`, `error_color`, `error_line_width`, `capsize`, `capthick`, `alpha`, `axis`
+- **optional**: `group`, `hue_order`, `label`, `color`, `bar_width`, `bar_geometry`, `edge_color`, `line_width`, `yerr`, `y_lower`, `y_upper`, `error_color`, `error_line_width`, `capsize`, `capthick`, `value_labels`, `label_format`, `alpha`, `axis`
 
 ### `bar3d`
 
@@ -32,7 +32,7 @@ _Auto-generated from `mudplot.capabilities()` / `mudplot.json_schema()` — spec
 ### `barh`
 
 - **required**: `x`, `y`
-- **optional**: `group`, `hue_order`, `label`, `color`, `bar_width`, `bar_geometry`, `edge_color`, `line_width`, `alpha`, `axis`
+- **optional**: `group`, `hue_order`, `label`, `color`, `bar_width`, `bar_geometry`, `edge_color`, `line_width`, `value_labels`, `label_format`, `alpha`, `axis`
 
 ### `barplot`
 
@@ -97,7 +97,7 @@ _Auto-generated from `mudplot.capabilities()` / `mudplot.json_schema()` — spec
 ### `errorbar`
 
 - **required**: `x`, `y`
-- **optional**: `yerr`, `xerr`, `y_lower`, `y_upper`, `group`, `hue_order`, `label`, `color`, `error_color`, `error_line_width`, `capsize`, `capthick`, `marker`, `marker_size`, `line_width`, `alpha`, `axis`, `error_magnitudes`, `native_style`
+- **optional**: `yerr`, `xerr`, `y_lower`, `y_upper`, `group`, `hue_order`, `label`, `color`, `error_color`, `error_line_width`, `capsize`, `capthick`, `marker`, `marker_size`, `line_width`, `line_style`, `alpha`, `axis`, `error_magnitudes`, `native_style`, `interval`, `value_labels`, `label_format`
 
 ### `eventplot`
 
@@ -127,7 +127,7 @@ _Auto-generated from `mudplot.capabilities()` / `mudplot.json_schema()` — spec
 ### `hline`
 
 - **required**: `value`
-- **optional**: `label`, `color`, `line_style`, `line_width`, `alpha`, `axis`
+- **optional**: `label`, `label_at`, `color`, `line_style`, `line_width`, `alpha`, `axis`
 
 ### `hlines`
 
@@ -157,7 +157,7 @@ _Auto-generated from `mudplot.capabilities()` / `mudplot.json_schema()` — spec
 ### `line`
 
 - **required**: `x`, `y`
-- **optional**: `group`, `semantics`, `line`, `native_style`, `orient`, `order`, `cmap_kind`, `colorbar`, `clabel`, `hue_order`, `label`, `color`, `line_width`, `line_style`, `drawstyle`, `marker`, `marker_size`, `alpha`, `axis`, `path_effects`, `transforms`
+- **optional**: `group`, `semantics`, `line`, `native_style`, `orient`, `order`, `cmap_kind`, `colorbar`, `clabel`, `hue_order`, `label`, `color`, `line_width`, `line_style`, `drawstyle`, `marker`, `marker_size`, `value_labels`, `label_format`, `alpha`, `axis`, `path_effects`, `transforms`
 
 ### `line3d`
 
@@ -217,7 +217,7 @@ _Auto-generated from `mudplot.capabilities()` / `mudplot.json_schema()` — spec
 ### `scatter`
 
 - **required**: `x`, `y`
-- **optional**: `semantics`, `native_style`, `group`, `hue_order`, `label`, `color`, `marker`, `edge_color`, `line_width`, `marker_size`, `alpha`, `c`, `scalar_display`, `cmap_kind`, `colorbar`, `clabel`, `axis`, `path_effects`
+- **optional**: `semantics`, `native_style`, `group`, `hue_order`, `label`, `color`, `marker`, `edge_color`, `line_width`, `marker_size`, `value_labels`, `label_format`, `alpha`, `c`, `scalar_display`, `cmap_kind`, `colorbar`, `clabel`, `axis`, `path_effects`
 
 ### `scatter3d`
 
@@ -312,7 +312,7 @@ _Auto-generated from `mudplot.capabilities()` / `mudplot.json_schema()` — spec
 ### `vline`
 
 - **required**: `value`
-- **optional**: `label`, `color`, `line_style`, `line_width`, `alpha`, `axis`
+- **optional**: `label`, `label_at`, `color`, `line_style`, `line_width`, `alpha`, `axis`
 
 ### `vlines`
 
@@ -1512,6 +1512,12 @@ Every mutation is one of these — send as
 | `width_ratios` | `list[float] or None` | False | `None` |
 | `height_ratios` | `list[float] or None` | False | `None` |
 
+### `SetLayoutPolicy`
+
+| field | type | required | default |
+| --- | --- | --- | --- |
+| `name` | `str or None` | True | `None` |
+
 ### `SetLegend`
 
 | field | type | required | default |
@@ -1608,6 +1614,12 @@ Every mutation is one of these — send as
 | `panel_id` | `str` | True | `None` |
 | `placement` | `PanelPlacementSpec` | True | `None` |
 
+### `SetPanelTags`
+
+| field | type | required | default |
+| --- | --- | --- | --- |
+| `tags` | `PanelTagSpec or None` | True | `None` |
+
 ### `SetProjection`
 
 | field | type | required | default |
@@ -1638,6 +1650,12 @@ Every mutation is one of these — send as
 | `limits` | `list[float] or None` | False | `None` |
 | `panel` | `int` | False | `0` |
 
+### `SetSeriesStyles`
+
+| field | type | required | default |
+| --- | --- | --- | --- |
+| `styles` | `dict[str, SeriesStyleSpec] or None` | True | `None` |
+
 ### `SetShare`
 
 | field | type | required | default |
@@ -1650,6 +1668,12 @@ Every mutation is one of these — send as
 | field | type | required | default |
 | --- | --- | --- | --- |
 | `guides` | `list[SharedGuideSpec] or None` | True | `None` |
+
+### `SetSharedLegend`
+
+| field | type | required | default |
+| --- | --- | --- | --- |
+| `legend` | `LegendSpec or None` | True | `None` |
 
 ### `SetSize`
 
@@ -1719,4 +1743,19 @@ Every mutation is one of these — send as
 | `label` | `str` | False | `''` |
 | `scale` | `str` | False | `'linear'` |
 | `limits` | `list[float] or None` | False | `None` |
+| `panel` | `int` | False | `0` |
+
+### `UpdateLayer`
+
+| field | type | required | default |
+| --- | --- | --- | --- |
+| `layer_index` | `int` | True | `None` |
+| `params` | `dict` | True | `None` |
+| `panel` | `int` | False | `0` |
+
+### `UpdateLegend`
+
+| field | type | required | default |
+| --- | --- | --- | --- |
+| `params` | `dict` | True | `None` |
 | `panel` | `int` | False | `0` |

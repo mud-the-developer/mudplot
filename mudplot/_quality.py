@@ -525,11 +525,9 @@ def _direct_labels(ax, legend, *, print_safe):
     return False
 
 
-def apply_smart(figure, spec, policy):
+def name_axes(figure, spec, axes):
+    """Readable axis names and plain number ticks, before anything is measured."""
     repairs = []
-    from ._layout_render import panel_axes
-
-    axes = panel_axes(figure)
     for ax, panel in zip(axes, spec.panels, strict=True):
         for axis, attribute, setter in (
             (panel.x, "x", ax.set_xlabel),
@@ -548,6 +546,13 @@ def apply_smart(figure, spec, policy):
         if isinstance(formatter, ScalarFormatter):
             formatter.set_powerlimits((-3, 4))
             formatter.set_useOffset(False)
+    return repairs
+
+
+def merge_legends(figure, spec, axes, policy):
+    """Replace colliding or repeated panel legends on a settled, drawn layout."""
+    repairs = []
+    for ax, panel in zip(axes, spec.panels, strict=True):
         legend = panel_legend(ax)
         references = any(
             layer.citation or layer.href or layer.references for layer in panel.layers
@@ -611,6 +616,10 @@ def apply_smart(figure, spec, policy):
             if placed:
                 break
         repairs.append("Moved colliding/repeated legends to one outside legend.")
-    # A new draw after every repair is essential: constrained layout moves the data.
+    return repairs
+
+
+def record(figure, spec, policy, repairs):
+    """Attach the measured result of a sizing policy to its finished figure."""
     report = assess(figure, spec)
     figure.mudplot_quality = {**report.to_dict(), "policy": policy, "repairs": repairs}

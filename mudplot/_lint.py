@@ -18,6 +18,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
+from ._layout import resolve_policy
 from .bib import ReferenceCatalog
 from .spec import FigureSpec
 from .theme import JOURNAL_PROFILES, JournalProfile
@@ -292,13 +293,18 @@ def lint_figure(
 
     ``bib`` checks citation keys against a ``ReferenceCatalog`` or a UTF-8
     ``.bib`` path. Missing citations and duplicate definitions are errors.
+
+    ``visual=True`` measures the drawn figure with its stored layout policy;
+    ``layout_policy`` picks another one or ``"off"``.
     """
     if layout_policy is not None and not visual:
         raise ValueError("layout_policy requires visual=True")
-    if layout_policy is not None:
+    # A stored policy changes the drawing only, so static checks ignore it.
+    policy = resolve_policy(spec, layout_policy) if visual else None
+    if policy is not None:
         from ._quality import prepare
 
-        spec = prepare(spec, layout_policy)
+        spec = prepare(spec, policy)
     target = journal if journal is not None else spec.journal
     if isinstance(target, JournalProfile):
         profile: JournalProfile | None = target
@@ -356,7 +362,7 @@ def lint_figure(
         trace = RenderTrace()
         token = _LINT_TRACE.set(trace)
         try:
-            figure = render(spec, layout_policy=layout_policy)
+            figure = render(spec, layout_policy=policy or "off")
         finally:
             _LINT_TRACE.reset(token)
         try:
@@ -367,7 +373,7 @@ def lint_figure(
             issues.extend(result.issues)
             measurements = result.measurements
             slots = trace.check_marks(spec, figure, issues)
-            if layout_policy is not None:
+            if policy is not None:
                 measurements["repairs"] = cast(Any, figure).mudplot_quality["repairs"]
         finally:
             plt.close(figure)

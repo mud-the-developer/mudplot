@@ -34,6 +34,8 @@ class RenderTrace:
     bodies: dict = field(default_factory=lambda: defaultdict(list))
     sources: dict = field(default_factory=dict)
     legends: list = field(default_factory=list)
+    # (text, handle) pairs of names written beside their own marks.
+    direct: list = field(default_factory=list)
     samples: dict = field(default_factory=dict)
     handle_slots: dict = field(default_factory=dict)
     replaced: set = field(default_factory=set)

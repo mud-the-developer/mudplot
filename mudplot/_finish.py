@@ -1,0 +1,148 @@
+"""Fit a drawn figure into its fixed canvas, in one order for every figure.
+
+Axis text, value labels and legends all change the space that is left for the
+others. Each helper reads the measurements of the last draw and repairs in one
+direction only, so the loop settles; labels inside the axes come last because they
+cannot move anything.
+"""
+
+from __future__ import annotations
+
+import warnings
+from typing import Any
+
+from . import _axis_text, _direct_labels, _legend_place, _value_labels
+from ._layout_render import native_axes
+
+PASSES = 4
+PAD_INCHES = 0.02
+
+
+def _settle(fig) -> None:
+    """Draw and repair until nothing changes; the last state is always drawn."""
+    for _ in range(PASSES):
+        fig.canvas.draw()
+        # No short circuit: every helper must see the same drawn state.
+        moved = [
+            _axis_text.fit(fig),
+            _value_labels.fit(fig),
+            _legend_place.place(fig, PAD_INCHES * fig.dpi),
+        ]
+        if not any(moved):
+            return
+    fig.canvas.draw()
+
+
+def finish(fig, spec, axes, policy: str | None, *, flat: bool = True) -> list[str]:
+    """Settle the layout, then place the labels that depend on it.
+
+    The canvas keeps its exact configured size, which TeX column widths rely on.
+    ``flat=False`` leaves spacing to Matplotlib's tight layout, as 3-D axes need.
+    Returns what a ``smart`` policy repaired.
+    """
+    from ._quality import merge_legends, name_axes
+
+    repairs = name_axes(fig, spec, axes) if policy is not None else []
+    _legend_place.shared_legend(fig, spec, axes)
+    if flat:
+        _settle(fig)
+    else:
+        fig.tight_layout()
+    if _direct_labels.decide(fig, spec, axes):
+        fig.canvas.draw()
+    if policy is not None:
+        merged = merge_legends(fig, spec, axes, policy)
+        if merged:
+            repairs += merged
+            if flat:
+                _settle(fig)
+    # Bitwise on purpose: both must run before the final draw.
+    if _value_labels.place(fig) | _direct_labels.place(fig, spec, axes):
+        fig.canvas.draw()
+    if flat:
+        _warn_unfit(fig)
+    return repairs
+
+
+def _intersects(a, b) -> bool:
+    return (
+        min(a.x1, b.x1) - max(a.x0, b.x0) > 1 and min(a.y1, b.y1) - max(a.y0, b.y0) > 1
+    )
+
+
+def _warn_unfit(fig) -> None:
+    """Say so when automatic text still leaves the canvas or overlaps."""
+    from matplotlib.layout_engine import TightLayoutEngine
+
+    renderer = fig.canvas.get_renderer()
+    statistic_guides = getattr(fig, "_mudplot_statistic_guide_check", None)
+    if statistic_guides is not None:
+        statistic_guides.set_visible(True)
+        statistic_guides.draw(renderer)
+    automatic: list[Any] = [ax.title for ax in native_axes(fig) if ax.title.get_text()]
+    if fig._suptitle is not None and fig._suptitle.get_text():
+        automatic.append(fig._suptitle)
+    for ax in native_axes(fig):
+        legend = ax.get_legend()
+        if legend is not None and getattr(legend, "_mudplot_auto_margin", False):
+            automatic.append(legend)
+    tight = isinstance(fig.get_layout_engine(), TightLayoutEngine)
+    eligible = set()
+    if tight:
+        from ._quality import drawn_texts
+
+        eligible = {id(text) for text in drawn_texts(fig)}
+        for ax in native_axes(fig):
+            for name in ("xaxis", "yaxis", "zaxis"):
+                axis = getattr(ax, name, None)
+                if axis is not None and id(axis.label) in eligible:
+                    automatic.append(axis.label)
+        automatic = list({id(artist): artist for artist in automatic}.values())
+    boxes = [artist.get_window_extent(renderer) for artist in automatic]
+    outside = any(
+        bb.x0 < fig.bbox.x0 - 1
+        or bb.y0 < fig.bbox.y0 - 1
+        or bb.x1 > fig.bbox.x1 + 1
+        or bb.y1 > fig.bbox.y1 + 1
+        for bb in boxes
+    )
+    unfit = outside or any(
+        _intersects(a, b) for index, a in enumerate(boxes) for b in boxes[index + 1 :]
+    )
+    if tight and boxes and not unfit:
+        unfit = _hits_ticks(fig, boxes, eligible, renderer)
+    if unfit:
+        warnings.warn(
+            "automatic layout text cannot fit the fixed canvas without clipping or "
+            "overlap; add explicit line breaks, increase figure size or reduce text/"
+            "font size. Canvas size is unchanged; "
+            "manual positions remain caller-owned.",
+            UserWarning,
+            stacklevel=3,
+        )
+
+
+def _hits_ticks(fig, boxes, eligible, renderer) -> bool:
+    from matplotlib.transforms import Bbox
+
+    # Reuse drawn_texts eligibility; never compare all tick pairs. One
+    # union per native axis/side rejects unrelated decoration candidates.
+    for ax in native_axes(fig):
+        for axis in (ax.xaxis, ax.yaxis):
+            ticks = [*axis.get_major_ticks(), *axis.get_minor_ticks()]
+            for side in ("label1", "label2"):
+                members = [
+                    getattr(tick, side).get_window_extent(renderer)
+                    for tick in ticks
+                    if id(getattr(tick, side)) in eligible
+                ]
+                if not members:
+                    continue
+                broad = Bbox.union(members)
+                if any(
+                    _intersects(decoration, broad)
+                    and any(_intersects(decoration, member) for member in members)
+                    for decoration in boxes
+                ):
+                    return True
+    return False

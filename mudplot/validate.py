@@ -110,6 +110,8 @@ from ._stat import (
 )
 from ._strip import categorical_strip, strip_option_issues
 from ._tri_field import TRI_TYPES, admit_triangles
+from ._value_format import GRAMMAR as VALUE_GRAMMAR
+from ._value_format import valid_value_format
 from ._vector import admit_vector, uses_vector
 from ._violin_options import MAX_INNER_OBSERVATIONS, advanced_violin, violin_issues
 from ._violin_options import option_issues as violin_option_issues
@@ -146,7 +148,13 @@ _LEGEND_LOCS = {
     "outside right",
     "outside top",
     "outside bottom",
+    "direct",
 }
+_LABEL_PLACES = {
+    "hline": ("left", "center", "right"),
+    "vline": ("bottom", "center", "top"),
+}
+_VALUE_LABEL_TYPES = {"bar", "barh", "errorbar", "line", "scatter"}
 _SHARE_MODES = {"none", "all", "row", "col"}
 _CMAP_KINDS = {"sequential", "diverging"}
 _LAYER_AXES = {"y", "y2"}
@@ -282,6 +290,25 @@ def _check_data_integrity(spec: FigureSpec, issues: list[str]) -> set[str]:
                     f"data.matrices[{name!r}] needs finite numbers or actual null"
                 )
     return nullable
+
+
+def _check_value_labels(layer, where: str, issues: list[str]) -> None:
+    """Labels that write supplied numbers at their marks."""
+    if type(layer.value_labels) is not bool:
+        issues.append(f"{where}: value_labels must be boolean")
+    if not valid_value_format(layer.label_format):
+        issues.append(f"{where}: label_format must be {VALUE_GRAMMAR}")
+    if not layer.value_labels:
+        return
+    if layer.semantics is not None or layer.c is not None:
+        issues.append(f"{where}: value_labels cannot join mapped colours or sizes")
+    geometry = layer.bar_geometry
+    if geometry is not None and (
+        geometry.labels is not None or geometry.value_format is not None
+    ):
+        issues.append(
+            f"{where}: use value_labels or the labels of bar_geometry, not both"
+        )
 
 
 def _check_point(layer, field_name: str, where: str, issues: list[str]) -> None:
@@ -2256,6 +2283,14 @@ def validate(spec: FigureSpec) -> list[str]:
     pending_bars = {}
 
     _check_theme_styles(spec.theme, issues)
+    from ._layout import LAYOUT_POLICIES
+    from ._legend_style import figure_issues
+    from ._series_style import style_issues
+
+    issues.extend(style_issues(spec))
+    issues.extend(figure_issues(spec))
+    if spec.layout_policy is not None and spec.layout_policy not in LAYOUT_POLICIES:
+        issues.append(f"layout_policy must be one of {LAYOUT_POLICIES} or null")
 
     nullable_matrices = _check_data_integrity(spec, issues)
     from ._scalar_display import palette_issues, scalar_plans
@@ -2634,6 +2669,7 @@ def validate(spec: FigureSpec) -> list[str]:
                 "stack",
                 "value_labels",
                 "label_format",
+                "label_at",
                 "width",
                 "warn_thresh",
                 "k_depth",
@@ -2690,6 +2726,14 @@ def validate(spec: FigureSpec) -> list[str]:
                 else:
                     _check_column(cols, val, where, issues)
 
+            if layer.type in _VALUE_LABEL_TYPES:
+                _check_value_labels(layer, where, issues)
+            elif layer.label_at is not None and layer.type in _LABEL_PLACES:
+                places = _LABEL_PLACES[layer.type]
+                if layer.label_at not in places:
+                    issues.append(f"{where}: label_at must be one of {places}")
+                if not layer.label:
+                    issues.append(f"{where}: label_at needs a label")
             if layer.type == "stem":
                 _check_stem_data(
                     cols, layer, panel, where, issues, allow_empty=owned_empty_scope

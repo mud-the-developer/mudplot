@@ -38,12 +38,17 @@ from ._categorical import (
 )
 from ._ecdf import ecdf_config, ecdf_groups, ecdf_rows, empirical_steps
 from ._facet import RAW_HUE_TYPES, ordered_group_columns, panel_columns, panel_rows
+from ._finish import finish
+from ._fonts import embed_rc, math_rc
 from ._histogram import histogram_groups, histogram_rows, histogram_summary
 from ._kde import kde_groups, kde_rows, kde_summary
 from ._kde2d import kde2d_config, kde2d_groups, kde2d_rows, kde2d_summary
 from ._lanes import advanced_lanes, lane_members
-from ._layout_render import native_axes, nested_tight_layout_engine
+from ._layout import resolve_policy
+from ._layout_render import nested_tight_layout_engine
+from ._legend_place import mark_source, panel_legend, raw_handles
 from ._mpl_context import matplotlib_context
+from ._panel_tags import draw_tag
 from ._semantics import (
     ROLE_LAYER_TYPES,
     category_key,
@@ -51,6 +56,7 @@ from ._semantics import (
     semantic_rows,
     shared_scale_domains,
 )
+from ._series_style import SeriesColors, companions
 from ._spatial import SPATIAL_TYPES, uses_spatial
 from ._stairs import advanced_stairs, stair_groups
 from ._stat import (
@@ -76,7 +82,6 @@ from .theme import (
     _histogram_width,
     _layer_cue_slots,
     _lightstep_cues,
-    _raw_legend_source,
     spec_to_rcparams,
 )
 from .validate import assert_valid
@@ -261,32 +266,6 @@ def _legend_href(layer: LayerSpec, label) -> str | None:
     return ref.href if ref else None
 
 
-def _link_legend_texts(legend_artist, handles) -> None:
-    """Point each legend entry's text at its own handle's href (SVG only).
-
-    ``handles`` are the ones the legend was built from, in that order. The
-    href travels with the handle (see ``_mark_legend_source``), so entries
-    that read the same keep their own link, and an entry whose layer has no
-    href stays plain. Matplotlib lays out one text per handle it has a
-    handler for.
-    """
-    trace = _LINT_TRACE.get()
-    if trace is None and _FMT.get() != "svg":
-        return
-    handler_map = legend_artist.get_legend_handler_map()
-    entries = [
-        handle
-        for handle in handles
-        if legend_artist.get_legend_handler(handler_map, handle) is not None
-    ]
-    if trace is not None:
-        trace.legends.append((legend_artist, entries))
-        if _FMT.get() != "svg":
-            return
-    for text, handle in zip(legend_artist.get_texts(), entries, strict=True):
-        _set_url(text, getattr(handle, "_mudplot_legend_href", None))
-
-
 def _substitute_pgf_references(
     text: str, refs: list[tuple[str, str]], measure_text: str = ""
 ) -> str:
@@ -387,12 +366,6 @@ def _substitute_pgf_references(
         raise ValueError("unterminated native PGF reference")
     return "".join(result)
 
-
-_OUTSIDE_LEGEND_LOCS = {
-    "outside right": {"loc": "center left", "bbox_to_anchor": (1.02, 0.5)},
-    "outside top": {"loc": "lower center", "bbox_to_anchor": (0.5, 1.02), "ncol": 99},
-    "outside bottom": {"loc": "upper center", "bbox_to_anchor": (0.5, -0.18)},
-}
 
 _SPINE_SIDES = {"L": "left", "R": "right", "T": "top", "B": "bottom"}
 
@@ -3117,24 +3090,19 @@ def _draw_marker_layer(ax, ax2, layer: LayerSpec, color_iter, layer_index: int):
     # axis regardless of ``layer.axis``.
     target = _target_axes(ax, ax2, layer)
     color = layer.color or next(color_iter)
-    if layer.type == "hline":
-        target.axhline(
+    if layer.type in ("hline", "vline"):
+        draw = target.axhline if layer.type == "hline" else target.axvline
+        line = draw(
             layer.value,
-            label=layer.label,
+            # A name written at the line is not repeated in the legend.
+            label=layer.label if layer.label_at is None else "_nolegend_",
             color=color,
             linestyle="--" if layer.line_style is None else layer.line_style,
             linewidth=layer.line_width,
             alpha=layer.alpha,
         )
-    elif layer.type == "vline":
-        target.axvline(
-            layer.value,
-            label=layer.label,
-            color=color,
-            linestyle="--" if layer.line_style is None else layer.line_style,
-            linewidth=layer.line_width,
-            alpha=layer.alpha,
-        )
+        if layer.label_at is not None:
+            ax.__dict__.setdefault("_mudplot_line_labels", []).append((line, layer))
     elif layer.type == "text":
         assert layer.at is not None
         artist = target.text(
@@ -3298,33 +3266,6 @@ def _apply_axis(ax, axis_spec, set_label, set_scale, set_limits, *, which):
         apply_temporal_axis(getattr(ax, f"{which}axis"), axis_spec.temporal)
 
 
-def _legend_kwargs(leg, *, fig) -> tuple[dict, bool]:
-    """Build ax.legend() placement kwargs, honouring a dragged/explicit
-    ``bbox_to_anchor`` override in figure-fraction coordinates (independent
-    of the axes' own position, so it stays put if the axes later resize).
-
-    Returns ``(kwargs, auto_margin)``: ``auto_margin`` tells the caller
-    whether ``_autofit`` should reserve canvas space for this legend. An
-    explicit ``bbox_to_anchor`` (e.g. dragged in the interactive editor) is
-    trusted as-is -- the user may deliberately want it overlapping the plot
-    -- so only the named "outside ..." locations get automatic margin.
-    """
-    if leg.bbox_to_anchor is not None:
-        kw = {
-            "loc": "center",
-            "bbox_to_anchor": tuple(leg.bbox_to_anchor),
-            "bbox_transform": fig.transFigure,
-        }
-        auto = False
-    else:
-        kw = dict(_OUTSIDE_LEGEND_LOCS.get(leg.location, {"loc": leg.location}))
-        auto = leg.location in _OUTSIDE_LEGEND_LOCS
-    if leg.ncols is not None:
-        kw.pop("ncol", None)
-        kw["ncols"] = leg.ncols
-    return kw, auto
-
-
 def _apply_title(ax, panel: PanelSpec) -> None:
     captions = getattr(ax, "_mudplot_inference_captions", ())
     if not panel.title and not captions:
@@ -3363,66 +3304,19 @@ def _apply_despine(ax, theme_axes):
             ax.spines[side].set_position(("outward", theme_axes.spine_offset))
 
 
-def _raw_legend_handles(ax, ax2=None):
-    handles, labels = ax.get_legend_handles_labels()
-    if ax2 is not None:
-        other_handles, other_labels = ax2.get_legend_handles_labels()
-        handles, labels = handles + other_handles, labels + other_labels
-    return handles, labels
-
-
-def _mark_legend_source(layer: LayerSpec, handles, previous) -> None:
-    """Tag the legend handles ``layer`` just drew with what they stand for.
-
-    The SVG href is recorded on the handle rather than looked up by visible
-    label, so it survives deduplication, twin-axis merging and any legend
-    order. The source key lets repeated raw series collapse to one entry.
-    """
-    drawn = [handle for handle in handles if id(handle) not in previous]
-    if (
-        (trace := _LINT_TRACE.get()) is not None
-        and layer.group is None
-        and len(drawn) == 1
-        and layer.semantics is None
-    ):
-        trace.source(drawn[0])
-    if _FMT.get() == "svg":
-        for handle in drawn:
-            href = _legend_href(layer, handle.get_label())
-            if href:
-                handle._mudplot_legend_href = href
-    key = _raw_legend_source(layer)
-    if key is not None:
-        for handle in drawn:
-            handle._mudplot_legend_source = key
-
-
-def _unique_legend_handles(handles, labels):
-    seen = set()
-    result_handles, result_labels = [], []
-    for handle, label in zip(handles, labels, strict=True):
-        key = getattr(handle, "_mudplot_legend_source", None)
-        if key is None or key not in seen:
-            result_handles.append(handle)
-            result_labels.append(label)
-            if key is not None:
-                seen.add(key)
-    return result_handles, result_labels
-
-
 def _draw_panel_3d(ax, spec: FigureSpec, panel: PanelSpec):
     import matplotlib.pyplot as plt
 
     prop = plt.rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])
-    color_iter = itertools.cycle(prop)
+    color_iter = SeriesColors(spec.theme, prop)
 
     trace = _LINT_TRACE.get()
     for layer_index, layer in enumerate(panel.layers):
         if trace is not None:
             trace.current = (ax._mudplot_panel, layer_index)
-        previous = {id(handle) for handle in _raw_legend_handles(ax)[0]}
+        previous = {id(handle) for handle in raw_handles(ax)[0]}
         _draw_3d_layer(ax, spec, layer, color_iter)
-        _mark_legend_source(layer, _raw_legend_handles(ax)[0], previous)
+        mark_source(layer, raw_handles(ax)[0], previous)
 
     _apply_axis(ax, panel.x, ax.set_xlabel, ax.set_xscale, ax.set_xlim, which="x")
     _apply_axis(ax, panel.y, ax.set_ylabel, ax.set_yscale, ax.set_ylim, which="y")
@@ -3434,19 +3328,7 @@ def _draw_panel_3d(ax, spec: FigureSpec, panel: PanelSpec):
         apply_camera(ax, panel.camera3d)
     _apply_title(ax, panel)
 
-    handles, labels = _unique_legend_handles(*_raw_legend_handles(ax))
-    leg = panel.legend
-    if leg.show and handles:
-        kw, auto_margin = _legend_kwargs(leg, fig=ax.figure)
-        if leg.handler is not None:
-            from ._legend_style import legend_handlers
-
-            kw["handler_map"] = legend_handlers(handles, leg)
-        legend_artist = ax.legend(
-            handles, labels, title=leg.title, frameon=leg.frame, **kw
-        )
-        legend_artist._mudplot_auto_margin = auto_margin
-        _link_legend_texts(legend_artist, handles)
+    panel_legend(ax, None, panel, spec)
 
 
 def _draw_panel(
@@ -3490,9 +3372,9 @@ def _draw_panel(
     prop = plt.rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])
     domains = {} if domains is None else domains
     shared_colors = sum(d["colors"] for d in domains.values())
-    color_iter = itertools.cycle(prop[shared_colors:] or prop)
-    shown_scales = set()
     theme = spec.theme
+    color_iter = SeriesColors(theme, prop[shared_colors:] or prop, companions(panel))
+    shown_scales = set()
     layer_slots = _layer_cue_slots(theme, panel)
 
     # Geometry and optional axis-space statistics need the declared transforms
@@ -3567,6 +3449,7 @@ def _draw_panel(
     coordinate_leases = []
     trace = _LINT_TRACE.get()
     for layer_index, layer in enumerate(panel.layers):
+        color_iter.enter(layer_index)
         if trace is not None:
             trace.current = (ax._mudplot_panel, layer_index)
         scalar = (
@@ -3580,7 +3463,7 @@ def _draw_panel(
         if extended_geometry(layer):
             from ._native_geometry_render import draw_geometry
 
-            previous = {id(handle) for handle in _raw_legend_handles(ax, ax2)[0]}
+            previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
             draw_geometry(
                 _target_axes(ax, ax2, layer),
                 layer,
@@ -3590,7 +3473,7 @@ def _draw_panel(
                 theme,
                 layer_slots.get(layer_index),
             )
-            _mark_legend_source(layer, _raw_legend_handles(ax, ax2)[0], previous)
+            mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
             continue
         layer_columns = None
         prepared_regression = (
@@ -3610,7 +3493,7 @@ def _draw_panel(
                     clabel=colourbar_intents[layer.semantics.scale_id],
                 )
 
-            previous = {id(handle) for handle in _raw_legend_handles(ax, ax2)[0]}
+            previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
             draw_prepared_regression(
                 _target_axes(ax, ax2, layer),
                 prepared_regression,
@@ -3622,7 +3505,7 @@ def _draw_panel(
                 if layer.semantics is None
                 else domains.get(layer.semantics.scale_id),
             )
-            _mark_legend_source(layer, _raw_legend_handles(ax, ax2)[0], previous)
+            mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
             continue
         if (
             layer.semantics is not None
@@ -3637,7 +3520,7 @@ def _draw_panel(
         if advanced_stairs(layer, panel):
             from ._stairs_render import draw_stairs
 
-            previous = {id(handle) for handle in _raw_legend_handles(ax, ax2)[0]}
+            previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
             draw_stairs(
                 _target_axes(ax, ax2, layer),
                 spec.data.columns,
@@ -3646,7 +3529,7 @@ def _draw_panel(
                 row_ids,
                 color_iter,
             )
-            _mark_legend_source(layer, _raw_legend_handles(ax, ax2)[0], previous)
+            mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
             continue
         if (
             guide_collector is not None
@@ -3674,7 +3557,7 @@ def _draw_panel(
         if advanced_lanes(layer, panel):
             from ._lanes_render import draw_lanes
 
-            previous = {id(handle) for handle in _raw_legend_handles(ax, ax2)[0]}
+            previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
             draw_lanes(
                 _target_axes(ax, ax2, layer),
                 spec.data.columns,
@@ -3683,7 +3566,7 @@ def _draw_panel(
                 color_iter,
                 domain=domains.get(getattr(layer.semantics, "scale_id", None)),
             )
-            _mark_legend_source(layer, _raw_legend_handles(ax, ax2)[0], previous)
+            mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
             continue
         prepared_boxen = None if boxen_plans is None else boxen_plans.get(layer_index)
         if prepared_boxen is not None:
@@ -3716,7 +3599,7 @@ def _draw_panel(
                 name: [value for i, value in enumerate(values) if observation_mask[i]]
                 for name, values in layer_columns.items()
             }
-        previous = {id(handle) for handle in _raw_legend_handles(ax, ax2)[0]}
+        previous = {id(handle) for handle in raw_handles(ax, ax2)[0]}
         raw_limits = None
         # Eventplot's native Y-lane hint uses full length, not its actual half
         # extents. Only logit lane views need the qualified geometry rebuild.
@@ -3874,9 +3757,7 @@ def _draw_panel(
                         if line_plans is None
                         else line_plans.get(layer_index),
                     )
-                    _mark_legend_source(
-                        layer, _raw_legend_handles(ax, ax2)[0], previous
-                    )
+                    mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
                     continue
                 draw = (
                     _draw_stat_layer
@@ -4020,7 +3901,7 @@ def _draw_panel(
             from ._axis_render import restore_raw_limits
 
             restore_raw_limits(_target_axes(ax, ax2, layer), raw_limits)
-        _mark_legend_source(layer, _raw_legend_handles(ax, ax2)[0], previous)
+        mark_source(layer, raw_handles(ax, ax2)[0], previous, color_iter)
 
     for lease in coordinate_leases:
         lease.close()
@@ -4081,75 +3962,7 @@ def _draw_panel(
     _apply_title(ax, panel)
     _apply_despine(ax, theme.axes)
 
-    handles, labels = _unique_legend_handles(*_raw_legend_handles(ax, ax2))
-    if guide_collector is not None:
-        local = [
-            (handle, label)
-            for handle, label in zip(handles, labels, strict=True)
-            if not getattr(handle, "_mudplot_shared_raw_handle", False)
-        ]
-        handles, labels = map(list, zip(*local, strict=True)) if local else ([], [])
-    leg = panel.legend
-    if leg.show and handles:
-        kw, auto_margin = _legend_kwargs(leg, fig=ax.figure)
-        handlers = {
-            **getattr(ax, "_mudplot_legend_handlers", {}),
-            **getattr(ax2, "_mudplot_legend_handlers", {}),
-        }
-        if leg.handler is not None:
-            from ._legend_style import legend_handlers
-
-            handlers = legend_handlers(handles, leg, handlers)
-        if handlers:
-            kw["handler_map"] = handlers
-        legend_owner = ax2 if ax2 is not None and ax2.has_data() else ax
-        legend_artist = legend_owner.legend(
-            handles, labels, title=leg.title, frameon=leg.frame, **kw
-        )
-        legend_artist._mudplot_auto_margin = auto_margin
-        if ax2 is not None and auto_margin and leg.location == "outside right":
-            legend_artist._mudplot_secondary_axis = ax2
-        _link_legend_texts(legend_artist, handles)
-
-
-def _panel_label(index: int) -> str:
-    # a, b, c, ... z, aa, ab, ... (spreadsheet-style, in case of >26 panels)
-    letters = ""
-    n = index
-    while True:
-        n, r = divmod(n, 26)
-        letters = chr(97 + r) + letters
-        if n == 0:
-            break
-        n -= 1
-    return letters
-
-
-def _apply_panel_label(ax, spec: FigureSpec, panel: PanelSpec, index: int):
-    import matplotlib.pyplot as plt
-
-    label = panel.label
-    if label is None and spec.auto_label_panels:
-        label = _panel_label(index)
-    if label:
-        # Read the *effective* title size from the active rcParams rather
-        # than spec.theme.font.title_size directly: a journal preset
-        # overrides the theme's font sizes via rcParams (see theme.py), and
-        # this function runs inside that rc_context, so this keeps panel
-        # labels visually consistent with the (possibly journal-overridden)
-        # panel titles instead of silently ignoring the override.
-        fontsize = plt.rcParams.get("axes.titlesize", spec.theme.font.title_size)
-        text = ax.text2D if panel.projection == "3d" else ax.text
-        text(
-            -0.12,
-            1.05,
-            f"{label})",
-            transform=ax.transAxes,
-            fontsize=fontsize,
-            fontweight="bold",
-            ha="left",
-            va="bottom",
-        )
+    panel_legend(ax, ax2, panel, spec, guide_collector)
 
 
 def _grid_shape(spec: FigureSpec) -> tuple[int, int]:
@@ -4355,198 +4168,6 @@ def _count_colors(spec: FigureSpec, *, domains=None, regression_plans=None) -> i
     return shared_colors + max(counts, default=1)
 
 
-def _align_secondary_legends(fig, pad_px: float) -> bool:
-    from matplotlib.transforms import ScaledTranslation
-
-    renderer = fig.canvas.get_renderer()
-    moved = False
-    for ax in native_axes(fig):
-        legend = ax.get_legend()
-        secondary = getattr(legend, "_mudplot_secondary_axis", None)
-        if legend is None or secondary is None or ax.bbox.width <= 0:
-            continue
-        texts = [
-            secondary.yaxis.label,
-            secondary.yaxis.get_offset_text(),
-            *secondary.get_yticklabels(),
-        ]
-        edge = max(
-            (
-                text.get_window_extent(renderer).x1
-                for text in texts
-                if text.get_visible() and text.get_text()
-            ),
-            default=ax.bbox.x1,
-        )
-        shift = edge + pad_px - legend.get_window_extent(renderer).x0
-        if shift > 1:
-            # Keep the decoration gap physical while constrained layout resizes axes.
-            offset = (edge + pad_px - ax.bbox.x1) / fig.dpi
-            transform = ax.transAxes + ScaledTranslation(offset, 0, fig.dpi_scale_trans)
-            legend.set_bbox_to_anchor((1, 0.5), transform=transform)
-            moved = True
-    return moved
-
-
-def _autofit(fig, pad_inches: float = 0.02) -> None:
-    """Fit automatic text where possible and warn about remaining bounds/overlaps,
-    while keeping the figure at its exact configured size (needed for TeX
-    column-width placement -- see ``mudplot.tex``).
-
-    Two stages, using matplotlib's own accurate text-measurement renderer.
-    Secondary right-axis legend gaps settle in at most three preliminary draws:
-
-    1. Reserve canvas space for any *named* "outside ..." legend (not an
-       explicit/dragged ``bbox_to_anchor``, which is trusted as-is) by
-       shrinking the native engine's working rectangle. Tight layout uses
-       endpoints; constrained layout uses width/height. The native engine
-       retains ownership of tick/label spacing inside that rectangle.
-    2. Panel titles/suptitle already wrap (``wrap=True``) at the figure
-       width via matplotlib's native text layout; this only needs to ask
-       for a redraw after step 1 changes that width.
-    """
-    from matplotlib.artist import Artist
-    from matplotlib.layout_engine import TightLayoutEngine
-
-    pad_px = pad_inches * fig.dpi
-    for _ in range(3):
-        fig.canvas.draw()
-        if not _align_secondary_legends(fig, pad_px):
-            break
-    renderer = fig.canvas.get_renderer()
-    fig_w, fig_h = fig.bbox.width, fig.bbox.height
-
-    left, bottom, right, top = 0.0, 0.0, 1.0, 1.0
-    changed = False
-    for ax in native_axes(fig):
-        legend = ax.get_legend()
-        if legend is None or not getattr(legend, "_mudplot_auto_margin", False):
-            continue
-        bb = legend.get_window_extent(renderer).transformed(fig.transFigure.inverted())
-        if bb.x1 > 1:
-            right = min(right, 1 - (bb.x1 - 1) - pad_px / fig_w)
-            changed = True
-        if bb.x0 < 0:
-            left = max(left, -bb.x0 + pad_px / fig_w)
-            changed = True
-        if bb.y1 > 1:
-            top = min(top, 1 - (bb.y1 - 1) - pad_px / fig_h)
-            changed = True
-        if bb.y0 < 0:
-            bottom = max(bottom, -bb.y0 + pad_px / fig_h)
-            changed = True
-    from ._shared_guides import shared_guide_bounds
-
-    guide_rect = shared_guide_bounds(fig, renderer, pad_px)
-    if guide_rect != (0.0, 0.0, 1.0, 1.0):
-        left, bottom = max(left, guide_rect[0]), max(bottom, guide_rect[1])
-        right, top = min(right, guide_rect[2]), min(top, guide_rect[3])
-        changed = True
-
-    if (
-        changed
-        and fig.get_layout_engine() is not None
-        and right > left
-        and top > bottom
-    ):
-        engine = fig.get_layout_engine()
-        rect = (
-            (left, bottom, right, top)
-            if isinstance(engine, TightLayoutEngine)
-            else (left, bottom, right - left, top - bottom)
-        )
-        engine.set(rect=rect)
-
-    # Re-draw so wrapped titles measure against the (possibly now smaller)
-    # available width; harmless no-op if nothing changed above.
-    fig.canvas.draw()
-    if _align_secondary_legends(fig, pad_px):
-        fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
-    statistic_guides = getattr(fig, "_mudplot_statistic_guide_check", None)
-    if statistic_guides is not None:
-        statistic_guides.set_visible(True)
-        statistic_guides.draw(renderer)
-    automatic: list[Artist] = [
-        ax.title for ax in native_axes(fig) if ax.title.get_text()
-    ]
-    if fig._suptitle is not None and fig._suptitle.get_text():
-        automatic.append(fig._suptitle)
-    for ax in native_axes(fig):
-        legend = ax.get_legend()
-        if legend is not None and getattr(legend, "_mudplot_auto_margin", False):
-            automatic.append(legend)
-    tight = isinstance(fig.get_layout_engine(), TightLayoutEngine)
-    eligible = set()
-    if tight:
-        from ._quality import drawn_texts
-
-        eligible = {id(text) for text in drawn_texts(fig)}
-        for ax in native_axes(fig):
-            for name in ("xaxis", "yaxis", "zaxis"):
-                axis = getattr(ax, name, None)
-                if axis is not None and id(axis.label) in eligible:
-                    automatic.append(axis.label)
-        automatic = list({id(artist): artist for artist in automatic}.values())
-    boxes = [artist.get_window_extent(renderer) for artist in automatic]
-    outside = any(
-        bb.x0 < fig.bbox.x0 - 1
-        or bb.y0 < fig.bbox.y0 - 1
-        or bb.x1 > fig.bbox.x1 + 1
-        or bb.y1 > fig.bbox.y1 + 1
-        for bb in boxes
-    )
-    overlap = any(
-        min(a.x1, b.x1) - max(a.x0, b.x0) > 1 and min(a.y1, b.y1) - max(a.y0, b.y0) > 1
-        for index, a in enumerate(boxes)
-        for b in boxes[index + 1 :]
-    )
-    tick_overlap = False
-    if tight and boxes and not outside and not overlap:
-        from matplotlib.transforms import Bbox
-
-        def intersects(a, b):
-            return (
-                min(a.x1, b.x1) - max(a.x0, b.x0) > 1
-                and min(a.y1, b.y1) - max(a.y0, b.y0) > 1
-            )
-
-        # Reuse drawn_texts eligibility; never compare all tick pairs. One
-        # union per native axis/side rejects unrelated decoration candidates.
-        for ax in native_axes(fig):
-            for axis in (ax.xaxis, ax.yaxis):
-                ticks = [*axis.get_major_ticks(), *axis.get_minor_ticks()]
-                for side in ("label1", "label2"):
-                    members = [
-                        getattr(tick, side).get_window_extent(renderer)
-                        for tick in ticks
-                        if id(getattr(tick, side)) in eligible
-                    ]
-                    if not members:
-                        continue
-                    broad = Bbox.union(members)
-                    if any(
-                        intersects(decoration, broad)
-                        and any(intersects(decoration, member) for member in members)
-                        for decoration in boxes
-                    ):
-                        tick_overlap = True
-                        break
-                if tick_overlap:
-                    break
-            if tick_overlap:
-                break
-    if outside or overlap or tick_overlap:
-        warnings.warn(
-            "automatic layout text cannot fit the fixed canvas without clipping or "
-            "overlap; add explicit line breaks, increase figure size or reduce text/"
-            "font size. Canvas size is unchanged; "
-            "manual positions remain caller-owned.",
-            UserWarning,
-            stacklevel=2,
-        )
-
-
 @matplotlib_context()
 def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None):
     """Build and return a matplotlib Figure for ``spec``.
@@ -4559,6 +4180,9 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
     Raises ``ValueError`` if ``spec`` is invalid (with all issues listed) or
     owned canvas work exceeds the 40-million-pixel effect budget. The source
     DPI is not clamped; editor previews use their existing capped copy.
+
+    ``layout_policy=None`` uses the policy stored in the figure, if any;
+    ``"off"`` draws without one.
     """
     try:
         import matplotlib.pyplot as plt
@@ -4571,14 +4195,15 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
 
     assert_valid(spec)
     _check_render_budget(spec.size, spec.dpi)
-    if layout_policy == "balanced":
+    policy = resolve_policy(spec, layout_policy)
+    if policy == "balanced":
         from ._balance import render_balanced
 
         return render_balanced(spec, fmt)
-    if layout_policy is not None:
+    if policy is not None:
         from ._quality import prepare
 
-        spec = prepare(spec, layout_policy)
+        spec = prepare(spec, policy)
     from ._axis_options import configured, effective_panels
 
     axis_controls = any(
@@ -4635,6 +4260,7 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                 families.append(name)
             if families:
                 plt.rcParams["font.family"] = families
+        plt.rcParams.update(math_rc())
         rows, cols = _grid_shape(spec)
         gridspec_kw = {}
         if spec.width_ratios:
@@ -4646,7 +4272,7 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
         # plt.subplots(), which can't give individual panels their own
         # projection (needed for 3-D panels mixed with 2-D ones).
         #
-        # constrained_layout (+ _autofit below) gives precise, overlap-free
+        # constrained_layout (+ finish() below) gives precise, overlap-free
         # spacing for 2-D panels, but matplotlib's 3-D Axes don't support it
         # well (e.g. the z-axis label routinely gets clipped) -- fall back
         # to the older tight_layout() pass for any figure containing a 3-D
@@ -4720,7 +4346,7 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                     },
                     guide_collector=guide_collector,
                 )
-                _apply_panel_label(ax, spec, panel, i)
+                draw_tag(ax, spec, panel, i)
             link_twin_values(panel_axes, spec)
             # Shared scale setup and late y2 links can replace major tickers.
             # Install bar categories once on the final axes, before user ticks.
@@ -4741,10 +4367,8 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                 from ._matrix_layout import fit_matrix_legends
 
                 fit_matrix_legends(fig)
-            if has_3d and spec.panel_layout is None:
-                fig.tight_layout()
-            else:
-                _autofit(fig)
+            flat = not has_3d or spec.panel_layout is not None
+            repairs = finish(fig, spec, panel_axes, policy, flat=flat)
             if any(
                 layer.type == "clustermap"
                 for panel in spec.panels
@@ -4753,10 +4377,10 @@ def render(spec: FigureSpec, *, fmt: str = "", layout_policy: str | None = None)
                 from ._cluster_render import freeze_layout
 
                 freeze_layout(fig)
-            if layout_policy is not None:
-                from ._quality import apply_smart
+            if policy is not None:
+                from ._quality import record
 
-                apply_smart(fig, spec, layout_policy)
+                record(fig, spec, policy, repairs)
             if spec.panel_layout is not None:
                 fig.canvas.draw()
                 check_extents(panel_axes)
@@ -4842,6 +4466,8 @@ def _save_figure(fig, spec: FigureSpec, destination, fmt: str, *, tight=False) -
             )
     if fmt:
         kwargs["format"] = fmt
+    if fmt in ("pdf", "ps", "eps"):
+        rc.update(embed_rc(fig))
     if fmt == "pdf":
         kwargs["metadata"] = {"CreationDate": None, "ModDate": None}
     elif fmt == "svg":
@@ -4911,11 +4537,7 @@ def save(
     fmt = destination.suffix.lstrip(".").lower()
     if fmt == "pgf":
         _require_texsystem()
-    fig = (
-        render(spec, fmt=fmt)
-        if layout_policy is None
-        else render(spec, fmt=fmt, layout_policy=layout_policy)
-    )
+    fig = render(spec, fmt=fmt, layout_policy=layout_policy)
     try:
         if fmt == "pgf":
             with tempfile.TemporaryDirectory(

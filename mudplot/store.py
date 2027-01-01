@@ -10,7 +10,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Callable, Iterable
 
-from .actions import Action
+from .actions import Action, plain_action
 from .reducer import admit_transform_action, reduce
 from .spec import FigureSpec
 
@@ -59,7 +59,7 @@ class Store:
         """Internal dispatch that skips only the public return snapshot."""
         if self._reducer is reduce:
             admit_transform_action(action)
-        action = copy.deepcopy(action)
+        action = plain_action(copy.deepcopy(action))
         cursor, previous = len(self._history), self._state
         self._state = self._reducer(self._state, action)
         self._history.append(action)
