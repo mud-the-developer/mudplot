@@ -322,6 +322,29 @@ def test_bounds_change_neither_the_path_nor_the_names_of_a_line(create, tmp_path
         assert sorted(path) == ends
 
 
+def test_boolean_and_number_facets_keep_separate_category_walks(create, tmp_path):
+    columns = {"x": list("ABCABC"), "s": [True, 1, True] + ["control"] * 3}
+    columns.update(y=list(range(1, 7)), lo=list(range(6)), hi=list(range(2, 8)))
+    (tmp_path / "t.json").write_text(json.dumps(columns))
+    spec, _ = create(
+        "t.json",
+        "--kind",
+        "line",
+        "--x",
+        "x",
+        "--y",
+        "y",
+        "--facet",
+        "s",
+        "--lower",
+        "lo",
+        "--upper",
+        "hi",
+    )
+    paths, _ = list(_drawn(spec))[-1]
+    assert paths == [[("A", 4), ("B", 5), ("C", 6)]]
+
+
 def test_equal_numbers_are_one_category_of_a_line(create, tmp_path):
     table = {"x": [1, "control", 1.0], "y": [1, 2, 3], "lo": [0, 1, 2], "hi": [2, 3, 4]}
     (tmp_path / "t.json").write_text(json.dumps(table))

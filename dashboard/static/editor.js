@@ -234,6 +234,7 @@
       const form = moved.slice(0, moved.lastIndexOf("#") + 1);
       [...drafts.keys()].filter(key => key.startsWith(form)).forEach(drop);
     });
+    // Only this reply can establish a new base for typing during its request.
     const seen = new Set();
     typed().forEach(field => {
       const key = fieldKey(field), draft = drafts.get(key), fresh = makesNew(field.form);
@@ -241,7 +242,7 @@
       if (!draft) return;
       // A rejected form shows what was sent, which is not what is applied.
       if (failed && request.values.get(key) === applied(field) && (fresh || figure() === before)) field.dataset.applied = draft.base;
-      const fits = applied(field) === draft.base || fresh || draft.later && !failed;
+      const fits = applied(field) === draft.base || fresh || draft.later && now && field.form === now;
       if (fits && field.dataset.clock === draft.clock) {
         if (isCheck(field)) field.checked = draft.value === "true"; else field.value = draft.value;
       }
@@ -251,6 +252,7 @@
       } else if (applied(field) === draft.value) drafts.delete(key);
       mark(field);
     });
+    for (const draft of drafts.values()) draft.later = false;
     [...drafts].filter(([key, {panel}]) => !seen.has(key) && (panel === null || panel === active || !names.includes(panel)))
       .forEach(([key]) => drop(key));
     if (!aside.length) return;

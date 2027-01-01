@@ -579,12 +579,13 @@ def _numbers(values):
 
 def _drawn_rows(layer, panel, columns):
     """Mask of the rows a layer draws; ``None`` where only its statistics tell."""
+    from ._line import configured_line
     from ._semantics import semantic_rows
     from ._temporal_data import select_line_rows
 
     count = len(next(iter(columns.values()), ()))
-    if layer.type in {"line", "lineplot"}:
-        rows = select_line_rows(columns, layer, panel, barriers=layer.type == "line")
+    if configured_line(layer):
+        rows = select_line_rows(columns, layer, panel)
     elif layer.semantics is not None:
         rows = semantic_rows(columns, layer)
     elif layer.order is not None:

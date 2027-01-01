@@ -228,7 +228,8 @@ class EditorSession:
             )
         active_panel = min(active_panel, max(len(spec.panels) - 1, 0))
         png, layout = self._render_preview(spec, active_panel)
-        self._figure_changes += spec != self.store.state
+        # A committed edit can change a series name even when 1 == 1.0.
+        self._figure_changes += 1
         self.store = candidate
         self.active_panel = active_panel
         self.png, self.layout, self.error = png, layout, None
@@ -971,7 +972,10 @@ class _Handler(BaseHTTPRequestHandler):
                 )
                 action_draft = (
                     draft
-                    if session.error and origin is None and "advanced" in fields
+                    if session.error
+                    and origin is None
+                    and "advanced" in fields
+                    and fields.get("revision", session.revision) == session.revision
                     else None
                 )
                 self._respond_after_action(

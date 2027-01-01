@@ -308,7 +308,7 @@ def _same_walk(places, apart) -> bool:
     for place, *line in zip(places, *apart, strict=True):
         if place is None or None in line:
             return False
-        lines.setdefault(tuple(line), []).append(place)
+        lines.setdefault(tuple(map(category_key, line)), []).append(place)
     walks = [list(map(category_key, line)) for line in lines.values()]
     # The number 1 and the text "1" would share their name on the axis.
     names = set(map(str, next(iter(lines.values()))))

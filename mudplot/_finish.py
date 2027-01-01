@@ -18,8 +18,8 @@ PASSES = 4
 PAD_INCHES = 0.02
 
 
-def _settle(fig) -> bool:
-    """Draw and repair until nothing changes; False if that takes too long.
+def _settle(fig) -> tuple[bool, list]:
+    """Return convergence and warnings for the last draw of this layout.
 
     The last state is always drawn. Only that state may warn: a name too long for the
     canvas collapses the layout of the first draw, and then wraps.
@@ -36,9 +36,7 @@ def _settle(fig) -> bool:
         )
         if settled or not left:
             break
-    for item in raised:
-        warnings.warn_explicit(item.message, item.category, item.filename, item.lineno)
-    return settled
+    return settled, raised
 
 
 def _tick_spacing_size(_axis_name) -> float:
@@ -72,15 +70,16 @@ def finish(fig, spec, axes, policy: str | None, *, flat: bool = True) -> list[st
         _hold_tick_count(fig)
     repairs = name_axes(fig, spec, axes) if policy is not None else []
     _legend_place.shared_legend(fig, spec, axes)
+    raised = []
     settled = True
     if flat:
-        settled = _settle(fig)
+        settled, raised = _settle(fig)
     else:
         _legend_place.tight(fig, PAD_INCHES * fig.dpi)
         _value_labels.fit(fig)  # of the 2-D panels beside them
     if _direct_labels.decide(fig, spec, axes):
         if flat:
-            settled = _settle(fig)
+            settled, raised = _settle(fig)
         else:
             fig.canvas.draw()
     if policy is not None:
@@ -88,11 +87,18 @@ def finish(fig, spec, axes, policy: str | None, *, flat: bool = True) -> list[st
         if merged:
             repairs += merged
             if flat:
-                settled = _settle(fig)
+                settled, raised = _settle(fig)
     # Bitwise on purpose: both must run before the final draw.
     if _value_labels.place(fig) | _direct_labels.place(fig, spec, axes):
-        fig.canvas.draw()
+        if flat:
+            raised = draw_quietly(fig)
+        else:
+            fig.canvas.draw()
     if flat:
+        for item in raised:
+            warnings.warn_explicit(
+                item.message, item.category, item.filename, item.lineno
+            )
         _warn_unfit(fig, settled)
     return repairs
 

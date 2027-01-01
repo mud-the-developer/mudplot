@@ -354,6 +354,38 @@ def test_one_colour_in_two_spellings_is_one_look(other):
     assert styles["B"].marker in (None, " ", "none")
 
 
+def test_automatic_looks_that_already_match_can_be_kept():
+    plot = mp.plot({"x": [1, 2], "y": [1, 2], "g": ["A", "B"]})
+    plot.line("x", "y", group="g", color="black", marker="o")
+    spec = plot.scatter("x", "y", label="B").spec
+    spec.theme.redundant_encoding = True
+    spec.theme.palette.colors = ["#000000", "#222222", "#555555"]
+    looks = {"name_0": "A", "color_0": "teal", "marker_0": "s"}
+    styles = submit(spec, type="set_series_styles", **looks).theme.series_styles
+    assert styles and styles["B"] == SeriesStyleSpec("black", "o")
+
+
+def test_only_layers_that_draw_a_group_can_determine_its_kept_colour():
+    data = {"x": [1, 2] * 3, "g": list("AABBCC")}
+    data["one"] = [1, 2, 3, 4, None, None]
+    data["two"] = [None, None, None, None, 5, 6]
+    plot = mp.plot(data).line("x", "one", group="g", color="black")
+    spec = plot.line("x", "two", group="g", color="red").spec
+    styles = submit(spec, type="set_series_styles", **LOOKS).theme.series_styles
+    assert styles and styles["B"].color == "black"
+
+
+def test_type_only_data_edits_expire_open_forms():
+    session = EditorSession()
+    data = {"x": [1, 2], "y": [1, 2], "g": [1, 2]}
+    session.load_spec(mp.to_json(mp.plot(data).line("x", "y", group="g").spec))
+    before = session.revision
+    session.dispatch_safe(A.SetData({**data, "g": [1.0, 2.0]}))
+    assert session.error is None
+    with pytest.raises(ValueError, match="Figure changed"):
+        session.check_form({"revision": before})
+
+
 def test_an_error_bar_that_follows_its_curve_is_no_second_look():
     data = {
         "x": [1, 2] * 2,

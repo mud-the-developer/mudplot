@@ -336,6 +336,28 @@ def test_only_drawn_groups_need_a_place_on_a_log_axis():
     assert mp.validate(plot.date_axis("x", timezone="UTC").spec) == []
 
 
+@pytest.mark.parametrize(("scale", "x"), [("log", 0.1), ("logit", 0.9)])
+def test_group_centres_must_fit_the_position_scale(scale, x):
+    plot = mp.plot({"x": [x, x], "g": ["A", "B"], "y": [2, 3], "e": [0.1, 0.1]})
+    plot.bar("x", "y", group="g").interval("x", "y", group="g", yerr="e")
+    spec = plot.spec
+    spec.panels[0].x.scale = scale
+    assert any("endpoints" in issue for issue in mp.validate(spec))
+    with pytest.raises(ValueError, match="endpoints"):
+        mp.render(spec)
+
+
+def test_an_ungrouped_row_does_not_determine_clock_spacing():
+    def estimates(last):
+        data = {"t": ["2025-01-01", "2025-01-02", last], "g": ["A", "B", None]}
+        plot = mp.plot({**data, "y": [1, 2, 3]}).interval(
+            "t", "y", group="g", dodge=0.2
+        )
+        return _estimates(plot.date_axis("x", timezone="UTC").render().axes[0])
+
+    assert estimates("unknown") == estimates("2025-01-01T00:01:00Z")
+
+
 def _marked(ax):
     """Places of the estimates that carry a marker."""
     (line,) = (c.lines[0] for c in ax.containers if hasattr(c, "lines"))

@@ -370,8 +370,46 @@ def test_a_line_that_leaves_categories_out_lends_no_colour_there():
     assert to_hex(second.get_facecolor()[0]) != to_hex("red")
 
 
+def test_a_band_keeps_the_colour_of_a_curve_ordered_by_instants():
+    data = {"t": ["2025-01-01T00:00:00Z", "2025-01-02T00:00:00Z"], "g": ["A", "A"]}
+    plot = mp.plot({**data, "y": [2, 3], "lo": [1, 2], "hi": [3, 4]})
+    plot.line("t", "y", group="g", order=["2025-01-01", "2025-01-02"], color="red")
+    plot.band("t", "lo", "hi", group="g").date_axis("x", timezone="UTC")
+    (band,) = plot.render().axes[0].collections
+    assert to_hex(band.get_facecolor()[0]) == to_hex("red")
+
+
+@pytest.mark.parametrize("kind", ["errorbar", "interval", "native"])
+def test_markerless_ranges_keep_the_key_for_their_visible_ink(kind):
+    plot = mp.plot({"x": [0, 1], "y": [2, 3], "e": [0.1, 0.1]})
+    plot.scatter("x", "y", label="A", color="blue")
+    if kind == "native":
+        style = mp.ComponentStyleSpec(marker="none")
+        plot.errorbar(
+            "x", "y", label="A", yerr="e", native_style=style, error_color="red"
+        )
+    else:
+        draw = plot.errorbar if kind == "errorbar" else plot.interval
+        options = {} if kind == "errorbar" else {"connect": True}
+        draw(
+            "x",
+            "y",
+            label="A",
+            yerr="e",
+            marker="none",
+            line_style="--",
+            color="red",
+            error_color="blue",
+            **options,
+        )
+    assert len(plot.render().axes[0].get_legend().get_texts()) == 2
+
+
 def test_a_reserved_group_does_not_turn_numbers_into_names():
     plot = mp.plot({"id": ["01", "03"], "v": [2, 5]})
     plot.bar("id", "v", group="id", hue_order=["01", "03", "other"])
     legend = plot.render().axes[0].get_legend()
     assert {"01", "03"} <= {t.get_text() for t in legend.get_texts()}
+    ax = plot.interval("id", "v", group="id").render().axes[0]
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["01", "03"]
+    assert ax.get_legend() is None

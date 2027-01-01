@@ -647,7 +647,7 @@ def not_applied(front):
     )
 
 
-@pytest.mark.parametrize("change", ["rename", "remove", "reorder"])
+@pytest.mark.parametrize("change", ["rename", "remove", "reorder", "twins"])
 def test_quick_edits_never_move_to_a_layer_that_looks_the_same(front, change):
     spec = line_labels("A" if change == "rename" else "B", "B").spec
     spec.panels[0].layers[0].color = "red"
@@ -662,6 +662,10 @@ def test_quick_edits_never_move_to_a_layer_that_looks_the_same(front, change):
         front.press("Update layer 0")
     elif change == "remove":
         front.act("RemoveLayer", layer_index=0)
+    elif change == "twins":
+        page.get_by_label("Colour of B", exact=True).fill("teal")
+        front.press("Apply series looks")
+        expect(front.alert()).to_have_count(0)
     else:
         for index, layer in enumerate(front.spec()["panels"][0]["layers"][::-1]):
             form = {"type": "ReplaceLayer", "layer_index": index, "layer": layer}
@@ -751,6 +755,17 @@ def test_text_typed_for_one_figure_is_not_offered_for_the_next(front):
     expect(front.label("x")).to_have_value("")
     assert "Here" in not_applied(front)
     expect(bib).to_have_value("@article{a, title={A}}")
+
+
+def test_a_rejected_action_is_only_for_copying_after_open(front):
+    other = mp.to_json(line_labels("new").spec)
+    front.page.request.post(front.url + "/open", form={"json": other})
+    front.act("RemoveLayer", layer_index=0, panel=0)
+    expect(front.alert()).to_contain_text("Figure changed")
+    box = front.page.locator("form:has(input[name=advanced]) textarea")
+    assert "RemoveLayer" not in box.input_value()
+    assert any("RemoveLayer" in draft for draft in not_applied(front))
+    assert front.spec()["panels"][0]["layers"][0]["label"] == "new"
 
 
 def test_undo_and_redo_keep_text_in_the_same_figure(front):
@@ -854,8 +869,11 @@ def test_a_second_figure_pasted_while_one_opens_is_kept(front, held):
     assert not_applied(front) == ["Old figure"]
 
 
-def test_newer_typing_is_not_put_over_what_another_tab_applied(front, held):
+@pytest.mark.parametrize("away", [False, True])
+def test_newer_typing_is_not_put_over_what_another_tab_applied(front, held, away):
     page = front.page
+    if away:
+        front.open(line_labels("A").layout(1, 2).spec)
     label = front.label("x")
     label.fill("Mine")
     label.press("Enter")
@@ -863,8 +881,12 @@ def test_newer_typing_is_not_put_over_what_another_tab_applied(front, held):
     page.keyboard.type(" and more")
     action = {"type": "SetAxisLabel", "axis": "x", "text": "Theirs"}
     page.request.post(front.url + "/action/raw", form={"json": json.dumps(action)})
+    if away:
+        page.request.post(front.url + "/select-panel", form={"panel": "1"})
     answer(front, held)
     expect(front.alert()).to_contain_text("Figure changed")
+    if away:
+        front.select_panel(0)
     expect(label).to_have_value("Theirs")
     assert not_applied(front) == ["Mine and more"]
 

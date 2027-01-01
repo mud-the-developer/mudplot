@@ -532,6 +532,20 @@ def test_log_axes_only_lose_values_of_drawn_groups():
     assert not found(plot, "log-loss")
 
 
+def test_log_loss_distinguishes_raw_groups_from_semantic_gaps():
+    data = {"x": [1, 2, 1, 2], "y": [1, 2, 3, -1], "g": ["A", "A", None, None]}
+    assert found(mp.plot(data).line("x", "y", group="g").yscale("log"), "log-loss")
+    assert not found(mp.plot(data).line("x", "y", hue="g").yscale("log"), "log-loss")
+
+
+def test_interval_lint_checks_the_dot_left_at_a_zero_height_bar():
+    data = {"x": ["a", "b"], "y": [0, 3], "e": [0.001, 0.2]}
+    plot = mp.plot(data).bar("x", "y", line_width=0)
+    plot.interval("x", "y", yerr="e", marker_size=12).ylim(-1, 4)
+    (issue,) = found(plot, "interval-marker")
+    assert "1 of 1" in issue.message
+
+
 def test_log_axes_lose_values_by_their_instant_and_not_by_its_spelling():
     data = {"t": ["2026-01-01T00:00:00Z", "2026-01-01T19:00:00-05:00"], "y": [1, -2]}
     days = ["2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z"]
@@ -567,6 +581,12 @@ def test_the_entry_limit_counts_the_legend_a_reader_gets(visual):
     # Groups that a layer leaves out are in no legend.
     data = {"x": [0, 1] * 2, "y": [1, 2, 3, 4], "g": list("aabb")}
     plot = mp.plot(data).line("x", "y", group="g", hue_order=["a"])
+    assert not warned(plot, 1)
+    plot.band("x", "y", "x", group="g")
+    assert warned(plot, 1)
+    data["g"] = ["a", "a", None, None]
+    assert warned(mp.plot(data).line("x", "y", group="g"), 1)
+    plot = mp.plot(data).line("x", "y", group="g", hue_order=["a", "unused"])
     assert not warned(plot, 1)
 
 
@@ -665,6 +685,18 @@ def test_a_panel_without_any_row_can_be_checked():
     plot.facet(col="s", col_order=["u", "v"])
     (lost,) = found(plot, "log-loss")
     assert lost.panel == 0
+
+
+def test_only_the_final_merged_layout_reports_crowding():
+    plot = mp.plot({"c": ["a"] * 100, "v": [1.0] * 100}).layout(1, 2)
+    for i in range(2):
+        plot.swarmplot(
+            "c", "v", label="Sample", width=0.1, marker_size=12, warn_thresh=0, panel=i
+        )
+    with pytest.warns(UserWarning) as raised:
+        figure = plot.render(layout_policy="smart")
+    assert len(legends(figure)) == 1
+    assert sum("swarmplot" in str(one.message) for one in raised) == 2
 
 
 def test_crowding_is_reported_although_the_layout_is_tried_several_times():

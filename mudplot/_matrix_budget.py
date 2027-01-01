@@ -272,7 +272,9 @@ def matrix_admission(spec):
                 _layer_admission(plan, panel, layer, spec.data.matrices[layer.matrix])
     for (pi, li), rows, domain in bar_domains(spec, pending_bars):
         layer = spec.panels[pi].layers[li]
-        plan.native_geometry[id(layer)] = position(rows, domain)
+        plan.native_geometry[id(layer)] = position(
+            rows, domain, spec, pi, li, pending_bars
+        )
         if domain is not None and domain.owner not in plan.bar_axes:
             for member in domain.members:
                 plan.bar_axes[member] = domain

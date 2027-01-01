@@ -3513,7 +3513,7 @@ def validate(spec: FigureSpec) -> list[str]:
 
     for (pi, li), bar_rows, domain in bar_domains(spec, pending_bars):
         try:
-            position(bar_rows, domain)
+            position(bar_rows, domain, spec, pi, li, pending_bars)
         except (ValueError, TypeError, KeyError, OverflowError) as error:
             kind = spec.panels[pi].layers[li].type
             issues.append(f"panel {pi} layer {li} ({kind}): {error}")

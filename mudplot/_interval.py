@@ -11,10 +11,10 @@ from itertools import pairwise
 from typing import Any
 
 from ._ecdf import finite_number
-from ._native_bars import BarRows, _bar_has_ink, position_bars
+from ._native_bars import BarRows, _bar_has_ink, bar_offsets, position_bars
 from ._semantics import categorical, category_key, raw_key
 from ._stat import is_missing
-from .spec import AxisSpec, IntervalSpec
+from .spec import AxisSpec, BarGeometrySpec, IntervalSpec
 
 _SPAN = 0.5  # of a category slot, so that the groups of one category read together
 
@@ -151,7 +151,9 @@ def intervals(columns, layer, panel, ids) -> IntervalRows:
         places = [
             value
             for value, level in zip(category, columns[layer.group], strict=True)
-            if not is_missing(value) and (chosen is None or raw_key(level) in chosen)
+            if not is_missing(value)
+            and not is_missing(level)
+            and (chosen is None or raw_key(level) in chosen)
         ]
         counted = pos_axis.temporal is not None or all(map(finite_number, places))
         at: list[Any] = coordinates(places, pos_axis) if counted else []
@@ -176,11 +178,39 @@ def intervals(columns, layer, panel, ids) -> IntervalRows:
 PLACED = (BarRows, IntervalRows)
 
 
-def position(rows, domain):
-    """Final coordinates of supplied bars or intervals on their shared axis."""
+def position(rows, domain, spec, pi, li, pending):
+    """Admit supplied marks, including shifts across a scale boundary."""
     if isinstance(rows, BarRows):
         return position_bars(rows, domain)
-    return position_intervals(rows, domain)
+    prepared = position_intervals(rows, domain)
+    if rows.pos_axis.scale not in ("log", "logit"):
+        return prepared
+
+    panel = spec.panels[pi]
+
+    def places(index):
+        from ._facet import panel_columns
+        from ._series_style import present_groups
+
+        if (pi, index) in pending:
+            return pending[pi, index].places()
+        # Raw bars on nonlinear axes have fixed width. Explicit orders reserve
+        # even empty slots; otherwise only groups with a complete point count.
+        bar = panel.layers[index]
+        columns = panel_columns(spec.data.columns, panel)
+        levels = bar.hue_order or present_groups(columns, bar, panel)
+        span = 0.8 if bar.bar_width is None else bar.bar_width
+        _, offsets = bar_offsets(len(levels), span, bar.group != bar.x)
+        if bar.hue_order is not None:
+            return dict(zip(map(raw_key, levels), offsets, strict=True))
+        by_level = dict(zip(levels, offsets, strict=True))
+        return {
+            raw_key(key): by_level[key]
+            for key in columns[bar.group]
+            if key in by_level and not is_missing(key)
+        }
+
+    return on_bars(prepared, panel, panel.layers[li], places)
 
 
 def position_intervals(rows: IntervalRows, domain):
@@ -254,7 +284,10 @@ def on_bars(prepared, panel, layer, places):
         and (bar.x, bar.group, bar.axis) == (layer.x, layer.group, layer.axis)
         and (
             (cfg := bar.bar_geometry) is None
-            or (cfg.multiple, cfg.align) == ("dodge", "center")
+            or (
+                isinstance(cfg, BarGeometrySpec)
+                and (cfg.multiple, cfg.align) == ("dodge", "center")
+            )
         )
     }
     own = [index for index, same in found.items() if same]
@@ -262,10 +295,16 @@ def on_bars(prepared, panel, layer, places):
     if not centres or any(other != centres[0] for other in centres):
         return prepared
     rows, groups = prepared
-    return rows, [
-        (key, centres[0].get(raw_key(key), offset), points)
-        for key, offset, points in groups
-    ]
+    from ._native_geometry import check_coordinate
+
+    result = []
+    for key, offset, points in groups:
+        shift = centres[0].get(raw_key(key), offset)
+        if shift != offset:
+            for point in points:
+                check_coordinate(point.at + shift, rows.pos_axis.scale)
+        result.append((key, shift, points))
+    return rows, result
 
 
 def _joined(points, domain):

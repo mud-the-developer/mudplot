@@ -861,7 +861,6 @@ def _hidden_endpoint(container, dpi):
         or not line.axes.get_visible()
         or line.get_marker() not in ("o", "s", "D")
         or line.get_fillstyle() != "full"
-        or line.get_markevery() is not None
         or to_rgba(line.get_markerfacecolor(), line.get_alpha())[3] < 1
         or any(cap.get_zorder() >= line.get_zorder() for cap in caps)
     ):
@@ -875,6 +874,14 @@ def _hidden_endpoint(container, dpi):
     spare = dpi / 72
     centers = line.get_transform().transform(line.get_xydata())
     visible = _inside(centers, line.axes.bbox)
+    selected = line.get_markevery()
+    if selected is not None:
+        # Intervals over bars keep only the markers without a visible bar end.
+        if not isinstance(selected, list):
+            return None
+        marked = np.zeros(len(centers), dtype=bool)
+        marked[selected] = True
+        visible &= marked
     for index, stem in enumerate(stems):
         paths = stem.get_paths()
         if (

@@ -1175,7 +1175,7 @@ async fn action_raw(
             drafts.rejected_layer = Some(form.rejected_layer());
         } else if let Some(index) = layer {
             drafts.replace_layer = Some((index, &form.json));
-        } else if form.advanced {
+        } else if form.advanced && session.check_editor_revision(revision).is_ok() {
             drafts.action = Some(&form.json);
         }
     }

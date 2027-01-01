@@ -52,6 +52,14 @@ def _texts(values, n, name):
     return values
 
 
+def bar_offsets(count: int, span: float, beside: bool) -> tuple[float, list[float]]:
+    """Room of one raw bar, and centres relative to the category tick."""
+    if not beside or count < 2:
+        return span, [0.0] * count
+    pitch = span / count
+    return pitch, [(index - (count - 1) / 2) * pitch for index in range(count)]
+
+
 def default_width(column, axis: AxisSpec) -> float:
     """0.8 of a category slot, or of the smallest spacing of a number column.
 

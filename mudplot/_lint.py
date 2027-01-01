@@ -18,13 +18,9 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
+from ._facet import panel_columns
 from ._layout import resolve_policy
-from ._series_style import (
-    companions,
-    group_names,
-    names_on_axis,
-    unlisted_layers,
-)
+from ._series_style import companions, names_on_axis, present_groups, unlisted_layers
 from .bib import ReferenceCatalog
 from .spec import FigureSpec
 from .theme import JOURNAL_PROFILES, JournalProfile
@@ -85,27 +81,27 @@ def _legend_entry_counts(spec: FigureSpec) -> list[int]:
     The drawn figure tells how many entries they take, as one name can have two looks
     or two sources; see ``legend_sizes``.
     """
-    columns, shared = spec.data.columns, spec.shared_legend is not None
+    shared = spec.shared_legend is not None
     counts: list[int] = []
     names: set[str] = set()
     for panel in spec.panels:
         if not panel.legend.show and not shared:
             continue
+        columns = panel_columns(spec.data.columns, panel)
         unlisted = unlisted_layers(spec, panel)
         pairs = companions(panel, columns)
-        found: list[str] = []
+        entries: dict[int, set[str]] = {}
         for index, layer in enumerate(panel.layers):
-            owner = panel.layers[pairs[index]] if index in pairs else None
-            if (
-                index in unlisted
-                or layer.label_at is not None
-                or (owner is not None and (layer.group or layer.label == owner.label))
-            ):
+            if index in unlisted or layer.label_at is not None:
                 continue
             if layer.group and layer.group in columns:
-                found += group_names(columns, layer)
+                entries[index] = set(map(str, present_groups(columns, layer, panel)))
             elif layer.label:
-                found.append(layer.label)
+                entries[index] = {layer.label}
+        for index, owner in pairs.items():
+            if index in entries and owner in entries:
+                entries[index] -= entries[owner]
+        found = [name for group in entries.values() for name in group]
         counts.append(len(found))
         names.update(found)
     return [len(names)] if shared else counts
@@ -220,7 +216,6 @@ def _check_legend_size(counts: list[int], max_entries: int, issues: list) -> Non
 
 def _omitted_groups(spec: FigureSpec, panel, layer) -> tuple[int, int]:
     """Groups and rows that an explicit order leaves out of this panel."""
-    from ._facet import panel_columns
     from ._semantics import categorical, category_key
 
     roles = layer.semantics

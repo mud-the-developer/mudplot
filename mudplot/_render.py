@@ -50,6 +50,7 @@ from ._layout import resolve_policy
 from ._layout_render import nested_tight_layout_engine
 from ._legend_place import mark_source, panel_legend, raw_handles
 from ._mpl_context import matplotlib_context
+from ._native_bars import bar_offsets
 from ._panel_tags import draw_tag
 from ._semantics import (
     ROLE_LAYER_TYPES,
@@ -508,17 +509,6 @@ def _kept_rows(columns, mask):
     }
 
 
-def _bar_offsets(count: int, span: float, beside: bool) -> tuple[float, list[float]]:
-    """Room of one raw bar, and the centres of ``count`` groups from their category.
-
-    ``beside`` is false where the groups are the categories themselves.
-    """
-    if not beside or count < 2:
-        return span, [0.0] * count
-    pitch = span / count
-    return pitch, [(index - (count - 1) / 2) * pitch for index in range(count)]
-
-
 def _raw_bar_places(target, columns, layer: LayerSpec, span, beside) -> dict:
     """Centres of the bars that ``_draw_series_layer`` draws, by ``raw_key``."""
     columns = ordered_group_columns(columns, layer)
@@ -529,7 +519,7 @@ def _raw_bar_places(target, columns, layer: LayerSpec, span, beside) -> dict:
         if layer.hue_order is not None or _complete(x, y, mask)
     ]
     places = {}
-    _, centres = _bar_offsets(len(shown), span, beside)
+    _, centres = bar_offsets(len(shown), span, beside)
     for (key, mask), centre in zip(shown, centres, strict=True):
         # Raw layers tell groups apart by equality: True and 1 are one series.
         levels = [columns[layer.group][row] for row in np.flatnonzero(mask)]
@@ -756,7 +746,7 @@ def _draw_series_layer(
             domain=semantic_domain,
         )
     if layer.type == "line":
-        from ._line import categorical_predictor
+        from ._line import configured_line
 
         if layer.semantics is not None:
             from ._line_semantics import draw_semantic_curves
@@ -770,12 +760,7 @@ def _draw_series_layer(
                 domain=semantic_domain,
                 guides=semantic_guides,
             )
-        if (
-            layer.orient == "h"
-            or layer.line is not None
-            or categorical_predictor(layer)
-            or layer.order is not None
-        ):
+        if configured_line(layer):
             from ._lineplot import draw_raw_lines
 
             return draw_raw_lines(
@@ -944,7 +929,7 @@ def _draw_series_layer(
     if layer.hue_order is None:
         masks = [series for series in masks if _complete(x_all, y_all, series[2])]
     n_series = len(masks)
-    bar_room, bar_offsets = _bar_offsets(n_series, bar_span, bars_beside)
+    bar_room, offsets = bar_offsets(n_series, bar_span, bars_beside)
     sc = None
     jitter_rng = np.random.default_rng(0)  # deterministic export/re-render
 
@@ -1129,7 +1114,7 @@ def _draw_series_layer(
             )
             # Errorbars are drawn by the same bar() call, so they share the
             # actual dodged centers even with missing categories or twins.
-            centers = x + bar_offsets[series_i]
+            centers = x + offsets[series_i]
             edge, stroke = _bar_outline(layer, color, theme)
             error_width, cap_width = _error_strokes(layer, theme, 1.1)
             yerr = _y_errors(data_cols, layer, mask)

@@ -24,7 +24,13 @@ from ._layout_render import native_axes, panel_legend
 from ._legend_style import FIGURE_LOCATIONS, TAG_STYLES
 from ._mpl_context import matplotlib_context
 from ._panel_tags import tag_text
-from ._series_style import _UNNAMED, SeriesColors, group_names, series_names, style_of
+from ._series_style import (
+    _UNNAMED,
+    SeriesColors,
+    layer_cue,
+    present_groups,
+    series_names,
+)
 from ._temporal import temporal_coordinates, temporal_timezone
 from .capabilities import LAYER_TYPES
 from .reducer import reduce_all
@@ -196,11 +202,15 @@ def _series(spec) -> list[dict]:
             "own": [],
         }
     for pi, panel in enumerate(spec.panels):
+        columns = panel_columns(spec.data.columns, panel)
         for li, layer in enumerate(panel.layers):
             if layer.type in _UNNAMED or layer.semantics is not None:
                 continue
-            columns = spec.data.columns
-            names = group_names(columns, layer) if layer.group else [layer.label]
+            names = (
+                map(str, present_groups(columns, layer, panel))
+                if layer.group
+                else [layer.label]
+            )
             marked = "marker" in LAYER_TYPES[layer.type]["optional"]
             # Points coloured by a data column use no other colour.
             colored = layer.c is None
@@ -252,14 +262,17 @@ def _layer_forms(layers) -> list[dict]:
     are, so text typed for one of them never moves to another.
     """
     identities = [_layer_identity(layer) for layer in layers]
-    alike, seen = Counter(identities), Counter()
+    alike = Counter(identities)
+    for i, identity in enumerate(identities):
+        if alike[identity] > 1:
+            digest = hashlib.sha256(repr(layers[i]).encode()).hexdigest()
+            identities[i] = f"{identity} {alike[identity]} {digest}"
+    twins, seen = Counter(identities), Counter()
     forms = []
     for index, (layer, identity) in enumerate(zip(layers, identities, strict=True)):
-        if alike[identity] > 1:
-            digest = hashlib.sha256(repr(layer).encode(errors="replace")).hexdigest()
-            twin = identity, digest
-            seen[twin] += 1
-            identity = f"{identity} {digest} {seen[twin]} of {alike[identity]}"
+        if twins[identity] > 1:
+            seen[identity] += 1
+            identity = f"{identity} {seen[identity]} of {twins[identity]}"
         forms.append({**_layer_form(index, layer), "identity": identity})
     return forms
 
@@ -497,50 +510,59 @@ def _set_tags(spec, fields: dict) -> list:
     return [A.SetPanelTags(tags), A.SetAutoLabel(True)]
 
 
-def _marker_look(theme, layer, name) -> str:
-    """The marker drawn for one series, as its choice; "automatic" if it varies."""
+def _marker_look(theme, layer, key, index, layer_slot) -> str:
+    """Resolve the named or automatic marker in this series' drawing slot."""
     for source in (layer.native_style, layer):
         if source is not None and source.marker is not None:
             return _marker_choice(source.marker)
-    style = style_of(theme, name)
-    marker = None if style is None else style.marker
-    plain = layer.type in _DOTS | {"line", "line3d"}
-    if marker is None and (theme.redundant_encoding or not plain):
-        return "automatic"
-    if layer.type in _DOTS:
-        marker = marker or "o"
-    return _marker_choice(marker or "")
+    slot = index if layer_slot is None else layer_slot
+    cycle = theme.redundant_encoding and (
+        layer.group is not None or layer_slot is not None
+    )
+    marker = layer_cue(theme, "markers", layer, key, slot, cycle)
+    return _marker_choice(marker or ("o" if layer.type in _DOTS else ""))
 
 
 def _looks(spec, names) -> dict:
     """Colour and marker that each layer draws for the series ``names``."""
     from matplotlib.colors import to_hex
 
+    from ._render import _count_colors
+    from ._semantics import raw_key, shared_scale_domains
+    from .theme import _layer_cue_slots, _palette_colors
+
     theme, looks = spec.theme, {}
+    domains = shared_scale_domains(spec)
+    shared = sum(domain["colors"] for domain in domains.values())
+    cycle = _palette_colors(theme.palette, max(3, _count_colors(spec, domains=domains)))
     for pi, panel in enumerate(spec.panels):
         columns = panel_columns(spec.data.columns, panel)
-        # Which palette colour comes next does not matter here.
-        colors = SeriesColors(theme, ["automatic"], panel, columns)
+        colors = SeriesColors(theme, cycle[shared:] or cycle, panel, columns)
+        slots = _layer_cue_slots(theme, panel)
         for li, layer in enumerate(panel.layers):
             if layer.type in _UNNAMED or layer.semantics is not None:
                 continue
             colors.enter(li)
-            keys = layer.hue_order or columns.get(layer.group, ())
+            levels = present_groups(columns, layer, panel)
+            shown = set(map(raw_key, levels))
             marked = "marker" in LAYER_TYPES[layer.type]["optional"]
             native = layer.native_style
-            for key in dict.fromkeys(keys) if layer.group else [layer.label]:
-                name = None if key is None else str(key)
-                if name not in names:
+            for index, key in enumerate(layer.hue_order or levels):
+                # Reserved slots consume a colour even when they draw nothing.
+                color = colors.take(layer, key) if layer.c is None else None
+                name = str(key) if layer.group else layer.label
+                if name not in names or raw_key(key) not in shown:
                     continue
                 look = looks[pi, li, name] = {}
-                if layer.c is None:
-                    color = colors.take(layer, key if layer.group else None)
+                if color is not None:
                     color = (native and native.color) or color
                     with suppress(ValueError):
                         color = to_hex(color, keep_alpha=True)
                     look["color"] = color
                 if marked:
-                    look["marker"] = _marker_look(theme, layer, name)
+                    look["marker"] = _marker_look(
+                        theme, layer, key, index, slots.get(li)
+                    )
     return looks
 
 

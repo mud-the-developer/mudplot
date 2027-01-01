@@ -256,7 +256,8 @@ def panel_legend(ax, ax2, panel, spec, guide_collector=None) -> None:
     Order of ownership: named shared guides, the figure's shared legend, a hidden
     legend, a dragged position, direct labels, then an ordinary or outside legend.
     """
-    entries = collect(ax, ax2, guide_collector, unlisted_layers(spec, panel))
+    domain = getattr(ax.xaxis, "_mudplot_bar_domain", None)
+    entries = collect(ax, ax2, guide_collector, unlisted_layers(spec, panel, domain))
     ax._mudplot_legend_entries = entries
     config = panel.legend
     if (

@@ -232,9 +232,15 @@ def _encloses(band: LayerSpec, curve: LayerSpec, columns) -> bool:
 
 def _ink(layer: LayerSpec) -> str | None:
     """The colour a layer sets itself."""
-    if layer.type == "errorbar" and layer.marker == "none" and layer.error_color:
-        return layer.error_color  # nothing but the ranges is drawn
     style = layer.native_style
+    if layer.type == "errorbar" and layer.error_color:
+        marker = getattr(style, "marker", None) or layer.marker
+        dash = getattr(style, "line_style", None) or layer.line_style
+        joined = layer.interval is None or layer.interval.connect
+        if layer.interval is not None and dash is None:
+            dash = "-"
+        if marker == "none" and (not joined or dash in (None, "none", "", " ")):
+            return layer.error_color
     return layer.color or (None if style is None else style.color) or None
 
 
@@ -282,7 +288,7 @@ def value_axis_first(layer: LayerSpec) -> bool:
     )
 
 
-def names_on_axis(panel: PanelSpec, layer: LayerSpec, columns) -> bool:
+def names_on_axis(panel: PanelSpec, layer: LayerSpec, columns, domain=None) -> bool:
     """Whether the ticks already name every group, so a legend would repeat them.
 
     References are only written in the legend, and numbers on an axis need not
@@ -315,18 +321,66 @@ def names_on_axis(panel: PanelSpec, layer: LayerSpec, columns) -> bool:
     if roles is None and layer.hue_order is not None:
         listed = set(map(raw_key, layer.hue_order))
         values = [value for value in values if raw_key(value) in listed]
+    if (
+        domain is not None
+        and not value_axis_first(layer)
+        and (group in domain.ordinal_columns or domain.claims(values))
+    ):
+        return True
     return _names_category(layer, values)
 
 
-def unlisted_layers(spec: FigureSpec, panel: PanelSpec) -> set[int]:
+def unlisted_layers(spec: FigureSpec, panel: PanelSpec, domain=None) -> set[int]:
     """Layers that a legend left at its default omits: their ticks name them."""
     if spec.shared_legend is not None or panel.legend != LegendSpec():
         return set()
     return {
         index
         for index, layer in enumerate(panel.layers)
-        if names_on_axis(panel, layer, spec.data.columns)
+        if names_on_axis(panel, layer, spec.data.columns, domain)
     }
+
+
+def present_groups(columns, layer, panel) -> list:
+    """Observed groups in series order, without unused reserved slots."""
+    from ._line import configured_line
+    from ._temporal_data import select_line_rows
+
+    levels = columns.get(layer.group, ())
+    at, values = columns.get(layer.x), columns.get(layer.y)
+    configured = configured_line(layer)
+    if configured:
+        rows = select_line_rows(columns, layer, panel, topology=False)
+    elif at is not None and values is not None:
+        rows = (
+            i
+            for i, (x, y) in enumerate(zip(at, values, strict=True))
+            if not is_missing(x) and not is_missing(y)
+        )
+    else:
+        rows = range(len(levels))
+    if layer.group is None:
+        if at is not None and values is not None and next(iter(rows), None) is None:
+            return []
+        return [None]
+    if layer.hue_order is not None:
+        seen = {raw_key(levels[i]) for i in rows if not is_missing(levels[i])}
+        return [level for level in layer.hue_order if raw_key(level) in seen]
+    # Plain series masks compare by equality and treat None as another group.
+    raw = (
+        layer.type in {"line", "bar", "scatter", "errorbar", "band", "stripplot"}
+        and not configured
+        and layer.interval is None
+        and layer.bar_geometry is None
+        and layer.semantics is None
+    )
+    if raw:
+        present = {levels[i] for i in rows}
+        return [level for level in dict.fromkeys(levels) if level in present]
+    selected = {
+        raw_key(levels[i]): levels[i] for i in rows if not is_missing(levels[i])
+    }
+    return list(selected.values())
 
 
 class SeriesColors:
@@ -337,6 +391,7 @@ class SeriesColors:
     ):
         self._theme = theme
         self._cycle = itertools.cycle(free_colors(theme, palette))
+        self._panel = panel
         self._layers = [] if panel is None else panel.layers
         self._pairs = {} if panel is None else companions(panel, columns)
         self._columns = columns
@@ -377,18 +432,8 @@ class SeriesColors:
         """Groups that one mark layer shows at all; ``None`` names an ungrouped one."""
         if index not in self._groups:
             layer, columns = self._layers[index], self._columns or {}
-            at, values = columns.get(layer.x, ()), columns.get(layer.y, ())
-            groups = columns.get(layer.group, itertools.repeat(None))
-            order = None if layer.order is None else set(map(raw_key, layer.order))
-            drawn = {
-                raw_key(group)
-                for group, x, y in zip(groups, at, values, strict=False)
-                if not (is_missing(x) or is_missing(y))
-                and (order is None or raw_key(x) in order)
-            }
-            if layer.hue_order is not None:
-                drawn &= set(map(raw_key, layer.hue_order))
-            self._groups[index] = drawn
+            levels = present_groups(columns, layer, self._panel)
+            self._groups[index] = set(map(raw_key, levels))
         return self._groups[index]
 
     def on_bar(self, key=None) -> bool:
