@@ -249,6 +249,13 @@ def test_a_gap_between_joined_intervals_does_not_stop_the_bar_labels():
     assert [t.get_text() for t in _labels(ax)] == ["1", "2"]
 
 
+def test_points_without_bounds_are_labelled_beside_points_with_them():
+    data = {"m": ["A", "B"], "v": [1, 2], "lo": [0.5, None], "hi": [1.5, None]}
+    plot = mp.plot(data).interval("m", "v", lower="lo", upper="hi", value_labels=".0f")
+    _, ax = _render(plot)
+    assert [t.get_text() for t in _labels(ax)] == ["1", "2"]
+
+
 def test_numbers_written_as_text_are_numbers():
     data = {"x": [1, 2, 3], "y": ["1.5", "2.5", "9007199254740993"]}
     plot = mp.plot(data).scatter("x", "y", value_labels=".0f")

@@ -510,8 +510,9 @@ def _obstacles(axes):
             if isinstance(artist, LineCollection):
                 change = artist.get_transform()
                 for path in artist.get_segments():
-                    points = change.transform(path)
-                    segments.append(np.hstack([points[:-1], points[1:]]))
+                    if len(path):  # empty where a range was not given
+                        points = change.transform(path)
+                        segments.append(np.hstack([points[:-1], points[1:]]))
             elif isinstance(artist, PathCollection):
                 points = artist.get_offset_transform().transform(artist.get_offsets())
                 sizes = np.resize(artist.get_sizes(), len(points))

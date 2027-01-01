@@ -146,8 +146,9 @@ def companions(panel: PanelSpec, columns) -> dict[int, int]:
 
     The pair shares a colour per group and one legend entry. Anything that maps
     colour or position on its own, has a source or a band colour of its own, or could
-    belong to two curves, stays apart. ``columns`` tells whether grouped intervals
-    leave their curve: they sit beside each other on categories but not on numbers.
+    belong to two curves, stays apart. ``columns`` tells which of several curves runs
+    inside a band, and whether grouped intervals leave their curve: they sit beside
+    each other on categories but not on numbers.
     """
 
     def free(layer):
@@ -202,9 +203,24 @@ def companions(panel: PanelSpec, columns) -> dict[int, int]:
             and source(layer) in ((None, None, None), source(mark))
             and (layer.type != "band" or _ink(layer) in (None, _ink(mark)))
         ]
+        if len(owners) > 1 and layer.type == "band":
+            owners = [i for i in owners if _encloses(layer, panel.layers[i], columns)]
         if len(owners) == 1:
             pairs[index] = owners[0]
     return pairs
+
+
+def _encloses(band: LayerSpec, curve: LayerSpec, columns) -> bool:
+    """Whether a curve runs between the bounds of a band at every point of both."""
+    found = False
+    names = (band.y2, curve.y, band.y)
+    for cells in zip(*(columns.get(name, ()) for name in names), strict=False):
+        if all(isinstance(value, (int, float)) for value in cells):
+            one, middle, other = cells
+            if not min(one, other) <= middle <= max(one, other):
+                return False
+            found = True
+    return found
 
 
 def _ink(layer: LayerSpec) -> str | None:

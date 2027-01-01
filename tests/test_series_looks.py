@@ -173,6 +173,22 @@ def test_a_range_that_could_belong_to_two_curves_keeps_its_own_colour():
     assert bands.isdisjoint(to_hex(line.get_color()) for line in ax.lines)
 
 
+def test_each_band_takes_the_colour_of_the_curve_inside_it():
+    data = {"x": [0, 1, 2], "up": [1, 2, 3], "down": [3, 2, None]}
+    for name, values in list(data.items())[1:]:
+        for side, shift in (("lo", -0.5), ("hi", 0.5)):
+            data[f"{name} {side}"] = [None if v is None else v + shift for v in values]
+    plot = mp.plot(data)
+    for name in ("up", "down"):
+        plot.band("x", f"{name} lo", f"{name} hi")
+    for name in ("down", "up"):
+        plot.line("x", name, label=name)
+    ax = plot.render().axes[0]
+    first, second = (to_hex(line.get_color()) for line in ax.lines)
+    bands = [to_hex(c.get_facecolor()[0][:3]) for c in ax.collections]
+    assert bands == [second, first] and first != second
+
+
 def test_reference_lines_and_remarks_take_no_series_colour():
     data = _data()
     plain = mp.plot(data).line("snr", "gain", group="method").render()
