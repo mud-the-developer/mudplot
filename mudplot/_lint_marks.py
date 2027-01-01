@@ -358,11 +358,15 @@ def configured_marks(spec):
     )
     for pi, panel in enumerate(spec.panels):
         marks = []
-        pairs = _series_style.companions(panel)
+        columns = panel_columns(spec.data.columns, panel)
+        pairs = _series_style.companions(panel, columns)
         local = cycle[shared:] or cycle
         # Unknown after the first layer whose use of the cycle is not known here.
-        colors = _series_style.SeriesColors(spec.theme, local, pairs) if local else None
-        columns = panel_columns(spec.data.columns, panel)
+        colors = (
+            _series_style.SeriesColors(spec.theme, local, panel, columns)
+            if local
+            else None
+        )
         layer_slots = _layer_cue_slots(spec.theme, panel)
         panel_bg = (
             bg
@@ -390,7 +394,7 @@ def configured_marks(spec):
                 # A range shares the look of its curve: one series, one mark.
                 if colors is not None:
                     for group, *_ in geometry:
-                        colors.take(str(group), group)
+                        colors.take(layer, None if layer.group is None else group)
                 continue
             if not readable:
                 marks.append(
@@ -412,14 +416,13 @@ def configured_marks(spec):
                     Mark(pi, li, reason="no confirmed visible data", named=named)
                 )
             for i, (group, present, stroke, area) in enumerate(geometry):
-                name = layer.label if layer.group is None else str(group)
                 color = layer.color
                 if color is None:
                     if layer.raw_guide_id and cycle:
                         color = cycle[i % len(cycle)]
                     elif colors is not None:
                         color = colors.take(
-                            name, None if layer.group is None else group
+                            layer, None if layer.group is None else group
                         )
                 if present:
                     mark = Mark(

@@ -24,13 +24,14 @@ from matplotlib.transforms import Bbox
 
 from . import _fonts
 from ._facet import panel_columns
+from ._ink import contrast, paper, text_on
 from ._layout import LAYOUT_POLICIES
 from ._layout_render import native_axes, panel_axes, panel_legend
 from ._lint import LintIssue, LintReport
 from ._lint_artists import bar_findings
 from ._mpl_context import matplotlib_context
 from ._recommend import numeric_warnings
-from .color.convert import srgb_to_lab, srgb_to_linear
+from .color.convert import srgb_to_lab
 from .color.distance import delta_e2000
 from .spec import ThemeSpec
 from .theme import _lightstep_cues, theme_preset
@@ -304,14 +305,6 @@ def _panel_index(axes):
     return getattr(owner, "_mudplot_panel", None)
 
 
-def _contrast(ink, surface):
-    """WCAG ratio of a possibly translucent RGBA ink on an opaque surface."""
-    below = np.asarray(surface)
-    shown = np.asarray(ink[:3]) * ink[3] + below * (1 - ink[3])
-    light = srgb_to_linear(np.array([shown, below])) @ [0.2126, 0.7152, 0.0722]
-    return float((light.max() + 0.05) / (light.min() + 0.05))
-
-
 # Below this contrast a word disappears in print (WCAG floor for large text).
 _TEXT_CONTRAST = 3.0
 
@@ -351,7 +344,7 @@ def _faint_texts(figure, texts, boxes):
         behind = _behind(pixels, box, rgba[:3])
         if behind is None:
             continue
-        ratio = _contrast(rgba, behind)
+        ratio = contrast(rgba, behind)
         if ratio < _TEXT_CONTRAST:
             found[_panel_index(text.axes)].append((ratio, text))
     return found
@@ -677,12 +670,6 @@ def _hatch_problem(patch, horizontal):
     return ""
 
 
-def _type3_faces(figure):
-    """Fonts a PDF would embed as Type 3, which several publishers reject."""
-    faces = getattr(_fonts, "type3_faces", None)
-    return sorted(map(str, faces(figure))) if faces is not None else []
-
-
 def _needs_description(axis, axes, name):
     """An axis without a label is fine if its ticks are names or a neighbour's."""
     texts = [
@@ -806,7 +793,7 @@ def assess(figure, spec, *, min_font_pt=8.0, trace=None):
             panel=index,
             layer=getattr(text, "_mudplot_layer_index", None),
         )
-    if faces := _type3_faces(figure):
+    if faces := _fonts.type3_faces(figure):
         add(
             "type3-font",
             f"A PDF would embed {len(faces)} font(s) as Type 3: {', '.join(faces)}.",
@@ -1104,19 +1091,7 @@ def _direct_labels(ax, legend, *, print_safe):
         if not _inside(box, ax.bbox, tolerance=-1):
             annotation.set_position((0, -5 if positive else 5))
             annotation.set_verticalalignment("top" if positive else "bottom")
-            face = np.asarray(to_rgba(bar.get_facecolor()))
-            background = np.asarray(to_rgba(ax.get_facecolor()))
-            canvas = np.asarray(to_rgba(figure.get_facecolor())[:3])
-            background_rgb = background[:3] * background[3] + canvas * (
-                1 - background[3]
-            )
-            displayed_rgb = face[:3] * face[3] + background_rgb * (1 - face[3])
-            luminance = float(srgb_to_linear(displayed_rgb) @ [0.2126, 0.7152, 0.0722])
-            black_contrast = (luminance + 0.05) / 0.05
-            white_contrast = 1.05 / (luminance + 0.05)
-            annotation.set_color(
-                "black" if black_contrast >= white_contrast else "white"
-            )
+            annotation.set_color(text_on(bar.get_facecolor(), paper(ax)))
             figure.canvas.draw()
             box = annotation.get_window_extent(renderer)
             if not _inside(box, bar.get_window_extent(renderer), tolerance=-1):

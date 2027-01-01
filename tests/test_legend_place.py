@@ -13,7 +13,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from mudplot._layout_render import panel_axes, panel_legend
-from mudplot._legend_place import name_conflicts
 
 from _extents import drawn, problems
 
@@ -224,7 +223,6 @@ def test_shared_legend_keeps_names_with_two_looks_and_hidden_panels(render):
     assert _texts(legend) == ["Ours", "Ours", "Limit"]
     colors = [handle.get_color() for handle in legend.legend_handles]
     assert colors == ["#0055aa", "#aa3300", "#222222"]
-    assert name_conflicts(panel_axes(figure)) == ["Ours"]
 
 
 def test_shared_legend_includes_insets_and_second_axes(render):
@@ -317,3 +315,51 @@ def test_inside_and_dragged_legends_do_not_move(render):
     figure.canvas.draw()
     after = ax.get_legend().get_window_extent(renderer).extents
     assert before == pytest.approx(after, abs=0.5)
+
+
+METHODS = {"m": ["Ours", "Neural"], "v": [3, 2], "lo": [2.5, 1.5], "hi": [3.5, 2.5]}
+REPEATS = {"m": ["Ours", "Neural"] * 3, "v": [3, 2, 4, 2, 3.5, 2.5]}
+
+
+def _names(figure):
+    legend = panel_axes(figure)[0].get_legend()
+    return [] if legend is None else _texts(legend)
+
+
+@pytest.mark.parametrize("kind", ["bar", "barplot", "countplot", "box", "swarmplot"])
+def test_a_legend_does_not_repeat_the_names_under_the_marks(render, kind):
+    plot = mp.plot(METHODS if kind == "bar" else REPEATS)
+    values = () if kind == "countplot" else ("v",)
+    getattr(plot, kind)("m", *values, group="m")
+    assert _names(render(plot)) == []
+    assert _names(render(plot.legend(location="upper right"))) == ["Ours", "Neural"]
+
+
+def test_names_that_the_ticks_do_not_give_stay_in_the_legend(render):
+    bars = mp.plot(METHODS).bar("m", "v", group="m").hline(2, label="Target")
+    assert _names(render(bars)) == ["Target"]
+    # Error bars on the same names add none, and lying bars have them on the y axis.
+    lying = mp.plot(METHODS).barh("m", "v", group="m")
+    lying.interval("m", "v", lower="lo", upper="hi", group="m", orient="h")
+    assert _names(render(lying)) == []
+    # Numbers on an axis need no tick at every bar.
+    numeric = mp.plot({"snr": [0, 5], "v": [3, 2]}).bar("snr", "v", group="snr")
+    assert _names(render(numeric)) == ["0", "5"]
+    chosen = mp.plot(METHODS).bar("m", "v", group="m")
+    assert _names(render(chosen.ticks("x", {"rotation": 30}))) == []
+    fixed = {"kind": "fixed", "values": [0]}
+    chosen.ticks(
+        "x", {"locator": fixed, "formatter": {"kind": "fixed", "labels": ["Ours"]}}
+    )
+    assert _names(render(chosen)) == ["Ours", "Neural"]
+
+
+def test_references_and_a_shared_legend_keep_such_names(render):
+    cited = mp.plot(METHODS)
+    references = {"Neural": mp.Reference(citation="lee2024")}
+    cited.bar("m", "v", group="m", references=references)
+    assert len(_names(render(cited))) == 2
+    shared = mp.plot(METHODS).layout(1, 2)
+    shared.bar("m", "v", group="m").bar("m", "v", group="m", panel=1)
+    figure = render(shared.shared_legend("outside top"))
+    assert _texts(figure.legends[0]) == ["Ours", "Neural"]

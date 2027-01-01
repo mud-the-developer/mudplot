@@ -11,7 +11,7 @@ import warnings
 from dataclasses import dataclass, field
 from typing import Any
 
-from ._ink import text_on
+from ._ink import paper, text_on
 from ._layout_render import native_axes
 from ._value_format import MINUS, format_value
 
@@ -295,7 +295,7 @@ def _put_bar_label(ax, name, labels, mark, value, side, pixels) -> None:
     anchor[along] = stop if side > 0 else start
     mark.text.xy = tuple(ax.transData.inverted().transform(anchor))
     _put(mark, labels, side, inside=True)
-    mark.text.set_color(text_on(mark.bar.get_facecolor(), ax.get_facecolor()))
+    mark.text.set_color(text_on(mark.bar.get_facecolor(), paper(ax)))
     _clear_hatch(mark)
 
 
@@ -349,7 +349,7 @@ def _centre(ax, groups, renderer) -> int:
             visible=visible,
             position=tuple(middle),
             rotation=90 if rotated else 0,
-            color=text_on(mark.bar.get_facecolor(), ax.get_facecolor()),
+            color=text_on(mark.bar.get_facecolor(), paper(ax)),
         )
         _clear_hatch(mark)
     return len(marks) - sum(shown)

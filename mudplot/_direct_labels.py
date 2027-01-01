@@ -13,6 +13,7 @@ from typing import Any
 
 import numpy as np
 
+from ._ink import paper
 from ._layout_render import native_axes
 from ._legend_place import draw_ordinary, wants_direct
 
@@ -120,7 +121,7 @@ def _write(ax, label: _Label, kind: str) -> None:
         label.text,
         transform=ax.transAxes,
         fontsize=_font_size(),
-        color=readable(label.line.get_color(), _paper(ax)),
+        color=readable(label.line.get_color(), paper(ax)),
         ha="left",
         va="bottom",
     )
@@ -135,16 +136,6 @@ def _font_size():
     import matplotlib.pyplot as plt
 
     return plt.rcParams["legend.fontsize"]
-
-
-def _paper(ax) -> np.ndarray:
-    """The colour behind the curves, as RGB."""
-    from matplotlib.colors import to_rgba
-
-    front = np.asarray(to_rgba(ax.get_facecolor()))
-    back = np.asarray(to_rgba(ax.figure.get_facecolor()))
-    back = back[:3] * back[3] + (1 - back[3])
-    return front[:3] * front[3] + back * (1 - front[3])
 
 
 def readable(color, paper) -> tuple[float, float, float]:

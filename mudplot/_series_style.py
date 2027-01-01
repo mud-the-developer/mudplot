@@ -12,7 +12,14 @@ from dataclasses import replace
 from ._ink import ERROR_INK
 from ._semantics import category_key
 from ._style_names import is_color, is_hatch, is_line_style, is_marker
-from .spec import LayerSpec, PanelSpec, SeriesStyleSpec, ThemeSpec
+from .spec import (
+    FigureSpec,
+    LayerSpec,
+    LegendSpec,
+    PanelSpec,
+    SeriesStyleSpec,
+    ThemeSpec,
+)
 
 # Theme cycle -> the field of a named style that overrides it.
 CUES = {"markers": "marker", "line_styles": "line_style", "hatches": "hatch"}
@@ -186,6 +193,67 @@ def companions(panel: PanelSpec, columns=None) -> dict[int, int]:
     return pairs
 
 
+# Marks that stand on the names of their category axis.
+_ON_NAMES = {
+    "bar",
+    "barh",
+    "barplot",
+    "countplot",
+    "pointplot",
+    "box",
+    "boxenplot",
+    "violin",
+    "stripplot",
+    "swarmplot",
+    "errorbar",
+}
+
+
+def names_on_axis(panel: PanelSpec, layer: LayerSpec, columns) -> bool:
+    """Whether the ticks already name every group, so a legend would repeat them.
+
+    References are only written in the legend, and numbers on an axis need not
+    have a tick at every group.
+    """
+    roles = layer.semantics
+    group = layer.group if roles is None else roles.hue
+    if (
+        layer.type not in _ON_NAMES
+        or group is None
+        or group != layer.x
+        or layer.citation
+        or layer.href
+        or layer.references
+    ):
+        return False
+    if roles is not None and (
+        roles.size is not None
+        or roles.style not in (None, group)
+        or roles.hue_kind != "categorical"
+    ):
+        return False
+    sideways = layer.type == "barh" or "h" in (
+        layer.orient,
+        None if layer.interval is None else layer.interval.orient,
+    )
+    axis = (panel.y2 if layer.axis == "y2" else panel.y) if sideways else panel.x
+    ticks = None if axis is None else axis.major_ticks
+    if ticks is not None and (ticks.locator or ticks.formatter):
+        return False
+    return any(isinstance(value, (str, bool)) for value in columns.get(group, ()))
+
+
+def unlisted_layers(spec: FigureSpec, panel: PanelSpec) -> set[int]:
+    """Layers that a legend left at its default omits: their ticks name them."""
+    if spec.shared_legend is not None or panel.legend != LegendSpec():
+        return set()
+    return {
+        index
+        for index, layer in enumerate(panel.layers)
+        if names_on_axis(panel, layer, spec.data.columns)
+    }
+
+
 class SeriesColors:
     """Colour cycle of one panel; named and paired series do not advance it."""
 
@@ -207,6 +275,11 @@ class SeriesColors:
 
     def enter(self, layer_index: int) -> None:
         self._layer = layer_index
+
+    @property
+    def layer(self) -> int:
+        """Index of the layer being drawn."""
+        return self._layer
 
     def pair(self) -> tuple[str, int] | None:
         """``("range" or "centre", index of the centre layer)`` of a paired layer."""

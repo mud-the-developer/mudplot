@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from ._layout import resolve_policy
+from ._series_style import names_on_axis, unlisted_layers
 from .bib import ReferenceCatalog
 from .spec import FigureSpec
 from .theme import JOURNAL_PROFILES, JournalProfile
@@ -73,23 +74,6 @@ class LintReport:
         return "\n".join(str(i) for i in self.issues)
 
 
-# Their ``x`` names categories on an axis.
-_CATEGORY_LAYERS = frozenset(
-    {
-        "bar",
-        "barh",
-        "barplot",
-        "countplot",
-        "pointplot",
-        "box",
-        "boxenplot",
-        "violin",
-        "stripplot",
-        "swarmplot",
-    }
-)
-
-
 def _legend_entry_counts(spec: FigureSpec) -> list[int]:
     counts = []
     for panel in spec.panels:
@@ -97,7 +81,10 @@ def _legend_entry_counts(spec: FigureSpec) -> list[int]:
             counts.append(0)
             continue
         n = 0
-        for layer in panel.layers:
+        unlisted = unlisted_layers(spec, panel)
+        for index, layer in enumerate(panel.layers):
+            if index in unlisted:
+                continue
             if layer.group and layer.group in spec.data.columns:
                 n += len({str(v) for v in spec.data.columns[layer.group]})
             elif layer.label:
@@ -239,6 +226,7 @@ def _omitted_groups(spec: FigureSpec, panel, layer) -> tuple[int, int]:
 def _check_layers(spec: FigureSpec, issues: list) -> None:
     """Options that quietly drop data or draw nothing."""
     for pi, panel in enumerate(spec.panels):
+        unlisted = unlisted_layers(spec, panel)
         for li, layer in enumerate(panel.layers):
 
             def note(code, message, suggestion, pi=pi, li=li):
@@ -273,17 +261,17 @@ def _check_layers(spec: FigureSpec, issues: list) -> None:
                     "remove colorbar.",
                 )
             if (
-                layer.group is not None
-                and layer.group == layer.x
-                and layer.type in _CATEGORY_LAYERS
-                and panel.legend.show
+                panel.legend.show
                 and spec.shared_legend is None
+                and li not in unlisted
+                and names_on_axis(panel, layer, spec.data.columns)
             ):
                 note(
                     "repeated-names",
                     f"The legend repeats the {layer.x!r} names that the axis "
                     "already shows.",
-                    "Hide it with .legend(show=False).",
+                    "Hide it with .legend(show=False), or leave the legend at its "
+                    "default, which omits such names.",
                 )
 
 

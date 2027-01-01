@@ -495,6 +495,7 @@ def test_direct_labels_use_composited_fill_contrast(colour, alpha):
         mp.plot({"method": ["A", "B"], "score": [0.97, 0.99]})
         .bar("method", "score", group="method", color=colour, alpha=alpha)
         .labels(x="Method", y="Score")
+        .legend(location="upper left")
         .ylim(0, 1)
     )
     original = plot.to_json()

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from ._layout_render import native_axes
+from ._series_style import unlisted_layers
 from .theme import _raw_legend_source
 
 # Axes fractions only name the side; the distance is measured, see ``place``.
@@ -66,9 +67,12 @@ def mark_source(layer, handles, previous, colors=None) -> None:
     if key is not None:
         for handle in drawn:
             handle._mudplot_legend_source = key
-    pair = None if colors is None else colors.pair()
-    if pair is not None:
-        for handle in drawn:
+    if colors is None:
+        return
+    pair = colors.pair()
+    for handle in drawn:
+        handle._mudplot_layer = colors.layer
+        if pair is not None:
             handle._mudplot_pair = pair
 
 
@@ -122,16 +126,22 @@ def link_texts(legend_artist, handles) -> None:
         _set_url(text, getattr(handle, "_mudplot_legend_href", None))
 
 
-def collect(ax, ax2=None, guide_collector=None) -> LegendEntries:
-    """Every legend entry of a finished panel, without those a shared guide owns."""
+def collect(ax, ax2=None, guide_collector=None, without=()) -> LegendEntries:
+    """Every legend entry of a finished panel, without those a shared guide owns.
+
+    ``without`` are the indexes of layers that need no entry.
+    """
     handles, labels = unique_handles(*raw_handles(ax, ax2))
-    if guide_collector is not None:
-        local = [
-            (handle, label)
-            for handle, label in zip(handles, labels, strict=True)
-            if not getattr(handle, "_mudplot_shared_raw_handle", False)
-        ]
-        handles, labels = map(list, zip(*local, strict=True)) if local else ([], [])
+    local = [
+        (handle, label)
+        for handle, label in zip(handles, labels, strict=True)
+        if getattr(handle, "_mudplot_layer", None) not in without
+        and (
+            guide_collector is None
+            or not getattr(handle, "_mudplot_shared_raw_handle", False)
+        )
+    ]
+    handles, labels = map(list, zip(*local, strict=True)) if local else ([], [])
     return LegendEntries(
         handles,
         labels,
@@ -216,7 +226,7 @@ def panel_legend(ax, ax2, panel, spec, guide_collector=None) -> None:
     Order of ownership: named shared guides, the figure's shared legend, a hidden
     legend, a dragged position, direct labels, then an ordinary or outside legend.
     """
-    entries = collect(ax, ax2, guide_collector)
+    entries = collect(ax, ax2, guide_collector, unlisted_layers(spec, panel))
     ax._mudplot_legend_entries = entries
     config = panel.legend
     if (
@@ -284,14 +294,6 @@ def _figure_entries(axes) -> dict[tuple, list]:
             key = _name(label), _look(handle)
             found.setdefault(key, []).append((handle, label))
     return found
-
-
-def name_conflicts(axes) -> list[str]:
-    """Names that stand for more than one look across ``axes``, for lint."""
-    from collections import Counter
-
-    counts = Counter(name for name, _ in _figure_entries(axes))
-    return [name for name, count in counts.items() if count > 1]
 
 
 def shared_legend(fig, spec, axes) -> None:

@@ -310,6 +310,8 @@ def test_options_that_drop_data_or_draw_nothing_are_noted():
     mapped = mp.plot({"x": [1, 2], "v": [1, 2]}).scatter("x", "v", c="v", colorbar=True)
     assert not [i for i in mapped.lint() if i.code == "missing-colorbar"]
     repeated = mp.plot({"t": ["A", "B"], "v": [1, 2]}).bar("t", "v", group="t")
+    assert not [i for i in repeated.lint() if i.code == "repeated-names"]
+    repeated.legend(location="outside right")
     assert [i for i in repeated.lint() if i.code == "repeated-names"]
     assert not [i for i in repeated.legend(False).lint() if i.code == "repeated-names"]
 
